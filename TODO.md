@@ -70,3 +70,15 @@ silently skipped — each line says who or what unblocks it.
       `security.trustedNetworks`. Both steps are written up in SECURITY.md.
       Until the secret is set the app records no client address at all, so the
       per-address limit is inactive and `AuditLog.ip` is null.
+- [ ] **Unicode names on printed slips** — `lib/pdf/slips.ts` embeds pdf-lib's
+      standard fonts, which can only encode Latin-1. A Devanagari name in the
+      ERP export is replaced with `?` rather than throwing, so one name can
+      never take down a whole class's print job, but the slip is then wrong for
+      that student. Embedding Noto Sans Devanagari (already a dependency for
+      the UI) fixes it; it needs `@pdf-lib/fontkit` and a subsetting step.
+- [ ] **Student analytics profile** — `/f/students/[id]` exists from M3 because
+      every name in the table links to it, but it renders the placeholder until
+      M10 builds the profile (spec §14.2).
+- [ ] **Faculty batch scope** — `FacultyProfile.batchScope` is in the schema
+      and empty for everyone, which means "every batch" (spec §1: off at
+      launch). No screen sets it yet.

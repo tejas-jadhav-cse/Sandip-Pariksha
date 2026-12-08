@@ -39,3 +39,8 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# generated upload templates — `pnpm templates:build`, or download them from
+# the app. exceljs does not write byte-identical zips, so a rebuilt file would
+# be a diff every time.
+/templates/*.xlsx

@@ -1,7 +1,7 @@
 import {cache} from 'react';
 import {redirect} from 'next/navigation';
 import {type Role, UserStatus} from '@prisma/client';
-import type {Actor} from '../rbac';
+import {type Action, type Actor, can} from '../rbac';
 import {readSession} from './session';
 
 /**
@@ -73,5 +73,27 @@ export async function requireUser(next?: string): Promise<CurrentUser> {
   if (!user) redirect(next ? `/login?next=${encodeURIComponent(next)}` : '/login');
   if (user.status === 'BLOCKED') redirect('/login?error=blocked');
   if (user.mustChangePassword) redirect('/change-password');
+  return user;
+}
+
+/** Thrown when a signed-in user asks for something their role does not hold. */
+export class ForbiddenError extends Error {
+  constructor(public readonly action: Action) {
+    super(`Not allowed: ${action}`);
+    this.name = 'ForbiddenError';
+  }
+}
+
+/**
+ * The check every server action opens with (spec §6, §16).
+ *
+ * A layout guard decides what renders; it is not a boundary for data, because
+ * a server action is its own entry point and can be posted to directly. So
+ * each one asks again, by capability rather than by role, and the answer comes
+ * from the one matrix in `lib/rbac.ts`.
+ */
+export async function requireAction(action: Action): Promise<CurrentUser> {
+  const user = await requireUser();
+  if (!can(user, action)) throw new ForbiddenError(action);
   return user;
 }

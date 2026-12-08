@@ -50,13 +50,24 @@ export async function signIn(page: Page, loginId: string, password: string): Pro
 }
 
 /**
- * Clicks a server-action button and waits for the action itself to answer.
+ * Clicks a server-action button and waits for the action to finish.
  *
- * This matters more than it looks. A test that navigates straight after the
- * click cancels the action mid-flight, so the session cookie is never set and
- * the next page looks like a refused sign-in. Waiting for the POST covers both
- * outcomes — a redirect away, or the same page with an error banner — because
- * either way the cookie jar is settled by the time the response lands.
+ * This matters more than it looks, in two ways.
+ *
+ * A test that navigates straight after the click cancels the action mid-flight,
+ * so the session cookie is never set and the next page looks like a refused
+ * sign-in. Waiting for the POST covers both outcomes — a redirect away, or the
+ * same page with an error banner — because either way the cookie jar is settled
+ * by the time the response lands.
+ *
+ * But the POST answering is not the end of it. React keeps the form pending
+ * until the whole transition the action started has finished, and that includes
+ * the router refresh it asks for. On a dev server that refresh can queue behind
+ * a route compile, or behind another spec's Argon2 hashes, so the button can
+ * still read "Signing in…" seconds after the response arrived — long enough for
+ * an assertion on the error banner to time out against a form that had not
+ * re-rendered yet. So wait for the form to come back to life, or for the page to
+ * leave it behind.
  */
 export async function submit(page: Page, button: Locator): Promise<void> {
   const action = page.waitForResponse((response) => response.request().method() === 'POST', {
@@ -64,6 +75,13 @@ export async function submit(page: Page, button: Locator): Promise<void> {
   });
   await button.click();
   await action;
+
+  await expect
+    .poll(async () => (await button.count()) === 0 || (await button.isEnabled()), {
+      timeout: 30_000,
+      message: 'the server action never settled: the button is still pending',
+    })
+    .toBe(true);
 }
 
 export async function signOut(page: Page): Promise<void> {

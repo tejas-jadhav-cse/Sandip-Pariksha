@@ -363,3 +363,81 @@ replace rule is ever dropped.
 With no secret configured the address is simply **null**, which is what a
 development server gets. Null is honest; a forgeable address is not. The whole
 boundary is written up in SECURITY.md, which is where an administrator is sent.
+
+## M3 — Students, batches, import and slips
+
+### D-27 · The roll is loaded once and filtered in the browser
+
+`/f/students` loads every student that is not soft-deleted and filters the list
+on the client. The alternative — a filter in the URL and a round trip per
+keystroke — costs more than it saves here.
+
+- The college is about a thousand students, so the payload is tens of
+  kilobytes, and the filters then answer instantly on a lab PC.
+- A **selection survives a filter change**. That matters, because the selection
+  is what every bulk action works on: a teacher who ticks four names in
+  division A, then filters to division B to find a fifth, would otherwise lose
+  the first four without being told.
+
+`listStudents()` already takes server-side filters and is used by the e2e
+specs, so moving the work back to the server is a small change if the roll ever
+outgrows the browser. The number to watch is the page payload; revisit above
+roughly 5,000 students.
+
+### D-28 · The selection bar re-points a token instead of rebuilding the toolbar
+
+The design's selection bar is the accent surface (near-black). Astryx's
+`TableSelectionToolbar` paints `--color-background-muted` and its `variant`
+offers only `section | transparent | muted`, with no accent.
+
+Rather than hand-build a bar — and lose the toolbar's selection count, its
+clear action and its accessible name — the one element re-points the tokens it
+paints with (`--color-background-muted` → `--color-accent`, text and icons →
+`--color-on-accent`) in `StudentsScreen.module.css`. Still Astryx tokens, still
+the Astryx component, and if the theme's accent changes the bar follows.
+
+### D-29 · A password lives in Redis for fifteen minutes, between issuing and printing
+
+Passwords are stored only as an Argon2id hash, so a slip cannot be reprinted —
+reprinting means resetting. That leaves one unavoidable gap: between "issue"
+and "print", the plain passwords have to exist somewhere.
+
+They go in Redis under a random 24-byte token for **fifteen minutes**
+(`lib/students/slip-batch.ts`), and the download checks that the person asking
+is the one who issued them. Not the URL, because a URL ends up in browser
+history and in any proxy log on the way; not a hidden form field, because a
+refresh would either reprint stale passwords or silently reset them again.
+
+### D-30 · `BatchStudent.studentId` is a user id, and the code says so
+
+`BatchStudent.studentId` points at `StudentProfile.userId`, not at the PRN —
+but a student's login id _is_ their PRN, so the two are easy to confuse, and
+the mistake only shows up at insert time. It was made once already in M1.
+
+`addToBatch()` now takes `studentUserId` by name and carries a comment saying
+which id it wants, and the import e2e asserts that all eighteen imported
+students really are in the batch the file named.
+
+### D-31 · The import file is re-read and re-validated on confirm
+
+The browser posts only the job id and whether to update rows whose PRN already
+exists. Everything else — the rows, the counts, which rows are ready — is read
+back out of the stored file and validated again on the server.
+
+Trusting a posted preview would let anyone who can reach the form create
+students of their choosing. Re-reading also keeps the preview honest when the
+database has moved on since step 2: another teacher may have imported the same
+class in the meantime, and those rows then show as "already in the system"
+rather than failing on a unique constraint.
+
+### D-32 · Upload templates are generated, not committed
+
+Spec §13 asks for real `.xlsx` files in `/templates`. They are built by
+`pnpm templates:build` and served by the app from the same definition the
+importer validates against (`lib/templates/`), but the files themselves are
+gitignored: exceljs does not produce byte-identical zips, so a rebuilt template
+would show up as a diff on every run while saying nothing about what changed.
+
+What is in git is the definition and `templates/README.md`, which says how to
+produce the files. The headings there normalise to the aliases in
+`lib/importers/students.ts`, so the template and the parser cannot drift.

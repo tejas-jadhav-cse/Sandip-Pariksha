@@ -75,8 +75,40 @@ export async function audit(entry: AuditEntry): Promise<void> {
   }
 }
 
-/** Action names used by M2, so a typo cannot silently create a new one. */
+/**
+ * Writes many entries at once.
+ *
+ * An import creates a whole class in one go; one round trip per row would add
+ * a few hundred inserts to an action a teacher is waiting on. Same failure
+ * policy as `audit`.
+ */
+export async function auditMany(entries: readonly AuditEntry[]): Promise<void> {
+  if (entries.length === 0) return;
+  try {
+    await prisma.auditLog.createMany({
+      data: entries.map((entry) => ({
+        actorId: entry.actorId ?? null,
+        action: entry.action,
+        entity: entry.entity,
+        entityId: entry.entityId ?? null,
+        before: entry.before == null ? undefined : redact(entry.before),
+        after: entry.after == null ? undefined : redact(entry.after),
+        ip: entry.ip ?? null,
+      })),
+    });
+  } catch (error) {
+    logger.error('audit.write_failed', {
+      action: entries[0]?.action,
+      entity: entries[0]?.entity,
+      count: entries.length,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
+
+/** Action names, so a typo cannot silently create a new one. */
 export const AUDIT = {
+  // M2 — auth
   loginSuccess: 'auth.login.success',
   loginFailed: 'auth.login.failed',
   loginBlocked: 'auth.login.blocked',
@@ -86,4 +118,24 @@ export const AUDIT = {
   totpEnrolled: 'auth.totp.enrolled',
   totpFailed: 'auth.totp.failed',
   languageChanged: 'user.language.changed',
+
+  // M3 — students, batches, slips
+  studentsImportPreviewed: 'students.import.previewed',
+  studentsImported: 'students.import.committed',
+  studentCreated: 'student.created',
+  studentUpdated: 'student.updated',
+  studentPasswordReset: 'student.password.reset',
+  studentBlocked: 'student.blocked',
+  studentUnblocked: 'student.unblocked',
+  /** Cleared a lockout from wrong passwords — not the same as unblocking. */
+  studentUnlocked: 'student.unlocked',
+  studentClassChanged: 'student.class.changed',
+  studentBatchChanged: 'student.batch.changed',
+  slipsPrinted: 'student.slips.printed',
+  batchCreated: 'batch.created',
+  batchRenamed: 'batch.renamed',
+  batchDeleted: 'batch.deleted',
+  facultyCreated: 'faculty.created',
+  facultyUpdated: 'faculty.updated',
+  facultyPasswordReset: 'faculty.password.reset',
 } as const;

@@ -30,6 +30,7 @@
     "db:reset": "prisma migrate reset --force",
     "db:studio": "prisma studio",
     "blueprints:check": "tsx scripts/check-blueprints.ts",
+    "templates:build": "tsx scripts/build-templates.ts",
     "realtime:dev": "tsx watch realtime/server.ts",
     "realtime:start": "tsx realtime/server.ts",
     "worker:dev": "tsx watch worker/index.ts",

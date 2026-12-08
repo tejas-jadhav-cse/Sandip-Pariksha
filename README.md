@@ -14,14 +14,17 @@ open are recorded in [`DECISIONS.md`](DECISIONS.md); anything deferred is in
 
 ## Status
 
-| Milestone | What it adds                                                                              | State    |
-| --------- | ----------------------------------------------------------------------------------------- | -------- |
-| M0        | Scaffold: Next.js 15, Astryx, i18n, Docker, test harness                                  | **done** |
-| M1        | Prisma schema, migrations, seed, blueprints                                               | **done** |
-| M2–M10    | Auth, students, syllabus, questions, papers, exam screen, checking, live exams, analytics | planned  |
+| Milestone | What it adds                                                              | State    |
+| --------- | ------------------------------------------------------------------------- | -------- |
+| M0        | Scaffold: Next.js 15, Astryx, i18n, Docker, test harness                  | **done** |
+| M1        | Prisma schema, migrations, seed, blueprints                               | **done** |
+| M2        | Auth: PRN sign-in, super-admin TOTP, sessions, RBAC, audit                | **done** |
+| M3        | Students, batches, CSV/Excel import, passwords and printed login slips    | **done** |
+| M4–M10    | Syllabus, questions, papers, exam screen, checking, live exams, analytics | planned  |
 
-Only the sign-in screens are real UI so far. Every other route renders a
-labelled placeholder so the navigation is walkable end to end.
+Real UI so far: the sign-in screens, `/f/students`, `/f/batches` and
+`/sa/faculty`. Every other route renders a labelled placeholder so the
+navigation is walkable end to end.
 
 ## Requirements
 
@@ -134,6 +137,35 @@ The sign-ins it creates are listed under
 [Daily development → Demo accounts](#demo-accounts), and `pnpm db:reset` is
 described there too — it is run by a person, not by Claude.
 
+## Importing a class
+
+Faculty import students from the department's ERP export — there is no live ERP
+integration (spec §13.5). The flow is **upload → check rows → confirm and issue
+passwords**, and nothing is created until the last step.
+
+```bash
+pnpm templates:build     # writes templates/student-import-template.xlsx
+```
+
+The app serves the same template from `/api/templates/students`, built from the
+same definition the importer validates against, so the file a teacher fills in
+can never be a version behind the parser. Columns may be in any order, common
+alternative headings are understood (`Name`, `Std`, `Div`, `Roll no`, `Parent
+contact` …), and anything unrecognised is kept against the student rather than
+dropped.
+
+Passwords are stored only as an Argon2id hash, so **a slip cannot be
+reprinted** — reprinting means resetting the password and printing the new one.
+Between issuing and printing, the plain passwords live in Redis for fifteen
+minutes under a one-time token that only the teacher who issued them can
+download (DECISIONS.md D-29). Both formats come off the same screen: A4 login
+slips, eight to a page, or a one-row-per-student credential list.
+
+A student who mistypes their slip five times is locked out for fifteen minutes
+(spec §16). **Unlock account** on the students screen clears that without
+touching the password, so nobody has to reprint a slip mid-class. Every one of
+these actions is written to the audit log.
+
 ## Checks
 
 ```bash
@@ -156,6 +188,7 @@ realtime/      Socket.IO server for live exams (M9)
 worker/        BullMQ workers: imports, PDF text, slips, auto-submit, analytics
 prisma/        schema, migrations, seed (M1)
 messages/      en.json / mr.json — UI strings only, never content
+templates/     generated .xlsx upload templates (pnpm templates:build)
 docker/        Dockerfiles, Caddyfile, infra and production compose files
 tests/         unit (vitest), e2e (playwright), load (k6, M10)
 ```

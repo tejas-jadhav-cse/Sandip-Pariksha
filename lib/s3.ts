@@ -1,4 +1,4 @@
-import {GetObjectCommand, HeadBucketCommand, PutObjectCommand, S3Client} from '@aws-sdk/client-s3';
+import {GetObjectCommand, ListBucketsCommand, PutObjectCommand, S3Client} from '@aws-sdk/client-s3';
 import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
 import {getEnv} from './env';
 
@@ -48,9 +48,36 @@ export async function signUploadUrl(
   return getSignedUrl(getS3(), command, {expiresIn: ttl});
 }
 
+/** Stores an object privately. Returns the key it was written under. */
+export async function putObject(
+  key: string,
+  body: Uint8Array,
+  contentType: string,
+): Promise<string> {
+  await getS3().send(
+    new PutObjectCommand({Bucket: getBucket(), Key: key, Body: body, ContentType: contentType}),
+  );
+  return key;
+}
+
+/** Reads an object back into memory. Used by the import worker and confirm step. */
+export async function getObject(key: string): Promise<Uint8Array> {
+  const response = await getS3().send(new GetObjectCommand({Bucket: getBucket(), Key: key}));
+  const body = response.Body;
+  if (!body) throw new Error(`${key} is empty`);
+  return new Uint8Array(await body.transformToByteArray());
+}
+
+/**
+ * Is the object store reachable?
+ *
+ * `ListBuckets`, not `HeadBucket`: SeaweedFS answers HeadBucket with a 404
+ * even for a bucket it will happily read and write, so the old check reported
+ * storage as down while uploads were working.
+ */
 export async function pingS3(): Promise<boolean> {
   try {
-    await getS3().send(new HeadBucketCommand({Bucket: getBucket()}));
+    await getS3().send(new ListBucketsCommand({}));
     return true;
   } catch {
     return false;

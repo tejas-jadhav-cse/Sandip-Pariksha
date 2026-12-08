@@ -1,0 +1,95 @@
+/* Students, import and login slips — matches design/FacultyStudents.dc.html
+ * at 1440 and 390. Astryx tokens only; the layout pieces Astryx has no
+ * component for (the two-column split, the four count tiles, the dashed slip)
+ * live here. */
+
+.page {
+  max-width: 1360px;
+}
+
+.columns {
+  align-items: flex-start;
+}
+
+/* The table takes the room and the aside keeps its 300px, until the viewport
+ * is too narrow for both and the aside drops underneath. */
+.tableColumn {
+  flex: 999 1 640px;
+  min-width: 0;
+}
+
+.aside {
+  flex: 1 1 300px;
+}
+
+.filters {
+  padding: var(--spacing-3) var(--spacing-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* The design's selection bar is the accent surface. Astryx's selection
+ * toolbar paints `--color-background-muted`, so the token is re-pointed for
+ * this one element rather than the component being rebuilt by hand
+ * (DECISIONS.md D-28). Still tokens, still the Astryx component. */
+.selectionBar {
+  --color-background-muted: var(--color-accent);
+  --color-text-primary: var(--color-on-accent);
+  --color-text-secondary: var(--color-on-accent);
+  --color-icon-primary: var(--color-on-accent);
+  --color-icon-secondary: var(--color-on-accent);
+  --color-overlay-hover: rgb(255 255 255 / 12%);
+}
+
+/* A seven-column roll does not fit a phone. Astryx's guidance for that is to
+ * let the columns keep their width and scroll sideways, rather than squeeze
+ * names into one letter per line. */
+.tableScroll {
+  overflow-x: auto;
+}
+
+.tableScroll > * {
+  min-width: 820px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-2);
+}
+
+.tile {
+  min-width: 0;
+}
+
+.nameLink {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+
+.nameLink:hover {
+  text-decoration: underline;
+}
+
+.errorText {
+  color: var(--color-text-error);
+}
+
+/* The slip as it will print: A4, eight to a page, cut along the dashes. */
+.slip {
+  border: 1.5px dashed var(--color-border-control);
+  border-radius: var(--radius-element);
+  padding: var(--spacing-3);
+}
+
+.slipRows {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 2px var(--spacing-2);
+}
+
+@media (max-width: 767px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

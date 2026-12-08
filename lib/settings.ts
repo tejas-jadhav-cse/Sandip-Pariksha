@@ -29,6 +29,9 @@ export const SETTING_DEFAULTS = {
    */
   'security.trustedNetworks': [] as readonly string[],
   'security.sessionTimeoutHours': 12,
+  /** Printed on login slips and credential lists (spec §13.6). */
+  'branding.collegeName': 'Sandip University JC',
+  'branding.appName': 'IT Practice',
   'security.forcePasswordChangeOnFirstLogin': false,
   'i18n.defaultLanguage': 'en',
 } as const;
