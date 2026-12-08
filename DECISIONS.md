@@ -77,7 +77,7 @@ cleanly. `next.config.ts` enables standalone on every non-Windows platform
 ### D-09 · `/api/health` reports process liveness only
 
 M0 has no schema and no bucket contents, so the route returns `{ok, uptime}`
-rather than pinging Postgres, Redis and MinIO. Dependency checks are added with
+rather than pinging Postgres, Redis and object storage. Dependency checks are added with
 the clients that need them (M1/M2); the operator-facing view is `/sa/health`
 (M10). `lib/redis.ts` and `lib/s3.ts` already export `pingRedis()` / `pingS3()`
 for that.
@@ -91,7 +91,7 @@ milestones must follow. Note it contradicts nothing in the spec except tone —
 where it says "no `<div>`", the spec's CSS-Modules rule still applies to the
 custom exam screen.
 
-### D-11 · Sidebar navigation has no icons yet
+### D-11 · Sidebar navigation has no icons yet — **superseded by D-13**
 
 Astryx's built-in icon meanings cover UI affordances (close, search, filter,
 upload), not domain concepts like "syllabus" or "live exam". Rather than add an
@@ -104,3 +104,118 @@ icon library outside the fixed stack, `SideNavItem`s are label-only. Tracked in
 `/s/exam/[attemptId]` can never render navigation that would let a student
 leave a paper. `/sa/login` sits outside `app/sa/(admin)/` for the same reason —
 it is a standalone dark page the app never links to (spec §12.1).
+
+---
+
+## Post-M0 — design reference and schema decisions
+
+### D-13 · lucide-react for navigation and domain icons (supersedes D-11)
+
+Astryx has no icon for "syllabus", "live exam" or "question bank", so the
+sidebars use `lucide-react`. **Astryx's own icon meanings stay first choice**
+wherever it has one — `close`, `search`, `funnel`, `upload`, `chevron*`,
+`arrowsUpDown` and the status icons are passed as the plain strings Astryx
+documents, never re-imported from lucide. Icons live on the items in
+`components/shell/nav-items.ts`, so a nav entry carries its icon with it.
+
+### D-14 · Dark surfaces flip `color-scheme`, they do not hard-code hex
+
+`design/Login.dc.html` paints the hero panel with literal `#303030`, `#9e9e9e`
+and `#262626`. Those are exactly the **dark-mode values** of
+`--color-background-gray`, `--color-text-secondary` and the neutral fill: every
+Astryx colour token is a `light-dark()` tuple, and `light-dark()` resolves
+against the element's own computed `color-scheme`. So `.hero` (and the
+super-admin lockup) set `color-scheme: dark` and then use the ordinary tokens.
+The dark panel costs no raw hex, keeps spec §5.5's rule intact, and will follow
+the theme if its palette ever changes. Same technique will serve the exam
+screen's accent top bar in M7.
+
+### D-15 · Concept codes are unique per syllabus version
+
+`Concept.code` is `@unique` globally in spec §7, which would stop the NEP Class
+11 syllabus (2027-28) from reusing a code an earlier version already used.
+`versionId` is denormalised onto `Topic` and `Concept` and the constraint
+becomes `@@unique([versionId, code])`. Chapter already scopes this way
+(`@@unique([versionId, code])`), so the tree is now consistent at all three
+levels. Denormalising rather than joining through `Topic → Chapter` keeps the
+uniqueness check a single index and makes "every concept in this version" a
+one-table query, which the question bank and analytics both want.
+
+### D-16 · A Q6 MATCH bank item is **one pair**, not a four-pair block
+
+The blueprint spreads Q6's 4 marks across four _different_ chapters (1 mark =
+1 pair each), but spec §13.2 described the bank item as a whole 4-pair question
+tied to a single concept. Both cannot hold. The pair wins:
+
+- A `MATCH` `Question` row is a single pair — `body` is the left item,
+  `answerKey` is its right item, `marks` is 1, and it hangs off one concept.
+- `options` carries that pair's own distractor right-items.
+- The paper engine (M6) assembles the one displayed Q6 question from 4 pairs,
+  picked per the blueprint's Q6 cells (one per chapter as the matrix says), and
+  adds **1 extra distractor** to the right column — so 4 left items face 5
+  right items, which is how the board sets it.
+- Scoring is unchanged: 1 mark per correctly matched pair (spec §9.2).
+
+Consequence: the `Q6_MATCH` template sheet (§13.2) is one row per pair, not one
+row per question. Analytics also improve — a wrong pair now blames the concept
+that owns it instead of the whole block.
+
+### D-17 · Control heights follow Astryx's size tokens, not the mock's pixels
+
+The design draws inputs at 40px (desktop) / 44px (mobile) and the primary
+button at 44px / 48px. Astryx exposes control height only through
+`size="sm|md|lg"` (28 / 32 / 36px) and `Button` takes no `className`, so those
+exact pixels are not reachable without ejecting the components. Everything uses
+`size="lg"`, which spec §5.2 itself lists as the large control height. Revisit
+only if the board's own exam software forces a bigger touch target — spec §10.1
+already calls for 40–44px buttons _inside the exam screen_, which is custom UI
+and can hit those numbers directly.
+
+### D-18 · `design/` is read-only reference, compared via `pnpm design:shots`
+
+The 23 canvas screens live in `design/` and are never imported or copied — they
+use the design tool's own template syntax (`<x-dc>`, `<sc-for>`, `{{…}}`). To
+make the comparison CLAUDE.md §0.11 asks for repeatable, `pnpm design:shots`
+screenshots any route at the canvas widths (1440 and 390) into `.design-shots/`
+(gitignored). It needs a server already running and takes routes as arguments.
+
+Two deliberate departures from the mock on the sign-in screens:
+
+- The password show/hide button is kept on the compact layout, where
+  `LoginMobile.dc.html` has none. Typing a slip password blind on a phone is
+  exactly where it is most needed.
+- The canvas's "Faculty preview" link beside the footer note is omitted: it is
+  the design tool's way of jumping between canvas files, not a product feature.
+
+### D-19 · Object storage is SeaweedFS, because MinIO's images were withdrawn
+
+Spec §4 fixes MinIO as the S3-compatible store. It is no longer obtainable:
+`minio/minio` and `minio/mc` are gone from Docker Hub (the registry answers
+`object not found`), and `quay.io/minio/minio` — the registry MinIO's own docs
+point at — answers `unauthorized` for every tag, including pinned
+`RELEASE.*` ones. Docker Hub itself is fine; `postgres:16-alpine` and
+`redis:7-alpine` pull normally from the same machine.
+
+The store is now **SeaweedFS** (`chrislusf/seaweedfs:4.57`), pinned:
+
+- Apache-2.0, actively maintained, and freely pullable.
+- `weed server -s3` runs master, volume, filer and the S3 gateway in a single
+  container — one service replaces the old `minio` + `minio-init` pair.
+- Identities and keys come from `docker/seaweedfs-s3.json` (dev) or a file the
+  container writes from `.env` at start-up (prod), so no secret is committed.
+- `-autoCreateBucket` is on for admin identities, so the `lms` bucket appears on
+  first upload and the bucket-creating init container is gone.
+
+**No application code changed.** `lib/s3.ts` talks `@aws-sdk/client-s3` to
+`S3_ENDPOINT` with `forcePathStyle: true`, which SeaweedFS serves exactly as
+MinIO did; a `CreateBucket` / `PutObject` / `GetObject` round-trip against the
+container was verified before the switch.
+
+Two knock-on changes: the dev credentials are now `lms` /
+`lms-dev-secret-key` instead of `minio` / `minio12345` (spec §4.2's values named
+a product that is no longer there), and the admin console moved from
+`:9001` to the SeaweedFS cluster UI on `:9333` and file browser on `:8888`.
+
+`CLAUDE.md` still says MinIO — the spec is the client's document and is left as
+written. **This entry is the correction**, and §19's "MinIO mirror" backup step
+(M10) becomes a mirror of the SeaweedFS `/data` volume.

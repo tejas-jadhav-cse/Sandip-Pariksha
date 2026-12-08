@@ -481,8 +481,8 @@ model Question {
   concept        Concept    @relation(fields: [conceptId], references: [id])
   type           QType
   body           String                            // may contain `code` spans; images via ![](s3key)
-  options        Json?                             // MCQ: ["controls","autoplay",...]; MATCH: {left:[...], right:[...]}
-  answerKey      Json                              // FIB: null (use acceptedAnswers); TF: true|false; MCQ1: 1; MCQ2: [0,1]; MCQ3: [0,2,4]; MATCH: {"0":"C","1":"A",...}; SHORT/CODE: null
+  options        Json?                             // MCQ: ["controls","autoplay",...]; MATCH: {distractors:[...]} — extra right-column items for this pair
+  answerKey      Json                              // FIB: null (use acceptedAnswers); TF: true|false; MCQ1: 1; MCQ2: [0,1]; MCQ3: [0,2,4]; MATCH: the right item of this one pair (string); SHORT/CODE: null
   acceptedAnswers String[]                         // FIB extra accepted answers
   modelAnswer    String?
   markingPoints  String[]
@@ -678,7 +678,7 @@ export function normalise(s: string): string {
 | MCQ1 | exact |
 | MCQ2 (2 marks) | student must select ≤ 2. If any selected option is wrong → 0. Else 1 mark per correct option selected. |
 | MCQ3 (3 marks) | select ≤ 3. Any wrong → 0. Else 1 per correct. |
-| MATCH (4 pairs) | 1 per correct pair |
+| MATCH (4 pairs) | 1 per correct pair. Each pair is its own bank item of 1 mark (DECISIONS.md D-16); the displayed Q6 question shows 4 left items against 5 right items. |
 | SHORT | manual 0–2 in steps of 0.5. If more than 5 attempted, the **first 5 attempted (by section order)** count; the rest show "not counted". |
 | CODE | manual 0–5 in steps of 0.5. Per Q8 part, if both OR options attempted, the **higher** mark counts. |
 | No negative marking. |
@@ -823,7 +823,7 @@ Common columns on every sheet: `Concept code* | Difficulty (Easy/Medium/Hard) | 
 | Q3_MCQ1 | `Option A* … Option D*` · `Correct* (one letter)` |
 | Q4_MCQ2 | `Option A* … Option E*` (F optional) · `Correct* (two letters, e.g. B,D)` |
 | Q5_MCQ3 | `Option A* … Option F*` · `Correct* (three letters)` |
-| Q6_MATCH | `Left 1*…Left 4*` · `Right A*…Right E*` · `Correct pairs* (e.g. 1-C,2-A,3-E,4-B)` |
+| Q6_MATCH | **One row per pair** (DECISIONS.md D-16). `Left item*` · `Right item*` · `Distractor right items` (one per line). The `Question*` common column is not used on this sheet; `Left item*` takes its place. The engine assembles one Q6 question from 4 pairs (one per chapter, per the blueprint's Q6 cells) plus 1 extra distractor in the right column. |
 | Q7_SHORT | `Model answer*` · `Marking points*` (one per line, each "text — marks") |
 | Q8_CODE | `Language* (HTML/JS)` · `Task*` · `Model solution*` · `Marking points*` |
 Images: put `![](image-file-name.png)` in Question and upload a .zip with the images alongside. Validation per row (required fields, concept exists, letters valid, counts right, marks sum for marking points = section marks); preview with row-level errors; imported as DRAFT; bulk approve → PUBLISHED.
