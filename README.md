@@ -40,19 +40,29 @@ docker compose up --build
 
 The app is on <http://localhost:3000>, the realtime server on `:4000`.
 
-### Day to day (faster)
+## Daily development
 
-Infrastructure in Docker, the app processes on your machine with fast refresh:
+This is the normal working mode: Postgres, Redis and object storage in Docker,
+the app processes on your machine with fast refresh.
 
-```bash
+```powershell
 docker compose -f docker/compose.infra.yml up -d
-pnpm install
-pnpm dev            # http://localhost:3000
-pnpm realtime:dev   # Socket.IO, :4000
-pnpm worker:dev     # BullMQ
 ```
 
-For this mode point `.env` at the published ports:
+```powershell
+pnpm install
+```
+
+```powershell
+pnpm dev
+```
+
+`pnpm dev` serves <http://localhost:3000>. Add `pnpm realtime:dev` (Socket.IO on
+`:4000`) and `pnpm worker:dev` (BullMQ) in their own terminals when you are
+working on live exams or background jobs — nothing before M9 needs them.
+
+This mode needs `.env` pointed at the published ports rather than the compose
+service names:
 
 ```
 DATABASE_URL=postgresql://lms:lms@localhost:5432/lms
@@ -60,10 +70,44 @@ REDIS_URL=redis://localhost:6379
 S3_ENDPOINT=http://localhost:9000
 ```
 
-Object storage is **SeaweedFS**, not MinIO — MinIO's community images were
-withdrawn from Docker Hub and quay.io (DECISIONS.md D-19). It speaks the same S3
-API, so only the compose service changed. Its cluster UI is on
-<http://localhost:9333> and the file browser on <http://localhost:8888>.
+Stop it with `docker compose -f docker/compose.infra.yml down`. The data
+survives; `down -v` is what throws it away.
+
+### Demo accounts
+
+Seeded only when `SEED_SAMPLE=true`, which production never sets.
+
+| Role               | Login                                     | Password                                             |
+| ------------------ | ----------------------------------------- | ---------------------------------------------------- |
+| Super admin        | `$SUPER_ADMIN_EMAIL` (at `/sa/login`)     | `$SUPER_ADMIN_INITIAL_PASSWORD`, then TOTP enrolment |
+| Faculty            | `FAC-IT-007` — Prof. Meera Deshmukh       | `Faculty@123`                                        |
+| Student (Science)  | `2026SUJC01234` — Aarav Patil, 12 Sci A   | `Kx7mP2qa`                                           |
+| Student (Commerce) | `2026SUJC02234` — Isha Kulkarni, 12 Com A | `Kx7mP2qb`                                           |
+| Student (Std 11)   | `2026SUJC03234` — Kabir Salunkhe          | `Kx7mP2qc`                                           |
+
+Four more students per Std 12 stream are seeded across divisions A and B; their
+passwords are in [`prisma/seed/demo-users.ts`](prisma/seed/demo-users.ts).
+
+### Resetting the database
+
+`pnpm db:seed` is idempotent, so re-running it after a schema or seed change is
+usually enough. When you need a clean slate:
+
+```powershell
+pnpm db:reset
+```
+
+**Run this yourself.** It drops the database and everything in it, then replays
+the migrations and re-seeds. Prisma's CLI refuses the command outright when it
+detects an AI agent, so Claude cannot run it for you — it will ask. Never point
+it at anything but a development database.
+
+### Object storage
+
+**SeaweedFS**, not MinIO — MinIO's community images were withdrawn from Docker
+Hub and quay.io (DECISIONS.md D-19). It speaks the same S3 API, so only the
+compose service changed. Its cluster UI is on <http://localhost:9333> and the
+file browser on <http://localhost:8888>.
 
 ## Database
 
@@ -86,20 +130,9 @@ students, batches and a sample question bank only when `SEED_SAMPLE=true`.
 Every sample row carries `source: SAMPLE` and a `[Sample]` prefix, so
 `DELETE FROM "Question" WHERE source = 'SAMPLE'` clears them.
 
-### Demo accounts
-
-Development only, seeded when `SEED_SAMPLE=true`.
-
-| Role               | Login                                     | Password                                             |
-| ------------------ | ----------------------------------------- | ---------------------------------------------------- |
-| Super admin        | `$SUPER_ADMIN_EMAIL` (at `/sa/login`)     | `$SUPER_ADMIN_INITIAL_PASSWORD`, then TOTP enrolment |
-| Faculty            | `FAC-IT-007` — Prof. Meera Deshmukh       | `Faculty@123`                                        |
-| Student (Science)  | `2026SUJC01234` — Aarav Patil, 12 Sci A   | `Kx7mP2qa`                                           |
-| Student (Commerce) | `2026SUJC02234` — Isha Kulkarni, 12 Com A | `Kx7mP2qb`                                           |
-| Student (Std 11)   | `2026SUJC03234` — Kabir Salunkhe          | `Kx7mP2qc`                                           |
-
-Four more students per Std 12 stream are seeded across divisions A and B; their
-passwords are in [`prisma/seed/demo-users.ts`](prisma/seed/demo-users.ts).
+The sign-ins it creates are listed under
+[Daily development → Demo accounts](#demo-accounts), and `pnpm db:reset` is
+described there too — it is run by a person, not by Claude.
 
 ## Checks
 
