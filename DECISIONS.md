@@ -166,10 +166,29 @@ The design draws inputs at 40px (desktop) / 44px (mobile) and the primary
 button at 44px / 48px. Astryx exposes control height only through
 `size="sm|md|lg"` (28 / 32 / 36px) and `Button` takes no `className`, so those
 exact pixels are not reachable without ejecting the components. Everything uses
-`size="lg"`, which spec §5.2 itself lists as the large control height. Revisit
-only if the board's own exam software forces a bigger touch target — spec §10.1
-already calls for 40–44px buttons _inside the exam screen_, which is custom UI
-and can hit those numbers directly.
+`size="lg"`, which spec §5.2 itself lists as the large control height.
+
+**On a phone that is not good enough.** Spec §5.4 asks for 44px touch targets,
+and 36px is a thumb-sized miss. Below 768px every interactive control is
+floored at 44px by one rule in `app/globals.css`, keyed on the semantic classes
+Astryx ships (`.astryx-button`, `.astryx-text-input`, `.astryx-selector`, and
+the rest). Why there and not per component:
+
+- `Button` and `Card` take no `className`, so a per-screen override is not even
+  reachable — the rule would have to become a wrapper on every screen.
+- A rule that must be remembered each time a screen is built is a rule that
+  will be forgotten on one. This one applies to screens nobody has written yet.
+- `min-height`, not `height`: it clamps what the component set without fighting
+  it, so a multi-line text area or a wrapped button still grows past 44px.
+  `min-width` squares up icon-only buttons — the password eye is the obvious
+  one — and does nothing to a full-width button.
+
+Desktop is untouched at 36px, which keeps a lab PC's forms compact. The exam
+screen is desktop-only (spec §10), so the rule never reaches it; its own
+40–44px buttons are set in `components/exam/layout.ts`.
+
+`tests/e2e/auth.spec.ts` asserts both floors — 44 on the phone project, 36 on
+the desktop one — so a later screen cannot quietly drop below either.
 
 ### D-18 · `design/` is read-only reference, compared via `pnpm design:shots`
 

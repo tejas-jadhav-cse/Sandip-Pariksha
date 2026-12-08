@@ -38,6 +38,45 @@
     outline-offset: 2px;
   }
 
+  /* -------------------------------------------------------------------------
+   * Touch targets (spec §5.4: "Touch targets ≥ 44 px on mobile").
+   *
+   * Astryx's largest standard control is 36px (`size="lg"`, --size-element-lg),
+   * which is right for a lab PC and too small for a thumb. Below the tablet
+   * breakpoint every interactive control is floored at 44px here — once, for
+   * the whole app, rather than per component: `Button` and `Card` take no
+   * `className`, so a per-screen override is not even reachable, and a rule
+   * that has to be remembered on every new screen is a rule that will be
+   * forgotten on one.
+   *
+   * `min-height` rather than `height`: it clamps whatever the component set
+   * without fighting it, so a multi-line textarea or a wrapped button still
+   * grows past 44px. `min-width` squares up icon-only buttons, which are the
+   * easiest targets to miss, and does nothing to a full-width one.
+   *
+   * The exam screen is desktop-only (spec §10), so none of this reaches it;
+   * its own 40–44px buttons are set in components/exam/layout.ts.
+   * ---------------------------------------------------------------------- */
+  @media (max-width: 767px) {
+    .astryx-button,
+    .astryx-text-input,
+    .astryx-text-area,
+    .astryx-number-input,
+    .astryx-date-input,
+    .astryx-file-input,
+    .astryx-selector,
+    .astryx-switch,
+    .astryx-checkbox-input,
+    .astryx-radio-list-item,
+    .astryx-segmented-control-item {
+      min-height: 44px;
+    }
+
+    .astryx-button {
+      min-width: 44px;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

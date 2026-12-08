@@ -1,4 +1,4 @@
-import {expect, test} from '@playwright/test';
+import {type Page, expect, test} from '@playwright/test';
 import {DEMO, LOCKABLE, signIn, signOut, submit, unlock} from './helpers/auth';
 
 /**
@@ -135,4 +135,52 @@ test.describe('lockout', () => {
     await signIn(page, account.loginId, account.password);
     await expect(page).toHaveURL(/\/s$/);
   });
+});
+
+/**
+ * Control heights (spec §5.4 on a phone, §5.2 on a lab PC).
+ *
+ * One rule in app/globals.css floors every interactive control at 44px below
+ * 768px and leaves the desktop on Astryx's 36px. Measuring it here is what
+ * stops a later screen quietly dropping below either figure, and what catches
+ * the rule leaking out of its media query onto a desktop form.
+ */
+test.describe('control heights', () => {
+  const EVERY_CONTROL =
+    '.astryx-button, .astryx-text-input, .astryx-selector, .astryx-segmented-control-item';
+  const FORM_CONTROLS = '.astryx-button, .astryx-text-input, .astryx-selector';
+
+  const measure = (page: Page, selector: string) =>
+    page.locator(selector).evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        label: node.textContent?.trim().slice(0, 20) || '(icon)',
+        height: Math.round(node.getBoundingClientRect().height),
+      })),
+    );
+
+  for (const path of ['/login', '/sa/login']) {
+    test(`controls on ${path} suit the viewport`, async ({page}) => {
+      await page.goto(path);
+
+      const width = page.viewportSize()?.width ?? 0;
+      expect(width).toBeGreaterThan(0);
+
+      if (width < 768) {
+        // A thumb needs 44px, and that includes the language switch.
+        const controls = await measure(page, EVERY_CONTROL);
+        expect(controls.length).toBeGreaterThan(0);
+        for (const control of controls) {
+          expect(control.height, `${control.label} on ${path}`).toBeGreaterThanOrEqual(44);
+        }
+      } else {
+        // A mouse does not, and a 44px form on a lab PC would mean the rule
+        // had escaped its media query. 36px is Astryx's `size="lg"`.
+        const controls = await measure(page, FORM_CONTROLS);
+        expect(controls.length).toBeGreaterThan(0);
+        for (const control of controls) {
+          expect(control.height, `${control.label} on ${path}`).toBe(36);
+        }
+      }
+    });
+  }
 });
