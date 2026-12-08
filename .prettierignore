@@ -11,3 +11,7 @@ prisma/generated/
 templates/*.xlsx
 CLAUDE.md
 AGENTS.md
+
+# Read-only UI reference exported from the Claude Design canvas.
+# Must stay byte-identical to the export — never reformat (DECISIONS.md D-18).
+design/

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Topic search on mobile</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="astryx/neutral.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:var(--color-text-info);text-decoration:none}
+mark{background:var(--color-warning-muted);color: var(--color-text-primary);border-radius:3px;padding: 0 2px}
+</style>
+</helmet>
+<div data-astryx-theme="neutral" style="width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; font-family: var(--font-family-body); font-size: var(--font-size-base); line-height: 1.43; background: var(--color-background-body); color: var(--color-text-primary); display: flex; flex-direction: column">
+<header style="background: var(--color-background-card); padding: var(--spacing-4); display: flex; flex-direction: column; gap: var(--spacing-3); border-bottom: 1px solid var(--color-border)">
+<div style="display: flex; gap: var(--spacing-2); align-items: center">
+<label style="flex: 1; display: flex; align-items: center; gap: var(--spacing-2); height: 44px; padding: 0 var(--spacing-3); border-radius: var(--radius-element); background: var(--color-background-card); box-shadow: inset 0 0 0 2px #1b1b1b"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input aria-label="Search a topic" value="cookies" style="border: 0; outline: 0; flex: 1; min-width: 0; font: 16px var(--font-family-body)"></label>
+<a href="StudentHomeMobile.dc.html" style="font-weight: var(--font-weight-semibold); color: var(--color-text-primary); padding: 0 var(--spacing-1)">Cancel</a>
+</div>
+<div style="display: flex; gap: 6px; overflow: hidden">
+<span style="padding: 6px var(--spacing-3); border-radius: var(--radius-full); background: var(--color-accent); color: var(--color-on-accent); font-size: 13px; font-weight: var(--font-weight-semibold)">All 7</span>
+<span style="padding: 6px var(--spacing-3); border-radius: var(--radius-full); background: var(--color-neutral); font-size: 13px; font-weight: var(--font-weight-semibold)">Concepts 2</span>
+<span style="padding: 6px var(--spacing-3); border-radius: var(--radius-full); background: var(--color-neutral); font-size: 13px; font-weight: var(--font-weight-semibold)">Notes 3</span>
+<span style="padding: 6px var(--spacing-3); border-radius: var(--radius-full); background: var(--color-neutral); font-size: 13px; font-weight: var(--font-weight-semibold)">Questions 2</span>
+</div>
+</header>
+<div style="flex: 1; overflow: hidden; padding: var(--spacing-4); display: flex; flex-direction: column; gap: var(--spacing-3)">
+<div style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); line-height: 20px">CONCEPTS</div>
+<a href="ConceptMobile.dc.html" style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: 14px; display: flex; flex-direction: column; gap: 6px; color: var(--color-text-primary)">
+<div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">Ch 5 Server-Side Scripting (PHP) · 5.4</div>
+<div style="font-weight: var(--font-weight-semibold); font-size: 16px"><mark>Cookies</mark> in PHP</div>
+<div style="color: var(--color-text-secondary)">A <mark>cookie</mark> is a small file the server stores on the user's computer, created with setcookie() and read with $_COOKIE.</div>
+<div style="display: flex; gap: var(--spacing-2); margin-top: 4px"><span style="height: 32px; padding: 0 var(--spacing-3); border-radius: var(--radius-element); background: var(--color-accent); color: var(--color-on-accent); font-weight: var(--font-weight-semibold); font-size: 13px; display: flex; align-items: center">Quick test · 5 Qs</span><span style="height: 32px; padding: 0 var(--spacing-3); border-radius: var(--radius-element); background: var(--color-neutral); font-weight: var(--font-weight-semibold); font-size: 13px; display: flex; align-items: center">Mind map</span></div>
+</a>
+<a href="ConceptMobile.dc.html" style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: 14px; display: flex; flex-direction: column; gap: var(--spacing-1); color: var(--color-text-primary)">
+<div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">Ch 5 PHP · 5.4</div>
+<div style="font-weight: var(--font-weight-semibold)">Sessions vs <mark>cookies</mark></div>
+<div style="color: var(--color-text-secondary)">Sessions keep data on the server; <mark>cookies</mark> keep it in the browser.</div>
+</a>
+<div style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); margin-top: 4px; line-height: 20px">IN NOTES</div>
+<div style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); overflow: hidden">
+<div style="padding: var(--spacing-3) 14px; display: flex; justify-content: space-between; gap: var(--spacing-3)"><div><div style="font-weight: var(--font-weight-semibold)">Ch 5 quick notes</div><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">page 4 · “setcookie(name, value, expire)”</div></div><span style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">PDF</span></div>
+<div style="padding: var(--spacing-3) 14px; display: flex; justify-content: space-between; gap: var(--spacing-3); border-top: 1px solid var(--color-border)"><div><div style="font-weight: var(--font-weight-semibold)">Ch 6 E-Commerce mind map</div><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">“tracking <mark>cookies</mark> and privacy”</div></div><span style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">PDF</span></div>
+</div>
+<div style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); margin-top: 4px; line-height: 20px">RECENT SEARCHES</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><span style="padding: 6px 10px; border-radius: var(--radius-full); background: var(--color-background-card); border: 1px solid var(--color-border-emphasized); font-size: 13px">onclick</span><span style="padding: 6px 10px; border-radius: var(--radius-full); background: var(--color-background-card); border: 1px solid var(--color-border-emphasized); font-size: 13px">meta tags SEO</span><span style="padding: 6px 10px; border-radius: var(--radius-full); background: var(--color-background-card); border: 1px solid var(--color-border-emphasized); font-size: 13px">5G features</span></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

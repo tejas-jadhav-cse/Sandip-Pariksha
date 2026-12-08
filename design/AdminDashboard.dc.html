@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Syllabus and blueprints</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="astryx/neutral.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f1f1f1}
+a{color:var(--color-text-info);text-decoration:none}a:hover{color:var(--color-on-info-muted)}
+.nv{display:flex;align-items:center;height: var(--size-element-lg);padding: 0 var(--spacing-3);border-radius: var(--radius-element);color:var(--color-background-gray)}
+.nv:hover{background:rgba(255,255,255,.08);color: var(--color-on-accent)}
+.cell{width:44px;height:32px;text-align:center;border:1px solid var(--color-border-emphasized);border-radius: var(--radius-inner);font:14px var(--font-family-body)}
+</style>
+</helmet>
+<div data-astryx-theme="neutral" style="font-family: var(--font-family-body); font-size: var(--font-size-base); line-height: 1.43; color: var(--color-text-primary); background: var(--color-background-body); min-height: 100vh; display: flex; flex-wrap: wrap">
+<nav aria-label="Administration" style="flex: 1 1 240px; max-width: 100%; background: var(--color-accent); padding: var(--spacing-5) var(--spacing-3); display: flex; flex-direction: column; gap: 2px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 var(--spacing-2) var(--spacing-4); color: var(--color-on-accent)"><div data-picture-slot="contain" style="width: 32px; height: 32px; border-radius: var(--radius-inner); background: #303030; font-size: 8px; color: #9e9e9e; display: flex; align-items: center; justify-content: center">Logo</div><div style="line-height: 1.2"><div style="font-weight: var(--font-weight-bold)">Administration</div><div style="font-size: var(--font-size-sm); color: #9e9e9e; line-height: 20px">Super admin</div></div></div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="11">
+<a class="nv" href="AdminDashboard.dc.html" style="background: {{n.bg}}; font-weight: {{n.fw}}; color: {{n.c}}">{{n.label}}</a>
+</sc-for>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: var(--spacing-7) var(--spacing-8) var(--spacing-12); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--spacing-5)">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--spacing-3); align-items: center">
+<div><h1 style="margin: 0; font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 32px">Syllabus and blueprints</h1><div style="color: var(--color-text-secondary)">Chapters, content slots and paper patterns come from here. Nothing is hard-coded.</div></div>
+<button type="button" style="height: var(--size-element-lg); padding: 0 14px; border: 0; border-radius: var(--radius-element); background: var(--color-accent); color: var(--color-on-accent); font: 600 var(--font-size-base) var(--font-family-body)">Import syllabus file</button>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--spacing-3)">
+<sc-for list="{{health}}" as="h" hint-placeholder-count="4">
+<div style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: 14px var(--spacing-4); display: flex; gap: 10px; align-items: center"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{h.dot}}"></span><div><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); line-height: 20px">{{h.l}}</div><div style="font-weight: var(--font-weight-semibold)">{{h.v}}</div></div></div>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-4)">
+<sc-for list="{{standards}}" as="s" hint-placeholder-count="3">
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-5); display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 24px">{{s.name}}</h2><span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: {{s.bb}}; color: {{s.bf}}; border: {{s.border}}; line-height: 20px">{{s.badge}}</span></div>
+<div style="color: var(--color-text-secondary)">{{s.desc}}</div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid var(--color-border)"><span>Visible to students</span>
+<span role="switch" aria-checked="{{s.aria}}" aria-label="Visible to students" style="width: 40px; height: 24px; border-radius: var(--radius-full); background: {{s.track}}; position: relative; display: inline-block"><span style="position: absolute; top: 3px; left: {{s.knob}}; width: 18px; height: 18px; border-radius: 50%; background: var(--color-background-card)"></span></span></div>
+</section>
+</sc-for>
+</div>
+
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-5); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--spacing-3); align-items: center">
+<div><h2 style="margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 24px">Blueprint · XII Commerce · 2026-27</h2><div style="font-size: 13px; color: var(--color-text-secondary)">Marks per chapter and question type. Q8A and Q8B are both HTML in Commerce.</div></div>
+<div style="display: flex; gap: var(--spacing-2); align-items: center">
+<div style="display: inline-flex; background: var(--color-neutral); border-radius: var(--radius-element); padding: 3px; font-weight: var(--font-weight-semibold); font-size: 13px"><span style="padding: 5px var(--spacing-3); border-radius: var(--radius-inner); color: var(--color-text-secondary)">Science</span><span style="padding: 5px var(--spacing-3); border-radius: var(--radius-inner); background: var(--color-background-card)">Commerce</span></div>
+<span style="font-size: 13px; font-weight: var(--font-weight-semibold); padding: var(--spacing-1) 10px; border-radius: var(--radius-full); background: var(--color-success-muted); color: var(--color-on-success-muted)">Total 80 ✓</span>
+</div>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 13px">
+<thead><tr style="color: var(--color-text-secondary); font-size: var(--font-size-sm); text-align: center; line-height: 20px"><th style="text-align: left; padding: 6px var(--spacing-2); font-weight: var(--font-weight-semibold)">Chapter</th><sc-for list="{{qcols}}" as="q" hint-placeholder-count="8"><th style="padding: 6px var(--spacing-1); font-weight: var(--font-weight-semibold)">{{q}}</th></sc-for><th style="padding: 6px var(--spacing-2); font-weight: var(--font-weight-semibold)">Total</th></tr></thead>
+<tbody>
+<sc-for list="{{matrix}}" as="m" hint-placeholder-count="6">
+<tr style="border-top: 1px solid var(--color-border)"><td style="padding: var(--spacing-2); font-weight: var(--font-weight-medium)">{{m.name}}</td><sc-for list="{{m.cells}}" as="c" hint-placeholder-count="8"><td style="padding: 6px var(--spacing-1); text-align: center"><input class="cell" aria-label="{{c.label}}" value="{{c.v}}" style="background: {{c.bg}}"></td></sc-for><td style="padding: var(--spacing-2); text-align: center; font-weight: var(--font-weight-bold)">{{m.total}}</td></tr>
+</sc-for>
+<tr style="border-top: 2px solid #1b1b1b; font-weight: var(--font-weight-bold); text-align: center"><td style="padding: var(--spacing-2); text-align: left">Section total</td><sc-for list="{{totals}}" as="t" hint-placeholder-count="8"><td style="padding: var(--spacing-2) var(--spacing-1)">{{t}}</td></sc-for><td style="padding: var(--spacing-2)">80</td></tr>
+</tbody>
+</table>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--spacing-2)"><span style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">OR options (+16 marks) are set per section: Q7 8 questions, answer any 5 · Q8A and Q8B two options each.</span><div style="display: flex; gap: var(--spacing-2)"><button type="button" style="height: var(--size-element-lg); padding: 0 14px; border: 0; border-radius: var(--radius-element); background: var(--color-neutral); font: 600 var(--font-size-base) var(--font-family-body)">Version history</button><button type="button" style="height: var(--size-element-lg); padding: 0 14px; border: 0; border-radius: var(--radius-element); background: var(--color-accent); color: var(--color-on-accent); font: 600 var(--font-size-base) var(--font-family-body)">Save blueprint</button></div></div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const nav = ['Overview', 'Faculty accounts', 'Academic years', 'Syllabus and blueprints', 'Answer-checking rules', 'Anti-cheating defaults', 'Settings and branding', 'Audit log', 'System health', 'Backups and export']
+      .map((label, i) => ({ label, bg: i === 3 ? 'rgba(255,255,255,.12)' : 'transparent', fw: i === 3 ? 600 : 500, c: i === 3 ? 'var(--color-on-dark)' : 'var(--color-border-emphasized)' }));
+    const health = [{ l: 'ONLINE NOW', v: '212 users', dot: 'var(--color-success)' }, { l: 'LIVE EXAMS', v: '1 running', dot: 'var(--color-error)' },
+      { l: 'STORAGE', v: '18 GB of 200 GB', dot: 'var(--color-success)' }, { l: 'LAST BACKUP', v: 'Today 2:00 AM', dot: 'var(--color-success)' }];
+    const standards = [
+      { name: 'XI · Common', badge: 'Coming soon', bb: 'transparent', bf: 'var(--color-text-secondary)', border: '1px dashed var(--color-border-control)', desc: 'One syllabus for both streams. New NEP syllabus expected for 2027-28: load it as a new version.', aria: 'false', track: 'var(--color-border-emphasized)', knob: '3px' },
+      { name: 'XII · Science', badge: 'Active 2026-27', bb: 'var(--color-success-muted)', bf: 'var(--color-on-success-muted)', border: '0', desc: '6 chapters · 70 concepts · 760 approved questions · subject code 97', aria: 'true', track: 'var(--color-accent)', knob: '19px' },
+      { name: 'XII · Commerce', badge: 'Active 2026-27', bb: 'var(--color-success-muted)', bf: 'var(--color-on-success-muted)', border: '0', desc: '6 chapters · 64 concepts · 418 approved questions · subject code 99', aria: 'true', track: 'var(--color-accent)', knob: '19px' }
+    ];
+    const qcols = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8'];
+    const rows = [['1 Advanced Web Designing', [2, 2, 1, 2, 3, 0, 0, 10]], ['2 Digital Marketing', [4, 3, 4, 0, 3, 1, 0, 0]],
+      ['3 Computerised Accounting with GST', [1, 1, 0, 8, 0, 1, 4, 0]], ['4 E-Commerce and E-Governance', [1, 1, 1, 2, 0, 1, 4, 0]],
+      ['5 Database Concepts (LibreOffice Base)', [1, 2, 1, 6, 0, 0, 0, 0]], ['6 Enterprise Resource Planning', [1, 1, 3, 2, 0, 1, 2, 0]]];
+    const matrix = rows.map(([name, v]) => ({ name, total: v.reduce((a, b) => a + b, 0),
+      cells: v.map((x, k) => ({ v: x || '', label: name + ' ' + qcols[k], bg: x ? 'var(--color-background-card)' : 'var(--color-background-muted)' })) }));
+    const totals = qcols.map((_, k) => rows.reduce((a, [, v]) => a + v[k], 0));
+    return { nav, health, standards, qcols, matrix, totals };
+  }
+}
+</script>
+</body>
+</html>

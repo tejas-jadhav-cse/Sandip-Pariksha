@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My progress</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="astryx/neutral.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f1f1f1}
+a{color:var(--color-text-info);text-decoration:none}a:hover{color:var(--color-on-info-muted)}
+.nv{display:flex;align-items:center;height: var(--size-element-lg);padding: 0 var(--spacing-3);border-radius: var(--radius-element);color: var(--color-text-primary)}
+.nv:hover{background:var(--color-overlay-hover);color: var(--color-text-primary)}
+</style>
+</helmet>
+<div data-astryx-theme="neutral" style="font-family: var(--font-family-body); font-size: var(--font-size-base); line-height: 1.43; color: var(--color-text-primary); background: var(--color-background-body); min-height: 100vh; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Main" style="flex: 1 1 240px; max-width: 100%; background: var(--color-background-card); border-right: 1px solid var(--color-border); padding: var(--spacing-5) var(--spacing-3); display: flex; flex-direction: column; gap: var(--spacing-1); box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 var(--spacing-2) var(--spacing-4)">
+<div data-picture-slot="contain" style="width: 32px; height: 32px; border-radius: var(--radius-inner); background: var(--color-background-gray); font-size: 8px; color: var(--color-text-secondary); display: flex; align-items: center; justify-content: center">Logo</div>
+<div style="line-height: 1.2"><div style="font-weight: var(--font-weight-bold)">IT Practice</div><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">Sandip University JC</div></div>
+</div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+<a class="nv" href="{{n.href}}" style="background: {{n.bg}}; font-weight: {{n.fw}}">{{n.label}}</a>
+</sc-for>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: var(--spacing-7) var(--spacing-8) var(--spacing-12); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--spacing-5)">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--spacing-3); align-items: flex-end">
+<div><h1 style="margin: 0; font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 32px">My progress</h1><div style="color: var(--color-text-secondary)">Updated after every test · XII Science · 2026-27</div></div>
+<div style="display: inline-flex; background: var(--color-neutral); border-radius: var(--radius-element); padding: 3px; font-weight: var(--font-weight-semibold); font-size: 13px"><span style="padding: 6px var(--spacing-3); border-radius: var(--radius-inner); background: var(--color-background-card)">This term</span><span style="padding: 6px var(--spacing-3); color: var(--color-text-secondary)">Last 30 days</span><span style="padding: 6px var(--spacing-3); color: var(--color-text-secondary)">All time</span></div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--spacing-4)">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<div style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: 18px; display: flex; flex-direction: column; gap: var(--spacing-1)">
+<div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); line-height: 20px">{{k.label}}</div>
+<div style="font-size: var(--font-size-3xl); font-weight: var(--font-weight-semibold); line-height: 36px">{{k.value}}</div>
+<div style="font-size: var(--font-size-sm); color: {{k.tc}}; line-height: 20px">{{k.note}}</div>
+</div>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-4)">
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-5); display: flex; flex-direction: column; gap: var(--spacing-4)">
+<div style="display: flex; justify-content: space-between"><h2 style="margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 24px">Full mock scores</h2><span style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">out of 80</span></div>
+<div style="position: relative; height: 200px; display: flex; align-items: flex-end; gap: 18px; padding: 0 var(--spacing-2); border-bottom: 1px solid var(--color-border-emphasized)">
+<sc-for list="{{scores}}" as="s" hint-placeholder-count="6">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative">
+<span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: 20px">{{s.v}}</span>
+<div style="width: 100%; max-width: 48px; height: {{s.h}}; border-radius: var(--radius-inner) 6px 0 0; background: {{s.c}}"></div>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 18px; padding: 0 var(--spacing-2); margin-top: -8px"><sc-for list="{{scores}}" as="s" hint-placeholder-count="6"><span style="flex: 1; text-align: center; font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">{{s.l}}</span></sc-for></div>
+</section>
+
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-5); display: flex; flex-direction: column; gap: var(--spacing-3)">
+<div style="display: flex; justify-content: space-between"><h2 style="margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 24px">Accuracy by question type</h2><span style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">all tests this term</span></div>
+<sc-for list="{{types}}" as="t" hint-placeholder-count="8">
+<div style="display: grid; grid-template-columns: 190px 1fr 44px; gap: var(--spacing-3); align-items: center">
+<span>{{t.label}}</span>
+<div style="height: 8px; border-radius: var(--radius-full); background: var(--color-background-gray)"><div style="width: {{t.pct}}; height: 8px; border-radius: var(--radius-full); background: {{t.c}}"></div></div>
+<span style="text-align: right; font-weight: var(--font-weight-semibold)">{{t.pct}}</span>
+</div>
+</sc-for>
+<div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">Weakest: Q4 two-correct MCQs. One wrong option makes the whole answer 0.</div>
+</section>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-4)">
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-5); display: flex; flex-direction: column; gap: var(--spacing-3)">
+<div style="display: flex; justify-content: space-between"><h2 style="margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 24px">Chapter mastery against board weight</h2></div>
+<table style="width: 100%; border-collapse: collapse">
+<thead><tr style="color: var(--color-text-secondary); font-size: var(--font-size-sm); text-align: left; line-height: 20px"><th style="padding: 6px 0; font-weight: var(--font-weight-semibold)">Chapter</th><th style="font-weight: var(--font-weight-semibold)">Weight</th><th style="font-weight: var(--font-weight-semibold)">Accuracy</th><th style="font-weight: var(--font-weight-semibold)">Priority</th></tr></thead>
+<tbody>
+<sc-for list="{{chapters}}" as="c" hint-placeholder-count="6">
+<tr style="border-top: 1px solid var(--color-border)"><td style="padding: 9px 0">{{c.name}}</td><td style="color: var(--color-text-secondary)">{{c.w}}</td><td style="font-weight: var(--font-weight-semibold)">{{c.acc}}</td><td><span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: {{c.bg}}; color: {{c.fg}}; line-height: 20px">{{c.pr}}</span></td></tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-5); display: flex; flex-direction: column; gap: var(--spacing-3)">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 24px">My mistakes</h2><a href="StudentPractice.dc.html" style="height: 32px; padding: 0 var(--spacing-3); border-radius: var(--radius-element); background: var(--color-accent); color: var(--color-on-accent); font-weight: var(--font-weight-semibold); font-size: 13px; display: flex; align-items: center">Re-attempt 18 mistakes</a></div>
+<sc-for list="{{mistakes}}" as="m" hint-placeholder-count="4">
+<div style="padding: var(--spacing-3); border-radius: var(--radius-element); background: var(--color-background-body); display: flex; flex-direction: column; gap: var(--spacing-1)">
+<div style="display: flex; gap: var(--spacing-2); font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px"><span style="font-weight: var(--font-weight-semibold); color: var(--color-text-primary)">{{m.q}}</span><span>{{m.where}}</span></div>
+<div>{{m.text}}</div>
+</div>
+</sc-for>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const nav = [
+      ['Home', 'StudentHome.dc.html'], ['Syllabus', 'StudentChapter.dc.html'], ['Practice', 'StudentPractice.dc.html'],
+      ['Mock tests and PYQs', 'StudentPractice.dc.html'], ['Live exams', 'ExamLobby.dc.html'], ['My progress', 'StudentProgress.dc.html'],
+      ['Bookmarks and mistakes', 'StudentPractice.dc.html']
+    ].map(([label, href], i) => ({ label, href, bg: i === 5 ? 'var(--color-neutral)' : 'transparent', fw: i === 5 ? 600 : 500 }));
+    const kpis = [
+      { label: 'BOARD READINESS', value: '68 / 100', note: '+6 since last week', tc: 'var(--color-text-success)' },
+      { label: 'AVERAGE FULL MOCK', value: '58 / 80', note: 'last 3 mocks', tc: 'var(--color-text-secondary)' },
+      { label: 'TESTS TAKEN', value: '23', note: '4 full mocks · 19 practice', tc: 'var(--color-text-secondary)' },
+      { label: 'LIVE EXAMS ATTENDED', value: '5 of 5', note: 'no integrity flags', tc: 'var(--color-text-success)' }
+    ];
+    const scores = [['Mock 1', 44], ['PYQ 2024', 49], ['Mock 2', 52], ['PYQ 2025', 56], ['Mock 3', 61], ['Model', 58]]
+      .map(([l, v], i, a) => ({ l, v, h: Math.round(v / 80 * 170) + 'px', c: i === 4 ? 'var(--color-accent)' : 'var(--color-accent-muted)' }));
+    const tc = (p) => p < 50 ? 'var(--color-error)' : p < 70 ? 'var(--color-text-warning)' : 'var(--color-success)';
+    const types = [['Q1 Fill in the blanks', 78], ['Q2 True or false', 86], ['Q3 MCQ, one correct', 81], ['Q4 MCQ, two correct', 46],
+      ['Q5 MCQ, three correct', 52], ['Q6 Match the following', 74], ['Q7 Short answer', 63], ['Q8 Code', 70]]
+      .map(([label, p]) => ({ label, pct: p + '%', c: tc(p) }));
+    const P = { High: ['var(--color-error-muted)', 'var(--color-on-error-muted)'], Medium: ['var(--color-warning-muted)', 'var(--color-on-warning-muted)'], Low: ['var(--color-success-muted)', 'var(--color-on-success-muted)'] };
+    const chapters = [['1 Advanced Web Designing', '20 m', 82, 'Low'], ['2 Introduction to SEO', '10 m', 60, 'Medium'], ['3 Advanced JavaScript', '15 m', 55, 'High'],
+      ['4 Emerging Technologies', '10 m', 71, 'Low'], ['5 Server-Side Scripting (PHP)', '15 m', 41, 'High'], ['6 E-Commerce and E-Governance', '10 m', 64, 'Medium']]
+      .map(([name, w, a, pr]) => ({ name, w, acc: a + '%', pr, bg: P[pr][0], fg: P[pr][1] }));
+    const mistakes = [
+      { q: 'Q4', where: 'Ch 5 PHP · Full mock 3', text: 'Select two functions that start a PHP session or read session data.' },
+      { q: 'Q1', where: 'Ch 2 SEO · Practice', text: 'Wrote “SEO” instead of the full form “Search Engine Optimization”.' },
+      { q: 'Q3', where: 'Ch 3 JavaScript · PYQ 2025', text: 'Which method returns the position of a character in a string?' }
+    ];
+    return { nav, kpis, scores, types, chapters, mistakes };
+  }
+}
+</script>
+</body>
+</html>

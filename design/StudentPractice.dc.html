@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Practice and mock tests</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="astryx/neutral.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f1f1f1}
+a{color:var(--color-text-info);text-decoration:none}a:hover{color:var(--color-on-info-muted)}
+.nv{display:flex;align-items:center;height: var(--size-element-lg);padding: 0 var(--spacing-3);border-radius: var(--radius-element);color: var(--color-text-primary)}
+.nv:hover{background:var(--color-overlay-hover);color: var(--color-text-primary)}
+button{font-family:var(--font-family-body);cursor:pointer}
+</style>
+</helmet>
+<div data-astryx-theme="neutral" style="font-family: var(--font-family-body); font-size: var(--font-size-base); line-height: 1.43; color: var(--color-text-primary); background: var(--color-background-body); min-height: 100vh; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Main" style="flex: 1 1 240px; max-width: 100%; background: var(--color-background-card); border-right: 1px solid var(--color-border); padding: var(--spacing-5) var(--spacing-3); display: flex; flex-direction: column; gap: var(--spacing-1); box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 var(--spacing-2) var(--spacing-4)">
+<div data-picture-slot="contain" style="width: 32px; height: 32px; border-radius: var(--radius-inner); background: var(--color-background-gray); font-size: 8px; color: var(--color-text-secondary); display: flex; align-items: center; justify-content: center">Logo</div>
+<div style="line-height: 1.2"><div style="font-weight: var(--font-weight-bold)">IT Practice</div><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">Sandip University JC</div></div>
+</div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+<a class="nv" href="{{n.href}}" style="background: {{n.bg}}; font-weight: {{n.fw}}">{{n.label}}</a>
+</sc-for>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: var(--spacing-7) var(--spacing-8) var(--spacing-12); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--spacing-5)">
+<div><h1 style="margin: 0; font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 32px">Practice and tests</h1><div style="color: var(--color-text-secondary)">Every paper follows the XII Science board blueprint. Mocks open in the desktop exam screen.</div></div>
+<div role="tablist" style="display: flex; flex-wrap: wrap; gap: var(--spacing-1); border-bottom: 1px solid var(--color-border-emphasized)">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+<button type="button" role="tab" onClick="{{t.pick}}" style="border: 0; background: transparent; padding: 10px 14px; font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); color: {{t.color}}; box-shadow: inset 0 -2px 0 {{t.line}}; line-height: 20px">{{t.label}}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{isList}}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-4)">
+<sc-for list="{{papers}}" as="p" hint-placeholder-count="6">
+<article style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-5); display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; gap: var(--spacing-2)"><span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: {{p.bg}}; color: {{p.fg}}; line-height: 20px">{{p.type}}</span><span style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">{{p.meta}}</span></div>
+<h2 style="margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 24px">{{p.title}}</h2>
+<div style="color: var(--color-text-secondary)">{{p.desc}}</div>
+<div style="display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 6px"><span style="font-size: 13px; font-weight: var(--font-weight-semibold)">{{p.best}}</span><a href="ExamScreen.dc.html" style="height: 34px; padding: 0 14px; border-radius: var(--radius-element); background: var(--color-accent); color: var(--color-on-accent); font-weight: var(--font-weight-semibold); display: flex; align-items: center">{{p.cta}}</a></div>
+</article>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isCustom}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: var(--spacing-4); align-items: flex-start">
+<section style="flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-3)">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 24px">Choose chapters</h2><span style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">Question types stay in board proportion</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{chapters}}" as="c" hint-placeholder-count="6">
+<button type="button" onClick="{{c.toggle}}" aria-pressed="{{c.on}}" style="text-align: left; border: 0; border-radius: var(--radius-container); padding: var(--spacing-4); background: var(--color-background-card); box-shadow: inset 0 0 0 {{c.ringW}} {{c.ring}}; display: flex; gap: var(--spacing-3); align-items: flex-start">
+<span style="width: 20px; height: 20px; flex: none; border-radius: var(--radius-inner); background: {{c.box}}; box-shadow: inset 0 0 0 1.5px var(--color-border-control); color: var(--color-on-accent); font-size: var(--font-size-base); line-height: 20px; text-align: center">{{c.tick}}</span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: var(--font-weight-semibold); font-size: 15px">{{c.name}}</span><span style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">{{c.marks}} marks in the board paper</span></span>
+</button>
+</sc-for>
+</div>
+</section>
+<aside style="flex: 1 1 320px; background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-5); display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); line-height: 20px">YOUR CUSTOM MOCK</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-2)">
+<div style="background: var(--color-background-body); border-radius: var(--radius-element); padding: 10px"><div style="font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 32px">{{total}}</div><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">marks</div></div>
+<div style="background: var(--color-background-body); border-radius: var(--radius-element); padding: 10px"><div style="font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 32px">{{mins}}</div><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">minutes</div></div>
+<div style="background: var(--color-background-body); border-radius: var(--radius-element); padding: 10px"><div style="font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 32px">{{qcount}}</div><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">questions</div></div>
+</div>
+<table style="width: 100%; border-collapse: collapse; font-size: 13px">
+<thead><tr style="color: var(--color-text-secondary); text-align: left; font-size: var(--font-size-sm); line-height: 20px"><th style="padding: 6px 0; font-weight: var(--font-weight-semibold)">Section</th><th style="font-weight: var(--font-weight-semibold)">Qs</th><th style="font-weight: var(--font-weight-semibold); text-align: right">Marks</th></tr></thead>
+<tbody>
+<sc-for list="{{mix}}" as="m" hint-placeholder-count="8">
+<tr style="border-top: 1px solid var(--color-border); color: {{m.color}}"><td style="padding: 6px 0">{{m.label}}</td><td>{{m.q}}</td><td style="text-align: right; font-weight: var(--font-weight-semibold)">{{m.marks}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+<a href="ExamScreen.dc.html" style="height: 40px; border-radius: var(--radius-element); background: var(--color-accent); color: var(--color-on-accent); font-weight: var(--font-weight-semibold); display: flex; align-items: center; justify-content: center">Start in exam screen</a>
+<div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">Duration is 150 min × marks ÷ 80, rounded up to 5 min.</div>
+</aside>
+</div>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":800}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 5, on: [true, false, true, false, false, false] }; }
+  renderVals() {
+    const nav = [
+      ['Home', 'StudentHome.dc.html'], ['Syllabus', 'StudentChapter.dc.html'], ['Practice', 'StudentPractice.dc.html'],
+      ['Mock tests and PYQs', 'StudentPractice.dc.html'], ['Live exams', 'ExamLobby.dc.html'], ['My progress', 'StudentProgress.dc.html'],
+      ['Bookmarks and mistakes', 'StudentPractice.dc.html']
+    ].map(([label, href], i) => ({ label, href, bg: i === 2 ? 'var(--color-neutral)' : 'transparent', fw: i === 2 ? 600 : 500 }));
+    const tabs = ['Practice', 'Full mocks', 'Model papers', 'PYQs', 'Test series', 'Custom mock'].map((label, i) => ({
+      label, color: i === this.state.tab ? 'var(--color-text-primary)' : 'var(--color-text-secondary)', line: i === this.state.tab ? 'var(--color-accent)' : 'transparent',
+      pick: () => this.setState({ tab: i })
+    }));
+    const T = { Mock: ['var(--color-accent)', 'var(--color-on-accent)'], PYQ: ['var(--color-info-muted)', 'var(--color-on-info-muted)'], Model: ['var(--color-background-purple)', 'var(--color-text-purple)'], Practice: ['var(--color-success-muted)', 'var(--color-on-success-muted)'], Series: ['var(--color-warning-muted)', 'var(--color-on-warning-muted)'] };
+    const paper = (type, title, desc, meta, best, cta) => ({ type, title, desc, meta, best, cta, bg: T[type][0], fg: T[type][1] });
+    const papers = [
+      paper('Mock', 'Full mock 4', 'All six chapters, exact board blueprint', '80 m · 2 h 30', 'Not started', 'Start'),
+      paper('PYQ', 'HSC March 2025', 'Previous year paper, XII Science IT', '80 m · 2 h 30', 'Best 56 / 80', 'Retake'),
+      paper('Model', 'Board model paper 2026-27', 'Published by faculty', '80 m · 2 h 30', 'Not started', 'Start'),
+      paper('Practice', 'Ch 5 PHP · chapter test', 'Q1–Q6 types, instant answers', '20 m · untimed', 'Best 14 / 20', 'Practise'),
+      paper('Practice', 'Q4 two-correct MCQs drill', '20 questions across all chapters', '40 m · untimed', 'Best 26 / 40', 'Practise'),
+      paper('Series', 'Board prep series · paper 4', 'Closes Fri 12 Dec, 11:59 PM', '80 m · 2 h 30', '3 of 8 done', 'Start')
+    ];
+    const C = [
+      ['1 Advanced Web Designing', [2, 1, 2, 6, 3, 1, 0, 5]], ['2 Introduction to SEO', [2, 1, 2, 2, 0, 1, 2, 0]],
+      ['3 Advanced JavaScript', [2, 2, 1, 4, 0, 1, 0, 5]], ['4 Emerging Technologies', [2, 1, 1, 2, 0, 0, 4, 0]],
+      ['5 Server-Side Scripting (PHP)', [1, 3, 3, 4, 3, 1, 0, 0]], ['6 E-Commerce and E-Governance', [1, 2, 1, 2, 0, 0, 4, 0]]
+    ];
+    const on = this.state.on;
+    const chapters = C.map(([name, m], i) => ({
+      name, marks: m.reduce((a, b) => a + b, 0), on: on[i] ? 'true' : 'false', tick: on[i] ? '✓' : '',
+      box: on[i] ? 'var(--color-accent)' : 'var(--color-background-card)', ring: on[i] ? 'var(--color-accent)' : 'var(--color-border)', ringW: on[i] ? '2px' : '1px',
+      toggle: () => { const n = on.slice(); n[i] = !n[i]; this.setState({ on: n }); }
+    }));
+    const labels = ['Q1 Fill in the blanks', 'Q2 True or false', 'Q3 MCQ, one correct', 'Q4 MCQ, two correct', 'Q5 MCQ, three correct', 'Q6 Match the following', 'Q7 Short answer', 'Q8 HTML / JavaScript code'];
+    const per = [1, 1, 1, 2, 3, 1, 2, 5];
+    const sums = labels.map((_, k) => C.reduce((a, [, m], i) => a + (on[i] ? m[k] : 0), 0));
+    const total = sums.reduce((a, b) => a + b, 0);
+    const mix = labels.map((label, k) => ({ label, marks: sums[k], q: Math.ceil(sums[k] / per[k]), color: sums[k] ? 'var(--color-text-primary)' : 'var(--color-text-disabled)' }));
+    const mins = total ? Math.max(15, Math.ceil((150 * total / 80) / 5) * 5) : 0;
+    return {
+      nav, tabs, papers, chapters, mix, total, mins, qcount: mix.reduce((a, m) => a + m.q, 0),
+      isList: this.state.tab !== 5, isCustom: this.state.tab === 5
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UI kit and screen index</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="astryx/neutral.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f1f1f1}
+a{color:var(--color-text-info);text-decoration:none}a:hover{color:var(--color-on-info-muted)}
+.scr:hover{box-shadow: var(--shadow-med)}
+</style>
+</helmet>
+<div data-astryx-theme="neutral" style="font-family: var(--font-family-body); color: var(--color-text-primary); background: var(--color-background-body); min-height: 100vh; font-size: var(--font-size-base); line-height: 1.43">
+<div style="max-width: 1280px; margin: 0 auto; padding: 56px var(--spacing-10) 72px; display: flex; flex-direction: column; gap: var(--spacing-12)">
+
+<header style="display: flex; flex-direction: column; gap: var(--spacing-4)">
+<div style="display: flex; align-items: center; gap: var(--spacing-3)">
+<div data-picture-slot="contain" style="width: 40px; height: 40px; border-radius: var(--radius-element); background: var(--color-background-gray); font-size: 9px; color: var(--color-text-secondary); display: flex; align-items: center; justify-content: center">Logo</div>
+<div style="font-weight: var(--font-weight-semibold)">Sandip University · Junior College, Nashik</div>
+</div>
+<h1 style="margin: 0; font-size: var(--font-size-5xl); font-weight: 400; line-height: 52px">HSC IT Practice LMS — UI kit</h1>
+<p style="margin: 0; max-width: 780px; color: var(--color-text-secondary); font-size: var(--font-size-lg); line-height: 1.5">Every screen runs on the Astryx Neutral theme: the same tokens <code style="font-family: var(--font-family-code); font-size: var(--font-size-base); background: var(--color-neutral); padding: 1px 6px; border-radius: var(--radius-inner); line-height: 20px">npx @astryxdesign/cli theme add neutral</code> installs (@astryxdesign/theme-neutral 0.7.20), loaded on this canvas from <b>astryx/neutral.css</b>. Colours, radii, spacing, type scale and shadows are its CSS variables, so the build can use the real Astryx components without restyling. Learning pages work on phone and desktop. Mock tests and live exams open in a separate, desktop-only board-style exam screen.</p>
+</header>
+
+<section style="display: flex; flex-direction: column; gap: var(--spacing-4)">
+<h2 style="margin: 0; font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: 28px">Screens</h2>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--spacing-3)">
+<sc-for list="{{screens}}" as="s" hint-placeholder-count="8">
+<a class="scr" href="{{s.href}}" style="display: flex; flex-direction: column; gap: var(--spacing-2); padding: var(--spacing-4); background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); color: var(--color-text-primary)">
+<span style="align-self: flex-start; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: {{s.bg}}; color: {{s.fg}}; line-height: 20px">{{s.group}}</span>
+<span style="font-weight: var(--font-weight-semibold); font-size: 15px">{{s.name}}</span>
+<span style="color: var(--color-text-secondary); font-size: 13px">{{s.note}}</span>
+</a>
+</sc-for>
+</div>
+</section>
+
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-6); display: flex; flex-direction: column; gap: var(--spacing-4)">
+<h2 class="t-h2" style="margin: 0">Typography</h2>
+<div style="display: flex; gap: var(--spacing-6); flex-wrap: wrap"><span class="t-body">Figtree (Heading)</span><span class="t-body">Figtree (Body)</span><span class="t-code">Menlo (Code)</span></div>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse">
+<thead><tr class="t-supporting" style="text-align: left; color: var(--color-text-secondary); text-transform: uppercase"><th style="padding: var(--spacing-2); font-weight: 400">Name</th><th style="padding: var(--spacing-2); font-weight: 400">Class</th><th style="padding: var(--spacing-2); font-weight: 400">Weight</th><th style="padding: var(--spacing-2); font-weight: 400">Size</th><th style="padding: var(--spacing-2); font-weight: 400">Line height</th><th style="padding: var(--spacing-2); font-weight: 400">Usage in this app</th></tr></thead>
+<tbody>
+<sc-for list="{{type}}" as="t" hint-placeholder-count="14">
+<tr style="border-top: 1px solid var(--color-border)"><td style="padding: var(--spacing-3) var(--spacing-2)"><span class="{{t.cls}}">{{t.name}}</span></td><td class="t-code" style="padding: var(--spacing-2); color: var(--color-text-secondary)">.{{t.cls}}</td><td class="t-supporting" style="padding: var(--spacing-2)">{{t.w}}</td><td class="t-supporting" style="padding: var(--spacing-2)">{{t.size}}</td><td class="t-supporting" style="padding: var(--spacing-2)">{{t.lh}}</td><td class="t-supporting" style="padding: var(--spacing-2); color: var(--color-text-secondary)">{{t.use}}</td></tr>
+</sc-for>
+</tbody></table></div>
+</section>
+
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-6); display: flex; flex-direction: column; gap: var(--spacing-6)">
+<h2 class="t-h2" style="margin: 0">Color</h2>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="7">
+<div style="display: flex; flex-direction: column; gap: var(--spacing-3)">
+<div><div class="t-h3">{{g.name}}</div><div class="t-supporting" style="color: var(--color-text-secondary)">{{g.desc}}</div></div>
+<div style="display: flex; flex-wrap: wrap; gap: var(--spacing-3)">
+<sc-for list="{{g.items}}" as="c" hint-placeholder-count="8">
+<div style="width: 112px; display: flex; flex-direction: column; gap: var(--spacing-1)">
+<div style="height: 48px; border-radius: var(--radius-element); background: {{c.bg}}; border: 1px solid var(--color-border)"></div>
+<div class="t-supporting" style="font-weight: var(--font-weight-semibold)">{{c.label}}</div>
+<div class="t-supporting" style="color: var(--color-text-secondary); font-size: var(--font-size-xs); line-height: 14px; word-break: break-all">{{c.token}}</div>
+</div>
+</sc-for>
+</div></div>
+</sc-for>
+</section>
+
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-6); display: flex; flex-direction: column; gap: var(--spacing-2)">
+<h2 class="t-h2" style="margin: 0 0 var(--spacing-2)">Shape</h2>
+<sc-for list="{{shapes}}" as="r" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-4); padding: var(--spacing-3) 0; border-top: 1px solid var(--color-border)">
+<div><div class="t-label" style="font-weight: var(--font-weight-semibold)">{{r.name}} <span class="t-code" style="color: var(--color-text-secondary); font-size: var(--font-size-sm)">{{r.token}}</span></div><div class="t-supporting" style="color: var(--color-text-secondary)">{{r.use}}</div></div>
+<div style="width: 44px; height: 44px; flex: none; border-radius: {{r.v}}; background: var(--color-background-pink); border: 1px solid var(--color-border-pink)"></div>
+</div>
+</sc-for>
+</section>
+
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-6); display: flex; flex-direction: column; gap: var(--spacing-6)">
+<h2 style="margin: 0; font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: 28px">Components</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-8)">
+<div style="display: flex; flex-direction: column; gap: var(--spacing-3)">
+<div style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); line-height: 20px">BUTTONS</div>
+<div style="display: flex; flex-wrap: wrap; gap: var(--spacing-2)">
+<button type="button" style="height: var(--size-element-lg); padding: 0 var(--spacing-4); border: 0; border-radius: var(--radius-element); background: var(--color-accent); color: var(--color-on-accent); font: 600 var(--font-size-base) var(--font-family-body)">Start mock test</button>
+<button type="button" style="height: var(--size-element-lg); padding: 0 var(--spacing-4); border: 0; border-radius: var(--radius-element); background: var(--color-neutral); color: var(--color-text-primary); font: 600 var(--font-size-base) var(--font-family-body)">Secondary</button>
+<button type="button" style="height: var(--size-element-lg); padding: 0 var(--spacing-4); border: 0; border-radius: var(--radius-element); background: transparent; color: var(--color-text-primary); font: 600 var(--font-size-base) var(--font-family-body)">Ghost</button>
+<button type="button" style="height: var(--size-element-lg); padding: 0 var(--spacing-4); border: 0; border-radius: var(--radius-element); background: var(--color-error); color: var(--color-on-accent); font: 600 var(--font-size-base) var(--font-family-body)">End exam</button>
+</div>
+<div style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); margin-top: 8px; line-height: 20px">BADGES</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: var(--color-success-muted); color: var(--color-on-success-muted); line-height: 20px">Published</span>
+<span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: var(--color-background-gray); color: var(--color-text-accent); line-height: 20px">Draft</span>
+<span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: var(--color-error-muted); color: var(--color-on-error-muted); line-height: 20px">Live</span>
+<span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: var(--color-warning-muted); color: var(--color-on-warning-muted); line-height: 20px">Flagged</span>
+<span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: var(--color-info-muted); color: var(--color-on-info-muted); line-height: 20px">Science</span>
+<span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: var(--color-background-purple); color: var(--color-text-purple); line-height: 20px">Commerce</span>
+<span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); border: 1px dashed var(--color-border-control); color: var(--color-text-secondary); line-height: 20px">Coming soon</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: var(--spacing-3)">
+<div style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); line-height: 20px">FIELDS</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: var(--font-weight-medium)">PRN
+<input value="2026SUJC01234" style="height: var(--size-element-lg); padding: 0 var(--spacing-3); border: 1px solid var(--color-border-control); border-radius: var(--radius-element); font: 14px var(--font-family-body)"></label>
+<div style="display: inline-flex; background: var(--color-neutral); border-radius: var(--radius-element); padding: 3px; align-self: flex-start">
+<span style="padding: 6px 14px; border-radius: var(--radius-inner); background: var(--color-background-card); font-weight: var(--font-weight-semibold); box-shadow: 0 1px 2px var(--color-border)">English</span>
+<span style="padding: 6px 14px; border-radius: var(--radius-inner); color: var(--color-text-secondary)">मराठी</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; font-size: var(--font-size-sm); line-height: 20px"><span>Syllabus covered</span><span style="font-weight: var(--font-weight-semibold)">64%</span></div>
+<div style="height: 6px; border-radius: var(--radius-full); background: var(--color-background-gray)"><div style="width: 64%; height: 6px; border-radius: var(--radius-full); background: var(--color-accent)"></div></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: var(--spacing-3)">
+<div style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); line-height: 20px">EXAM PALETTE (BOARD-STYLE)</div>
+<div style="display: grid; grid-template-columns: 36px 1fr; gap: var(--spacing-2) 10px; align-items: center">
+<span style="width: 32px; height: 32px; border-radius: var(--radius-inner); background: var(--color-background-gray); display: flex; align-items: center; justify-content: center; font-weight: var(--font-weight-semibold)">1</span><span>Not visited</span>
+<span style="width: 32px; height: 32px; border-radius: var(--radius-inner); background: var(--color-error); color: var(--color-on-accent); display: flex; align-items: center; justify-content: center; font-weight: var(--font-weight-semibold)">2</span><span>Not answered</span>
+<span style="width: 32px; height: 32px; border-radius: var(--radius-inner); background: var(--color-success); color: var(--color-on-accent); display: flex; align-items: center; justify-content: center; font-weight: var(--font-weight-semibold)">3</span><span>Answered</span>
+<span style="width: 32px; height: 32px; border-radius: 50%; background: var(--color-syntax-keyword); color: var(--color-on-accent); display: flex; align-items: center; justify-content: center; font-weight: var(--font-weight-semibold)">4</span><span>Marked for review</span>
+<span style="width: 32px; height: 32px; border-radius: 50%; background: var(--color-syntax-keyword); color: var(--color-on-accent); display: flex; align-items: center; justify-content: center; font-weight: var(--font-weight-semibold); box-shadow: inset 0 0 0 3px #64af4c">5</span><span>Answered and marked</span>
+</div>
+</div>
+</div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4560}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const g = {
+      Start: ['var(--color-background-gray)', 'var(--color-accent)'], Student: ['var(--color-info-muted)', 'var(--color-on-info-muted)'], Exam: ['var(--color-error-muted)', 'var(--color-on-error-muted)'],
+      Faculty: ['var(--color-success-muted)', 'var(--color-on-success-muted)'], Admin: ['var(--color-background-purple)', 'var(--color-text-purple)']
+    };
+    const s = (group, name, note, href) => ({ group, name, note, href, bg: g[group][0], fg: g[group][1] });
+    return {
+      screens: [
+        s('Start', 'Login · desktop', 'PRN or faculty ID, one page for both roles', 'Login.dc.html'),
+        s('Start', 'Login · mobile', 'Same login, phone layout', 'LoginMobile.dc.html'),
+        s('Student', 'Home', 'Next live exam, continue learning, weak concepts', 'StudentHome.dc.html'),
+        s('Student', 'Chapter and concept', 'Mind map, quick notes, concept card, quick test', 'StudentChapter.dc.html'),
+        s('Student', 'Practice and mock tests', 'Practice, full mocks, custom mock builder, PYQs', 'StudentPractice.dc.html'),
+        s('Student', 'My progress', 'Scores, chapter mastery, question-type accuracy', 'StudentProgress.dc.html'),
+        s('Student', 'Home · mobile', 'Phone home with bottom navigation', 'StudentHomeMobile.dc.html'),
+        s('Student', 'Concept · mobile', 'Short explanation and 5-question quick test', 'ConceptMobile.dc.html'),
+        s('Student', 'Topic search · mobile', 'Search any syllabus term', 'SearchMobile.dc.html'),
+        s('Student', 'Progress · mobile', 'Readiness and weak areas', 'ProgressMobile.dc.html'),
+        s('Exam', 'Live exam lobby', 'Device check, instructions, waiting for start', 'ExamLobby.dc.html'),
+        s('Exam', 'Board-style exam screen', 'Q1–Q8 sections, palette, timer, full screen', 'ExamScreen.dc.html'),
+        s('Exam', 'Result after submit', 'Q1–Q6 score now, Q7/Q8 after checking', 'ExamResult.dc.html'),
+        s('Exam', 'Exam on a phone', 'Desktop-only message', 'ExamDesktopOnly.dc.html'),
+        s('Faculty', 'Dashboard', 'Live exams, checking queue, coverage, alerts', 'FacultyDashboard.dc.html'),
+        s('Faculty', 'Students and import', 'CSV/Excel import, class and stream, login slips', 'FacultyStudents.dc.html'),
+        s('Faculty', 'Live exam control room', 'Present/absent, start lock, flags, actions', 'FacultyLiveExam.dc.html'),
+        s('Faculty', 'Q7/Q8 checking', 'Typed answers beside model answer and marks', 'FacultyChecking.dc.html'),
+        s('Faculty', 'Student analytics', 'One student’s full history and weak areas', 'FacultyStudentProfile.dc.html'),
+        s('Faculty', 'Faculty · mobile', 'Dashboard on a phone', 'FacultyDashboardMobile.dc.html'),
+        s('Admin', 'Super admin login', 'Separate URL, password and OTP', 'AdminLogin.dc.html'),
+        s('Admin', 'Syllabus and blueprints', 'Versions, standards, paper matrix', 'AdminDashboard.dc.html')
+      ],
+      type: [
+        ['Display 1', 't-display-1', 'Normal', '42', '52', 'Login hero'], ['Display 2', 't-display-2', 'Normal', '35', '44', 'Marketing callouts'],
+        ['Display 3', 't-display-3', 'Normal', '29', '36', 'Lobby and mobile hero titles'], ['H1 Page Heading', 't-h1', 'SemiBold', '24', '32', 'One per page (page header)'],
+        ['H2 Section Heading', 't-h2', 'SemiBold', '20', '28', 'Section and card headers'], ['H3 Content Heading', 't-h3', 'SemiBold', '17', '24', 'Panels inside a section'],
+        ['H4 Group Heading', 't-h4', 'SemiBold', '14', '20', 'List group and nav group headers'], ['H5', 't-h5', 'SemiBold', '12', '20', 'Sub-group headers, card eyebrows'],
+        ['H6', 't-h6', 'SemiBold', '10', '16', 'Micro headers'], ['Body Text', 't-body', 'Normal', '14', '20', 'Most content'],
+        ['Large Text', 't-large', 'SemiBold', '17', '24', 'Question text, featured content'], ['Label Text', 't-label', 'Medium', '14', '20', 'Form labels, table headers'],
+        ['Code Text', 't-code', 'Normal', '14', '20', 'Q8 code editor, PRNs, exam codes'], ['Supporting Text', 't-supporting', 'Normal', '12', '20', 'Hints, metadata, captions']
+      ].map(([name, cls, w, size, lh, use]) => ({ name, cls, w, size, lh, use })),
+      groups: [
+        ['Core', 'Primary brand and background colors', [['Accent', 'accent'], ['Accent Muted', 'accent-muted'], ['On Accent', 'on-accent'], ['Neutral', 'neutral'], ['Background Surface', 'background-surface'], ['Background Body', 'background-body'], ['Overlay', 'overlay'], ['Overlay Hover', 'overlay-hover'], ['Overlay Pressed', 'overlay-pressed'], ['Background Muted', 'background-muted']]],
+        ['Text', 'Text color hierarchy', [['Primary', 'text-primary'], ['Secondary', 'text-secondary'], ['Disabled', 'text-disabled'], ['Accent', 'text-accent'], ['On Dark', 'on-dark'], ['On Light', 'on-light']]],
+        ['Icon', 'Icon color hierarchy', [['Accent', 'icon-accent'], ['Primary', 'icon-primary'], ['Secondary', 'icon-secondary'], ['Disabled', 'icon-disabled']]],
+        ['Surface', 'Container and popover surfaces', [['Card', 'background-card'], ['Popover', 'background-popover']]],
+        ['Status', 'Semantic feedback colors', [['Success', 'success'], ['Success Muted', 'success-muted'], ['On Success', 'on-success'], ['Error', 'error'], ['Error Muted', 'error-muted'], ['On Error', 'on-error'], ['Warning', 'warning'], ['Warning Muted', 'warning-muted'], ['On Warning', 'on-warning']]],
+        ['Border', 'Border and divider colors', [['Default', 'border'], ['Emphasized', 'border-emphasized'], ['Control', 'border-control']]],
+        ['Effects', 'Skeleton, shadow, and tint colors', [['Skeleton', 'skeleton'], ['Shadow', 'shadow'], ['Tint Hover', 'tint-hover']]],
+        ['Categorical', 'Named families for charts and non-semantic badges (background shown)', ['blue', 'cyan', 'gray', 'green', 'orange', 'pink', 'purple', 'red', 'teal', 'yellow'].map((c) => [c[0].toUpperCase() + c.slice(1), 'background-' + c])]
+      ].map(([name, desc, items]) => ({ name, desc, items: items.map(([label, t]) => ({ label, token: '--color-' + t, bg: 'var(--color-' + t + ')' })) })),
+      shapes: [
+        ['Radius None', 'none', 'No rounding. Sections, headers, dividers.'], ['Radius Inner', 'inner', 'Inner corners of button groups, segmented controls, tokens.'],
+        ['Radius Element', 'element', 'Buttons, inputs, list items, palette buttons.'], ['Radius Container', 'container', 'Cards, popovers, modals.'],
+        ['Radius Page', 'page', 'Page-level containers, large panels.'], ['Radius Full', 'full', 'Pills, badges, avatars, status dots.']
+      ].map(([name, k, use]) => ({ name, use, token: '--radius-' + k, v: 'var(--radius-' + k + ')' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chapter and concept</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="astryx/neutral.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f1f1f1}
+a{color:var(--color-text-info);text-decoration:none}a:hover{color:var(--color-on-info-muted)}
+.nv{display:flex;align-items:center;height: var(--size-element-lg);padding: 0 var(--spacing-3);border-radius: var(--radius-element);color: var(--color-text-primary)}
+.nv:hover{background:var(--color-overlay-hover);color: var(--color-text-primary)}
+.mm{position:absolute;background: var(--color-background-card);border:1px solid var(--color-border-emphasized);border-radius: var(--radius-element);padding: 6px 10px;font-size: var(--font-size-sm);font-weight: var(--font-weight-semibold);white-space:nowrap}
+</style>
+</helmet>
+<div data-astryx-theme="neutral" style="font-family: var(--font-family-body); font-size: var(--font-size-base); line-height: 1.43; color: var(--color-text-primary); background: var(--color-background-body); min-height: 100vh; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Main" style="flex: 1 1 240px; max-width: 100%; background: var(--color-background-card); border-right: 1px solid var(--color-border); padding: var(--spacing-5) var(--spacing-3); display: flex; flex-direction: column; gap: var(--spacing-1); box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 var(--spacing-2) var(--spacing-4)">
+<div data-picture-slot="contain" style="width: 32px; height: 32px; border-radius: var(--radius-inner); background: var(--color-background-gray); font-size: 8px; color: var(--color-text-secondary); display: flex; align-items: center; justify-content: center">Logo</div>
+<div style="line-height: 1.2"><div style="font-weight: var(--font-weight-bold)">IT Practice</div><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">Sandip University JC</div></div>
+</div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+<a class="nv" href="{{n.href}}" style="background: {{n.bg}}; font-weight: {{n.fw}}">{{n.label}}</a>
+</sc-for>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: var(--spacing-7) var(--spacing-8) var(--spacing-12); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--spacing-5)">
+<div style="font-size: 13px; color: var(--color-text-secondary)"><a href="StudentHome.dc.html">Syllabus</a> / XII Science / Chapter 3</div>
+<div style="display: flex; flex-wrap: wrap; gap: var(--spacing-4); justify-content: space-between; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: var(--spacing-2)">
+<h1 style="margin: 0; font-size: var(--font-size-3xl); font-weight: var(--font-weight-semibold); line-height: 36px">Chapter 3 · Advanced JavaScript</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+<span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: var(--color-accent); color: var(--color-on-accent); line-height: 20px">15 marks in board paper</span>
+<span style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">Q1 2 · Q2 2 · Q3 1 · Q4 4 · Q6 1 · Q8B 5 (+5 OR)</span>
+</div>
+</div>
+<div style="display: flex; gap: var(--spacing-2)">
+<a href="StudentChapter.dc.html" style="height: var(--size-element-lg); padding: 0 14px; border-radius: var(--radius-element); background: var(--color-neutral); color: var(--color-text-primary); font-weight: var(--font-weight-semibold); display: flex; align-items: center">Chapter mind map</a>
+<a href="StudentChapter.dc.html" style="height: var(--size-element-lg); padding: 0 14px; border-radius: var(--radius-element); background: var(--color-neutral); color: var(--color-text-primary); font-weight: var(--font-weight-semibold); display: flex; align-items: center">Quick notes PDF</a>
+<a href="ExamScreen.dc.html" style="height: var(--size-element-lg); padding: 0 14px; border-radius: var(--radius-element); background: var(--color-accent); color: var(--color-on-accent); font-weight: var(--font-weight-semibold); display: flex; align-items: center">Chapter test</a>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: var(--spacing-4); align-items: flex-start">
+<section aria-label="Topics and concepts" style="flex: 1 1 280px; background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-3); display: flex; flex-direction: column; gap: 2px">
+<div style="padding: var(--spacing-2); display: flex; justify-content: space-between"><span style="font-weight: var(--font-weight-bold)">Topics</span><span style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">9 / 20 done</span></div>
+<sc-for list="{{tree}}" as="t" hint-placeholder-count="12">
+<div style="display: flex; align-items: center; gap: 10px; padding: 7px var(--spacing-2) 7px {{t.indent}}; border-radius: var(--radius-inner); background: {{t.bg}}; font-weight: {{t.fw}}">
+<span style="width: 16px; height: 16px; border-radius: 50%; flex: none; background: {{t.dot}}; box-shadow: inset 0 0 0 1.5px {{t.ring}}"></span>
+<span style="flex: 1">{{t.label}}</span>
+</div>
+</sc-for>
+</section>
+
+<div style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-4)">
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-6); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-3)"><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); line-height: 20px">CONCEPT 3.2.1 · EVENTS</div><button type="button" style="height: 32px; padding: 0 var(--spacing-3); border: 0; border-radius: var(--radius-element); background: var(--color-neutral); font: 600 13px var(--font-family-body)">Bookmark</button></div>
+<h2 style="margin: 0; font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 32px">onclick event</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; max-width: 720px">The <b>onclick</b> event runs a JavaScript function when the user clicks an element such as a button or link. It is written as an attribute on the HTML tag, for example <code style="font-family: var(--font-family-code); background: var(--color-background-body); padding: 1px 6px; border-radius: var(--radius-inner)">&lt;button onclick="showMsg()"&gt;</code>. Board papers often ask which event fires on a mouse click, or ask you to complete a button's onclick in Q8B.</p>
+<div style="position: relative; height: 220px; border-radius: var(--radius-container); background: var(--color-background-body); overflow: hidden" role="img" aria-label="Concept mind map for onclick event">
+<svg width="100%" height="220" aria-hidden="true" style="position: absolute; inset: 0"><g stroke="var(--color-border-control)" stroke-width="1.5" fill="none"><line x1="50%" y1="110" x2="18%" y2="45"/><line x1="50%" y1="110" x2="20%" y2="175"/><line x1="50%" y1="110" x2="80%" y2="45"/><line x1="50%" y1="110" x2="80%" y2="175"/></g></svg>
+<span class="mm" style="left: 50%; top: 110px; transform: translate(-50%,-50%); background: var(--color-accent); color: var(--color-on-accent); border-color: #1b1b1b; font-size: var(--font-size-base); line-height: 20px">onclick</span>
+<span class="mm" style="left: 18%; top: 45px; transform: translate(-50%,-50%)">Fires on mouse click</span>
+<span class="mm" style="left: 20%; top: 175px; transform: translate(-50%,-50%)">HTML attribute on tag</span>
+<span class="mm" style="left: 80%; top: 45px; transform: translate(-50%,-50%)">Calls a JS function</span>
+<span class="mm" style="left: 80%; top: 175px; transform: translate(-50%,-50%)">Related: ondblclick, onmouseover</span>
+<span style="position: absolute; right: 12px; bottom: 10px; font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">Mind map PDF · uploaded by Prof. Deshmukh</span>
+</div>
+</section>
+
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-6); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h3 style="margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 24px">Quick test · onclick event</h3><span style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">Question 1 of 5 · Q3 type</span></div>
+<p style="margin: 0; font-size: 15px">Which event is triggered when the user clicks on an HTML element?</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-2)">
+<label style="display: flex; gap: 10px; align-items: center; padding: var(--spacing-3); border-radius: var(--radius-element); border: 1px solid var(--color-border-emphasized)"><input type="radio" name="qt"> onchange</label>
+<label style="display: flex; gap: 10px; align-items: center; padding: var(--spacing-3); border-radius: var(--radius-element); border: 2px solid var(--color-success); background: color-mix(in srgb, var(--color-success-muted) 30%, var(--color-background-card))"><input type="radio" name="qt" checked> onclick</label>
+<label style="display: flex; gap: 10px; align-items: center; padding: var(--spacing-3); border-radius: var(--radius-element); border: 1px solid var(--color-border-emphasized)"><input type="radio" name="qt"> onblur</label>
+<label style="display: flex; gap: 10px; align-items: center; padding: var(--spacing-3); border-radius: var(--radius-element); border: 1px solid var(--color-border-emphasized)"><input type="radio" name="qt"> onmouseover</label>
+</div>
+<div style="padding: var(--spacing-3) 14px; border-radius: var(--radius-element); background: var(--color-success-muted); color: var(--color-on-success-muted)"><b>Correct.</b> onclick fires on a single mouse click. onmouseover fires when the pointer moves onto the element.</div>
+<div style="display: flex; justify-content: flex-end; gap: var(--spacing-2)"><button type="button" style="height: var(--size-element-lg); padding: 0 var(--spacing-4); border: 0; border-radius: var(--radius-element); background: var(--color-accent); color: var(--color-on-accent); font: 600 var(--font-size-base) var(--font-family-body)">Next question</button></div>
+</section>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const nav = [
+      ['Home', 'StudentHome.dc.html'], ['Syllabus', 'StudentChapter.dc.html'], ['Practice', 'StudentPractice.dc.html'],
+      ['Mock tests and PYQs', 'StudentPractice.dc.html'], ['Live exams', 'ExamLobby.dc.html'], ['My progress', 'StudentProgress.dc.html'],
+      ['Bookmarks and mistakes', 'StudentPractice.dc.html']
+    ].map(([label, href], i) => ({ label, href, bg: i === 1 ? 'var(--color-neutral)' : 'transparent', fw: i === 1 ? 600 : 500 }));
+    const S = { done: ['var(--color-success)', 'var(--color-success)'], now: ['var(--color-background-card)', 'var(--color-accent)'], todo: ['var(--color-background-card)', 'var(--color-border-emphasized)'] };
+    const row = (label, lvl, s, active) => ({ label, indent: lvl ? '28px' : '8px', fw: lvl ? (active ? 600 : 400) : 600,
+      bg: active ? 'var(--color-neutral)' : 'transparent', dot: S[s][0], ring: S[s][1] });
+    return {
+      nav,
+      tree: [
+        row('3.1 Basics of JavaScript', 0, 'done'), row('Variables and data types', 1, 'done'), row('Operators', 1, 'done'), row('Control structures', 1, 'done'),
+        row('3.2 Events', 0, 'now'), row('onclick event', 1, 'now', true), row('onload and onunload', 1, 'todo'), row('onmouseover and onmouseout', 1, 'todo'), row('onfocus, onblur, onchange', 1, 'todo'),
+        row('3.3 Built-in objects', 0, 'todo'), row('3.4 Document Object Model', 0, 'todo'), row('3.5 Form validation', 0, 'todo')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

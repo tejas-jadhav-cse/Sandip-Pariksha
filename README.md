@@ -102,6 +102,23 @@ Rules: Astryx components for every standard control; CSS Modules over Astryx
 tokens for custom layout; no raw hex colours outside the exam palette
 (`CLAUDE.md` §10.3); no Tailwind; no StyleX in app code (see DECISIONS.md D-03).
 
+## UI reference
+
+`design/` holds all 23 approved screens from the Claude Design canvas as
+`.dc.html` files, plus `design/README.md` mapping each to its route and
+milestone. It is **read-only reference** — rebuild each screen with real Astryx
+components; never copy the markup (`<x-dc>`, `<sc-for>`, `{{…}}` and
+`support.js` are the design tool's template syntax).
+
+After building a screen, compare it against the canvas at both widths:
+
+```bash
+pnpm dev                                  # in one terminal
+pnpm design:shots -- /login /sa/login     # writes .design-shots/*.png
+```
+
+Screens are captured at 1440 and 390 wide, matching `design/canvas.json`.
+
 ## Language
 
 The interface switches English ↔ Marathi. **Content is never translated** —

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live exam control room</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="astryx/neutral.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f1f1f1}
+a{color:var(--color-text-info);text-decoration:none}a:hover{color:var(--color-on-info-muted)}
+button{font-family:var(--font-family-body);cursor:pointer}
+.td{padding: 9px 10px;border-top:1px solid var(--color-border)}
+</style>
+</helmet>
+<div data-astryx-theme="neutral" style="font-family: var(--font-family-body); font-size: var(--font-size-base); line-height: 1.43; color: var(--color-text-primary); background: var(--color-background-body); min-height: 100vh">
+<header style="background: var(--color-background-card); border-bottom: 1px solid var(--color-border); padding: var(--spacing-4) var(--spacing-7); display: flex; flex-wrap: wrap; gap: var(--spacing-4); justify-content: space-between; align-items: center">
+<div style="display: flex; flex-direction: column; gap: var(--spacing-1)">
+<a href="FacultyDashboard.dc.html" style="font-size: 13px">← Live exams</a>
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><h1 style="margin: 0; font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 32px">Unit Test 3 · Advanced JavaScript and PHP</h1><span style="font-size: 13px; font-weight: var(--font-weight-semibold); padding: 3px 10px; border-radius: var(--radius-full); background: {{stateBg}}; color: {{stateFg}}">{{stateLabel}}</span></div>
+<div style="color: var(--color-text-secondary)">12 Sci A, 12 Sci B · 40 marks · 60 min · link lms/live/7KQ-4M2 · code 7KQ-4M2</div>
+</div>
+<div style="display: flex; gap: var(--spacing-2); align-items: center">
+<div style="text-align: right; margin-right: 8px; line-height: 1.25"><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); line-height: 20px">{{clockLabel}}</div><div style="font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; line-height: 32px">{{clock}}</div></div>
+<button type="button" style="height: 40px; padding: 0 14px; border: 0; border-radius: var(--radius-element); background: var(--color-neutral); font-weight: var(--font-weight-semibold)">Message all</button>
+<sc-if value="{{isLive}}" hint-placeholder-val="{{ false }}">
+<button type="button" style="height: 40px; padding: 0 14px; border: 0; border-radius: var(--radius-element); background: var(--color-neutral); font-weight: var(--font-weight-semibold)">Extend time</button>
+<button type="button" onClick="{{reset}}" style="height: 40px; padding: 0 var(--spacing-4); border: 0; border-radius: var(--radius-element); background: var(--color-error); color: var(--color-on-accent); font-weight: var(--font-weight-semibold)">End exam for all</button>
+</sc-if>
+<sc-if value="{{isLobby}}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{start}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: var(--radius-element); background: var(--color-success); color: var(--color-on-accent); font-weight: var(--font-weight-semibold)">Start exam for 104 present</button>
+</sc-if>
+</div>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: var(--spacing-6) var(--spacing-7) var(--spacing-12); display: flex; flex-direction: column; gap: var(--spacing-4)">
+<sc-if value="{{isLobby}}" hint-placeholder-val="{{ true }}">
+<div style="padding: var(--spacing-3) var(--spacing-4); border-radius: var(--radius-element); background: var(--color-info-muted); color: var(--color-on-info-muted)">When you press Start, the paper opens on all 104 present screens at once and the lobby locks. The 14 absent students will not be able to join.</div>
+</sc-if>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--spacing-3)">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="5">
+<div style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: 14px var(--spacing-4)"><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); line-height: 20px">{{k.label}}</div><div style="font-size: var(--font-size-3xl); font-weight: var(--font-weight-semibold); color: {{k.c}}; line-height: 36px">{{k.v}}</div></div>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: var(--spacing-4); align-items: flex-start">
+<section style="flex: 999 1 620px; min-width: 0; background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); overflow: hidden">
+<div style="padding: 14px var(--spacing-4); display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-2); border-bottom: 1px solid var(--color-border)">
+<h2 style="margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 24px">{{tableTitle}}</h2>
+<div style="display: inline-flex; background: var(--color-neutral); border-radius: var(--radius-element); padding: 3px; font-size: 13px; font-weight: var(--font-weight-semibold)"><span style="padding: 5px 10px; border-radius: var(--radius-inner); background: var(--color-background-card)">{{filterA}}</span><span style="padding: 5px 10px; color: var(--color-text-secondary)">{{filterB}}</span></div>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 13px">
+<thead><tr style="text-align: left; color: var(--color-text-secondary); font-size: var(--font-size-sm); line-height: 20px"><sc-for list="{{cols}}" as="c" hint-placeholder-count="6"><th style="padding: var(--spacing-2) 10px; font-weight: var(--font-weight-semibold)">{{c}}</th></sc-for></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+<tr><td class="td" style="font-weight: var(--font-weight-semibold)">{{r.a}}</td><td class="td" style="font-family: var(--font-family-code)">{{r.b}}</td><td class="td">{{r.c}}</td><td class="td" style="color: var(--color-text-secondary)">{{r.d}}</td><td class="td">{{r.e}}</td><td class="td"><span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: {{r.sb}}; color: {{r.sf}}; line-height: 20px">{{r.f}}</span></td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+<aside style="flex: 1 1 320px; display: flex; flex-direction: column; gap: var(--spacing-4)">
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-4); display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 24px">{{sideTitle}}</h2>
+<sc-for list="{{side}}" as="s" hint-placeholder-count="5">
+<div style="display: flex; justify-content: space-between; gap: var(--spacing-3); padding: var(--spacing-2) 0; border-top: 1px solid var(--color-border)"><span style="color: var(--color-text-secondary)">{{s.k}}</span><span style="font-weight: var(--font-weight-semibold); text-align: right">{{s.v}}</span></div>
+</sc-for>
+</section>
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-4); display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 24px">Integrity feed</h2>
+<sc-for list="{{feed}}" as="f" hint-placeholder-count="3">
+<div style="display: flex; gap: 10px; align-items: flex-start"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{f.dot}}; margin-top: 6px; flex: none"></span><div><div><b>{{f.who}}</b> {{f.what}}</div><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">{{f.when}}</div></div></div>
+</sc-for>
+</section>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { live: false }; }
+  renderVals() {
+    const live = this.state.live;
+    const B = { on: ['var(--color-success-muted)', 'var(--color-on-success-muted)'], warn: ['var(--color-warning-muted)', 'var(--color-on-warning-muted)'], bad: ['var(--color-error-muted)', 'var(--color-on-error-muted)'], gray: ['var(--color-background-gray)', 'var(--color-accent)'], blue: ['var(--color-info-muted)', 'var(--color-on-info-muted)'] };
+    const r = (a, b, c, d, e, f, k) => ({ a, b, c, d, e, f, sb: B[k][0], sf: B[k][1] });
+    const lobbyRows = [
+      r('Patil Aarav', '2026SUJC01234', '12 Sci A', '10:16 AM', 'Lab 2 · PC 14 · Chrome', 'In lobby', 'on'),
+      r('Kulkarni Isha', '2026SUJC01235', '12 Sci A', '10:15 AM', 'Lab 2 · PC 03 · Chrome', 'In lobby', 'on'),
+      r('Pawar Sakshi', '2026SUJC01241', '12 Sci A', '10:17 AM', 'Lab 2 · PC 21 · Edge', 'In lobby', 'on'),
+      r('Wagh Tanvi', '2026SUJC01247', '12 Sci A', '10:19 AM', 'Lab 3 · PC 02 · Chrome', 'Not full screen', 'warn'),
+      r('Deshpande Arnav', '2026SUJC01262', '12 Sci B', '10:20 AM', 'Lab 3 · PC 09 · Chrome', 'In lobby', 'on'),
+      r('Shinde Pratik', '2026SUJC01238', '12 Sci A', '—', '—', 'Absent', 'gray'),
+      r('Jadhav Rohan', '2026SUJC01244', '12 Sci A', '—', '—', 'Absent', 'gray'),
+      r('Mane Kunal', '2026SUJC01270', '12 Sci B', '—', 'Last seen yesterday', 'Absent', 'gray')
+    ];
+    const liveRows = [
+      r('Patil Aarav', '2026SUJC01234', '22 / 31 answered', '10:42 AM', '1 warning', 'Writing', 'on'),
+      r('Kulkarni Isha', '2026SUJC01235', '31 / 31 answered', '11:05 AM', '0', 'Submitted', 'blue'),
+      r('Pawar Sakshi', '2026SUJC01241', '18 / 31 answered', '10:58 AM', '0', 'Writing', 'on'),
+      r('Wagh Tanvi', '2026SUJC01247', '9 / 31 answered', '10:51 AM', '3 warnings', 'Auto-submitted', 'bad'),
+      r('Deshpande Arnav', '2026SUJC01262', '20 / 31 answered', '10:49 AM', 'Reconnecting 12 s', 'Disconnected', 'warn'),
+      r('More Sneha', '2026SUJC01349', '25 / 31 answered', '10:59 AM', '0', 'Writing', 'on'),
+      r('Gaikwad Neel', '2026SUJC01250', '14 / 31 answered', '10:57 AM', '2 warnings', 'Writing', 'warn')
+    ];
+    const kpis = live
+      ? [{ label: 'WRITING', v: '96', c: 'var(--color-text-primary)' }, { label: 'SUBMITTED', v: '6', c: 'var(--color-text-primary)' }, { label: 'DISCONNECTED', v: '1', c: 'var(--color-text-warning)' }, { label: 'AUTO-SUBMITTED', v: '1', c: 'var(--color-text-error)' }, { label: 'FLAGS', v: '9', c: 'var(--color-text-error)' }]
+      : [{ label: 'ALLOWED', v: '118', c: 'var(--color-text-primary)' }, { label: 'PRESENT', v: '104', c: 'var(--color-text-success)' }, { label: 'ABSENT', v: '14', c: 'var(--color-text-primary)' }, { label: 'NOT FULL SCREEN', v: '2', c: 'var(--color-text-warning)' }, { label: 'FLAGS', v: '0', c: 'var(--color-text-primary)' }];
+    const feed = live
+      ? [{ dot: 'var(--color-error)', who: 'Wagh Tanvi', what: 'reached 3 warnings; paper auto-submitted', when: '10:51 AM · tab switch' },
+         { dot: 'var(--color-warning)', who: 'Gaikwad Neel', what: 'left full screen (2nd time, 6 s)', when: '10:50 AM' },
+         { dot: 'var(--color-warning)', who: 'Deshpande Arnav', what: 'disconnected; answers saved, reconnecting', when: '10:49 AM' },
+         { dot: 'var(--color-warning)', who: 'Patil Aarav', what: 'left full screen for 4 s', when: '10:42 AM' }]
+      : [{ dot: 'var(--color-border-emphasized)', who: 'No flags yet.', what: 'Flags appear here once the exam starts.', when: '' }];
+    const side = live
+      ? [{ k: 'Started', v: '10:31 AM by Prof. Deshmukh' }, { k: 'Lobby', v: 'Locked · no late joiners' }, { k: 'Warnings before auto-submit', v: '3' }, { k: 'Question order', v: 'Shuffled per student' }, { k: 'Results', v: 'Q1–Q6 score on submit' }]
+      : [{ k: 'Duration', v: '60 min' }, { k: 'Warnings before auto-submit', v: '3' }, { k: 'Question order', v: 'Shuffled per student' }, { k: 'Lockdown browser', v: 'Not required' }, { k: 'Show correct answers', v: 'After faculty release' }];
+    return {
+      isLive: live, isLobby: !live,
+      stateLabel: live ? 'Live · lobby locked' : 'Lobby open · not started', stateBg: live ? 'var(--color-error-muted)' : 'var(--color-warning-muted)', stateFg: live ? 'var(--color-on-error-muted)' : 'var(--color-on-warning-muted)',
+      clockLabel: live ? 'TIME LEFT' : 'STARTS IN', clock: live ? '00:32:14' : '00:03:12',
+      kpis, rows: live ? liveRows : lobbyRows, feed, side,
+      cols: live ? ['Student', 'PRN', 'Progress', 'Last saved', 'Warnings', 'Status'] : ['Student', 'PRN', 'Division', 'Joined', 'Device', 'Status'],
+      tableTitle: live ? 'Live progress' : 'Attendance', filterA: live ? 'All 104' : 'Present 104', filterB: live ? 'Needs attention 4' : 'Absent 14',
+      sideTitle: live ? 'Exam status' : 'Exam settings',
+      start: () => this.setState({ live: true }), reset: () => this.setState({ live: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

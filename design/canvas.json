@@ -1,0 +1,333 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-08T16:05:19Z"
+ },
+ "title": "IT Practice LMS — UI/UX (Astryx)",
+ "launch": {
+  "view": "canvas",
+  "page": "start"
+ },
+ "pages": [
+  {
+   "id": "start",
+   "name": "Start here"
+  },
+  {
+   "id": "student",
+   "name": "Student"
+  },
+  {
+   "id": "exam",
+   "name": "Board-style exam"
+  },
+  {
+   "id": "faculty",
+   "name": "Faculty"
+  },
+  {
+   "id": "admin",
+   "name": "Super admin"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 4560,
+   "title": "UI kit and screen index",
+   "page": "start",
+   "expand": "fill"
+  },
+  "Login.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Login · desktop",
+   "page": "start",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "LoginMobile.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Login · mobile",
+   "page": "start"
+  },
+  "StudentHome.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 940,
+   "title": "Student home",
+   "page": "student",
+   "expand": "fill"
+  },
+  "StudentChapter.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Chapter and concept",
+   "page": "student",
+   "expand": "fill"
+  },
+  "StudentPractice.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 800,
+   "title": "Practice and mock tests",
+   "page": "student",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "StudentProgress.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "My progress",
+   "page": "student",
+   "expand": "fill"
+  },
+  "StudentHomeMobile.dc.html": {
+   "x": 0,
+   "y": 1460,
+   "w": 390,
+   "h": 844,
+   "title": "Home · mobile",
+   "page": "student"
+  },
+  "ConceptMobile.dc.html": {
+   "x": 470,
+   "y": 1460,
+   "w": 390,
+   "h": 844,
+   "title": "Concept + quick test · mobile",
+   "page": "student",
+   "is_interactive": true
+  },
+  "SearchMobile.dc.html": {
+   "x": 940,
+   "y": 1460,
+   "w": 390,
+   "h": 844,
+   "title": "Topic search · mobile",
+   "page": "student"
+  },
+  "ProgressMobile.dc.html": {
+   "x": 1410,
+   "y": 1460,
+   "w": 390,
+   "h": 844,
+   "title": "Progress · mobile",
+   "page": "student"
+  },
+  "ExamLobby.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Live exam lobby",
+   "page": "exam",
+   "expand": "fill"
+  },
+  "ExamScreen.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Board-style exam screen",
+   "page": "exam",
+   "is_interactive": true
+  },
+  "ExamResult.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1100,
+   "title": "Result after submit",
+   "page": "exam",
+   "expand": "fill"
+  },
+  "ExamDesktopOnly.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Exam on a phone",
+   "page": "exam"
+  },
+  "FacultyDashboard.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1100,
+   "title": "Faculty dashboard",
+   "page": "faculty",
+   "expand": "fill"
+  },
+  "FacultyStudents.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1100,
+   "title": "Students, import, login slips",
+   "page": "faculty",
+   "expand": "fill"
+  },
+  "FacultyLiveExam.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1100,
+   "title": "Live exam control room",
+   "page": "faculty",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "FacultyChecking.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 1100,
+   "title": "Q7/Q8 checking",
+   "page": "faculty",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "FacultyStudentProfile.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 1200,
+   "title": "Student analytics",
+   "page": "faculty",
+   "expand": "fill"
+  },
+  "FacultyDashboardMobile.dc.html": {
+   "x": 0,
+   "y": 1560,
+   "w": 390,
+   "h": 844,
+   "title": "Faculty · mobile",
+   "page": "faculty"
+  },
+  "AdminLogin.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Super admin login",
+   "page": "admin",
+   "expand": "fill"
+  },
+  "AdminDashboard.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1100,
+   "title": "Syllabus and blueprints",
+   "page": "admin",
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Login.dc.html",
+  "LoginMobile.dc.html",
+  "StudentHome.dc.html",
+  "StudentChapter.dc.html",
+  "StudentPractice.dc.html",
+  "StudentProgress.dc.html",
+  "StudentHomeMobile.dc.html",
+  "ConceptMobile.dc.html",
+  "SearchMobile.dc.html",
+  "ProgressMobile.dc.html",
+  "ExamLobby.dc.html",
+  "ExamScreen.dc.html",
+  "ExamResult.dc.html",
+  "ExamDesktopOnly.dc.html",
+  "FacultyDashboard.dc.html",
+  "FacultyStudents.dc.html",
+  "FacultyLiveExam.dc.html",
+  "FacultyChecking.dc.html",
+  "FacultyStudentProfile.dc.html",
+  "FacultyDashboardMobile.dc.html",
+  "AdminLogin.dc.html",
+  "AdminDashboard.dc.html"
+ ],
+ "notes": {
+  "t_start": {
+   "x": 0,
+   "y": -300,
+   "text": "Start here · UI kit and login",
+   "kind": "title1",
+   "maxW": 3430,
+   "page": "start"
+  },
+  "t_sd": {
+   "x": 0,
+   "y": -300,
+   "text": "Student · desktop",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "student"
+  },
+  "t_sm": {
+   "x": 0,
+   "y": 1160,
+   "text": "Student · mobile",
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "student"
+  },
+  "t_ex": {
+   "x": 0,
+   "y": -300,
+   "text": "Mock tests and live exams · desktop only",
+   "kind": "title1",
+   "maxW": 4950,
+   "page": "exam"
+  },
+  "n_ex": {
+   "x": 0,
+   "y": 1000,
+   "w": 420,
+   "text": "The exam screen follows the usual Indian online-exam layout (palette on the right, colour-coded question status). Its exact look will be matched to screenshots of the MSBSHSE IT exam software once they arrive. It carries Sandip University branding only.",
+   "page": "exam",
+   "fill": "yellow"
+  },
+  "t_fd": {
+   "x": 0,
+   "y": -300,
+   "text": "Faculty",
+   "kind": "title1",
+   "maxW": 7520,
+   "page": "faculty"
+  },
+  "t_fm": {
+   "x": 0,
+   "y": 1260,
+   "text": "Faculty · mobile",
+   "kind": "title1",
+   "maxW": 1200,
+   "page": "faculty"
+  },
+  "t_ad": {
+   "x": 0,
+   "y": -300,
+   "text": "Super admin · separate login",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "admin"
+  }
+ },
+ "designSystems": []
+}

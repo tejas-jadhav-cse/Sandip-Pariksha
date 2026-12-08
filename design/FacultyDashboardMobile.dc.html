@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Faculty dashboard on mobile</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="astryx/neutral.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:var(--color-text-info);text-decoration:none}
+</style>
+</helmet>
+<div data-astryx-theme="neutral" style="width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; font-family: var(--font-family-body); font-size: var(--font-size-base); line-height: 1.43; background: var(--color-background-body); color: var(--color-text-primary); display: flex; flex-direction: column">
+<header style="background: var(--color-background-card); padding: var(--spacing-5) var(--spacing-4) 14px; border-bottom: 1px solid var(--color-border); display: flex; justify-content: space-between; align-items: center">
+<div><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">Faculty · 2026-27</div><div style="font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: 28px">Prof. Deshmukh</div></div>
+<div style="width: 40px; height: 40px; border-radius: 50%; background: var(--color-background-gray); display: flex; align-items: center; justify-content: center; font-weight: var(--font-weight-semibold)">MD</div>
+</header>
+<div style="flex: 1; overflow: hidden; padding: var(--spacing-4); display: flex; flex-direction: column; gap: var(--spacing-3)">
+<a href="FacultyLiveExam.dc.html" style="background: var(--color-accent); color: var(--color-on-accent); border-radius: var(--radius-container); padding: var(--spacing-4); display: flex; flex-direction: column; gap: var(--spacing-2)">
+<span style="align-self: flex-start; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: var(--color-warning-muted); color: var(--color-on-warning-muted); line-height: 20px">Lobby open · 10:30 AM</span>
+<div style="font-weight: var(--font-weight-semibold); font-size: var(--font-size-lg); line-height: 24px">Unit Test 3 · JavaScript and PHP</div>
+<div style="display: flex; justify-content: space-between; color: #b9b9b9; font-size: 13px"><span><b style="color: var(--color-on-accent); font-size: var(--font-size-lg); line-height: 24px">104</b> of 118 present</span><span>14 absent</span></div>
+<div style="height: 6px; border-radius: var(--radius-full); background: var(--color-text-secondary)"><div style="width: 88%; height: 6px; border-radius: var(--radius-full); background: #64af4c"></div></div>
+<span style="height: 44px; border-radius: var(--radius-element); background: var(--color-background-card); color: var(--color-text-primary); font-weight: var(--font-weight-semibold); display: flex; align-items: center; justify-content: center; margin-top: 4px">Open control room</span>
+</a>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-3)">
+<div style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: 14px"><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); line-height: 20px">TO CHECK</div><div style="font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 32px">42</div><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">Q7/Q8 answers</div></div>
+<div style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: 14px"><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); line-height: 20px">ACTIVE THIS WEEK</div><div style="font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 32px">231</div><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">of 284 students</div></div>
+</div>
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); overflow: hidden">
+<div style="padding: 14px var(--spacing-4) 6px; font-weight: var(--font-weight-bold)">Needs your attention</div>
+<div style="padding: var(--spacing-3) var(--spacing-4); display: flex; gap: 10px; border-top: 1px solid var(--color-border)"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--color-error); margin-top: 6px; flex: none"></span>3 integrity flags from Unit Test 2 to review</div>
+<div style="padding: var(--spacing-3) var(--spacing-4); display: flex; gap: 10px; border-top: 1px solid var(--color-border)"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--color-warning); margin-top: 6px; flex: none"></span>20 students in 12 Com B inactive for 7 days</div>
+<div style="padding: var(--spacing-3) var(--spacing-4); display: flex; gap: 10px; border-top: 1px solid var(--color-border)"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--color-warning); margin-top: 6px; flex: none"></span>Commerce Ch 5 needs more questions</div>
+</section>
+<div style="padding: var(--spacing-3); border-radius: var(--radius-element); background: var(--color-background-card); border: 1px solid var(--color-border); color: var(--color-text-secondary); font-size: 13px">Imports, question upload and Q7/Q8 checking work best on a desktop.</div>
+</div>
+<nav aria-label="Faculty" style="height: 72px; background: var(--color-background-card); border-top: 1px solid var(--color-border); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-bottom: var(--spacing-2)">
+<a href="FacultyDashboardMobile.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--color-text-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: 20px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+<a href="FacultyStudents.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--color-icon-secondary); font-size: var(--font-size-sm); line-height: 20px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-icon-secondary)" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5.5"/></svg>Students</a>
+<a href="FacultyLiveExam.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--color-icon-secondary); font-size: var(--font-size-sm); line-height: 20px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-icon-secondary)" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Live exams</a>
+<a href="FacultyChecking.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--color-icon-secondary); font-size: var(--font-size-sm); line-height: 20px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-icon-secondary)" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Checking</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

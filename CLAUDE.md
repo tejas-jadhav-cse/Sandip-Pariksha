@@ -19,6 +19,7 @@
 8. Prefer **server components + server actions** for CRUD; use **route handlers** for file upload/download, exports and the exam API; use **Socket.IO** only for live exams.
 9. Keep a running `DECISIONS.md` (assumptions) and `TODO.md` (anything deferred). Do not silently skip a requirement.
 10. Where this spec says **[PLACEHOLDER]**, use the placeholder value and list it in `TODO.md`.
+11. **UI reference:** `design/` (see `design/README.md`). Before building any screen, open its `.dc.html` and match its layout, spacing, copy, states and sample data. Build with real Astryx components and Astryx tokens — never copy the design markup (`<x-dc>`, `<sc-for>`, `{{…}}`, `support.js` are the design tool's template syntax). After building a screen, take Playwright screenshots at 1440px and 390px wide, compare them with the design, and fix differences.
 
 ---
 

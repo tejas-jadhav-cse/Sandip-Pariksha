@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Student home</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="astryx/neutral.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f1f1f1}
+a{color:var(--color-text-info);text-decoration:none}a:hover{color:var(--color-on-info-muted)}
+.nv{display:flex;align-items:center;gap: 10px;height: var(--size-element-lg);padding: 0 var(--spacing-3);border-radius: var(--radius-element);color: var(--color-text-primary);font-weight: var(--font-weight-medium)}
+.nv:hover{background:var(--color-overlay-hover);color: var(--color-text-primary)}
+</style>
+</helmet>
+<div data-astryx-theme="neutral" style="font-family: var(--font-family-body); font-size: var(--font-size-base); line-height: 1.43; color: var(--color-text-primary); background: var(--color-background-body); min-height: 100vh; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Main" style="flex: 1 1 240px; max-width: 100%; background: var(--color-background-card); border-right: 1px solid var(--color-border); padding: var(--spacing-5) var(--spacing-3); display: flex; flex-direction: column; gap: var(--spacing-1); box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 var(--spacing-2) var(--spacing-4)">
+<div data-picture-slot="contain" style="width: 32px; height: 32px; border-radius: var(--radius-inner); background: var(--color-background-gray); font-size: 8px; color: var(--color-text-secondary); display: flex; align-items: center; justify-content: center">Logo</div>
+<div style="line-height: 1.2"><div style="font-weight: var(--font-weight-bold)">IT Practice</div><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">Sandip University JC</div></div>
+</div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+<a class="nv" href="{{n.href}}" style="background: {{n.bg}}; font-weight: {{n.fw}}">{{n.label}}</a>
+</sc-for>
+<div style="margin-top: auto; padding: var(--spacing-3); border-radius: var(--radius-container); background: var(--color-background-body); display: flex; flex-direction: column; gap: 6px">
+<div style="font-weight: var(--font-weight-semibold)">Aarav Patil</div>
+<div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">PRN 2026SUJC01234 · 12 Sci A</div>
+<span style="align-self: flex-start; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: var(--color-info-muted); color: var(--color-on-info-muted); line-height: 20px">XII Science</span>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: var(--spacing-7) var(--spacing-8) var(--spacing-12); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--spacing-6)">
+<div style="display: flex; flex-wrap: wrap; gap: var(--spacing-4); align-items: center; justify-content: space-between">
+<div><h1 style="margin: 0; font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 32px">Good evening, Aarav</h1><div style="color: var(--color-text-secondary)">HSC IT online exam on [EXAM DATE] · keep your streak going</div></div>
+<div style="display: flex; gap: var(--spacing-2); align-items: center">
+<label style="display: flex; align-items: center; gap: var(--spacing-2); height: var(--size-element-lg); width: 300px; max-width: 60vw; padding: 0 var(--spacing-3); background: var(--color-background-card); border: 1px solid var(--color-border-emphasized); border-radius: var(--radius-element); color: var(--color-text-secondary)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-icon-secondary)" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input aria-label="Search a topic" placeholder="Search any topic, e.g. cookies in PHP" style="border: 0; outline: 0; flex: 1; min-width: 0; font: 14px var(--font-family-body); background: transparent"></label>
+<button type="button" aria-label="Notifications" style="width: 36px; height: var(--size-element-lg); border: 0; border-radius: var(--radius-element); background: var(--color-background-card); box-shadow: inset 0 0 0 1px var(--color-border-emphasized); position: relative"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span style="position: absolute; top: 7px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-error)"></span></button>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-4)">
+<section style="grid-column: span 2; background: var(--color-accent); color: var(--color-on-accent); border-radius: var(--radius-container); padding: var(--spacing-6); display: flex; flex-wrap: wrap; gap: var(--spacing-5); align-items: center; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: var(--spacing-2)">
+<span style="align-self: flex-start; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: var(--color-error-muted); color: var(--color-on-error-muted); line-height: 20px">Live exam today</span>
+<h2 style="margin: 0; font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: 28px">Unit Test 3 · Advanced JavaScript and PHP</h2>
+<div style="color: #b9b9b9">Starts 10:30 AM · 40 marks · 1 h · Lobby opens 10:15 AM in Lab 2</div>
+</div>
+<a href="ExamLobby.dc.html" style="height: 40px; padding: 0 18px; border-radius: var(--radius-element); background: var(--color-background-card); color: var(--color-text-primary); font-weight: var(--font-weight-semibold); display: flex; align-items: center">Open lobby</a>
+</section>
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-5); display: flex; gap: var(--spacing-4); align-items: center">
+<svg width="88" height="88" viewBox="0 0 100 100" role="img" aria-label="Readiness 68 of 100"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--color-background-gray)" stroke-width="10"/><circle cx="50" cy="50" r="40" fill="none" stroke="#1b1b1b" stroke-width="10" stroke-linecap="round" stroke-dasharray="171 251" transform="rotate(-90 50 50)"/></svg>
+<div><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); line-height: 20px">BOARD READINESS</div><div style="font-size: var(--font-size-3xl); font-weight: var(--font-weight-semibold); line-height: 36px">68<span style="font-size: var(--font-size-base); color: var(--color-text-secondary); line-height: 20px"> / 100</span></div><div style="font-size: var(--font-size-sm); color: var(--color-text-success); line-height: 20px">+6 since last week</div></div>
+</section>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-4)">
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-5); display: flex; flex-direction: column; gap: var(--spacing-3)">
+<div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); line-height: 20px">CONTINUE LEARNING</div>
+<div style="font-weight: var(--font-weight-semibold); font-size: var(--font-size-lg); line-height: 24px">Ch 3 · Advanced JavaScript</div>
+<div style="color: var(--color-text-secondary)">Next: 3.2.1 onclick event · mind map and quick test</div>
+<div style="height: 6px; border-radius: var(--radius-full); background: var(--color-background-gray)"><div style="width: 45%; height: 6px; border-radius: var(--radius-full); background: var(--color-accent)"></div></div>
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">9 of 20 concepts done</span><a href="StudentChapter.dc.html" style="font-weight: var(--font-weight-semibold)">Resume</a></div>
+</section>
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-5); display: flex; flex-direction: column; gap: var(--spacing-3)">
+<div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); line-height: 20px">TEST SERIES · BOARD PREP</div>
+<div style="font-weight: var(--font-weight-semibold); font-size: var(--font-size-lg); line-height: 24px">Full mock 4 of 8</div>
+<div style="color: var(--color-text-secondary)">80 marks · 2 h 30 min · closes Fri 12 Dec, 11:59 PM</div>
+<div style="display: flex; gap: var(--spacing-1)"><span style="flex: 1; height: 6px; border-radius: 3px; background: var(--color-success)"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: var(--color-success)"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: var(--color-success)"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: var(--color-accent)"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: var(--color-background-gray)"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: var(--color-background-gray)"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: var(--color-background-gray)"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: var(--color-background-gray)"></span></div>
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">3 done · avg 58 / 80</span><a href="StudentPractice.dc.html" style="font-weight: var(--font-weight-semibold)">Start paper</a></div>
+</section>
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-5); display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); line-height: 20px">WEAK CONCEPTS TO REVISE</div>
+<sc-for list="{{weak}}" as="w" hint-placeholder-count="4">
+<div style="display: flex; justify-content: space-between; gap: var(--spacing-2); align-items: center"><span>{{w.name}}</span><span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: {{w.bg}}; color: {{w.fg}}; line-height: 20px">{{w.pct}}</span></div>
+</sc-for>
+<a href="StudentPractice.dc.html" style="font-weight: var(--font-weight-semibold)">Practise these 4 concepts</a>
+</section>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-4)">
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-5); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between"><h3 style="margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 24px">Syllabus progress</h3><span style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">board marks per chapter</span></div>
+<sc-for list="{{chapters}}" as="c" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: 1fr 44px; gap: var(--spacing-1) var(--spacing-3); align-items: center">
+<div style="display: flex; justify-content: space-between"><span>{{c.name}}</span><span style="color: var(--color-text-secondary); font-size: var(--font-size-sm); line-height: 20px">{{c.pct}}</span></div>
+<span style="font-size: var(--font-size-sm); color: var(--color-text-secondary); text-align: right; line-height: 20px">{{c.marks}}</span>
+<div style="height: 6px; border-radius: var(--radius-full); background: var(--color-background-gray)"><div style="width: {{c.pct}}; height: 6px; border-radius: var(--radius-full); background: var(--color-accent)"></div></div>
+</div>
+</sc-for>
+</section>
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-5); display: flex; flex-direction: column; gap: var(--spacing-3)">
+<div style="display: flex; justify-content: space-between"><h3 style="margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 24px">Recent results</h3><a href="StudentProgress.dc.html" style="font-size: 13px; font-weight: var(--font-weight-semibold)">All results</a></div>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: var(--font-size-base); line-height: 20px">
+<thead><tr style="color: var(--color-text-secondary); font-size: var(--font-size-sm); text-align: left; line-height: 20px"><th style="padding: var(--spacing-2) 0; font-weight: var(--font-weight-semibold)">Test</th><th style="font-weight: var(--font-weight-semibold)">Type</th><th style="font-weight: var(--font-weight-semibold)">Score</th><th style="font-weight: var(--font-weight-semibold)">Status</th></tr></thead>
+<tbody>
+<sc-for list="{{results}}" as="r" hint-placeholder-count="5">
+<tr style="border-top: 1px solid var(--color-border)"><td style="padding: 10px 0; font-weight: var(--font-weight-medium)">{{r.name}}</td><td style="color: var(--color-text-secondary)">{{r.type}}</td><td style="font-weight: var(--font-weight-semibold)">{{r.score}}</td><td><span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: {{r.bg}}; color: {{r.fg}}; line-height: 20px">{{r.status}}</span></td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const nav = [
+      ['Home', 'StudentHome.dc.html'], ['Syllabus', 'StudentChapter.dc.html'], ['Practice', 'StudentPractice.dc.html'],
+      ['Mock tests and PYQs', 'StudentPractice.dc.html'], ['Live exams', 'ExamLobby.dc.html'], ['My progress', 'StudentProgress.dc.html'],
+      ['Bookmarks and mistakes', 'StudentPractice.dc.html']
+    ].map(([label, href], i) => ({ label, href, bg: i === 0 ? 'var(--color-neutral)' : 'transparent', fw: i === 0 ? 600 : 500 }));
+    const tone = (p) => p < 40 ? ['var(--color-error-muted)', 'var(--color-on-error-muted)'] : p < 60 ? ['var(--color-warning-muted)', 'var(--color-on-warning-muted)'] : ['var(--color-success-muted)', 'var(--color-on-success-muted)'];
+    const weak = [['PHP sessions and cookies', 31], ['SEO: on-page vs off-page', 42], ['JS form validation', 47], ['Cloud service models', 55]]
+      .map(([name, p]) => ({ name, pct: p + '%', bg: tone(p)[0], fg: tone(p)[1] }));
+    const chapters = [
+      ['1 Advanced Web Designing', 82, '20 m'], ['2 Introduction to SEO', 60, '10 m'], ['3 Advanced JavaScript', 45, '15 m'],
+      ['4 Emerging Technologies', 70, '10 m'], ['5 Server-Side Scripting (PHP)', 38, '15 m'], ['6 E-Commerce and E-Governance', 25, '10 m']
+    ].map(([name, p, marks]) => ({ name, pct: p + '%', marks }));
+    const st = { done: ['var(--color-success-muted)', 'var(--color-on-success-muted)'], wait: ['var(--color-warning-muted)', 'var(--color-on-warning-muted)'] };
+    const results = [
+      ['Full mock 3', 'Mock', '61 / 80', 'Checked', 'done'], ['Ch 5 PHP chapter test', 'Practice', '14 / 20', 'Auto', 'done'],
+      ['Unit Test 2 (live)', 'Live', '27 / 40', 'Q7/Q8 pending', 'wait'], ['PYQ March 2025', 'PYQ', '56 / 80', 'Checked', 'done'],
+      ['Custom mock · Ch 1, 3', 'Custom', '29 / 35', 'Auto', 'done']
+    ].map(([name, type, score, status, k]) => ({ name, type, score, status, bg: st[k][0], fg: st[k][1] }));
+    return { nav, weak, chapters, results };
+  }
+}
+</script>
+</body>
+</html>

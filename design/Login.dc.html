@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Login</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="astryx/neutral.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f1f1f1}
+a{color:var(--color-text-info);text-decoration:none}a:hover{color:var(--color-on-info-muted)}
+</style>
+</helmet>
+<div data-astryx-theme="neutral" style="font-family: var(--font-family-body); font-size: var(--font-size-base); line-height: 1.43; color: var(--color-text-primary); min-height: 100vh; background: var(--color-background-body); display: flex; flex-wrap: wrap">
+
+<section style="flex: 1 1 520px; background: var(--color-accent); color: var(--color-on-accent); padding: var(--spacing-12) 56px; display: flex; flex-direction: column; justify-content: space-between; gap: var(--spacing-12); min-height: 420px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: var(--spacing-3)">
+<div data-picture-slot="contain" style="width: 44px; height: 44px; border-radius: var(--radius-element); background: #303030; font-size: 9px; color: #9e9e9e; display: flex; align-items: center; justify-content: center">Logo</div>
+<div style="display: flex; flex-direction: column"><span style="font-weight: var(--font-weight-semibold)">Sandip University</span><span style="color: #9e9e9e; font-size: var(--font-size-sm); line-height: 20px">Junior College, Nashik</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: var(--spacing-5); max-width: 520px">
+<span style="align-self: flex-start; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: var(--spacing-1) 10px; border-radius: var(--radius-full); background: #303030; color: var(--color-background-gray); line-height: 20px">HSC · Information Technology</span>
+<h1 style="margin: 0; font-size: var(--font-size-5xl); font-weight: 400; line-height: 52px">Practise IT the way the board tests it.</h1>
+<p style="margin: 0; color: #b9b9b9; font-size: var(--font-size-lg); line-height: 1.5">Chapter notes, mind maps, concept tests and full mock papers in the exact HSC online-exam format, for 12th Science and 12th Commerce.</p>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-3); margin-top: 8px">
+<div style="background: #262626; border-radius: var(--radius-container); padding: 14px"><div style="font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 32px">80</div><div style="color: #9e9e9e; font-size: var(--font-size-sm); line-height: 20px">marks, board pattern</div></div>
+<div style="background: #262626; border-radius: var(--radius-container); padding: 14px"><div style="font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 32px">Q1–Q8</div><div style="color: #9e9e9e; font-size: var(--font-size-sm); line-height: 20px">every question type</div></div>
+<div style="background: #262626; border-radius: var(--radius-container); padding: 14px"><div style="font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 32px">2 h 30</div><div style="color: #9e9e9e; font-size: var(--font-size-sm); line-height: 20px">timed mock tests</div></div>
+</div>
+</div>
+<div style="color: #9e9e9e; font-size: var(--font-size-sm); line-height: 20px">Maharashtra State Board pattern · XII Science and XII Commerce · XI coming soon</div>
+</section>
+
+<section style="flex: 1 1 480px; display: flex; align-items: center; justify-content: center; padding: var(--spacing-12) var(--spacing-6); box-sizing: border-box">
+<div style="width: 100%; max-width: 400px; background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); box-shadow: var(--shadow-med); padding: var(--spacing-8); display: flex; flex-direction: column; gap: var(--spacing-5); box-sizing: border-box">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 32px">{{t.title}}</h2>
+<div style="display: inline-flex; background: var(--color-neutral); border-radius: var(--radius-element); padding: 3px">
+<button type="button" onClick="{{toEn}}" style="border: 0; padding: 5px 10px; border-radius: var(--radius-inner); font: 600 var(--font-size-sm) var(--font-family-body); cursor: pointer; background: {{enBg}}; color: var(--color-text-primary)">English</button>
+<button type="button" onClick="{{toMr}}" style="border: 0; padding: 5px 10px; border-radius: var(--radius-inner); font: 600 var(--font-size-sm) 'Noto Sans Devanagari', sans-serif; cursor: pointer; background: {{mrBg}}; color: var(--color-text-primary)">मराठी</button>
+</div>
+</div>
+<p style="margin: 0; color: var(--color-text-secondary)">{{t.sub}}</p>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: var(--font-weight-medium)">{{t.id}}
+<input placeholder="e.g. 2026SUJC01234" style="height: 40px; padding: 0 var(--spacing-3); border: 1px solid var(--color-border-control); border-radius: var(--radius-element); font: 14px var(--font-family-body)"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: var(--font-weight-medium)">{{t.pw}}
+<span style="display: flex; gap: var(--spacing-2)">
+<input type="{{pwType}}" value="Kx7mP2qa" style="flex: 1; min-width: 0; height: 40px; padding: 0 var(--spacing-3); border: 1px solid var(--color-border-control); border-radius: var(--radius-element); font: 14px var(--font-family-body)">
+<button type="button" onClick="{{togglePw}}" aria-label="Show or hide password" style="width: 40px; height: 40px; border: 0; border-radius: var(--radius-element); background: var(--color-neutral); cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+</span></label>
+<a href="StudentHome.dc.html" style="height: 44px; border-radius: var(--radius-element); background: var(--color-accent); color: var(--color-on-accent); font-weight: var(--font-weight-semibold); font-size: 15px; display: flex; align-items: center; justify-content: center">{{t.btn}}</a>
+<div style="padding: var(--spacing-3); border-radius: var(--radius-element); background: var(--color-background-body); color: var(--color-text-secondary); font-size: 13px">{{t.help}}</div>
+<div style="display: flex; justify-content: space-between; font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px"><span>{{t.foot}}</span><a href="FacultyDashboard.dc.html">Faculty preview</a></div>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { lang: 'en', showPw: false }; }
+  renderVals() {
+    const en = {
+      title: 'Sign in', sub: 'Students use their PRN. Faculty use their faculty ID.',
+      id: 'PRN or faculty ID', pw: 'Password', btn: 'Sign in',
+      help: 'Forgot your password? Ask your IT teacher to reset it and print a new login slip.',
+      foot: 'Interface language is saved to your account.'
+    };
+    const mr = {
+      title: 'साइन इन करा', sub: 'विद्यार्थी PRN वापरतात. प्राध्यापक त्यांचा प्राध्यापक आयडी वापरतात.',
+      id: 'PRN किंवा प्राध्यापक आयडी', pw: 'पासवर्ड', btn: 'साइन इन करा',
+      help: 'पासवर्ड विसरलात? तुमच्या IT शिक्षकांना तो रीसेट करून नवीन लॉगिन स्लिप देण्यास सांगा.',
+      foot: 'इंटरफेसची भाषा तुमच्या खात्यात जतन होते.'
+    };
+    const isMr = this.state.lang === 'mr';
+    return {
+      t: isMr ? mr : en,
+      enBg: isMr ? 'transparent' : 'var(--color-background-card)', mrBg: isMr ? 'var(--color-background-card)' : 'transparent',
+      toEn: () => this.setState({ lang: 'en' }), toMr: () => this.setState({ lang: 'mr' }),
+      pwType: this.state.showPw ? 'text' : 'password',
+      togglePw: () => this.setState({ showPw: !this.state.showPw })
+    };
+  }
+}
+</script>
+</body>
+</html>

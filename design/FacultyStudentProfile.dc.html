@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Student analytics</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="astryx/neutral.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f1f1f1}
+a{color:var(--color-text-info);text-decoration:none}a:hover{color:var(--color-on-info-muted)}
+.td{padding: 9px var(--spacing-2);border-top:1px solid var(--color-border)}
+</style>
+</helmet>
+<div data-astryx-theme="neutral" style="font-family: var(--font-family-body); font-size: var(--font-size-base); line-height: 1.43; color: var(--color-text-primary); background: var(--color-background-body); min-height: 100vh">
+<header style="background: var(--color-background-card); border-bottom: 1px solid var(--color-border); padding: 18px var(--spacing-7); display: flex; flex-wrap: wrap; gap: var(--spacing-4); justify-content: space-between; align-items: center">
+<div style="display: flex; gap: 14px; align-items: center">
+<div style="width: 56px; height: 56px; border-radius: 50%; background: var(--color-background-gray); display: flex; align-items: center; justify-content: center; font-weight: var(--font-weight-semibold); font-size: var(--font-size-lg); line-height: 24px">AP</div>
+<div><a href="FacultyStudents.dc.html" style="font-size: 13px">← Students</a><h1 style="margin: 0; font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 32px">Patil Aarav Sunil</h1><div style="color: var(--color-text-secondary)">PRN 2026SUJC01234 · XII Science · 12 Sci A · batch 12 Sci A IT · last active today 9:12 AM</div></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: var(--spacing-2)">
+<button type="button" style="height: var(--size-element-lg); padding: 0 14px; border: 0; border-radius: var(--radius-element); background: var(--color-neutral); font: 600 var(--font-size-base) var(--font-family-body)">Reset password</button>
+<button type="button" style="height: var(--size-element-lg); padding: 0 14px; border: 0; border-radius: var(--radius-element); background: var(--color-neutral); font: 600 var(--font-size-base) var(--font-family-body)">Change class or stream</button>
+<button type="button" style="height: var(--size-element-lg); padding: 0 14px; border: 0; border-radius: var(--radius-element); background: var(--color-accent); color: var(--color-on-accent); font: 600 var(--font-size-base) var(--font-family-body)">Export report</button>
+</div>
+</header>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: var(--spacing-6) var(--spacing-7) var(--spacing-12); display: flex; flex-direction: column; gap: var(--spacing-4)">
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--spacing-3)">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="5">
+<div style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: 14px var(--spacing-4)"><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); line-height: 20px">{{k.l}}</div><div style="font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 32px">{{k.v}}</div><div style="font-size: var(--font-size-sm); color: {{k.c}}; line-height: 20px">{{k.n}}</div></div>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-4)">
+<section style="grid-column: span 2; background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-5); display: flex; flex-direction: column; gap: var(--spacing-3)">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 24px">Concept mastery by chapter</h2>
+<div style="display: flex; gap: 10px; font-size: var(--font-size-sm); color: var(--color-text-secondary); align-items: center; line-height: 20px"><span style="display: flex; gap: var(--spacing-1); align-items: center"><i style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--color-success)"></i>70%+</span><span style="display: flex; gap: var(--spacing-1); align-items: center"><i style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--color-border-yellow)"></i>50–69%</span><span style="display: flex; gap: var(--spacing-1); align-items: center"><i style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--color-border-red)"></i>under 50%</span><span style="display: flex; gap: var(--spacing-1); align-items: center"><i style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--color-background-gray)"></i>not tried</span></div></div>
+<sc-for list="{{heat}}" as="h" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: 230px 1fr 48px; gap: var(--spacing-3); align-items: center">
+<span>{{h.name}}</span>
+<div style="display: flex; flex-wrap: wrap; gap: var(--spacing-1)"><sc-for list="{{h.cells}}" as="c" hint-placeholder-count="12"><span title="{{c.t}}" style="width: 22px; height: 22px; border-radius: 5px; background: {{c.bg}}"></span></sc-for></div>
+<span style="text-align: right; font-weight: var(--font-weight-semibold)">{{h.acc}}</span>
+</div>
+</sc-for>
+</section>
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-5); display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 24px">Question types</h2>
+<sc-for list="{{types}}" as="t" hint-placeholder-count="8">
+<div style="display: grid; grid-template-columns: 34px 1fr 40px; gap: 10px; align-items: center"><b>{{t.k}}</b><div style="height: 8px; border-radius: var(--radius-full); background: var(--color-background-gray)"><div style="width: {{t.p}}; height: 8px; border-radius: var(--radius-full); background: {{t.c}}"></div></div><span style="text-align: right">{{t.p}}</span></div>
+</sc-for>
+<div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">Batch average for Q4: 58%. Aarav: 46%.</div>
+</section>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-4)">
+<section style="grid-column: span 2; background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-5); display: flex; flex-direction: column; gap: var(--spacing-2)">
+<h2 style="margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 24px">Tests and live exams</h2>
+<div style="overflow-x: auto"><table style="width: 100%; border-collapse: collapse; font-size: 13px">
+<thead><tr style="text-align: left; color: var(--color-text-secondary); font-size: var(--font-size-sm); line-height: 20px"><th style="padding: 6px var(--spacing-2); font-weight: var(--font-weight-semibold)">Date</th><th style="padding: 6px var(--spacing-2); font-weight: var(--font-weight-semibold)">Paper</th><th style="padding: 6px var(--spacing-2); font-weight: var(--font-weight-semibold)">Type</th><th style="padding: 6px var(--spacing-2); font-weight: var(--font-weight-semibold)">Score</th><th style="padding: 6px var(--spacing-2); font-weight: var(--font-weight-semibold)">Batch avg</th><th style="padding: 6px var(--spacing-2); font-weight: var(--font-weight-semibold)">Integrity</th></tr></thead>
+<tbody>
+<sc-for list="{{tests}}" as="r" hint-placeholder-count="6">
+<tr><td class="td" style="color: var(--color-text-secondary)">{{r.d}}</td><td class="td" style="font-weight: var(--font-weight-semibold)">{{r.p}}</td><td class="td">{{r.t}}</td><td class="td" style="font-weight: var(--font-weight-semibold)">{{r.s}}</td><td class="td" style="color: var(--color-text-secondary)">{{r.a}}</td><td class="td"><span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: {{r.fb}}; color: {{r.ff}}; line-height: 20px">{{r.f}}</span></td></tr>
+</sc-for>
+</tbody></table></div>
+</section>
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-5); display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: 24px">Engagement · last 4 weeks</h2>
+<div style="display: flex; align-items: flex-end; gap: 10px; height: 90px; border-bottom: 1px solid var(--color-border-emphasized)">
+<div style="flex: 1; height: 40%; background: var(--color-accent-muted); border-radius: 4px 4px 0 0"></div><div style="flex: 1; height: 57%; background: var(--color-accent-muted); border-radius: 4px 4px 0 0"></div><div style="flex: 1; height: 71%; background: var(--color-accent-muted); border-radius: 4px 4px 0 0"></div><div style="flex: 1; height: 86%; background: var(--color-accent); border-radius: 4px 4px 0 0"></div>
+</div>
+<div style="display: flex; gap: 10px; font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px"><span style="flex: 1; text-align: center">3 days</span><span style="flex: 1; text-align: center">4 days</span><span style="flex: 1; text-align: center">5 days</span><span style="flex: 1; text-align: center">6 days</span></div>
+<div style="color: var(--color-text-secondary); font-size: 13px">Opened 31 notes and mind maps · 19 practice tests · most active 7–9 PM</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: var(--font-weight-medium); margin-top: 4px">Faculty note (private)
+<textarea rows="2" style="padding: var(--spacing-2) 10px; border: 1px solid var(--color-border-control); border-radius: var(--radius-element); font: 13px var(--font-family-body); resize: vertical">Needs Q4 practice; strong in web designing.</textarea></label>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const kpis = [
+      { l: 'READINESS', v: '68 / 100', n: 'batch avg 61', c: 'var(--color-text-success)' }, { l: 'AVG FULL MOCK', v: '58 / 80', n: 'rank 14 of 62 in batch', c: 'var(--color-text-secondary)' },
+      { l: 'SYLLABUS ATTEMPTED', v: '74%', n: '52 of 70 concepts', c: 'var(--color-text-secondary)' }, { l: 'LIVE EXAMS', v: '5 of 5', n: 'attended', c: 'var(--color-text-secondary)' },
+      { l: 'INTEGRITY FLAGS', v: '1', n: 'Full mock 4 · reviewed', c: 'var(--color-text-warning)' }
+    ];
+    const color = (v) => v === null ? 'var(--color-background-gray)' : v >= 70 ? 'var(--color-success)' : v >= 50 ? 'var(--color-border-yellow)' : 'var(--color-border-red)';
+    const heat = [
+      ['1 Advanced Web Designing', [88, 92, 75, 81, 70, 95, 77, 84, 72, 90, 66, 79], '82%'],
+      ['2 Introduction to SEO', [72, 55, 40, 68, 61, 58, null, null], '60%'],
+      ['3 Advanced JavaScript', [85, 80, 74, 62, 48, 51, null, null, null, null, null], '55%'],
+      ['4 Emerging Technologies', [80, 74, 69, 77, 58, 71, 66], '71%'],
+      ['5 Server-Side Scripting (PHP)', [64, 52, 31, 28, 45, 50, 38, null, null, null], '41%'],
+      ['6 E-Commerce and E-Governance', [70, 66, 59, null, null, null, null], '64%']
+    ].map(([name, vals, acc]) => ({ name, acc, cells: vals.map((v, i) => ({ bg: color(v), t: 'Concept ' + (i + 1) + ': ' + (v === null ? 'not tried' : v + '%') })) }));
+    const tc = (p) => p < 50 ? 'var(--color-error)' : p < 70 ? 'var(--color-text-warning)' : 'var(--color-success)';
+    const types = [['Q1', 78], ['Q2', 86], ['Q3', 81], ['Q4', 46], ['Q5', 52], ['Q6', 74], ['Q7', 63], ['Q8', 70]].map(([k, p]) => ({ k, p: p + '%', c: tc(p) }));
+    const F = { none: ['var(--color-success-muted)', 'var(--color-on-success-muted)', 'None'], one: ['var(--color-warning-muted)', 'var(--color-on-warning-muted)', '1 warning'], na: ['var(--color-background-gray)', 'var(--color-accent)', '—'] };
+    const tests = [
+      ['08 Dec', 'Full mock 4', 'Mock', '47 / 60 + pending', '44 / 60', 'one'], ['05 Dec', 'Unit Test 2', 'Live', '27 / 40', '24 / 40', 'none'],
+      ['01 Dec', 'Full mock 3', 'Mock', '61 / 80', '55 / 80', 'none'], ['27 Nov', 'PYQ March 2025', 'PYQ', '56 / 80', '52 / 80', 'na'],
+      ['22 Nov', 'Ch 5 PHP chapter test', 'Practice', '14 / 20', '15 / 20', 'na'], ['18 Nov', 'Unit Test 1', 'Live', '31 / 40', '27 / 40', 'none']
+    ].map(([d, p, t, s, a, f]) => ({ d, p, t, s, a, fb: F[f][0], ff: F[f][1], f: F[f][2] }));
+    return { kpis, heat, types, tests };
+  }
+}
+</script>
+</body>
+</html>

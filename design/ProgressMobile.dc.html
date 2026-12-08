@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Progress on mobile</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="astryx/neutral.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:var(--color-text-info);text-decoration:none}
+</style>
+</helmet>
+<div data-astryx-theme="neutral" style="width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; font-family: var(--font-family-body); font-size: var(--font-size-base); line-height: 1.43; background: var(--color-background-body); color: var(--color-text-primary); display: flex; flex-direction: column">
+<header style="background: var(--color-background-card); padding: var(--spacing-5) var(--spacing-4) 14px; border-bottom: 1px solid var(--color-border)"><div style="font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: 28px">My progress</div><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">This term · updated after every test</div></header>
+<div style="flex: 1; overflow: hidden; padding: var(--spacing-4); display: flex; flex-direction: column; gap: var(--spacing-3)">
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-4); display: flex; gap: var(--spacing-4); align-items: center">
+<svg width="84" height="84" viewBox="0 0 100 100" role="img" aria-label="Readiness 68 of 100"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--color-background-gray)" stroke-width="10"/><circle cx="50" cy="50" r="40" fill="none" stroke="#1b1b1b" stroke-width="10" stroke-linecap="round" stroke-dasharray="171 251" transform="rotate(-90 50 50)"/></svg>
+<div style="display: flex; flex-direction: column; gap: 2px"><div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); font-weight: var(--font-weight-semibold); line-height: 20px">BOARD READINESS</div><div style="font-size: var(--font-size-3xl); font-weight: var(--font-weight-semibold); line-height: 36px">68 <span style="font-size: var(--font-size-base); color: var(--color-text-secondary); line-height: 20px">/ 100</span></div><div style="font-size: var(--font-size-sm); color: var(--color-text-success); line-height: 20px">+6 since last week</div></div>
+</section>
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-4); display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between"><span style="font-weight: var(--font-weight-bold)">Full mock scores</span><span style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">out of 80</span></div>
+<div style="display: flex; align-items: flex-end; gap: 10px; height: 100px; border-bottom: 1px solid var(--color-border-emphasized)">
+<div style="flex: 1; height: 55%; background: var(--color-accent-muted); border-radius: 4px 4px 0 0"></div><div style="flex: 1; height: 61%; background: var(--color-accent-muted); border-radius: 4px 4px 0 0"></div><div style="flex: 1; height: 65%; background: var(--color-accent-muted); border-radius: 4px 4px 0 0"></div><div style="flex: 1; height: 70%; background: var(--color-accent-muted); border-radius: 4px 4px 0 0"></div><div style="flex: 1; height: 76%; background: var(--color-accent); border-radius: 4px 4px 0 0"></div><div style="flex: 1; height: 72%; background: var(--color-accent-muted); border-radius: 4px 4px 0 0"></div>
+</div>
+<div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">44 → 61 across six papers · best: Full mock 3</div>
+</section>
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); padding: var(--spacing-4); display: flex; flex-direction: column; gap: 10px">
+<div style="font-weight: var(--font-weight-bold)">Question types to work on</div>
+<div style="display: grid; grid-template-columns: 1fr 120px 40px; gap: 10px; align-items: center"><span>Q4 two correct</span><div style="height: 8px; border-radius: var(--radius-full); background: var(--color-background-gray)"><div style="width: 46%; height: 8px; border-radius: var(--radius-full); background: var(--color-error)"></div></div><b style="text-align: right">46%</b></div>
+<div style="display: grid; grid-template-columns: 1fr 120px 40px; gap: 10px; align-items: center"><span>Q5 three correct</span><div style="height: 8px; border-radius: var(--radius-full); background: var(--color-background-gray)"><div style="width: 52%; height: 8px; border-radius: var(--radius-full); background: var(--color-text-warning)"></div></div><b style="text-align: right">52%</b></div>
+<div style="display: grid; grid-template-columns: 1fr 120px 40px; gap: 10px; align-items: center"><span>Q7 short answer</span><div style="height: 8px; border-radius: var(--radius-full); background: var(--color-background-gray)"><div style="width: 63%; height: 8px; border-radius: var(--radius-full); background: var(--color-text-warning)"></div></div><b style="text-align: right">63%</b></div>
+</section>
+<section style="background: var(--color-background-card); border-radius: var(--radius-container); border: 1px solid var(--color-border); overflow: hidden">
+<div style="padding: 14px var(--spacing-4) 6px; font-weight: var(--font-weight-bold)">Chapters by priority</div>
+<div style="padding: 10px var(--spacing-4); display: flex; justify-content: space-between; border-top: 1px solid var(--color-border)"><span>5 PHP · 15 m</span><span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: var(--color-error-muted); color: var(--color-on-error-muted); line-height: 20px">41%</span></div>
+<div style="padding: 10px var(--spacing-4); display: flex; justify-content: space-between; border-top: 1px solid var(--color-border)"><span>3 Advanced JavaScript · 15 m</span><span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: var(--color-error-muted); color: var(--color-on-error-muted); line-height: 20px">55%</span></div>
+<div style="padding: 10px var(--spacing-4); display: flex; justify-content: space-between; border-top: 1px solid var(--color-border)"><span>2 Introduction to SEO · 10 m</span><span style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); padding: 2px var(--spacing-2); border-radius: var(--radius-full); background: var(--color-warning-muted); color: var(--color-on-warning-muted); line-height: 20px">60%</span></div>
+</section>
+</div>
+<nav aria-label="Main" style="height: 72px; background: var(--color-background-card); border-top: 1px solid var(--color-border); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-bottom: var(--spacing-2)">
+<a href="StudentHomeMobile.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--color-icon-secondary); font-size: var(--font-size-sm); line-height: 20px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-icon-secondary)" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+<a href="ConceptMobile.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--color-icon-secondary); font-size: var(--font-size-sm); line-height: 20px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-icon-secondary)" stroke-width="2" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>Learn</a>
+<a href="ConceptMobile.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--color-icon-secondary); font-size: var(--font-size-sm); line-height: 20px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-icon-secondary)" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Practice</a>
+<a href="ProgressMobile.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--color-text-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: 20px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progress</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Board-style exam screen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="astryx/neutral.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,select,textarea,input{font-family:var(--font-family-body)}
+button{cursor:pointer}
+</style>
+</helmet>
+<div data-astryx-theme="neutral" style="width: 1440px; height: 900px; overflow: hidden; box-sizing: border-box; font-family: var(--font-family-body); font-size: var(--font-size-base); line-height: 1.43; color: var(--color-text-primary); background: var(--color-background-body); display: flex; flex-direction: column; user-select: none">
+
+<header style="height: 64px; flex: none; background: var(--color-accent); color: var(--color-on-accent); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--spacing-5); gap: var(--spacing-4)">
+<div style="display: flex; align-items: center; gap: var(--spacing-3)">
+<div data-picture-slot="contain" style="width: 36px; height: var(--size-element-lg); border-radius: var(--radius-inner); background: #303030; font-size: 8px; color: #9e9e9e; display: flex; align-items: center; justify-content: center">Logo</div>
+<div style="line-height: 1.25"><div style="font-weight: var(--font-weight-bold)">Information Technology · XII Science</div><div style="font-size: var(--font-size-sm); color: #b9b9b9; line-height: 20px">Full mock 4 · 80 marks · Sandip University Junior College</div></div>
+</div>
+<div style="display: flex; align-items: center; gap: var(--spacing-4)">
+<div style="text-align: right; line-height: 1.25"><div style="font-weight: var(--font-weight-semibold)">Aarav Sunil Patil</div><div style="font-size: var(--font-size-sm); color: #b9b9b9; line-height: 20px">PRN 2026SUJC01234</div></div>
+<div data-picture-slot style="width: 40px; height: 44px; border-radius: var(--radius-inner); background: #303030; font-size: 8px; color: #9e9e9e; display: flex; align-items: center; justify-content: center">Photo</div>
+<div role="timer" aria-label="Time left" style="background: var(--color-background-card); color: var(--color-text-primary); border-radius: var(--radius-element); padding: 6px 14px; text-align: center; line-height: 1.2"><div style="font-size: 11px; color: var(--color-text-secondary); font-weight: var(--font-weight-semibold)">TIME LEFT</div><div style="font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; line-height: 28px">{{clock}}</div></div>
+</div>
+</header>
+
+<sc-if value="{{warn}}" hint-placeholder-val="{{ true }}">
+<div role="alert" style="height: 44px; flex: none; background: var(--color-warning-muted); color: var(--color-on-warning-muted); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--spacing-5); font-weight: var(--font-weight-medium)">
+<span><b>Warning 1 of 3.</b> You left full screen at 10:42 AM. This has been reported to your teacher. After 3 warnings your paper is submitted.</span>
+<button type="button" onClick="{{dismiss}}" style="height: 30px; padding: 0 var(--spacing-3); border: 0; border-radius: var(--radius-inner); background: var(--color-on-warning-muted); color: var(--color-on-accent); font-weight: var(--font-weight-semibold)">Back to full screen</button>
+</div>
+</sc-if>
+
+<nav aria-label="Sections" style="height: 48px; flex: none; background: var(--color-background-card); border-bottom: 1px solid var(--color-border-emphasized); display: flex; align-items: stretch; padding: 0 var(--spacing-3); gap: 2px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="8">
+<button type="button" onClick="{{t.pick}}" style="border: 0; background: {{t.bg}}; color: {{t.fg}}; padding: 0 14px; font-size: 13px; font-weight: var(--font-weight-semibold); box-shadow: inset 0 -3px 0 {{t.line}}; display: flex; align-items: center; gap: 6px">{{t.key}}<span style="font-weight: var(--font-weight-medium); color: {{t.sub}}">{{t.count}}</span></button>
+</sc-for>
+</nav>
+
+<div style="flex: 1; min-height: 0; display: flex">
+<main style="flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--color-background-card); border-right: 1px solid var(--color-border-emphasized)">
+<div style="padding: 14px var(--spacing-7); border-bottom: 1px solid var(--color-border); display: flex; justify-content: space-between; align-items: center; background: var(--color-background-muted)">
+<div style="display: flex; align-items: baseline; gap: var(--spacing-3)"><span style="font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); line-height: 28px">Question {{qLabel}}</span><span style="color: var(--color-text-secondary)">{{secName}}</span></div>
+<span style="font-size: 13px; font-weight: var(--font-weight-semibold); padding: 3px 10px; border-radius: var(--radius-full); background: var(--color-background-gray)">{{marksLabel}}</span>
+</div>
+<div style="flex: 1; min-height: 0; overflow: auto; padding: var(--spacing-6) var(--spacing-7); display: flex; flex-direction: column; gap: var(--spacing-4)">
+<p style="margin: 0; font-size: var(--font-size-lg); line-height: 1.55; max-width: 900px">{{qText}}</p>
+
+<sc-if value="{{isBlank}}" hint-placeholder-val="{{ false }}">
+<label style="display: flex; flex-direction: column; gap: 6px; max-width: 420px; font-weight: var(--font-weight-medium)">Your answer
+<input value="{{textVal}}" onChange="{{onType}}" style="height: 44px; padding: 0 var(--spacing-3); border: 1px solid var(--color-border-control); border-radius: var(--radius-element); font-size: 16px"></label>
+</sc-if>
+
+<sc-if value="{{isChoice}}" hint-placeholder-val="{{ true }}">
+<div style="font-size: 13px; color: var(--color-text-secondary)">{{pickHint}}</div>
+<div style="display: flex; flex-direction: column; gap: var(--spacing-2); max-width: 720px">
+<sc-for list="{{opts}}" as="o" hint-placeholder-count="5">
+<button type="button" role="{{o.role}}" aria-checked="{{o.aria}}" onClick="{{o.pick}}" style="text-align: left; min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--radius-element); background: {{o.bg}}; box-shadow: inset 0 0 0 {{o.ringW}} {{o.ring}}; font-size: 15px; display: flex; align-items: center; gap: var(--spacing-3); color: var(--color-text-primary)">
+<span style="width: 20px; height: 20px; flex: none; border-radius: {{o.shape}}; box-shadow: inset 0 0 0 2px {{o.mark}}; background: {{o.fill}}; color: var(--color-on-accent); font-size: 13px; line-height: 20px; text-align: center">{{o.tick}}</span>
+<span style="font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); width: 18px">{{o.key}}</span>{{o.text}}</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isMatch}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: 220px 360px; gap: 10px var(--spacing-4); align-items: center">
+<div style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); line-height: 20px">COLUMN A</div><div style="font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); line-height: 20px">MATCH WITH COLUMN B</div>
+<sc-for list="{{pairs}}" as="p" hint-placeholder-count="4">
+<div style="padding: 10px var(--spacing-3); border-radius: var(--radius-element); background: var(--color-background-body); font-weight: var(--font-weight-semibold)">{{p.left}}</div>
+<select aria-label="{{p.left}}" value="{{p.value}}" onChange="{{p.pick}}" style="height: 40px; padding: 0 10px; border: 1px solid var(--color-border-control); border-radius: var(--radius-element); font-size: var(--font-size-base); background: var(--color-background-card); line-height: 20px">
+<sc-for list="{{p.options}}" as="op" hint-placeholder-count="5"><option value="{{op.v}}">{{op.label}}</option></sc-for>
+</select>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isLong}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{isCode}}" hint-placeholder-val="{{ false }}">
+<div style="display: inline-flex; align-self: flex-start; background: var(--color-neutral); border-radius: var(--radius-element); padding: 3px; font-weight: var(--font-weight-semibold); font-size: 13px">
+<button type="button" onClick="{{orA}}" style="border: 0; padding: 6px var(--spacing-3); border-radius: var(--radius-inner); background: {{orABg}}">Option 1</button>
+<button type="button" onClick="{{orB}}" style="border: 0; padding: 6px var(--spacing-3); border-radius: var(--radius-inner); background: {{orBBg}}">OR · Option 2</button>
+</div>
+</sc-if>
+<div style="display: flex; border: 1px solid var(--color-border-control); border-radius: var(--radius-element); overflow: hidden; max-width: 900px; background: {{edBg}}">
+<sc-if value="{{isCode}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="padding: var(--spacing-3) var(--spacing-2); background: var(--color-background-body); color: var(--color-text-disabled); font-family: var(--font-family-code); font-size: 13px; line-height: 1.6; text-align: right; white-space: pre-line">1
+2
+3
+4
+5
+6
+7
+8
+9
+10</div></sc-if>
+<textarea aria-label="Your answer" value="{{textVal}}" onChange="{{onType}}" spellcheck="false" style="flex: 1; height: 260px; border: 0; outline: 0; resize: none; padding: var(--spacing-3); font-size: {{edSize}}; line-height: 1.6; font-family: {{edFont}}; background: transparent"></textarea>
+</div>
+<div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">{{longHint}}</div>
+</sc-if>
+</div>
+<footer style="flex: none; padding: 14px var(--spacing-7); border-top: 1px solid var(--color-border-emphasized); display: flex; justify-content: space-between; gap: var(--spacing-2); background: var(--color-background-muted)">
+<div style="display: flex; gap: var(--spacing-2)">
+<button type="button" onClick="{{markNext}}" style="height: 40px; padding: 0 var(--spacing-4); border: 0; border-radius: var(--radius-element); background: var(--color-background-purple); color: var(--color-text-purple); font-weight: var(--font-weight-semibold)">Mark for review and next</button>
+<button type="button" onClick="{{clear}}" style="height: 40px; padding: 0 var(--spacing-4); border: 0; border-radius: var(--radius-element); background: var(--color-neutral); font-weight: var(--font-weight-semibold)">Clear response</button>
+</div>
+<div style="display: flex; gap: var(--spacing-2)">
+<button type="button" onClick="{{prev}}" style="height: 40px; padding: 0 var(--spacing-4); border: 0; border-radius: var(--radius-element); background: var(--color-neutral); font-weight: var(--font-weight-semibold)">Previous</button>
+<button type="button" onClick="{{saveNext}}" style="height: 40px; padding: 0 var(--spacing-5); border: 0; border-radius: var(--radius-element); background: var(--color-success); color: var(--color-on-accent); font-weight: var(--font-weight-semibold)">Save and next</button>
+</div>
+</footer>
+</main>
+
+<aside aria-label="Question palette" style="width: 320px; flex: none; background: var(--color-background-card); display: flex; flex-direction: column">
+<div style="padding: var(--spacing-4); border-bottom: 1px solid var(--color-border); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px var(--spacing-2); font-size: var(--font-size-sm); line-height: 20px">
+<div style="display: flex; align-items: center; gap: var(--spacing-2)"><span style="width: 26px; height: 26px; border-radius: var(--radius-inner); background: var(--color-success); color: var(--color-on-accent); display: flex; align-items: center; justify-content: center; font-weight: var(--font-weight-bold)">{{c.ans}}</span>Answered</div>
+<div style="display: flex; align-items: center; gap: var(--spacing-2)"><span style="width: 26px; height: 26px; border-radius: var(--radius-inner); background: var(--color-error); color: var(--color-on-accent); display: flex; align-items: center; justify-content: center; font-weight: var(--font-weight-bold)">{{c.na}}</span>Not answered</div>
+<div style="display: flex; align-items: center; gap: var(--spacing-2)"><span style="width: 26px; height: 26px; border-radius: var(--radius-inner); background: var(--color-background-gray); display: flex; align-items: center; justify-content: center; font-weight: var(--font-weight-bold)">{{c.nv}}</span>Not visited</div>
+<div style="display: flex; align-items: center; gap: var(--spacing-2)"><span style="width: 26px; height: 26px; border-radius: 50%; background: var(--color-syntax-keyword); color: var(--color-on-accent); display: flex; align-items: center; justify-content: center; font-weight: var(--font-weight-bold)">{{c.mk}}</span>Marked for review</div>
+<div style="grid-column: span 2; display: flex; align-items: center; gap: var(--spacing-2)"><span style="width: 26px; height: 26px; border-radius: 50%; background: var(--color-syntax-keyword); color: var(--color-on-accent); box-shadow: inset 0 0 0 3px #64af4c; display: flex; align-items: center; justify-content: center; font-weight: var(--font-weight-bold)">{{c.am}}</span>Answered and marked (will be evaluated)</div>
+</div>
+<div style="padding: var(--spacing-3) var(--spacing-4) 0; font-weight: var(--font-weight-bold)">{{secKey}} · {{secName}}</div>
+<div style="padding: var(--spacing-3) var(--spacing-4); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--spacing-2)">
+<sc-for list="{{palette}}" as="p" hint-placeholder-count="10">
+<button type="button" onClick="{{p.go}}" aria-label="{{p.aria}}" style="height: 44px; border: 0; border-radius: {{p.radius}}; background: {{p.bg}}; color: {{p.fg}}; box-shadow: {{p.shadow}}; font-weight: var(--font-weight-bold); font-size: var(--font-size-base); line-height: 20px">{{p.n}}</button>
+</sc-for>
+</div>
+<div style="margin-top: auto; padding: var(--spacing-4); border-top: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: 20px">Whole paper: {{all.ans}} answered · {{all.na}} not answered · {{all.nv}} not visited</div>
+<a href="ExamResult.dc.html" style="height: 44px; border-radius: var(--radius-element); background: var(--color-accent); color: var(--color-on-accent); font-weight: var(--font-weight-semibold); display: flex; align-items: center; justify-content: center; text-decoration: none">Submit paper</a>
+</div>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const ans = {}, vis = {}, mk = {};
+    const set = (s, from, to, v) => { for (let i = from; i <= to; i++) { vis[s + '-' + i] = true; if (v !== undefined) ans[s + '-' + i] = v; } };
+    set(0, 0, 6, 'x'); set(0, 7, 7); set(1, 0, 9, 0); set(2, 0, 5, 0); set(2, 6, 6); set(2, 7, 7, 1); set(2, 8, 9);
+    set(3, 0, 2, [0, 1]); set(3, 3, 3);
+    mk['2-6'] = true; mk['3-1'] = true;
+    this.state = { si: 3, qi: 3, ans, vis, mk, warn: true, left: 6443, or: {} };
+  }
+  componentDidMount() { this.t = setInterval(() => this.setState({ left: Math.max(0, this.state.left - 1) }), 1000); }
+  componentWillUnmount() { clearInterval(this.t); }
+  renderVals() {
+    const S = [
+      { key: 'Q1', name: 'Fill in the blanks', n: 10, m: '1 mark', type: 'blank', q: '______ tag is used to create a drop-down list in an HTML form.' },
+      { key: 'Q2', name: 'State true or false', n: 10, m: '1 mark', type: 'single', opts: ['True', 'False'], q: 'The <video> tag in HTML5 supports the autoplay attribute.' },
+      { key: 'Q3', name: 'Multiple choice, one correct answer', n: 10, m: '1 mark', type: 'single', opts: ['session_start()', 'start_session()', 'session_begin()', 'session_open()'], q: 'Which PHP function is used to start a session?' },
+      { key: 'Q4', name: 'Multiple choice, two correct answers', n: 10, m: '2 marks', type: 'multi', pick: 2, opts: ['controls', 'autoplay', 'href', 'alt', 'action'], q: 'Select two attributes that can be used with the <video> tag.' },
+      { key: 'Q5', name: 'Multiple choice, three correct answers', n: 2, m: '3 marks', type: 'multi', pick: 3, opts: ['PHP', 'Python', 'Ruby', 'HTML', 'CSS', 'XML'], q: 'Select three server-side scripting languages.' },
+      { key: 'Q6', name: 'Match the following', n: 1, m: '4 marks', type: 'match', left: ['IoT', 'SaaS', '5G', 'Artificial Intelligence'], right: ['Gmail', 'Self-driving car', 'Smart home sensors', 'Low-latency mobile network'], q: 'Match the technology in column A with its example in column B.' },
+      { key: 'Q7', name: 'Answer briefly (attempt any 5 of 8)', n: 8, m: '2 marks', type: 'text', q: 'What is Search Engine Optimization? Write any two of its benefits.' },
+      { key: 'Q8', name: 'Write code (one of two options in each part)', n: 2, m: '5 marks', type: 'code', q: '' }
+    ];
+    const st = this.state, si = st.si, qi = st.qi, sec = S[si], key = si + '-' + qi;
+    const has = (v) => v !== undefined && v !== '' && !(Array.isArray(v) && v.length === 0) && !(typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 0);
+    const status = (s, i) => { const k = s + '-' + i; const a = has(st.ans[k]); if (st.mk[k]) return a ? 'am' : 'mk'; if (a) return 'ans'; return st.vis[k] ? 'na' : 'nv'; };
+    const count = (list) => { const c = { ans: 0, na: 0, nv: 0, mk: 0, am: 0 }; list.forEach((x) => c[x]++); return c; };
+    const visit = (s, i) => ({ vis: Object.assign({}, st.vis, { [s + '-' + i]: true }) });
+    const go = (s, i) => this.setState(Object.assign({ si: s, qi: i }, visit(s, i)));
+    const next = () => { if (qi < sec.n - 1) go(si, qi + 1); else if (si < S.length - 1) go(si + 1, 0); };
+    const setAns = (v) => this.setState({ ans: Object.assign({}, st.ans, { [key]: v }) });
+    const all = []; S.forEach((x, s) => { for (let i = 0; i < x.n; i++) all.push(status(s, i)); });
+    const allC = count(all);
+    const tabs = S.map((x, s) => { let a = 0; for (let i = 0; i < x.n; i++) if (has(st.ans[s + '-' + i])) a++;
+      const on = s === si; return { key: x.key, count: a + '/' + x.n, bg: on ? 'var(--color-background-body)' : 'var(--color-background-card)', fg: 'var(--color-text-primary)', sub: on ? 'var(--color-text-primary)' : 'var(--color-icon-secondary)', line: on ? 'var(--color-accent)' : 'transparent', pick: () => go(s, 0) }; });
+    const look = { ans: ['var(--color-success)', 'var(--color-on-accent)', '6px', 'none'], na: ['var(--color-error)', 'var(--color-on-accent)', '6px', 'none'], nv: ['var(--color-background-gray)', 'var(--color-text-primary)', '6px', 'none'],
+      mk: ['var(--color-syntax-keyword)', 'var(--color-on-accent)', '50%', 'none'], am: ['var(--color-syntax-keyword)', 'var(--color-on-accent)', '50%', 'inset 0 0 0 3px #64af4c'] };
+    const palette = []; const secStat = [];
+    for (let i = 0; i < sec.n; i++) { const s = status(si, i); secStat.push(s); const L = look[s];
+      palette.push({ n: sec.key === 'Q8' ? (i ? '8B' : '8A') : i + 1, bg: L[0], fg: L[1], radius: L[2], shadow: i === qi ? 'inset 0 0 0 3px #1b1b1b' + (L[3] !== 'none' ? ', ' + L[3] : '') : L[3], aria: 'Question ' + (i + 1) + ', ' + s, go: () => go(si, i) }); }
+    const v = st.ans[key];
+    let opts = [];
+    if (sec.type === 'single' || sec.type === 'multi') {
+      const multi = sec.type === 'multi';
+      opts = sec.opts.map((text, i) => { const on = multi ? Array.isArray(v) && v.includes(i) : v === i;
+        return { text, key: 'ABCDEF'[i], role: multi ? 'checkbox' : 'radio', aria: on ? 'true' : 'false', tick: on ? (multi ? '✓' : '●') : '', shape: multi ? '5px' : '50%',
+          fill: on ? 'var(--color-accent)' : 'var(--color-background-card)', mark: on ? 'var(--color-accent)' : 'var(--color-border-control)', bg: on ? 'var(--color-background-body)' : 'var(--color-background-card)', ring: on ? 'var(--color-accent)' : 'rgba(0,0,0,.14)', ringW: on ? '2px' : '1px',
+          pick: () => { if (!multi) return setAns(i); const cur = Array.isArray(v) ? v.slice() : []; const at = cur.indexOf(i);
+            if (at >= 0) cur.splice(at, 1); else if (cur.length < sec.pick) cur.push(i); setAns(cur); } }; });
+    }
+    const mv = (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+    const pairs = sec.type === 'match' ? sec.left.map((left, i) => ({ left, value: mv[i] || '',
+      options: [{ v: '', label: 'Select…', sel: !mv[i] }].concat(sec.right.map((r) => ({ v: r, label: r, sel: mv[i] === r }))),
+      pick: (e) => { const n = Object.assign({}, mv); if (e.target.value) n[i] = e.target.value; else delete n[i]; setAns(n); } })) : [];
+    const orSel = st.or[key] || 0;
+    const codeQ = qi === 0
+      ? ['Write HTML5 code to play a video named “lab.mp4” with controls, width 400 and autoplay.', 'Write HTML5 code to create a form with a date input named “dob” and a submit button.']
+      : ['Write a JavaScript program to check whether a number entered by the user is even or odd.', 'Write a JavaScript program to display the length of a string entered in a text box.'];
+    const mm = Math.floor(st.left / 3600), ss = st.left % 60, mi = Math.floor((st.left % 3600) / 60);
+    const pad = (n) => String(n).padStart(2, '0');
+    return {
+      clock: pad(mm) + ':' + pad(mi) + ':' + pad(ss), warn: st.warn, dismiss: () => this.setState({ warn: false }),
+      tabs, palette, c: count(secStat), all: allC, secKey: sec.key, secName: sec.name,
+      qLabel: sec.key === 'Q8' ? (qi ? '8B' : '8A') : sec.key.slice(1) + '.' + (qi + 1), marksLabel: sec.m,
+      qText: sec.type === 'code' ? codeQ[orSel] : sec.q,
+      isBlank: sec.type === 'blank', isChoice: sec.type === 'single' || sec.type === 'multi', isMatch: sec.type === 'match',
+      isLong: sec.type === 'text' || sec.type === 'code', isCode: sec.type === 'code',
+      pickHint: sec.type === 'multi' ? 'Select exactly ' + sec.pick + ' options.' : 'Select one option.',
+      opts, pairs, textVal: typeof v === 'string' ? v : '', onType: (e) => setAns(e.target.value),
+      edFont: sec.type === 'code' ? 'var(--font-family-code)' : 'var(--font-family-body)', edSize: sec.type === 'code' ? '13px' : '15px', edBg: 'var(--color-background-card)',
+      longHint: sec.type === 'code' ? 'Plain editor: no auto-complete or hints. Your teacher checks this answer.' : 'Attempt any 5 of the 8 questions. Your teacher checks this answer.',
+      orABg: orSel === 0 ? 'var(--color-background-card)' : 'transparent', orBBg: orSel === 1 ? 'var(--color-background-card)' : 'transparent',
+      orA: () => this.setState({ or: Object.assign({}, st.or, { [key]: 0 }) }), orB: () => this.setState({ or: Object.assign({}, st.or, { [key]: 1 }) }),
+      saveNext: next, prev: () => { if (qi > 0) go(si, qi - 1); else if (si > 0) go(si - 1, S[si - 1].n - 1); },
+      markNext: () => { this.setState({ mk: Object.assign({}, st.mk, { [key]: !st.mk[key] }) }); next(); },
+      clear: () => { const a = Object.assign({}, st.ans); delete a[key]; this.setState({ ans: a }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
