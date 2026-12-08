@@ -56,7 +56,7 @@ silently skipped — each line says who or what unblocks it.
 - [ ] **`prisma.config.ts`** — the seed command lives in `package.json#prisma`,
       which Prisma 6 deprecates and Prisma 7 removes. Move it when the stack is
       next upgraded; it is a two-line change and nothing depends on the timing.
-- [ ] **`pnpm db:reset` consent** — Prisma's CLI refuses `migrate reset` when it
-      detects an AI agent, so the destructive half of that command has only ever
-      been run by a person. The non-destructive half (replay the migrations onto
-      an empty database, then seed) is verified on a throwaway database.
+- [ ] **`pnpm db:reset` needs a person** — Prisma's CLI refuses `migrate reset`
+      when it detects an AI agent, so an agent cannot run it unattended. Run it
+      yourself when a milestone's Definition of Done calls for it; M1's was
+      verified this way on 8 December 2026.
