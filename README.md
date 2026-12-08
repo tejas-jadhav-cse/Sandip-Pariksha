@@ -60,7 +60,10 @@ REDIS_URL=redis://localhost:6379
 S3_ENDPOINT=http://localhost:9000
 ```
 
-MinIO's console is on <http://localhost:9001> (`minio` / `minio12345`).
+Object storage is **SeaweedFS**, not MinIO — MinIO's community images were
+withdrawn from Docker Hub and quay.io (DECISIONS.md D-19). It speaks the same S3
+API, so only the compose service changed. Its cluster UI is on
+<http://localhost:9333> and the file browser on <http://localhost:8888>.
 
 ## Checks
 

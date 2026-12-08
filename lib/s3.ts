@@ -3,7 +3,7 @@ import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
 import {getEnv} from './env';
 
 /**
- * S3-compatible object storage (MinIO in docker, spec §4).
+ * S3-compatible object storage (SeaweedFS in docker — spec §4, DECISIONS.md D-19).
  *
  * Every uploaded file — notes, mind maps, question images, generated PDFs —
  * is stored PRIVATE and served through short-lived signed URLs (spec §16).
@@ -19,7 +19,7 @@ export function getS3(): S3Client {
     globalForS3.s3 = new S3Client({
       region: env.S3_REGION,
       endpoint: env.S3_ENDPOINT,
-      // MinIO serves path-style buckets.
+      // SeaweedFS, like MinIO, serves path-style buckets.
       forcePathStyle: true,
       credentials: {
         accessKeyId: env.S3_ACCESS_KEY,

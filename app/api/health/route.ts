@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
  * Liveness probe used by docker-compose healthchecks and the e2e smoke test.
  *
  * M0 reports process liveness only. Dependency checks (Postgres via Prisma,
- * Redis, MinIO) are added in M1/M2 once those clients have schemas to talk to;
+ * Redis, object storage) are added in M1/M2 once those clients have schemas to talk to;
  * `/sa/health` (M10) is the operator-facing view.
  */
 export async function GET() {

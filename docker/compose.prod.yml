@@ -57,7 +57,7 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile.node
-    command: ['pnpm', 'realtime:start']
+    command: ['node_modules/.bin/tsx', 'realtime/server.ts']
     restart: unless-stopped
     environment:
       <<: *app-env
@@ -70,7 +70,7 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile.node
-    command: ['pnpm', 'worker:start']
+    command: ['node_modules/.bin/tsx', 'worker/index.ts']
     restart: unless-stopped
     environment: *app-env
     depends_on:
@@ -107,17 +107,30 @@ services:
       timeout: 5s
       retries: 10
 
-  minio:
-    image: minio/minio:latest
+  # SeaweedFS, not MinIO — see DECISIONS.md D-19. The S3 identity file is
+  # written at start-up from the real credentials in .env, so no secret is
+  # ever committed. `$$VAR` is escaped so the container shell expands it,
+  # not compose.
+  storage:
+    image: chrislusf/seaweedfs:4.57
     restart: unless-stopped
-    command: ['server', '/data', '--console-address', ':9001']
     environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      TZ: Asia/Kolkata
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        mkdir -p /etc/seaweedfs
+        umask 077
+        printf '%s' "{\"identities\":[{\"name\":\"lms\",\"credentials\":[{\"accessKey\":\"$$S3_ACCESS_KEY\",\"secretKey\":\"$$S3_SECRET_KEY\"}],\"actions\":[\"Admin\",\"Read\",\"Write\",\"List\",\"Tagging\"]}]}" > /etc/seaweedfs/s3.json
+        exec weed server -dir=/data -s3 -s3.port=9000 -s3.config=/etc/seaweedfs/s3.json
     volumes:
-      - minio-data:/data
+      - storage-data:/data
     healthcheck:
-      test: ['CMD', 'mc', 'ready', 'local']
+      test: ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://localhost:9333/cluster/healthz']
       interval: 10s
       timeout: 5s
       retries: 10
@@ -125,6 +138,6 @@ services:
 volumes:
   postgres-data:
   redis-data:
-  minio-data:
+  storage-data:
   caddy-data:
   caddy-config:

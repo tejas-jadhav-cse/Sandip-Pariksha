@@ -25,5 +25,6 @@ COPY --chown=app:nodejs prisma ./prisma
 USER app
 EXPOSE 4000
 
-# Overridden per service in compose.
-CMD ["pnpm", "worker:start"]
+# Overridden per service in compose. tsx is invoked directly: pnpm is absent
+# from the runtime image and corepack cannot write to the app user's home.
+CMD ["node_modules/.bin/tsx", "worker/index.ts"]
