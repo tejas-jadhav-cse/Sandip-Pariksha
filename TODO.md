@@ -51,7 +51,9 @@ silently skipped — each line says who or what unblocks it.
 - [ ] **`docker/compose.prod.yml`** — Caddy, HTTPS and the service graph are in
       place; the nightly `pg_dump` + object-store mirror backup container, resource
       limits and the restore runbook are M10.
-- [ ] **`SECURITY.md`** — the OWASP top-10 review checklist is M10.
+- [ ] **`SECURITY.md`** — written, covering the proxy trust boundary, sign-in
+      throttling, passwords, sessions and audit. The OWASP top-10 review
+      checklist spec §16 asks for is still M10.
 - [ ] **Load test** — `tests/load/live-exam.js` (350 VUs) is M9/M10.
 - [ ] **`prisma.config.ts`** — the seed command lives in `package.json#prisma`,
       which Prisma 6 deprecates and Prisma 7 removes. Move it when the stack is
@@ -60,9 +62,11 @@ silently skipped — each line says who or what unblocks it.
       when it detects an AI agent, so an agent cannot run it unattended. Run it
       yourself when a milestone's Definition of Done calls for it; M1's was
       verified this way on 8 December 2026.
-- [ ] **Per-IP sign-in limit vs a NATed lab** — spec §16 sets 20 attempts per
-      minute per IP. If a computer lab reaches the server through one shared
-      address, a class signing in together trips it for everyone. Check what
-      `requestContext()` actually sees from the lab PCs through Caddy before the
-      first live exam; `clearIpLimit()` in `lib/auth/lockout.ts` is the manual
-      way out, and a per-lab allowance would be the fix if it is a real problem.
+- [ ] **The college's own ranges, and the proxy secret** — the per-address
+      sign-in limit now defaults to 600 a minute and `security.trustedNetworks`
+      starts empty (DECISIONS.md D-25). Before the first live exam: set
+      `TRUSTED_PROXY_SECRET` in production `.env`, then confirm from an audit
+      row what address a lab PC actually arrives as, and put that range in
+      `security.trustedNetworks`. Both steps are written up in SECURITY.md.
+      Until the secret is set the app records no client address at all, so the
+      per-address limit is inactive and `AuditLog.ip` is null.

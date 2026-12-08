@@ -292,16 +292,55 @@ It is used in exactly one place, `lib/auth/totp.ts`, and that SVG is the only
 `dangerouslySetInnerHTML` in the app: the markup is generated from a URI this
 code built, never from anything a person typed.
 
-### D-24 · The end-to-end suite clears the per-IP throttle before each sign-in
+### D-24 · The per-address limit is measured in unit tests, not end to end
 
-Spec §16 limits sign-ins to 20 a minute per IP. Every Playwright worker reaches
-the app from 127.0.0.1, so a parallel run trips a limit that a real person
-never would, and specs about something else started failing with a throttle
-banner. `tests/e2e/helpers/auth.ts` forgets the count before each attempt, the
-way it also clears a locked account.
+Every Playwright worker reaches the app from one address, so an end-to-end test
+could never count attempts cleanly — and since D-25 the app records no client
+address at all without a trusted proxy in front, so the limit is unreachable
+from the suite by design.
 
-The limit itself is then measured in `tests/unit/lockout.test.ts` against a
-faked Redis, where the twentieth and twenty-first attempt can be counted
-exactly and the fail-open path can be forced. `clearIpLimit()` is not
-test-only: a computer lab behind one address needs the same escape hatch
-(TODO.md).
+It is measured instead in `tests/unit/lockout.test.ts` against a faked Redis
+and faked settings, where the limit, the exemptions and the fail-open path can
+each be forced exactly. The trust boundary itself has its own file,
+`tests/unit/client-address.test.ts`, and the range matching has
+`tests/unit/cidr.test.ts`.
+
+### D-25 · The per-address sign-in limit is a setting, default 600 a minute
+
+Spec §16 sets "20/min/IP". That figure assumes one address per person, which a
+college does not have: the lab PCs reach a hosted server through a single
+public address, so a class of forty signing in together looks like one very
+busy client. At 20 a minute they would lock the room out minutes before a live
+exam — the exact moment the system must not fail.
+
+What changed:
+
+- `security.loginAttemptsPerMinutePerIp` is a super-admin setting, default
+  **600 a minute**. High enough that only a scripted flood reaches it.
+- `security.trustedNetworks` is a CIDR list exempt from the limit, **empty by
+  default**, so trust is granted deliberately. `lib/net/cidr.ts` does the
+  matching: IPv4, IPv6 and the IPv4-mapped form a dual-stack listener reports,
+  with a malformed entry ignored rather than trusted.
+- The **per-account** limit is untouched: five failures, fifteen minutes, in
+  Postgres. That is the one that actually protects an account, and raising the
+  per-address figure does not weaken it.
+- A limit of `0` switches the per-address count off entirely, for a site that
+  decides its network makes it meaningless.
+
+### D-26 · `X-Forwarded-For` is believed only behind a secret-stamping proxy
+
+The address fed to the rate limiter and written to every audit row used to come
+straight from `X-Forwarded-For`, which any client can send. That would have put
+the limiter under the control of the person being limited, and let a chosen lie
+into the audit log. Worse, Caddy _appends_ to that header by default, so the
+first value — the one the old code read — was the client's own invention.
+
+Caddy now replaces `X-Forwarded-For` with the peer it actually accepted, and
+stamps `X-Edge-Token` with `TRUSTED_PROXY_SECRET`; both use `header_up`, which
+overwrites. The app believes the address only when that token matches, and
+reads the last hop rather than the first so it stays correct even if the
+replace rule is ever dropped.
+
+With no secret configured the address is simply **null**, which is what a
+development server gets. Null is honest; a forgeable address is not. The whole
+boundary is written up in SECURITY.md, which is where an administrator is sent.

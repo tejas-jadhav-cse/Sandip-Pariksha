@@ -1,5 +1,6 @@
 import type {User} from '@prisma/client';
 import {prisma} from '../prisma';
+import {inAnyNetwork} from '../net/cidr';
 import {getSetting} from '../settings';
 import {getRedis} from '../redis';
 import {logger} from '../logger';
@@ -10,8 +11,13 @@ import {logger} from '../logger';
  * Two independent limits:
  *   per account  counted in Postgres (`failedLogins`, `lockedUntil`), because
  *                it must survive a restart and faculty need to see it.
- *   per IP       counted in Redis, because it is high-volume, short-lived and
+ *   per address  counted in Redis, because it is high-volume, short-lived and
  *                worthless after a minute.
+ *
+ * The spec's 20-a-minute figure assumed one address per person. It cannot
+ * survive a computer lab behind one public address — a class of forty would
+ * lock itself out minutes before a live exam — so both the limit and the list
+ * of exempt networks are super-admin settings (DECISIONS.md D-25).
  *
  * A locked account is never told apart from a wrong password in a way that
  * confirms the account exists — the message is the same shape either way.
@@ -64,21 +70,35 @@ export async function clearFailedLogins(userId: string): Promise<void> {
   });
 }
 
-const IP_LIMIT = 20;
 const IP_WINDOW_SECONDS = 60;
 
 /**
- * Per-IP limit. Fails OPEN when Redis is unreachable: 300 students signing in
- * before a live exam must not be stopped by a cache outage, and the per-account
- * limit still holds.
+ * Per-address limit, counted over a one-minute window.
+ *
+ * Two ways out before the counter is even read. An address inside a trusted
+ * network is exempt — that is how the college's own labs are let through when
+ * they share one public address behind NAT. And the limit itself is a setting
+ * (default 600 a minute), high enough that a class signing in together never
+ * reaches it.
+ *
+ * Fails OPEN when Redis is unreachable: 300 students signing in before a live
+ * exam must not be stopped by a cache outage, and the per-account limit holds
+ * either way.
  */
 export async function ipLimitExceeded(ip: string | null | undefined): Promise<boolean> {
   if (!ip) return false;
+
+  const trusted = await getSetting('security.trustedNetworks');
+  if (inAnyNetwork(ip, trusted)) return false;
+
+  const limit = await getSetting('security.loginAttemptsPerMinutePerIp');
+  if (limit <= 0) return false;
+
   try {
     const redis = getRedis();
     const hits = await redis.incr(ipKey(ip));
     if (hits === 1) await redis.expire(ipKey(ip), IP_WINDOW_SECONDS);
-    return hits > IP_LIMIT;
+    return hits > limit;
   } catch (error) {
     logger.warn('login.ip_limit_unavailable', {
       error: error instanceof Error ? error.message : String(error),

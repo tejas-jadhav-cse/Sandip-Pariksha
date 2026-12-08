@@ -2,7 +2,6 @@ import type {Locator, Page} from '@playwright/test';
 import {expect} from '@playwright/test';
 import {PrismaClient} from '@prisma/client';
 import {generateSync} from 'otplib';
-import {clearIpLimit} from '../../../lib/auth/lockout';
 
 /**
  * Helpers shared by the auth specs.
@@ -43,20 +42,7 @@ export async function unlock(loginId: string): Promise<void> {
   });
 }
 
-/**
- * Forgets the per-IP sign-in count before an attempt.
- *
- * Every worker drives the app from 127.0.0.1, so a parallel run trips the
- * 20-a-minute limit that a single person never would, and specs about
- * something else start failing with a throttle banner. The limit itself is
- * covered by tests/unit/lockout.test.ts, where it can be measured exactly.
- */
-export async function forgetIpLimit(): Promise<void> {
-  await clearIpLimit();
-}
-
 export async function signIn(page: Page, loginId: string, password: string): Promise<void> {
-  await forgetIpLimit();
   await page.goto('/login');
   await page.getByRole('textbox', {name: /PRN or faculty ID/}).fill(loginId);
   await page.getByRole('textbox', {name: /^Password/}).fill(password);
@@ -112,7 +98,6 @@ export async function ensureSuperAdminEnrolled(
   const existing = await db().user.findUnique({where: {loginId: email}});
   if (existing?.totpSecret) return {email, secret: existing.totpSecret};
 
-  await forgetIpLimit();
   await page.goto('/sa/login');
   await page.getByRole('textbox', {name: /Email/}).fill(email);
   await page.getByRole('textbox', {name: /^Password/}).fill(password);

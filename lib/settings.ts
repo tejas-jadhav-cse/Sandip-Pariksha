@@ -14,6 +14,20 @@ import {prisma} from './prisma';
 export const SETTING_DEFAULTS = {
   'security.loginAttemptsBeforeLock': 5,
   'security.loginLockMinutes': 15,
+  /**
+   * Sign-in attempts a minute from one address (spec §16).
+   *
+   * Set high on purpose. A computer lab reaches a hosted server through one
+   * public address, so a whole class signing in before a live exam looks like
+   * a single very busy client. This limit is only there to blunt a scripted
+   * flood; the per-account limit above is what actually protects an account.
+   */
+  'security.loginAttemptsPerMinutePerIp': 600,
+  /**
+   * Ranges exempt from the per-address limit — the college's own networks.
+   * Empty by default: trust has to be granted deliberately. See SECURITY.md.
+   */
+  'security.trustedNetworks': [] as readonly string[],
   'security.sessionTimeoutHours': 12,
   'security.forcePasswordChangeOnFirstLogin': false,
   'i18n.defaultLanguage': 'en',
@@ -47,7 +61,7 @@ export async function getSetting<K extends SettingKey>(
   let value: unknown = fallback;
   try {
     const row = await prisma.setting.findUnique({where: {key}});
-    if (row && typeof row.value === typeof fallback && row.value !== null) {
+    if (row && matchesShape(row.value, fallback)) {
       value = row.value;
     }
   } catch {
@@ -57,4 +71,18 @@ export async function getSetting<K extends SettingKey>(
 
   cache.set(key, {value, at: Date.now()});
   return value as (typeof SETTING_DEFAULTS)[K];
+}
+
+/**
+ * Is a stored value the same shape as the default?
+ *
+ * `typeof` alone cannot tell a list from an object, and a trusted-networks row
+ * that turned into `{}` must fall back to "trust nothing" rather than reach
+ * `inAnyNetwork` as a surprise.
+ */
+function matchesShape(value: unknown, fallback: unknown): boolean {
+  if (Array.isArray(fallback)) {
+    return Array.isArray(value) && value.every((entry) => typeof entry === 'string');
+  }
+  return value !== null && typeof value === typeof fallback;
 }

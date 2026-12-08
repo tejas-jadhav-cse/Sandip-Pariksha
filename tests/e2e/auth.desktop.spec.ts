@@ -5,7 +5,6 @@ import {
   db,
   ensureSuperAdminEnrolled,
   fillCode,
-  forgetIpLimit,
   signIn,
   signOut,
   submit,
@@ -26,7 +25,6 @@ import {
 const SUPER_ADMIN_PASSWORD = process.env.SUPER_ADMIN_INITIAL_PASSWORD ?? 'SuperAdmin@123';
 
 async function signInSuperAdmin(page: Page, email: string, code?: string): Promise<void> {
-  await forgetIpLimit();
   await page.goto('/sa/login');
   await page.getByRole('textbox', {name: /Email/}).fill(email);
   await page.getByRole('textbox', {name: /^Password/}).fill(SUPER_ADMIN_PASSWORD);

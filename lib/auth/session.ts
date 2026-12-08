@@ -37,14 +37,46 @@ export interface SessionContext {
   ip?: string | null;
 }
 
-/** Best-effort client address. Behind Caddy this is the forwarded header. */
 export async function requestContext(): Promise<SessionContext> {
   const headerBag = await headers();
+  return {userAgent: headerBag.get('user-agent'), ip: clientAddress(headerBag)};
+}
+
+const EDGE_TOKEN_HEADER = 'x-edge-token';
+
+/**
+ * The client's address, or null when it cannot be known.
+ *
+ * `X-Forwarded-For` is a request header like any other: a client can send one
+ * saying whatever it likes. It is only believed when the request also carries
+ * the shared secret that Caddy stamps on everything it proxies
+ * (`TRUSTED_PROXY_SECRET`), which a client cannot guess and cannot keep,
+ * because Caddy overwrites the header on the way through.
+ *
+ * With no secret configured — a development server, or anything reached
+ * directly — nothing is believed and the address is null. That is deliberate:
+ * a forgeable address in the audit log and in a rate limiter is worse than
+ * none, since both would then be steered by whoever is being limited.
+ *
+ * The LAST value is taken, not the first. Caddy is configured to replace the
+ * header, so there is only one; if that line were ever dropped Caddy would
+ * append the true peer to whatever the client sent, and the last value is
+ * still the real one.
+ */
+export function clientAddress(headerBag: Headers): string | null {
+  const secret = process.env.TRUSTED_PROXY_SECRET;
+  if (!secret) return null;
+
+  const presented = headerBag.get(EDGE_TOKEN_HEADER);
+  if (!presented || !tokensMatch(presented, secret)) return null;
+
   const forwarded = headerBag.get('x-forwarded-for');
-  return {
-    userAgent: headerBag.get('user-agent'),
-    ip: forwarded?.split(',')[0]?.trim() ?? headerBag.get('x-real-ip'),
-  };
+  const hops =
+    forwarded
+      ?.split(',')
+      .map((hop) => hop.trim())
+      .filter(Boolean) ?? [];
+  return hops.at(-1) ?? headerBag.get('x-real-ip');
 }
 
 /**

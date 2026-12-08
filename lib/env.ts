@@ -22,6 +22,15 @@ const schema = z.object({
   // Session cookies are signed with this. 32 bytes minimum (spec §16 Security).
   SESSION_SECRET: z.string().min(32, 'SESSION_SECRET must be at least 32 characters'),
 
+  // Shared with Caddy, which stamps it on every proxied request. Without it
+  // the app treats X-Forwarded-For as unverified and records no client
+  // address at all. Optional, because a direct dev server has no edge.
+  // See SECURITY.md.
+  TRUSTED_PROXY_SECRET: z
+    .string()
+    .min(16, 'TRUSTED_PROXY_SECRET must be at least 16 characters')
+    .optional(),
+
   // Not z.url(): the .env.example ships the `[LMS ADDRESS]` placeholder until
   // the production domain is confirmed (TODO.md).
   APP_URL: z.string().min(1),

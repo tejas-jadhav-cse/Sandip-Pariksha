@@ -1,6 +1,18 @@
 # Production reverse proxy. Caddy obtains and renews the TLS certificate.
 # {$APP_DOMAIN} comes from the environment (docker/compose.prod.yml).
 
+# What the app is allowed to believe about who is calling (SECURITY.md).
+#
+# X-Forwarded-For is REPLACED, never appended to: whatever a client sent is
+# thrown away and only the address Caddy actually accepted the connection from
+# survives. X-Edge-Token is stamped with the shared secret, which is how the
+# app tells a request that came through here from one that reached it directly.
+# Both are set with `header_up`, which overwrites, so neither can be forged.
+(edge_headers) {
+	header_up X-Forwarded-For {remote_host}
+	header_up X-Edge-Token {$TRUSTED_PROXY_SECRET}
+}
+
 {$APP_DOMAIN} {
 	encode zstd gzip
 
@@ -16,10 +28,14 @@
 
 	# Socket.IO for live exams. Caddy upgrades websockets automatically.
 	handle /rt/* {
-		reverse_proxy realtime:4000
+		reverse_proxy realtime:4000 {
+			import edge_headers
+		}
 	}
 
 	handle {
-		reverse_proxy web:3000
+		reverse_proxy web:3000 {
+			import edge_headers
+		}
 	}
 }
