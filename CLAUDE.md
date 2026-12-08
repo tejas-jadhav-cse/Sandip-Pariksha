@@ -20,6 +20,7 @@
 9. Keep a running `DECISIONS.md` (assumptions) and `TODO.md` (anything deferred). Do not silently skip a requirement.
 10. Where this spec says **[PLACEHOLDER]**, use the placeholder value and list it in `TODO.md`.
 11. **UI reference:** `design/` (see `design/README.md`). Before building any screen, open its `.dc.html` and match its layout, spacing, copy, states and sample data. Build with real Astryx components and Astryx tokens — never copy the design markup (`<x-dc>`, `<sc-for>`, `{{…}}`, `support.js` are the design tool's template syntax). After building a screen, take Playwright screenshots at 1440px and 390px wide, compare them with the design, and fix differences.
+12. **Never pipe a check command into `tail`, `head`, `grep` or anything else.** A pipeline reports the exit code of its *last* command, so `pnpm typecheck | tail -3 && git commit` commits on a failing typecheck — it has already happened once in this project. Run checks plainly, or put `set -o pipefail` first in the shell if output must be trimmed. The same goes for any command whose success gates a commit, a push or a claim that something passes.
 
 ---
 
