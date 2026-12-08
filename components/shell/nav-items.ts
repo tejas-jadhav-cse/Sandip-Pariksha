@@ -1,10 +1,40 @@
+import {
+  Activity,
+  Bookmark,
+  BookOpen,
+  CalendarDays,
+  ChartColumn,
+  ChartLine,
+  ClipboardCheck,
+  DatabaseBackup,
+  FileText,
+  Files,
+  Flag,
+  FolderOpen,
+  House,
+  Layers,
+  LayoutDashboard,
+  ListChecks,
+  Megaphone,
+  PencilLine,
+  RadioTower,
+  ScrollText,
+  Settings,
+  ShieldCheck,
+  SlidersHorizontal,
+  UserCog,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
+
 /**
  * Sidebar destinations per role (spec §12.2–§12.4).
  *
  * `labelKey` is a key under the `nav.<role>` namespace in messages/*.json.
- * Icons are deliberately absent: Astryx's built-in icon meanings cover UI
- * affordances only (close, search, filter…), not domain concepts like
- * "syllabus" or "live exam". Picking an icon set is tracked in TODO.md.
+ * Icons come from lucide-react, because Astryx's built-in icon meanings cover
+ * UI affordances only (close, search, filter…) and have nothing for domain
+ * concepts like "syllabus" or "live exam". Astryx's own icons are still used
+ * wherever it has one (DECISIONS.md D-13).
  */
 export type NavRole = 'student' | 'faculty' | 'superAdmin';
 
@@ -12,51 +42,52 @@ export interface NavItem {
   /** Key under `nav.<role>` in the message catalogues. */
   labelKey: string;
   href: string;
+  icon: LucideIcon;
 }
 
 export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
   student: [
-    {labelKey: 'home', href: '/s'},
-    {labelKey: 'syllabus', href: '/s/syllabus'},
-    {labelKey: 'practice', href: '/s/practice'},
-    {labelKey: 'mocks', href: '/s/practice/mocks'},
-    {labelKey: 'live', href: '/s/live'},
-    {labelKey: 'progress', href: '/s/progress'},
-    {labelKey: 'bookmarks', href: '/s/bookmarks'},
+    {labelKey: 'home', href: '/s', icon: House},
+    {labelKey: 'syllabus', href: '/s/syllabus', icon: BookOpen},
+    {labelKey: 'practice', href: '/s/practice', icon: PencilLine},
+    {labelKey: 'mocks', href: '/s/practice/mocks', icon: FileText},
+    {labelKey: 'live', href: '/s/live', icon: RadioTower},
+    {labelKey: 'progress', href: '/s/progress', icon: ChartLine},
+    {labelKey: 'bookmarks', href: '/s/bookmarks', icon: Bookmark},
   ],
   faculty: [
-    {labelKey: 'dashboard', href: '/f'},
-    {labelKey: 'students', href: '/f/students'},
-    {labelKey: 'batches', href: '/f/batches'},
-    {labelKey: 'content', href: '/f/content'},
-    {labelKey: 'questions', href: '/f/questions'},
-    {labelKey: 'papers', href: '/f/papers'},
-    {labelKey: 'live', href: '/f/live'},
-    {labelKey: 'checking', href: '/f/checking'},
-    {labelKey: 'analytics', href: '/f/analytics'},
-    {labelKey: 'flags', href: '/f/flags'},
-    {labelKey: 'announcements', href: '/f/announcements'},
+    {labelKey: 'dashboard', href: '/f', icon: LayoutDashboard},
+    {labelKey: 'students', href: '/f/students', icon: Users},
+    {labelKey: 'batches', href: '/f/batches', icon: Layers},
+    {labelKey: 'content', href: '/f/content', icon: FolderOpen},
+    {labelKey: 'questions', href: '/f/questions', icon: ListChecks},
+    {labelKey: 'papers', href: '/f/papers', icon: Files},
+    {labelKey: 'live', href: '/f/live', icon: RadioTower},
+    {labelKey: 'checking', href: '/f/checking', icon: ClipboardCheck},
+    {labelKey: 'analytics', href: '/f/analytics', icon: ChartColumn},
+    {labelKey: 'flags', href: '/f/flags', icon: Flag},
+    {labelKey: 'announcements', href: '/f/announcements', icon: Megaphone},
   ],
   superAdmin: [
-    {labelKey: 'overview', href: '/sa'},
-    {labelKey: 'faculty', href: '/sa/faculty'},
-    {labelKey: 'years', href: '/sa/years'},
-    {labelKey: 'syllabus', href: '/sa/syllabus'},
-    {labelKey: 'rules', href: '/sa/rules'},
-    {labelKey: 'integrity', href: '/sa/integrity'},
-    {labelKey: 'settings', href: '/sa/settings'},
-    {labelKey: 'audit', href: '/sa/audit'},
-    {labelKey: 'health', href: '/sa/health'},
-    {labelKey: 'backups', href: '/sa/backups'},
+    {labelKey: 'overview', href: '/sa', icon: LayoutDashboard},
+    {labelKey: 'faculty', href: '/sa/faculty', icon: UserCog},
+    {labelKey: 'years', href: '/sa/years', icon: CalendarDays},
+    {labelKey: 'syllabus', href: '/sa/syllabus', icon: BookOpen},
+    {labelKey: 'rules', href: '/sa/rules', icon: SlidersHorizontal},
+    {labelKey: 'integrity', href: '/sa/integrity', icon: ShieldCheck},
+    {labelKey: 'settings', href: '/sa/settings', icon: Settings},
+    {labelKey: 'audit', href: '/sa/audit', icon: ScrollText},
+    {labelKey: 'health', href: '/sa/health', icon: Activity},
+    {labelKey: 'backups', href: '/sa/backups', icon: DatabaseBackup},
   ],
 };
 
 /** Mobile bottom tabs for students (spec §12.2). */
 export const STUDENT_MOBILE_TABS: readonly NavItem[] = [
-  {labelKey: 'home', href: '/s'},
-  {labelKey: 'learn', href: '/s/syllabus'},
-  {labelKey: 'practice', href: '/s/practice'},
-  {labelKey: 'progress', href: '/s/progress'},
+  {labelKey: 'home', href: '/s', icon: House},
+  {labelKey: 'learn', href: '/s/syllabus', icon: BookOpen},
+  {labelKey: 'practice', href: '/s/practice', icon: PencilLine},
+  {labelKey: 'progress', href: '/s/progress', icon: ChartLine},
 ];
 
 /**

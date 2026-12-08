@@ -46,6 +46,7 @@ export function RoleShell({role, children}: {role: NavRole; children: React.Reac
               key={item.href}
               as={Link}
               href={item.href}
+              icon={item.icon}
               label={tNav(item.labelKey)}
               isSelected={item.href === selected}
             />
