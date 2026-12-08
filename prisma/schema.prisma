@@ -1,0 +1,733 @@
+// HSC IT Practice LMS — data model (build spec §7).
+//
+// Two deliberate departures from §7, both recorded in DECISIONS.md:
+//   D-15  Concept codes are unique per syllabus version, not globally.
+//         `versionId` is denormalised onto Topic and Concept so the whole
+//         tree is scoped the same way Chapter already was.
+//   D-16  A MATCH question is ONE pair, not a four-pair block. The engine
+//         assembles the displayed Q6 from four pairs plus a distractor.
+//
+// Foreign keys are declared as relations wherever the row genuinely belongs to
+// another row. Actor columns (`createdById`, `uploadedById`, `checkedById`,
+// `actorId`) stay plain strings: users are soft-deleted, and an FK there would
+// block a deletion the audit trail is supposed to survive.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  FACULTY
+  STUDENT
+}
+
+enum UserStatus {
+  ACTIVE
+  BLOCKED
+}
+
+enum VersionStatus {
+  DRAFT
+  ACTIVE
+  RETIRED
+}
+
+enum YearStatus {
+  OPEN
+  CLOSED
+}
+
+enum ContentSlot {
+  CHAPTER_MINDMAP
+  CHAPTER_NOTES
+  CHAPTER_PRACTICAL
+  CONCEPT_MINDMAP
+  CONCEPT_EXPLANATION
+  CONCEPT_EXTRA
+}
+
+enum PubStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum QType {
+  FIB
+  TF
+  MCQ1
+  MCQ2
+  MCQ3
+  MATCH
+  SHORT
+  CODE
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum QSource {
+  FACULTY
+  PYQ
+  MODEL_PAPER
+  TEXTBOOK
+  SAMPLE
+}
+
+enum PaperKind {
+  FULL_MOCK
+  MODEL
+  PYQ
+  SERIES
+  LIVE
+  CUSTOM
+  CHAPTER
+  CONCEPT
+  QUICK
+  PRACTICE
+}
+
+enum LiveState {
+  DRAFT
+  SCHEDULED
+  LOBBY
+  LIVE
+  PAUSED
+  ENDED
+}
+
+enum ParticipantStatus {
+  IN_LOBBY
+  WRITING
+  DISCONNECTED
+  SUBMITTED
+  AUTO_SUBMITTED
+  REMOVED
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+}
+
+enum SubmitReason {
+  USER
+  TIMER
+  WARNING_LIMIT
+  FACULTY_END
+  FACULTY_FORCE
+}
+
+enum IntegrityType {
+  FULLSCREEN_EXIT
+  TAB_SWITCH
+  WINDOW_BLUR
+  COPY
+  PASTE
+  CONTEXT_MENU
+  DEVTOOLS
+  BLOCKED_KEY
+  DISCONNECT
+  RECONNECT
+  SECOND_LOGIN
+}
+
+// ---------------------------------------------------------------------------
+// Accounts
+// ---------------------------------------------------------------------------
+
+model User {
+  id                 String     @id @default(cuid())
+  role               Role
+  /// PRN for students, faculty ID for faculty, email for the super admin.
+  loginId            String     @unique
+  passwordHash       String
+  status             UserStatus @default(ACTIVE)
+  mustChangePassword Boolean    @default(false)
+  uiLanguage         String     @default("en")
+  /// Super admin only (spec §12.1).
+  totpSecret         String?
+  failedLogins       Int        @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+  deletedAt          DateTime?
+
+  student           StudentProfile?
+  faculty           FacultyProfile?
+  sessions          Session[]
+  attempts          Attempt[]
+  liveParticipation LiveParticipant[]
+  bookmarks         Bookmark[]
+  notifications     Notification[]
+  conceptStats      ConceptStat[]
+  typeStats         TypeStat[]
+
+  @@index([role, status])
+}
+
+model Session {
+  /// Hash of the random 32-byte cookie token — never the token itself.
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  userAgent String?
+  ip        String?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AcademicYear {
+  id       String           @id @default(cuid())
+  label    String           @unique
+  status   YearStatus       @default(OPEN)
+  students StudentProfile[]
+  batches  Batch[]
+}
+
+// ---------------------------------------------------------------------------
+// Syllabus
+// ---------------------------------------------------------------------------
+
+model Standard {
+  id     String @id @default(cuid())
+  /// 11, 12
+  number Int    @unique
+
+  /// Std 11 stays false until the NEP syllabus lands (spec §1, §2.5).
+  isLive   Boolean           @default(false)
+  streams  Stream[]
+  versions SyllabusVersion[]
+}
+
+model Stream {
+  id               String   @id @default(cuid())
+  standardId       String
+  standard         Standard @relation(fields: [standardId], references: [id])
+  /// SCI, COM, XI_COMMON
+  code             String   @unique
+  name             String
+  /// Board subject code: 97 Science, 99 Commerce.
+  boardSubjectCode String?
+
+  chapters   Chapter[]
+  blueprints Blueprint[]
+  students   StudentProfile[]
+  batches    Batch[]
+  papers     Paper[]
+}
+
+model SyllabusVersion {
+  id         String        @id @default(cuid())
+  /// "2026-27"
+  label      String
+  standardId String
+  standard   Standard      @relation(fields: [standardId], references: [id])
+  status     VersionStatus @default(DRAFT)
+
+  chapters   Chapter[]
+  topics     Topic[]
+  concepts   Concept[]
+  blueprints Blueprint[]
+
+  @@unique([standardId, label])
+}
+
+model Chapter {
+  id        String          @id @default(cuid())
+  versionId String
+  version   SyllabusVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  streamId  String
+  stream    Stream          @relation(fields: [streamId], references: [id])
+  number    Int
+  /// "SCI-3"
+  code      String
+  name      String
+
+  topics  Topic[]
+  content ContentItem[]
+
+  @@unique([versionId, code])
+  @@index([versionId, streamId, number])
+}
+
+model Topic {
+  id String @id @default(cuid())
+
+  /// Denormalised from Chapter so the whole tree is queryable by version (D-15).
+  versionId String
+  version   SyllabusVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  chapterId String
+  chapter   Chapter         @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  /// "3.2"
+  number    String
+  name      String
+
+  concepts Concept[]
+
+  @@unique([chapterId, number])
+  @@index([versionId])
+}
+
+model Concept {
+  id String @id @default(cuid())
+
+  /// Denormalised from Topic (D-15): `code` is unique within a version, not
+  /// globally, so a later syllabus version may reuse a code.
+  versionId String
+  version   SyllabusVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  topicId   String
+  topic     Topic           @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  /// "3.2.1"
+  number    String
+  /// "SCI-3.2.1"
+  code      String
+  name      String
+  /// 2–5 lines, shown in search results and on the concept card.
+  summary   String?
+
+  content   ContentItem[]
+  questions Question[]
+  stats     ConceptStat[]
+
+  @@unique([versionId, code])
+  @@index([topicId, number])
+}
+
+model ContentItem {
+  id            String      @id @default(cuid())
+  slot          ContentSlot
+  chapterId     String?
+  chapter       Chapter?    @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  conceptId     String?
+  concept       Concept?    @relation(fields: [conceptId], references: [id], onDelete: Cascade)
+  title         String
+  /// Object-storage key. Files are private; served through signed URLs.
+  fileKey       String
+  mime          String
+  sizeBytes     Int
+  /// Filled by the worker's PDF text-extraction job.
+  extractedText String?
+  allowDownload Boolean     @default(false)
+  status        PubStatus   @default(DRAFT)
+  version       Int         @default(1)
+  uploadedById  String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([chapterId, slot, status])
+  @@index([conceptId, slot, status])
+}
+
+// ---------------------------------------------------------------------------
+// People
+// ---------------------------------------------------------------------------
+
+model StudentProfile {
+  userId String @id
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  prn            String       @unique
+  fullName       String
+  streamId       String
+  stream         Stream       @relation(fields: [streamId], references: [id])
+  division       String
+  rollNo         String?
+  academicYearId String
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id])
+  gender         String?
+  dob            DateTime?
+  mobile         String?
+  email          String?
+  parentName     String?
+  parentMobile   String?
+  /// Any extra column the department's export carried (spec §13.5).
+  extra          Json?
+
+  batches BatchStudent[]
+
+  @@index([streamId, division])
+  @@index([academicYearId])
+}
+
+model FacultyProfile {
+  userId String @id
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  facultyId  String   @unique
+  name       String
+  email      String?
+  mobile     String?
+  /// Empty = may manage every batch. Off at launch (spec §1).
+  batchScope String[]
+}
+
+model Batch {
+  id             String       @id @default(cuid())
+  name           String
+  academicYearId String
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id])
+  streamId       String
+  stream         Stream       @relation(fields: [streamId], references: [id])
+
+  students BatchStudent[]
+
+  @@unique([academicYearId, name])
+}
+
+model BatchStudent {
+  batchId   String
+  studentId String
+  batch     Batch          @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  student   StudentProfile @relation(fields: [studentId], references: [userId], onDelete: Cascade)
+
+  @@id([batchId, studentId])
+  @@index([studentId])
+}
+
+// ---------------------------------------------------------------------------
+// Question bank
+// ---------------------------------------------------------------------------
+
+model Question {
+  id        String  @id @default(cuid())
+  conceptId String
+  concept   Concept @relation(fields: [conceptId], references: [id], onDelete: Cascade)
+  type      QType
+
+  /// Question text. MATCH (D-16): the LEFT item of this one pair.
+  /// May contain `code` spans; images as ![](objectKey).
+  body String
+
+  /// MCQ*: ["controls","autoplay",…]
+  /// MATCH: {"distractors":[…]} — extra right-column items this pair offers.
+  options Json?
+
+  /// FIB: the canonical answer (D-20); extras go in `acceptedAnswers`.
+  /// TF: true|false · MCQ1: 2 · MCQ2: [0,1] · MCQ3: [0,2,4]
+  /// MATCH: the right item of this one pair, as a string.
+  /// SHORT/CODE: null — marked by hand against `markingPoints`.
+  answerKey Json?
+
+  /// Extra spellings a FIB answer also accepts (spec §9.1).
+  acceptedAnswers String[]
+  modelAnswer     String?
+  /// One per line, each "text — marks" (spec §13.2).
+  markingPoints   String[]
+  marks           Float
+  /// HTML | JS — CODE questions only.
+  codeLanguage    String?
+  difficulty      Difficulty @default(MEDIUM)
+  source          QSource    @default(FACULTY)
+  /// "March 2025"
+  pyqYear         String?
+  explanation     String?
+  status          PubStatus  @default(DRAFT)
+  createdById     String
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  paperItems PaperItem[]
+  responses  Response[]
+  bookmarks  Bookmark[]
+
+  @@index([conceptId, type, status])
+  @@index([type, status])
+}
+
+model Blueprint {
+  id        String          @id @default(cuid())
+  streamId  String
+  stream    Stream          @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  versionId String
+  version   SyllabusVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  /// Spec §2.6 shape: durationMin, totalMarks, sections[], matrix, optionalMatrix.
+  data      Json
+  updatedAt DateTime        @updatedAt
+
+  @@unique([streamId, versionId])
+}
+
+// ---------------------------------------------------------------------------
+// Papers and attempts
+// ---------------------------------------------------------------------------
+
+model Paper {
+  id          String    @id @default(cuid())
+  title       String
+  kind        PaperKind
+  streamId    String
+  stream      Stream    @relation(fields: [streamId], references: [id])
+  /// null = untimed (practice).
+  durationMin Int?
+  totalMarks  Float
+  /// showAnswersAfter, allowRetake, examScreen…
+  settings    Json?
+  status      PubStatus @default(DRAFT)
+  /// null for engine-generated papers.
+  createdById String?
+  /// Custom and quick papers belong to one student.
+  forUserId   String?
+  createdAt   DateTime  @default(now())
+
+  items     PaperItem[]
+  attempts  Attempt[]
+  liveExams LiveExam[]
+
+  @@index([streamId, kind, status])
+  @@index([forUserId, kind])
+}
+
+model PaperItem {
+  id         String   @id @default(cuid())
+  paperId    String
+  paper      Paper    @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  /// Q1 … Q8B
+  section    String
+  position   Int
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id])
+  /// Q8: items sharing an orGroup are alternatives.
+  orGroup    Int?
+
+  @@unique([paperId, questionId])
+  @@index([paperId, section, position])
+}
+
+model TestSeries {
+  id       String           @id @default(cuid())
+  name     String
+  streamId String
+  batchIds String[]
+  items    TestSeriesItem[]
+}
+
+model TestSeriesItem {
+  id       String     @id @default(cuid())
+  seriesId String
+  series   TestSeries @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  paperId  String
+  opensAt  DateTime
+  closesAt DateTime
+  position Int
+
+  @@index([seriesId, position])
+}
+
+model LiveExam {
+  id      String @id @default(cuid())
+  paperId String
+  paper   Paper  @relation(fields: [paperId], references: [id])
+  /// e.g. "7KQ-4M2"
+  code    String @unique
+  title   String
+
+  batchIds    String[]
+  scheduledAt DateTime
+  state       LiveState @default(DRAFT)
+  startedAt   DateTime?
+  deadlineAt  DateTime?
+  endedAt     DateTime?
+  /// {warningLimit, autoSubmitOnLimit, shuffle, lockdownRequired,
+  ///  releaseAnswers, releaseQ7Q8}
+  rules       Json
+  createdById String
+
+  participants LiveParticipant[]
+  attempts     Attempt[]
+
+  @@index([state, scheduledAt])
+}
+
+model LiveParticipant {
+  liveExamId   String
+  liveExam     LiveExam          @relation(fields: [liveExamId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt     DateTime          @default(now())
+  /// {ua, screen, lab, ip}
+  device       Json
+  status       ParticipantStatus @default(IN_LOBBY)
+  lastSeenAt   DateTime          @default(now())
+  extraSeconds Int               @default(0)
+
+  @@id([liveExamId, userId])
+  @@index([userId])
+}
+
+model Attempt {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paperId    String
+  paper      Paper     @relation(fields: [paperId], references: [id])
+  liveExamId String?
+  liveExam   LiveExam? @relation(fields: [liveExamId], references: [id])
+
+  status        AttemptStatus @default(IN_PROGRESS)
+  startedAt     DateTime      @default(now())
+  deadlineAt    DateTime?
+  submittedAt   DateTime?
+  submitReason  SubmitReason?
+  /// Seeds the mulberry32 PRNG that derives this attempt's display order.
+  shuffleSeed   Int
+  scoreAuto     Float?
+  scoreManual   Float?
+  scoreTotal    Float?
+  manualPending Boolean       @default(false)
+  /// Faculty preview — never counted in analytics (spec §6).
+  isPreview     Boolean       @default(false)
+
+  responses Response[]
+  events    IntegrityEvent[]
+
+  @@index([userId, paperId])
+  @@index([liveExamId, status])
+  @@index([manualPending, submittedAt])
+}
+
+model Response {
+  attemptId  String
+  attempt    Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id])
+
+  answer       Json?
+  markedReview Boolean   @default(false)
+  visited      Boolean   @default(false)
+  isCorrect    Boolean?
+  marksAwarded Float?
+  timeSpentS   Int       @default(0)
+  checkedById  String?
+  checkedAt    DateTime?
+  remark       String?
+
+  @@id([attemptId, questionId])
+  @@index([questionId])
+}
+
+model IntegrityEvent {
+  id              String        @id @default(cuid())
+  attemptId       String
+  attempt         Attempt       @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  type            IntegrityType
+  at              DateTime      @default(now())
+  durationMs      Int?
+  meta            Json?
+  /// Only FULLSCREEN_EXIT, TAB_SWITCH, WINDOW_BLUR and DEVTOOLS count (spec §11).
+  countsAsWarning Boolean       @default(false)
+  reviewed        Boolean       @default(false)
+  note            String?
+
+  @@index([attemptId, at])
+  @@index([reviewed, at])
+}
+
+// ---------------------------------------------------------------------------
+// Everything else
+// ---------------------------------------------------------------------------
+
+model Bookmark {
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([userId, questionId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  text      String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+model Announcement {
+  id          String   @id @default(cuid())
+  batchIds    String[]
+  text        String
+  publishAt   DateTime
+  createdById String
+}
+
+model ImportJob {
+  id          String   @id @default(cuid())
+  kind        String
+  fileKey     String
+  status      String
+  summary     Json?
+  errors      Json?
+  createdById String
+  createdAt   DateTime @default(now())
+
+  @@index([kind, createdAt])
+}
+
+model Setting {
+  key   String @id
+  value Json
+}
+
+model AuditLog {
+  id       String   @id @default(cuid())
+  actorId  String?
+  action   String
+  entity   String
+  entityId String?
+  before   Json?
+  after    Json?
+  ip       String?
+  at       DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([actorId, at])
+}
+
+// Roll-ups refreshed after each submission, so dashboards never aggregate
+// Response rows at request time (spec §14.1).
+
+model ConceptStat {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conceptId String
+  concept   Concept  @relation(fields: [conceptId], references: [id], onDelete: Cascade)
+  attempts  Int
+  correct   Int
+  lastAt    DateTime
+
+  @@id([userId, conceptId])
+  @@index([conceptId])
+}
+
+model TypeStat {
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  qtype    QType
+  attempts Int
+  correct  Float
+  possible Float
+
+  @@id([userId, qtype])
+}

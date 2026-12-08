@@ -17,7 +17,7 @@ open are recorded in [`DECISIONS.md`](DECISIONS.md); anything deferred is in
 | Milestone | What it adds                                                                              | State    |
 | --------- | ----------------------------------------------------------------------------------------- | -------- |
 | M0        | Scaffold: Next.js 15, Astryx, i18n, Docker, test harness                                  | **done** |
-| M1        | Prisma schema, migrations, seed, blueprints                                               | next     |
+| M1        | Prisma schema, migrations, seed, blueprints                                               | **done** |
 | M2–M10    | Auth, students, syllabus, questions, papers, exam screen, checking, live exams, analytics | planned  |
 
 Only the sign-in screens are real UI so far. Every other route renders a
@@ -64,6 +64,42 @@ Object storage is **SeaweedFS**, not MinIO — MinIO's community images were
 withdrawn from Docker Hub and quay.io (DECISIONS.md D-19). It speaks the same S3
 API, so only the compose service changed. Its cluster UI is on
 <http://localhost:9333> and the file browser on <http://localhost:8888>.
+
+## Database
+
+Postgres via Prisma. The schema is [`prisma/schema.prisma`](prisma/schema.prisma);
+two departures from the spec's §7 are explained in DECISIONS.md (D-15 concept
+codes per syllabus version, D-16 one bank item per match pair).
+
+```bash
+pnpm db:migrate          # create and apply a migration in development
+pnpm db:deploy           # apply existing migrations (CI, containers)
+pnpm db:seed             # idempotent — safe to re-run
+pnpm db:reset            # DROPS the database, replays migrations, re-seeds
+pnpm db:studio           # browse the data
+pnpm blueprints:check    # prints both board blueprints and checks they total 80
+```
+
+`pnpm db:seed` always writes the standards, streams, the 2026-27 syllabus
+version, both board blueprints and the super admin. It adds demo faculty,
+students, batches and a sample question bank only when `SEED_SAMPLE=true`.
+Every sample row carries `source: SAMPLE` and a `[Sample]` prefix, so
+`DELETE FROM "Question" WHERE source = 'SAMPLE'` clears them.
+
+### Demo accounts
+
+Development only, seeded when `SEED_SAMPLE=true`.
+
+| Role               | Login                                     | Password                                             |
+| ------------------ | ----------------------------------------- | ---------------------------------------------------- |
+| Super admin        | `$SUPER_ADMIN_EMAIL` (at `/sa/login`)     | `$SUPER_ADMIN_INITIAL_PASSWORD`, then TOTP enrolment |
+| Faculty            | `FAC-IT-007` — Prof. Meera Deshmukh       | `Faculty@123`                                        |
+| Student (Science)  | `2026SUJC01234` — Aarav Patil, 12 Sci A   | `Kx7mP2qa`                                           |
+| Student (Commerce) | `2026SUJC02234` — Isha Kulkarni, 12 Com A | `Kx7mP2qb`                                           |
+| Student (Std 11)   | `2026SUJC03234` — Kabir Salunkhe          | `Kx7mP2qc`                                           |
+
+Four more students per Std 12 stream are seeded across divisions A and B; their
+passwords are in [`prisma/seed/demo-users.ts`](prisma/seed/demo-users.ts).
 
 ## Checks
 

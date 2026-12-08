@@ -7,6 +7,9 @@
     "node": ">=22.0.0"
   },
   "packageManager": "pnpm@12.26.0",
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -20,6 +23,13 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "design:shots": "tsx scripts/design-shots.ts",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:reset": "prisma migrate reset --force",
+    "db:studio": "prisma studio",
+    "blueprints:check": "tsx scripts/check-blueprints.ts",
     "realtime:dev": "tsx watch realtime/server.ts",
     "realtime:start": "tsx realtime/server.ts",
     "worker:dev": "tsx watch worker/index.ts",
@@ -34,6 +44,7 @@
     "@aws-sdk/s3-request-presigner": "^3.900.0",
     "@fontsource/noto-sans-devanagari": "^5.3.2",
     "@node-rs/argon2": "^2.2.2",
+    "@prisma/client": "^6.19.3",
     "@socket.io/redis-adapter": "^8.3.0",
     "@stylexjs/stylex": "^0.19.2",
     "bullmq": "^6.7.13",
@@ -64,6 +75,7 @@
     "eslint-config-next": "^15.5.0",
     "eslint-config-prettier": "^10.1.8",
     "prettier": "^3.6.2",
+    "prisma": "^6.19.3",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0",
     "vitest": "^5.1.2"

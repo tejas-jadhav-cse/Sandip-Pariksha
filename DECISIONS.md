@@ -219,3 +219,57 @@ a product that is no longer there), and the admin console moved from
 `CLAUDE.md` still says MinIO — the spec is the client's document and is left as
 written. **This entry is the correction**, and §19's "MinIO mirror" backup step
 (M10) becomes a mirror of the SeaweedFS `/data` volume.
+
+---
+
+## M1 — Data model and seed
+
+### D-20 · A fill-in-the-blank keeps its canonical answer in `answerKey`
+
+Spec §7 comments `answerKey` as "FIB: null (use acceptedAnswers)", but §9.1
+scores a blank by comparing the student's answer against
+`[canonical, ...acceptedAnswers]` — which needs a canonical to exist. The two
+cannot both hold, so `Question.answerKey` holds the canonical answer string
+for FIB and `acceptedAnswers` holds the extra spellings faculty allow.
+
+This is also what the upload template already describes: §13.2's `Q1_FIB` sheet
+has one `Answer*` column and a separate `Accepted answers` column, which map
+one-to-one onto the two fields. Nothing else changes — the normaliser still
+runs over both, and a match is full marks or zero.
+
+### D-21 · Relations where the row belongs, plain strings for actors
+
+Spec §7 writes many foreign keys as bare `String` columns. Where the row
+genuinely belongs to another row — a Response to its Question, an Attempt to
+its Paper, a Batch to its Stream — the schema declares a real relation, so
+Postgres refuses the orphan rather than leaving a dangling id for a later
+milestone to trip over.
+
+Actor columns are deliberately **not** relations: `createdById`,
+`uploadedById`, `checkedById` and `AuditLog.actorId` stay plain strings. Users
+are soft-deleted (`User.deletedAt`), and the audit trail has to outlive the
+account that acted — an FK there would eventually block the very deletion the
+log exists to record.
+
+`batchIds` on LiveExam, TestSeries and Announcement stay string arrays, as §7
+writes them: they are a filter, not ownership, and a batch disappearing should
+not cascade into a finished exam's record.
+
+### D-22 · Chapters are real, topics and concepts are sample scaffolding
+
+`prisma/seed/syllabus.ts` carries the board's six Science and six Commerce
+chapter names, because the blueprint assigns marks to those exact codes and the
+paper engine cannot generate anything without them. The topics and concepts
+beneath them are invented placeholders — two topics and three concepts per
+chapter — and every one says so in its summary (`[Sample] …`).
+
+They exist so the question bank, the paper engine and every screen have a tree
+to hang off before the department's real syllabus file arrives (TODO.md). The
+M4 syllabus import replaces the tree wholesale; nothing references these rows
+by id. The same goes for the 348 generated questions: all carry
+`source: SAMPLE` and a `[Sample]` body prefix, so one delete on that column
+clears them.
+
+Std 11's four chapters are seeded with **no** topics or concepts and no
+blueprint at all (spec §2.5) — the tree exists only so its screens can render
+"Coming soon".
