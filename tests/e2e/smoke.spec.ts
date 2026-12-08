@@ -35,7 +35,7 @@ test.describe('M0 scaffold', () => {
     await page.getByRole('radio', {name: 'मराठी'}).click();
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'mr');
-    await expect(page.getByText('तुमच्या आयटी शिक्षकांना', {exact: false})).toBeVisible();
+    await expect(page.getByText('तुमच्या IT शिक्षकांना', {exact: false})).toBeVisible();
   });
 
   test('the super-admin sign-in page is reachable only by its own URL', async ({page}) => {
@@ -43,6 +43,18 @@ test.describe('M0 scaffold', () => {
     await expect(page.locator('a[href="/sa/login"]')).toHaveCount(0);
 
     await page.goto('/sa/login');
-    await expect(page.getByRole('textbox', {name: /Authenticator code/})).toBeVisible();
+    await expect(page.getByText('6-digit code from your authenticator app')).toBeVisible();
+    await expect(page.getByRole('textbox', {name: 'Digit 1'})).toBeVisible();
+  });
+
+  test('the authenticator code advances box to box', async ({page}) => {
+    await page.goto('/sa/login');
+
+    await page.getByRole('textbox', {name: 'Digit 1'}).fill('4');
+    await expect(page.getByRole('textbox', {name: 'Digit 2'})).toBeFocused();
+
+    await page.getByRole('textbox', {name: 'Digit 2'}).press('Backspace');
+    await expect(page.getByRole('textbox', {name: 'Digit 1'})).toBeFocused();
+    await expect(page.getByRole('textbox', {name: 'Digit 1'})).toHaveValue('');
   });
 });

@@ -3,8 +3,9 @@ import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Card} from '@astryxdesign/core/Card';
 import {Heading} from '@astryxdesign/core/Heading';
-import {Stack} from '@astryxdesign/core/Stack';
+import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
+import {BrandMark} from '@/components/BrandMark';
 import {SuperAdminSignInForm} from '@/components/auth/SuperAdminSignInForm';
 import styles from './page.module.css';
 
@@ -19,20 +20,32 @@ export default function SuperAdminLoginPage() {
 
   return (
     <Stack as="main" className={styles.page} vAlign="center" hAlign="center">
-      <Card maxWidth={420} padding={6} elevation="high">
-        <Stack gap={5}>
-          <Stack gap={2} align="start">
-            <Badge variant="neutral" label={t('badge')} />
-            <Heading level={1}>{tCommon('appName')}</Heading>
+      <Stack className={styles.column} gap={5}>
+        <Stack className={styles.lockup}>
+          <BrandMark
+            size="sm"
+            titleWeight="bold"
+            title={tCommon('appFullName')}
+            subtitle={t('appSubtitle')}
+          />
+        </Stack>
+
+        <Card padding={0} elevation="high">
+          <Stack className={styles.cardBody}>
+            <HStack>
+              <Badge variant="purple" label={t('badge')} />
+            </HStack>
+            <Heading level={1}>{t('title')}</Heading>
+            <SuperAdminSignInForm />
           </Stack>
+        </Card>
 
-          <SuperAdminSignInForm />
-
-          <Text type="supporting" color="secondary">
+        <Stack className={styles.note}>
+          <Text type="supporting" color="secondary" display="block">
             {t('note')}
           </Text>
         </Stack>
-      </Card>
+      </Stack>
     </Stack>
   );
 }

@@ -6,14 +6,14 @@ import {Button} from '@astryxdesign/core/Button';
 import {Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import {OtpInput} from './OtpInput';
 
 /**
- * Super-admin sign-in: email + password + TOTP (spec §1, §12.1).
+ * Super-admin sign-in: email + password + TOTP (design/AdminLogin.dc.html).
  *
- * M0 renders the form. M2 adds the server action (Argon2id + otplib
- * verification, TOTP enrolment QR on first sign-in, audit-log entry).
- * The six separate digit boxes from the design land with that work; one
- * six-digit field is the M0 stand-in.
+ * M0 renders the form. M2 adds the server action — Argon2id verification,
+ * otplib code check, the TOTP enrolment QR on first sign-in, and the audit-log
+ * entry every attempt writes.
  */
 export function SuperAdminSignInForm() {
   const t = useTranslations('superAdminLogin');
@@ -35,10 +35,10 @@ export function SuperAdminSignInForm() {
           type="email"
           value={email}
           onChange={setEmail}
+          size="lg"
           htmlName="email"
           autoComplete="username"
           hasSpellCheck={false}
-          isRequired
           width="100%"
         />
         <TextInput
@@ -46,22 +46,17 @@ export function SuperAdminSignInForm() {
           type="password"
           value={password}
           onChange={setPassword}
+          size="lg"
           htmlName="password"
           autoComplete="current-password"
-          isRequired
           width="100%"
         />
-        <TextInput
-          label={t('totpLabel')}
-          description={t('totpDescription')}
+
+        <OtpInput
           value={code}
-          onChange={(value) => setCode(value.replace(/\D/g, '').slice(0, 6))}
-          htmlName="totp"
-          autoComplete="one-time-code"
-          inputMode="numeric"
-          hasSpellCheck={false}
-          isRequired
-          width="100%"
+          onChange={setCode}
+          legend={t('totpLegend')}
+          digitLabel={(position) => t('digitLabel', {position})}
         />
 
         <Button type="submit" variant="primary" size="lg" width="100%" label={t('submit')} />

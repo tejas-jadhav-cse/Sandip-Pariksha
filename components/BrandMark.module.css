@@ -1,0 +1,25 @@
+/* College / product lockup used on the sign-in screens
+ * (design/Login.dc.html, design/LoginMobile.dc.html, design/AdminLogin.dc.html). */
+
+.slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  background: var(--color-background-gray);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-4xs);
+  /* Placeholder until the college supplies a logo file (TODO.md). */
+}
+
+.md {
+  width: var(--spacing-11);
+  height: var(--spacing-11);
+  border-radius: var(--radius-element);
+}
+
+.sm {
+  width: var(--size-element-lg);
+  height: var(--size-element-lg);
+  border-radius: var(--radius-inner);
+}

@@ -1,0 +1,47 @@
+/* Six-digit authenticator code (design/AdminLogin.dc.html).
+ * Astryx has no one-time-code component, so this is custom UI — allowed by
+ * spec §0.4 — but every value below is an Astryx token. */
+
+.fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: var(--spacing-1);
+  font-weight: var(--font-weight-medium);
+}
+
+.boxes {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--spacing-2);
+}
+
+.box {
+  height: var(--spacing-12);
+  min-width: 0;
+  text-align: center;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-element);
+  background: var(--color-background-card);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+.box:focus-visible {
+  outline: none;
+  border: 2px solid var(--color-accent);
+}
+
+.box:disabled {
+  color: var(--color-text-disabled);
+}

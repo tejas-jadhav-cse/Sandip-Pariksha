@@ -2,13 +2,17 @@
 
 import {useState} from 'react';
 import {useTranslations} from 'next-intl';
+import {Eye, EyeOff} from 'lucide-react';
 import {Button} from '@astryxdesign/core/Button';
-import {Stack, HStack} from '@astryxdesign/core/Stack';
+import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import styles from './SignInForm.module.css';
 
 /**
- * Shared sign-in form for students (PRN) and faculty (faculty ID), spec §12.1.
+ * Shared sign-in form for students (PRN) and faculty (faculty ID).
+ * Matches design/Login.dc.html — the password field carries an icon-only
+ * show/hide button on its trailing edge.
  *
  * M0 renders the form only. M2 replaces `handleSubmit` with the `signIn`
  * server action (Argon2id verification, 5-failures/15-minute lockout,
@@ -34,36 +38,37 @@ export function SignInForm() {
           placeholder={t('loginIdPlaceholder')}
           value={loginId}
           onChange={setLoginId}
+          size="lg"
           htmlName="loginId"
           autoComplete="username"
           autoCapitalize="characters"
           hasSpellCheck={false}
           hasAutoCorrect={false}
-          isRequired
           width="100%"
         />
 
-        <Stack gap={1}>
+        <HStack gap={2} vAlign="end" className={styles.passwordRow}>
           <TextInput
             label={t('passwordLabel')}
             type={isPasswordVisible ? 'text' : 'password'}
             value={password}
             onChange={setPassword}
+            size="lg"
             htmlName="password"
             autoComplete="current-password"
             hasSpellCheck={false}
-            isRequired
             width="100%"
+            containerClassName={styles.passwordField}
           />
-          <HStack justify="end">
-            <Button
-              variant="ghost"
-              size="sm"
-              label={isPasswordVisible ? t('hidePassword') : t('showPassword')}
-              onClick={() => setIsPasswordVisible((visible) => !visible)}
-            />
-          </HStack>
-        </Stack>
+          <Button
+            variant="secondary"
+            size="lg"
+            isIconOnly
+            icon={isPasswordVisible ? <EyeOff size={18} /> : <Eye size={18} />}
+            label={t('togglePassword')}
+            onClick={() => setIsPasswordVisible((visible) => !visible)}
+          />
+        </HStack>
 
         <Button type="submit" variant="primary" size="lg" width="100%" label={t('submit')} />
 

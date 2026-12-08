@@ -1,12 +1,31 @@
-/* Super-admin sign-in: a dark page, unlinked from the rest of the app
- * (spec §12.1). Tokens only. */
+/* Super-admin sign-in — matches design/AdminLogin.dc.html.
+ * A dark page, unlinked from the student and faculty app (spec §12.1). */
 
 .page {
   min-height: 100dvh;
   background: var(--color-accent);
-  padding: var(--spacing-6);
+  padding: var(--spacing-12) var(--spacing-5);
+  box-sizing: border-box;
+}
+
+/* The lockup above the card sits on the accent surface, so its tokens come
+ * from the dark side of the scale (same technique as the login hero). */
+.lockup {
+  color-scheme: dark;
+  color: var(--color-text-primary);
+}
+
+.column {
+  width: 100%;
+  max-width: 420px;
+}
+
+.cardBody {
+  padding: var(--spacing-7);
+  gap: var(--spacing-4);
 }
 
 .note {
-  color: var(--color-text-secondary);
+  color-scheme: dark;
+  text-align: center;
 }

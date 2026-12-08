@@ -1,71 +1,127 @@
-/* Split sign-in layout (spec §12.1). Tokens only — no raw colours. */
+/* Sign-in screen — matches design/Login.dc.html (1440) and
+ * design/LoginMobile.dc.html (390). Astryx tokens only. */
 
 .page {
   min-height: 100dvh;
-  display: grid;
-  grid-template-columns: 1fr;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
   background: var(--color-background-body);
 }
 
+/* The hero is a dark surface inside a light app. Astryx tokens are
+ * light-dark() tuples, so flipping color-scheme resolves every token below to
+ * its dark value — no hard-coded hex (DECISIONS.md D-14). */
 .hero {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  padding: var(--spacing-6) var(--spacing-5) var(--spacing-10);
+  color-scheme: dark;
+  flex: 1 1 520px;
+  box-sizing: border-box;
+  min-height: 420px;
+  background: var(--color-background-body);
+  color: var(--color-text-primary);
+  padding: var(--spacing-12) calc(var(--spacing-12) + var(--spacing-2));
+  gap: var(--spacing-12);
 }
 
-/* Display 1 on desktop, Display 3 on a phone (spec §5.3). Astryx picks the
- * type style by prop, so the phone step down happens here. */
-@media (max-width: 899px) {
-  .heroHeadline {
-    font-size: var(--font-size-3xl);
-    line-height: 1.24;
-  }
+.headline {
+  font-weight: var(--font-weight-normal);
 }
 
 .statTiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--spacing-2);
+  gap: var(--spacing-3);
+  margin-top: var(--spacing-2);
 }
 
 .statTile {
-  border: 1px solid rgb(255 255 255 / 18%);
-  border-radius: var(--radius-element);
-  padding: var(--spacing-3);
+  background: var(--color-neutral);
+  border-radius: var(--radius-container);
+  padding: var(--spacing-4);
 }
 
 .formSide {
+  flex: 1 1 480px;
+  box-sizing: border-box;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  padding: var(--spacing-5);
+  padding: var(--spacing-12) var(--spacing-6);
 }
 
-/* Mobile: the card lifts over the dark header block. */
-.card {
+.cardWrap {
   width: 100%;
-  max-width: 420px;
-  margin-top: calc(var(--spacing-8) * -1);
+  max-width: 400px;
 }
 
-@media (min-width: 900px) {
+.cardBody {
+  padding: var(--spacing-8);
+  gap: var(--spacing-5);
+}
+
+.helpBox {
+  padding: var(--spacing-3);
+  border-radius: var(--radius-element);
+  background: var(--color-background-body);
+}
+
+/* Shown only on the compact layout. */
+.compactOnly {
+  display: none;
+}
+
+.mobileFooter {
+  display: none;
+}
+
+/* Below the wrap point the two panels stack: the hero becomes a header block
+ * and the card lifts over it (design/LoginMobile.dc.html). */
+@media (max-width: 999px) {
   .page {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    flex-direction: column;
+    flex-wrap: nowrap;
   }
 
   .hero {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: var(--spacing-10);
+    flex: none;
+    min-height: 0;
+    padding: var(--spacing-12) var(--spacing-6) calc(var(--spacing-12) + var(--spacing-4));
+    gap: var(--spacing-4);
+  }
+
+  .headline {
+    font-size: var(--font-size-3xl);
+    line-height: 1.2;
   }
 
   .formSide {
-    align-items: center;
-    padding: var(--spacing-10);
+    flex: none;
+    align-items: flex-start;
+    padding: 0 var(--spacing-4);
   }
 
-  .card {
-    margin-top: 0;
+  .cardWrap {
+    max-width: none;
+    margin-top: calc(var(--spacing-9) * -1);
+  }
+
+  .cardBody {
+    padding: var(--spacing-6) var(--spacing-5);
+    gap: var(--spacing-4);
+  }
+
+  .desktopOnly {
+    display: none;
+  }
+
+  .compactOnly {
+    display: block;
+  }
+
+  .mobileFooter {
+    display: block;
+    margin-top: auto;
+    padding: var(--spacing-5) var(--spacing-6);
+    text-align: center;
   }
 }
