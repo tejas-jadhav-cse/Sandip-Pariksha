@@ -1,5 +1,6 @@
 import type {Metadata} from 'next';
-import {useTranslations} from 'next-intl';
+import {redirect} from 'next/navigation';
+import {getTranslations} from 'next-intl/server';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Card} from '@astryxdesign/core/Card';
 import {Heading} from '@astryxdesign/core/Heading';
@@ -7,6 +8,8 @@ import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {BrandMark} from '@/components/BrandMark';
 import {SuperAdminSignInForm} from '@/components/auth/SuperAdminSignInForm';
+import {getCurrentUser} from '@/lib/auth/current-user';
+import {homePathFor} from '@/lib/rbac';
 import styles from './page.module.css';
 
 export const metadata: Metadata = {
@@ -14,9 +17,14 @@ export const metadata: Metadata = {
   robots: {index: false, follow: false, nocache: true},
 };
 
-export default function SuperAdminLoginPage() {
-  const t = useTranslations('superAdminLogin');
-  const tCommon = useTranslations('common');
+export default async function SuperAdminLoginPage() {
+  // A signed-in super admin goes straight through; anyone else signed in is
+  // left alone here — this page is never linked and should not bounce them.
+  const current = await getCurrentUser();
+  if (current?.role === 'SUPER_ADMIN') redirect(homePathFor(current.role));
+
+  const t = await getTranslations('superAdminLogin');
+  const tCommon = await getTranslations('common');
 
   return (
     <Stack as="main" className={styles.page} vAlign="center" hAlign="center">

@@ -1,0 +1,41 @@
+@layer app {
+  .page {
+    box-sizing: border-box;
+    min-height: 100dvh;
+    padding: var(--spacing-6);
+    background: var(--color-background-body);
+  }
+
+  .cardWrap {
+    width: 100%;
+    max-width: 440px;
+  }
+
+  /* Same rhythm as the sign-in card so the two read as one family. */
+  .cardBody {
+    box-sizing: border-box;
+    padding: var(--spacing-8);
+    gap: var(--spacing-5);
+  }
+
+  .identity {
+    padding: var(--spacing-2) var(--spacing-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-element);
+    background: var(--color-neutral);
+  }
+
+  .note {
+    text-align: center;
+  }
+
+  @media (max-width: 599px) {
+    .page {
+      padding: var(--spacing-4);
+    }
+
+    .cardBody {
+      padding: var(--spacing-6);
+    }
+  }
+}

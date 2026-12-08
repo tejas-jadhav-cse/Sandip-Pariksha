@@ -1,5 +1,6 @@
 import type {Metadata} from 'next';
-import {useTranslations} from 'next-intl';
+import {redirect} from 'next/navigation';
+import {getTranslations} from 'next-intl/server';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Card} from '@astryxdesign/core/Card';
 import {Heading} from '@astryxdesign/core/Heading';
@@ -7,14 +8,37 @@ import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {BrandMark} from '@/components/BrandMark';
 import {LanguageSwitcher} from '@/components/LanguageSwitcher';
+import {FormBanner} from '@/components/auth/FormBanner';
 import {SignInForm} from '@/components/auth/SignInForm';
+import {getCurrentUser} from '@/lib/auth/current-user';
+import {homePathFor} from '@/lib/rbac';
 import styles from './page.module.css';
 
 export const metadata: Metadata = {title: 'Sign in'};
 
-export default function LoginPage() {
-  const t = useTranslations('login');
-  const tCommon = useTranslations('common');
+/**
+ * Students and faculty sign in here (design/Login.dc.html, LoginMobile).
+ * The super admin has a separate, unlinked page at /sa/login (spec §12.1).
+ *
+ * `?next=` is set by the route guards so a deep link survives the detour
+ * through sign-in; `?error=blocked` is how `requireUser` reports an account
+ * that was blocked while its session was still live.
+ */
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{next?: string; error?: string}>;
+}) {
+  const {next, error} = await searchParams;
+
+  // Someone already signed in has no business on the sign-in page.
+  const current = await getCurrentUser();
+  if (current && !current.mustChangePassword && current.status === 'ACTIVE') {
+    redirect(homePathFor(current.role));
+  }
+
+  const t = await getTranslations('login');
+  const tCommon = await getTranslations('common');
 
   const stats = [
     {value: t('stat1Value'), label: t('stat1Label')},
@@ -75,7 +99,11 @@ export default function LoginPage() {
                 {t('cardSubtitle')}
               </Text>
 
-              <SignInForm />
+              {error === 'blocked' ? (
+                <FormBanner title={t('blockedTitle')} description={t('blocked')} />
+              ) : null}
+
+              <SignInForm next={next} />
 
               <Stack className={styles.helpBox}>
                 <Text type="supporting" color="secondary" display="block">

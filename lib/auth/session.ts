@@ -1,0 +1,133 @@
+import {createHash, randomBytes, timingSafeEqual} from 'node:crypto';
+import {cookies, headers} from 'next/headers';
+import {prisma} from '../prisma';
+import {getSetting} from '../settings';
+import {isProduction} from '../env';
+
+/**
+ * Database-backed sessions (spec §4, §16).
+ *
+ * The cookie carries a 32-byte random token. The database stores only its
+ * SHA-256 hash, so a leaked database dump cannot be replayed as a live
+ * session. The hash is the primary key, which also makes lookup a single
+ * indexed read on every request.
+ *
+ * Exam sessions are deliberately long-lived — a paper runs 2½ hours and the
+ * student must not be signed out mid-answer (spec §12.4 "session timeout
+ * (default 12 h; exam sessions extend)").
+ */
+export const SESSION_COOKIE = 'sujc_session';
+
+const TOKEN_BYTES = 32;
+
+function hashToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+/** Constant-time compare, so a wrong token cannot be found byte by byte. */
+export function tokensMatch(a: string, b: string): boolean {
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  if (left.length !== right.length) return false;
+  return timingSafeEqual(left, right);
+}
+
+export interface SessionContext {
+  userAgent?: string | null;
+  ip?: string | null;
+}
+
+/** Best-effort client address. Behind Caddy this is the forwarded header. */
+export async function requestContext(): Promise<SessionContext> {
+  const headerBag = await headers();
+  const forwarded = headerBag.get('x-forwarded-for');
+  return {
+    userAgent: headerBag.get('user-agent'),
+    ip: forwarded?.split(',')[0]?.trim() ?? headerBag.get('x-real-ip'),
+  };
+}
+
+/**
+ * Creates a session row and sets the cookie. Returns the raw token, which is
+ * the only moment it exists outside the browser.
+ */
+export async function createSession(userId: string, context: SessionContext): Promise<string> {
+  const token = randomBytes(TOKEN_BYTES).toString('base64url');
+  const hours = await getSetting('security.sessionTimeoutHours');
+  const expiresAt = new Date(Date.now() + hours * 60 * 60 * 1000);
+
+  await prisma.session.create({
+    data: {
+      id: hashToken(token),
+      userId,
+      expiresAt,
+      userAgent: context.userAgent ?? null,
+      ip: context.ip ?? null,
+    },
+  });
+
+  const jar = await cookies();
+  jar.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isProduction(),
+    path: '/',
+    expires: expiresAt,
+  });
+
+  return token;
+}
+
+/** The session row for the current request, or null. Expired rows are swept. */
+export async function readSession() {
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+
+  const session = await prisma.session.findUnique({
+    where: {id: hashToken(token)},
+    include: {
+      user: {
+        include: {student: {include: {stream: true}}, faculty: true},
+      },
+    },
+  });
+  if (!session) return null;
+
+  if (session.expiresAt.getTime() <= Date.now()) {
+    await prisma.session.delete({where: {id: session.id}}).catch(() => undefined);
+    return null;
+  }
+
+  return session;
+}
+
+/** Ends the current session and clears the cookie. Returns the user id. */
+export async function destroySession(): Promise<string | null> {
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
+  jar.delete(SESSION_COOKIE);
+  if (!token) return null;
+
+  const id = hashToken(token);
+  const session = await prisma.session.findUnique({where: {id}});
+  if (!session) return null;
+
+  await prisma.session.delete({where: {id}}).catch(() => undefined);
+  return session.userId;
+}
+
+/**
+ * Ends every session a user has. Used when faculty reset a password or block
+ * an account (M3), and when the super admin signs out everywhere.
+ */
+export async function destroyAllSessions(userId: string): Promise<number> {
+  const {count} = await prisma.session.deleteMany({where: {userId}});
+  return count;
+}
+
+/** Housekeeping for the worker: drop sessions that have already expired. */
+export async function pruneExpiredSessions(): Promise<number> {
+  const {count} = await prisma.session.deleteMany({where: {expiresAt: {lte: new Date()}}});
+  return count;
+}

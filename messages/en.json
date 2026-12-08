@@ -14,7 +14,9 @@
     "loading": "Loading…",
     "cancel": "Cancel",
     "save": "Save",
-    "back": "Back"
+    "back": "Back",
+    "signedInAs": "Signed in as",
+    "submitting": "Working…"
   },
   "login": {
     "heroHeadline": "Practise IT the way the board tests it.",
@@ -37,8 +39,15 @@
     "help": "Forgot your password? Ask your IT teacher to reset it and print a new login slip.",
     "footerNote": "Interface language is saved to your account.",
     "mobileFooter": "Mock tests and live exams open on a desktop or laptop.",
-    "lockedOut": "Too many failed attempts. Try again in 15 minutes.",
-    "invalidCredentials": "That login ID or password is not correct."
+    "lockedOut": "Too many failed attempts. Try again in {minutes} minutes, or ask your IT teacher to reset your password.",
+    "invalidCredentials": "Check the login ID and password and try again.",
+    "submitting": "Signing in…",
+    "invalidCredentialsTitle": "That did not work",
+    "lockedOutTitle": "Account locked for now",
+    "rateLimitedTitle": "Too many attempts from this computer",
+    "rateLimited": "Wait a minute before trying again.",
+    "blockedTitle": "This account is blocked",
+    "blocked": "Ask your IT teacher to unblock it."
   },
   "superAdminLogin": {
     "appSubtitle": "System administration",
@@ -49,7 +58,25 @@
     "totpLegend": "6-digit code from your authenticator app",
     "digitLabel": "Digit {position}",
     "submit": "Sign in",
-    "note": "This address is not linked from the student or faculty app. Every sign-in is recorded in the audit log."
+    "note": "This address is not linked from the student or faculty app. Every sign-in is recorded in the audit log.",
+    "submitting": "Signing in…",
+    "confirmEnrolment": "Confirm and sign in",
+    "invalidCredentialsTitle": "That did not work",
+    "invalidCredentials": "Check the email, password and code.",
+    "lockedOutTitle": "Account locked for now",
+    "lockedOut": "Too many failed attempts. Try again in {minutes} minutes.",
+    "rateLimitedTitle": "Too many attempts from this computer",
+    "rateLimited": "Wait a minute before trying again.",
+    "totpRequiredTitle": "Authenticator code needed",
+    "totpRequired": "Enter the 6-digit code from your authenticator app.",
+    "totpInvalidTitle": "That code did not match",
+    "totpInvalid": "Codes change every 30 seconds. Enter the current one.",
+    "totpEnrolLegend": "Enter the 6-digit code the app now shows",
+    "enrolTitle": "Set up your authenticator app",
+    "enrolBody": "Scan this once with Google Authenticator, Authy or any TOTP app. It is only saved after you enter a code from it.",
+    "enrolQrLabel": "QR code for your authenticator app",
+    "enrolManual": "Cannot scan? Type this key into the app instead:",
+    "enrolKeyLabel": "Setup key"
   },
   "changePassword": {
     "title": "Choose a new password",
@@ -57,7 +84,22 @@
     "currentLabel": "Current password",
     "newLabel": "New password",
     "confirmLabel": "Confirm new password",
-    "submit": "Save password"
+    "submit": "Save password",
+    "descriptionForced": "Your password was issued by your teacher. Choose your own before you continue.",
+    "signedInAs": "Signed in as",
+    "rule": "At least {min} characters.",
+    "note": "Changing your password signs you out on every other device.",
+    "submitting": "Saving…",
+    "wrongCurrentTitle": "Current password is wrong",
+    "wrongCurrent": "Type the password you signed in with.",
+    "tooShortTitle": "Too short",
+    "tooShort": "Use at least {min} characters.",
+    "mismatchTitle": "The two new passwords are different",
+    "mismatch": "Type the same password in both boxes.",
+    "sameAsOldTitle": "That is your current password",
+    "sameAsOld": "Choose a different one.",
+    "notSignedInTitle": "You are signed out",
+    "notSignedIn": "Sign in again, then change your password."
   },
   "nav": {
     "student": {
@@ -106,6 +148,9 @@
     "genericTitle": "Something went wrong",
     "genericBody": "Try again. If it keeps happening, tell your IT teacher.",
     "retry": "Try again",
-    "goHome": "Go to home"
+    "goHome": "Go to home",
+    "notAllowedTitle": "You are not allowed to open this page",
+    "notAllowedBody": "This part of the app belongs to another role.",
+    "notAllowedSignedInAs": "Signed in as {loginId}."
   }
 }

@@ -1,0 +1,38 @@
+@layer app {
+  .panel {
+    box-sizing: border-box;
+    padding: var(--spacing-4);
+    border: 1px solid var(--color-border-emphasized);
+    border-radius: var(--radius-container);
+    background: var(--color-neutral);
+  }
+
+  /* The SVG arrives with its own width/height; let the box decide instead. */
+  .qr {
+    display: block;
+    width: 180px;
+    height: 180px;
+    padding: var(--spacing-2);
+    border-radius: var(--radius-element);
+    /* A QR needs a light quiet zone whatever the surrounding panel does. */
+    background: var(--color-background-card);
+  }
+
+  .qr > :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .key {
+    font-family: var(--font-family-mono, ui-monospace, monospace);
+    font-size: var(--font-size-sm);
+    letter-spacing: 0.08em;
+    word-break: break-all;
+    padding: var(--spacing-2) var(--spacing-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-inner);
+    background: var(--color-background-card);
+    color: var(--color-text-primary);
+  }
+}

@@ -177,15 +177,22 @@ The 23 canvas screens live in `design/` and are never imported or copied — the
 use the design tool's own template syntax (`<x-dc>`, `<sc-for>`, `{{…}}`). To
 make the comparison CLAUDE.md §0.11 asks for repeatable, `pnpm design:shots`
 screenshots any route at the canvas widths (1440 and 390) into `.design-shots/`
-(gitignored). It needs a server already running and takes routes as arguments.
+(gitignored). It needs a server already running and takes routes as arguments,
+plus `--as <login id> <password>` to sign in first — without that, every route
+behind the guard photographs as the sign-in page.
 
-Two deliberate departures from the mock on the sign-in screens:
+Three deliberate departures from the mock on the sign-in screens:
 
 - The password show/hide button is kept on the compact layout, where
   `LoginMobile.dc.html` has none. Typing a slip password blind on a phone is
   exactly where it is most needed.
 - The canvas's "Faculty preview" link beside the footer note is omitted: it is
   the design tool's way of jumping between canvas files, not a product feature.
+- The language switch reads "English · मराठी" at every width, where
+  `LoginMobile.dc.html` shortens it to "EN". One switch component serves the
+  sign-in card and all three sidebars, the full word costs nothing at 390px in
+  our card, and a label that changes with the viewport is a second string to
+  translate and to keep true.
 
 ### D-19 · Object storage is SeaweedFS, because MinIO's images were withdrawn
 
@@ -273,3 +280,28 @@ clears them.
 Std 11's four chapters are seeded with **no** topics or concepts and no
 blueprint at all (spec §2.5) — the tree exists only so its screens can render
 "Coming soon".
+
+### D-23 · `qrcode` is added to the stack, for the super admin's one QR
+
+Spec §4 fixes the stack and names `otplib` for TOTP, but nothing in it draws a
+QR code — and §17 M2 asks for a "setup flow shows QR on first login". `qrcode`
+renders the `otpauth://` URI as an SVG string on the server, which keeps the
+secret out of a second request and needs no canvas binary in the container.
+
+It is used in exactly one place, `lib/auth/totp.ts`, and that SVG is the only
+`dangerouslySetInnerHTML` in the app: the markup is generated from a URI this
+code built, never from anything a person typed.
+
+### D-24 · The end-to-end suite clears the per-IP throttle before each sign-in
+
+Spec §16 limits sign-ins to 20 a minute per IP. Every Playwright worker reaches
+the app from 127.0.0.1, so a parallel run trips a limit that a real person
+never would, and specs about something else started failing with a throttle
+banner. `tests/e2e/helpers/auth.ts` forgets the count before each attempt, the
+way it also clears a locked account.
+
+The limit itself is then measured in `tests/unit/lockout.test.ts` against a
+faked Redis, where the twentieth and twenty-first attempt can be counted
+exactly and the fail-open path can be forced. `clearIpLimit()` is not
+test-only: a computer lab behind one address needs the same escape hatch
+(TODO.md).

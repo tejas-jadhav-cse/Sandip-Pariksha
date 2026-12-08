@@ -1,12 +1,14 @@
 'use client';
 
-import {useState} from 'react';
+import {useActionState, useState} from 'react';
 import {useTranslations} from 'next-intl';
 import {Eye, EyeOff} from 'lucide-react';
 import {Button} from '@astryxdesign/core/Button';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
-import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import {signIn} from '@/lib/auth/actions';
+import {EMPTY_SIGN_IN_STATE} from '@/lib/auth/policy';
+import {FormBanner} from './FormBanner';
 import styles from './SignInForm.module.css';
 
 /**
@@ -14,25 +16,47 @@ import styles from './SignInForm.module.css';
  * Matches design/Login.dc.html — the password field carries an icon-only
  * show/hide button on its trailing edge.
  *
- * M0 renders the form only. M2 replaces `handleSubmit` with the `signIn`
- * server action (Argon2id verification, 5-failures/15-minute lockout,
- * role-based redirect).
+ * The action does the deciding; this component only shows what came back. It
+ * never learns *why* a sign-in failed beyond the message it is handed, because
+ * the server deliberately returns the same refusal for an unknown PRN and a
+ * wrong password (lib/auth/actions.ts).
+ *
+ * Astryx inputs are controlled, so the values are held in state; `htmlName`
+ * is what puts them into the FormData the action receives.
  */
-export function SignInForm() {
+export function SignInForm({next}: {next?: string}) {
   const t = useTranslations('login');
   const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setNotice('Accounts are enabled in milestone M2. Nothing is submitted yet.');
-  }
+  const [state, formAction, isPending] = useActionState(signIn, EMPTY_SIGN_IN_STATE);
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form action={formAction} noValidate>
       <Stack gap={4}>
+        {state.error === 'lockedOut' ? (
+          <FormBanner
+            status="warning"
+            title={t('lockedOutTitle')}
+            description={t('lockedOut', {minutes: state.minutesLeft ?? 15})}
+          />
+        ) : null}
+        {state.error === 'rateLimited' ? (
+          <FormBanner
+            status="warning"
+            title={t('rateLimitedTitle')}
+            description={t('rateLimited')}
+          />
+        ) : null}
+        {state.error === 'blocked' ? (
+          <FormBanner title={t('blockedTitle')} description={t('blocked')} />
+        ) : null}
+        {state.error === 'invalidCredentials' ? (
+          <FormBanner title={t('invalidCredentialsTitle')} description={t('invalidCredentials')} />
+        ) : null}
+
+        {next ? <input type="hidden" name="next" value={next} /> : null}
+
         <TextInput
           label={t('loginIdLabel')}
           placeholder={t('loginIdPlaceholder')}
@@ -70,13 +94,14 @@ export function SignInForm() {
           />
         </HStack>
 
-        <Button type="submit" variant="primary" size="lg" width="100%" label={t('submit')} />
-
-        {notice ? (
-          <Text type="supporting" color="secondary">
-            {notice}
-          </Text>
-        ) : null}
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          width="100%"
+          label={isPending ? t('submitting') : t('submit')}
+          isDisabled={isPending}
+        />
       </Stack>
     </form>
   );

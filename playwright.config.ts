@@ -1,5 +1,19 @@
 import {defineConfig, devices} from '@playwright/test';
 
+/**
+ * The specs talk to the same database the app does, so the test process needs
+ * the same `.env`. Next loads it for the server; node's own loader does it
+ * here, with no extra dependency. Anything already in the environment wins, so
+ * CI keeps control.
+ */
+if (!process.env.DATABASE_URL) {
+  try {
+    process.loadEnvFile();
+  } catch {
+    // No .env file: CI is expected to provide the variables itself.
+  }
+}
+
 const PORT = Number(process.env.E2E_PORT ?? 3000);
 const BASE_URL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${PORT}`;
 
@@ -8,7 +22,16 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  // Four, not one per core: the suite runs against `next dev`, which compiles
+  // a route the first time it is asked for. Eight workers all waiting on the
+  // same compile made sign-in look broken when it was only queued.
+  workers: process.env.CI ? 1 : 4,
+  // Argon2id is deliberately slow, and on top of a first-request compile a
+  // sign-in can take several seconds on a cold dev server. These timeouts are
+  // about the dev server, not about what the app owes a student in the lab —
+  // that budget lives in the load test (spec §16).
+  timeout: 60_000,
+  expect: {timeout: 15_000},
   reporter: process.env.CI ? [['github'], ['html', {open: 'never'}]] : [['list']],
   use: {
     baseURL: BASE_URL,

@@ -60,3 +60,9 @@ silently skipped — each line says who or what unblocks it.
       when it detects an AI agent, so an agent cannot run it unattended. Run it
       yourself when a milestone's Definition of Done calls for it; M1's was
       verified this way on 8 December 2026.
+- [ ] **Per-IP sign-in limit vs a NATed lab** — spec §16 sets 20 attempts per
+      minute per IP. If a computer lab reaches the server through one shared
+      address, a class signing in together trips it for everyone. Check what
+      `requestContext()` actually sees from the lab PCs through Caddy before the
+      first live exam; `clearIpLimit()` in `lib/auth/lockout.ts` is the manual
+      way out, and a per-lab allowance would be the fix if it is a real problem.

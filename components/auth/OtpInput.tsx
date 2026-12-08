@@ -18,6 +18,7 @@ export function OtpInput({
   onChange,
   legend,
   digitLabel,
+  name,
   isDisabled = false,
 }: {
   /** The code so far, 0–6 digits. */
@@ -26,6 +27,12 @@ export function OtpInput({
   legend: string;
   /** Builds the accessible label for one box, e.g. (2) => "Digit 2". */
   digitLabel: (position: number) => string;
+  /**
+   * Submits the assembled code under this name. The boxes themselves are
+   * unnamed — six one-character fields are a UI detail, and the server wants
+   * one six-digit string.
+   */
+  name?: string;
   isDisabled?: boolean;
 }) {
   const refs = useRef<Array<HTMLInputElement | null>>([]);
@@ -89,6 +96,7 @@ export function OtpInput({
   return (
     <fieldset className={styles.fieldset}>
       <legend className={styles.legend}>{legend}</legend>
+      {name ? <input type="hidden" name={name} value={value} /> : null}
       <div className={styles.boxes}>
         {digits.map((digit, index) => (
           <input

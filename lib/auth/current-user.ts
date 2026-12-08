@@ -1,0 +1,77 @@
+import {cache} from 'react';
+import {redirect} from 'next/navigation';
+import {type Role, UserStatus} from '@prisma/client';
+import type {Actor} from '../rbac';
+import {readSession} from './session';
+
+/**
+ * The signed-in user for the current request.
+ *
+ * Wrapped in React's `cache`, so a layout, its page and any server component
+ * below share one database read per request rather than one each.
+ */
+export interface CurrentUser extends Actor {
+  role: Role;
+  loginId: string;
+  status: 'ACTIVE' | 'BLOCKED';
+  mustChangePassword: boolean;
+  uiLanguage: string;
+  hasTotp: boolean;
+  /** Display name: the student's or faculty member's, else the login id. */
+  name: string;
+  student: {
+    prn: string;
+    fullName: string;
+    division: string;
+    rollNo: string | null;
+    streamCode: string;
+    streamName: string;
+  } | null;
+  faculty: {facultyId: string; name: string} | null;
+}
+
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  const session = await readSession();
+  if (!session) return null;
+
+  const {user} = session;
+  // A soft-deleted account must not be able to keep using a live cookie.
+  if (user.deletedAt) return null;
+
+  return {
+    id: user.id,
+    role: user.role,
+    loginId: user.loginId,
+    status: user.status === UserStatus.BLOCKED ? 'BLOCKED' : 'ACTIVE',
+    mustChangePassword: user.mustChangePassword,
+    uiLanguage: user.uiLanguage,
+    hasTotp: Boolean(user.totpSecret),
+    name: user.student?.fullName ?? user.faculty?.name ?? user.loginId,
+    student: user.student
+      ? {
+          prn: user.student.prn,
+          fullName: user.student.fullName,
+          division: user.student.division,
+          rollNo: user.student.rollNo,
+          streamCode: user.student.stream.code,
+          streamName: user.student.stream.name,
+        }
+      : null,
+    faculty: user.faculty ? {facultyId: user.faculty.facultyId, name: user.faculty.name} : null,
+  };
+});
+
+/**
+ * Requires a signed-in, active user whose password is current.
+ *
+ * Redirects rather than throwing: `next` carries the page they wanted so the
+ * sign-in form can send them straight back. A forced password change wins over
+ * everything (spec §12.1) — `mustChangePassword` means no other page opens.
+ */
+export async function requireUser(next?: string): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) redirect(next ? `/login?next=${encodeURIComponent(next)}` : '/login');
+  if (user.status === 'BLOCKED') redirect('/login?error=blocked');
+  if (user.mustChangePassword) redirect('/change-password');
+  return user;
+}
