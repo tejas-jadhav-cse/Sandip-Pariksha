@@ -1,0 +1,11 @@
+# Single-package repo (see DECISIONS.md D-01). This file exists only to hold
+# pnpm settings, which pnpm >= 10 reads from here instead of package.json.
+#
+# Native/compiled dependencies that are allowed to run their lifecycle scripts.
+allowBuilds:
+  '@astryxdesign/cli': true
+  '@astryxdesign/core': true
+  '@parcel/watcher': true
+  '@swc/core': true
+  esbuild: true
+  msgpackr-extract: true

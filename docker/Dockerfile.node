@@ -1,0 +1,29 @@
+# syntax=docker/dockerfile:1
+# Shared image for the two long-running Node processes: the Socket.IO realtime
+# server and the BullMQ worker. They differ only in their command, which
+# docker compose supplies (see DECISIONS.md D-05).
+
+FROM node:22-alpine AS base
+RUN corepack enable
+WORKDIR /app
+
+FROM base AS deps
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+RUN pnpm install --frozen-lockfile
+
+FROM base AS runner
+ENV NODE_ENV=production
+RUN addgroup -g 1001 -S nodejs && adduser -S -u 1001 -G nodejs app
+
+COPY --from=deps --chown=app:nodejs /app/node_modules ./node_modules
+COPY --chown=app:nodejs package.json ./
+COPY --chown=app:nodejs lib ./lib
+COPY --chown=app:nodejs realtime ./realtime
+COPY --chown=app:nodejs worker ./worker
+COPY --chown=app:nodejs prisma ./prisma
+
+USER app
+EXPOSE 4000
+
+# Overridden per service in compose.
+CMD ["pnpm", "worker:start"]

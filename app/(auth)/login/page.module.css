@@ -1,0 +1,71 @@
+/* Split sign-in layout (spec §12.1). Tokens only — no raw colours. */
+
+.page {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1fr;
+  background: var(--color-background-body);
+}
+
+.hero {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  padding: var(--spacing-6) var(--spacing-5) var(--spacing-10);
+}
+
+/* Display 1 on desktop, Display 3 on a phone (spec §5.3). Astryx picks the
+ * type style by prop, so the phone step down happens here. */
+@media (max-width: 899px) {
+  .heroHeadline {
+    font-size: var(--font-size-3xl);
+    line-height: 1.24;
+  }
+}
+
+.statTiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-2);
+}
+
+.statTile {
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: var(--radius-element);
+  padding: var(--spacing-3);
+}
+
+.formSide {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--spacing-5);
+}
+
+/* Mobile: the card lifts over the dark header block. */
+.card {
+  width: 100%;
+  max-width: 420px;
+  margin-top: calc(var(--spacing-8) * -1);
+}
+
+@media (min-width: 900px) {
+  .page {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+
+  .hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--spacing-10);
+  }
+
+  .formSide {
+    align-items: center;
+    padding: var(--spacing-10);
+  }
+
+  .card {
+    margin-top: 0;
+  }
+}

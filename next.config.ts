@@ -1,0 +1,33 @@
+import createNextIntlPlugin from 'next-intl/plugin';
+import type {NextConfig} from 'next';
+
+const withNextIntl = createNextIntlPlugin('./lib/i18n/request.ts');
+
+/**
+ * `output: 'standalone'` is what docker/Dockerfile.web ships, but collecting
+ * its traces creates symlinks, which Windows refuses without Developer Mode
+ * or an elevated shell. So it is on everywhere except Windows, where a
+ * developer can still force it with NEXT_OUTPUT_STANDALONE=1.
+ */
+const useStandalone = process.env.NEXT_OUTPUT_STANDALONE === '1' || process.platform !== 'win32';
+
+const nextConfig: NextConfig = {
+  output: useStandalone ? 'standalone' : undefined,
+  reactStrictMode: true,
+  poweredByHeader: false,
+  // Playwright and lab PCs reach the dev server over 127.0.0.1 / the LAN IP.
+  allowedDevOrigins: ['127.0.0.1', 'localhost'],
+  typedRoutes: false,
+  eslint: {
+    // Linting runs as its own CI step (`pnpm lint`), not inside `next build`.
+    ignoreDuringBuilds: true,
+  },
+  experimental: {
+    // Server actions are the primary mutation path (spec §0.8).
+    serverActions: {
+      bodySizeLimit: '2mb',
+    },
+  },
+};
+
+export default withNextIntl(nextConfig);

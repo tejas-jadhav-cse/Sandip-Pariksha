@@ -1,0 +1,25 @@
+# Production reverse proxy. Caddy obtains and renews the TLS certificate.
+# {$APP_DOMAIN} comes from the environment (docker/compose.prod.yml).
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+
+	# Security headers (spec §16).
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		-Server
+	}
+
+	# Socket.IO for live exams. Caddy upgrades websockets automatically.
+	handle /rt/* {
+		reverse_proxy realtime:4000
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}

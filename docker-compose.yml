@@ -1,0 +1,143 @@
+# Full stack for local verification: `docker compose up` serves the app on
+# http://localhost:3000.
+#
+# Day-to-day development is faster with infra only — see docker/compose.infra.yml.
+# Production lives in docker/compose.prod.yml (adds Caddy and HTTPS).
+
+name: hsc-it-lms
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lms
+      POSTGRES_PASSWORD: lms
+      POSTGRES_DB: lms
+      TZ: Asia/Kolkata
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U lms -d lms']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  minio:
+    image: minio/minio:latest
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio12345
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Creates the private bucket once, then exits.
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 minio minio12345 &&
+      mc mb --ignore-existing local/lms &&
+      mc anonymous set none local/lms
+      "
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://lms:lms@postgres:5432/lms
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: us-east-1
+      S3_BUCKET: lms
+      S3_ACCESS_KEY: minio
+      S3_SECRET_KEY: minio12345
+      SESSION_SECRET: ${SESSION_SECRET:-dev-only-session-secret-change-me-32}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      REALTIME_URL: ${REALTIME_URL:-ws://localhost:4000}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-it.admin@sandipuniversity.edu.in}
+      SUPER_ADMIN_INITIAL_PASSWORD: ${SUPER_ADMIN_INITIAL_PASSWORD:-change-me}
+      TZ: Asia/Kolkata
+    ports:
+      - '3000:3000'
+
+  realtime:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.node
+    command: ['pnpm', 'realtime:start']
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://lms:lms@postgres:5432/lms
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: lms
+      S3_ACCESS_KEY: minio
+      S3_SECRET_KEY: minio12345
+      SESSION_SECRET: ${SESSION_SECRET:-dev-only-session-secret-change-me-32}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      REALTIME_URL: ${REALTIME_URL:-ws://localhost:4000}
+      REALTIME_PORT: 4000
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-it.admin@sandipuniversity.edu.in}
+      SUPER_ADMIN_INITIAL_PASSWORD: ${SUPER_ADMIN_INITIAL_PASSWORD:-change-me}
+      TZ: Asia/Kolkata
+    ports:
+      - '4000:4000'
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.node
+    command: ['pnpm', 'worker:start']
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://lms:lms@postgres:5432/lms
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: lms
+      S3_ACCESS_KEY: minio
+      S3_SECRET_KEY: minio12345
+      SESSION_SECRET: ${SESSION_SECRET:-dev-only-session-secret-change-me-32}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      REALTIME_URL: ${REALTIME_URL:-ws://localhost:4000}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-it.admin@sandipuniversity.edu.in}
+      SUPER_ADMIN_INITIAL_PASSWORD: ${SUPER_ADMIN_INITIAL_PASSWORD:-change-me}
+      TZ: Asia/Kolkata
+
+volumes:
+  postgres-data:
+  redis-data:
+  minio-data:

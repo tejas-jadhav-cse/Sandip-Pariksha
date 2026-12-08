@@ -1,0 +1,102 @@
+{
+  "common": {
+    "appName": "IT Practice",
+    "collegeName": "Sandip University · Junior College, Nashik",
+    "subjectBadge": "HSC · Information Technology",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "language": "Language",
+    "comingSoon": "Coming soon",
+    "loading": "Loading…",
+    "cancel": "Cancel",
+    "save": "Save",
+    "back": "Back"
+  },
+  "login": {
+    "heroHeadline": "Practise IT the way the board tests it.",
+    "heroSubtitle": "Board-pattern papers, the real online exam screen, and chapter-wise practice for Std 12 Information Technology.",
+    "stat1Title": "80 marks",
+    "stat1Body": "board pattern",
+    "stat2Title": "Q1–Q8",
+    "stat2Body": "every question type",
+    "stat3Title": "2 h 30",
+    "stat3Body": "timed mock tests",
+    "cardTitle": "Sign in",
+    "loginIdLabel": "PRN or faculty ID",
+    "loginIdPlaceholder": "e.g. 2026SUJC01234",
+    "passwordLabel": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submit": "Sign in",
+    "helpTitle": "Forgot your password?",
+    "helpBody": "Ask your IT teacher to reset it and print a new login slip.",
+    "lockedOut": "Too many failed attempts. Try again in 15 minutes.",
+    "invalidCredentials": "That login ID or password is not correct."
+  },
+  "superAdminLogin": {
+    "badge": "Super admin",
+    "emailLabel": "Email address",
+    "passwordLabel": "Password",
+    "totpLabel": "Authenticator code",
+    "totpDescription": "6-digit code from your authenticator app",
+    "submit": "Sign in",
+    "note": "This address is not linked from anywhere in the application. Every sign-in is recorded in the audit log."
+  },
+  "changePassword": {
+    "title": "Choose a new password",
+    "description": "Set your own password before you continue.",
+    "currentLabel": "Current password",
+    "newLabel": "New password",
+    "confirmLabel": "Confirm new password",
+    "submit": "Save password"
+  },
+  "nav": {
+    "student": {
+      "home": "Home",
+      "syllabus": "Syllabus",
+      "practice": "Practice",
+      "mocks": "Mock tests and PYQs",
+      "live": "Live exams",
+      "progress": "My progress",
+      "bookmarks": "Bookmarks and mistakes",
+      "learn": "Learn"
+    },
+    "faculty": {
+      "dashboard": "Dashboard",
+      "students": "Students",
+      "batches": "Batches",
+      "content": "Syllabus content",
+      "questions": "Question bank",
+      "papers": "Papers and test series",
+      "live": "Live exams",
+      "checking": "Q7/Q8 checking",
+      "analytics": "Student analytics",
+      "flags": "Integrity flags",
+      "announcements": "Announcements"
+    },
+    "superAdmin": {
+      "overview": "Overview",
+      "faculty": "Faculty accounts",
+      "years": "Academic years",
+      "syllabus": "Syllabus and blueprints",
+      "rules": "Answer-checking rules",
+      "integrity": "Anti-cheating defaults",
+      "settings": "Settings and branding",
+      "audit": "Audit log",
+      "health": "System health",
+      "backups": "Backups and export"
+    }
+  },
+  "placeholder": {
+    "title": "Not built yet",
+    "body": "This screen arrives in a later milestone."
+  },
+  "errors": {
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The page you asked for does not exist.",
+    "genericTitle": "Something went wrong",
+    "genericBody": "Try again. If it keeps happening, tell your IT teacher.",
+    "retry": "Try again",
+    "goHome": "Go to home"
+  }
+}

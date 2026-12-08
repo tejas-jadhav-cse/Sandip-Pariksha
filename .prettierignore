@@ -1,0 +1,13 @@
+node_modules/
+.next/
+dist/
+coverage/
+playwright-report/
+test-results/
+pnpm-lock.yaml
+astryx-themes.js
+theme.template.ts
+prisma/generated/
+templates/*.xlsx
+CLAUDE.md
+AGENTS.md

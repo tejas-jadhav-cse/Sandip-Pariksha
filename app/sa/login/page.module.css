@@ -1,0 +1,12 @@
+/* Super-admin sign-in: a dark page, unlinked from the rest of the app
+ * (spec §12.1). Tokens only. */
+
+.page {
+  min-height: 100dvh;
+  background: var(--color-accent);
+  padding: var(--spacing-6);
+}
+
+.note {
+  color: var(--color-text-secondary);
+}

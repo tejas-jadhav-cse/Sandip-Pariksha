@@ -1,0 +1,51 @@
+/* ---------------------------------------------------------------------------
+ * Astryx (plain CSS path — no StyleX compiler, see DECISIONS.md D-03).
+ * Order matters: reset, then component styles, then the theme's tokens.
+ * `astryx-themes.js` also pulls in theme.css and fonts.css; the duplicate
+ * imports are deduplicated by the bundler.
+ * ------------------------------------------------------------------------- */
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+@import '@astryxdesign/theme-neutral/theme.css';
+
+/* Devanagari subset only — Latin text keeps the theme's Figtree faces.
+ * Self-hosted via @fontsource so lab PCs never reach out to a font CDN. */
+@import '@fontsource/noto-sans-devanagari/devanagari-400.css';
+@import '@fontsource/noto-sans-devanagari/devanagari-500.css';
+@import '@fontsource/noto-sans-devanagari/devanagari-600.css';
+@import '@fontsource/noto-sans-devanagari/devanagari-700.css';
+
+/* App styles live in their own layer so they never outrank astryx-base
+ * unintentionally (spec §5.1). */
+@layer app {
+  /* Marathi UI font stack (spec §5.3). Figtree carries Latin; the browser
+   * falls through to Noto Sans Devanagari for U+0900–U+097F because Figtree's
+   * faces declare a Latin-only unicode-range. Code stays Latin-only. */
+  :root {
+    --font-family-body: Figtree, 'Noto Sans Devanagari', sans-serif;
+    --font-family-heading: Figtree, 'Noto Sans Devanagari', sans-serif;
+  }
+
+  html,
+  body {
+    min-height: 100%;
+    background: var(--color-background-body);
+    color: var(--color-text-primary);
+  }
+
+  /* Keyboard focus must stay visible everywhere (spec §16 Accessibility). */
+  :focus-visible {
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
