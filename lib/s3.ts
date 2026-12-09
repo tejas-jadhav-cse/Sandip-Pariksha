@@ -1,4 +1,10 @@
-import {GetObjectCommand, ListBucketsCommand, PutObjectCommand, S3Client} from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  ListBucketsCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
 import {getEnv} from './env';
 
@@ -66,6 +72,22 @@ export async function getObject(key: string): Promise<Uint8Array> {
   const body = response.Body;
   if (!body) throw new Error(`${key} is empty`);
   return new Uint8Array(await body.transformToByteArray());
+}
+
+/**
+ * Removes an object.
+ *
+ * A missing object is not an error: the only caller deletes a database row and
+ * then its file, and a retry after a half-finished delete should finish the
+ * job rather than fail on the part that already worked.
+ */
+export async function deleteObject(key: string): Promise<void> {
+  try {
+    await getS3().send(new DeleteObjectCommand({Bucket: getBucket(), Key: key}));
+  } catch (error) {
+    const status = (error as {$metadata?: {httpStatusCode?: number}}).$metadata?.httpStatusCode;
+    if (status !== 404) throw error;
+  }
 }
 
 /**

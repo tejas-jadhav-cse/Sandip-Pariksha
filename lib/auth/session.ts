@@ -120,7 +120,13 @@ export async function readSession() {
     where: {id: hashToken(token)},
     include: {
       user: {
-        include: {student: {include: {stream: true}}, faculty: true},
+        include: {
+          // The standard rides along because every learning page has to know
+          // whether it is live before it renders anything (spec §1: Std 11 is
+          // built but shows "Coming soon").
+          student: {include: {stream: {include: {standard: true}}}},
+          faculty: true,
+        },
       },
     },
   });

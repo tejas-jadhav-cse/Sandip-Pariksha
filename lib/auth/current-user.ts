@@ -26,6 +26,10 @@ export interface CurrentUser extends Actor {
     rollNo: string | null;
     streamCode: string;
     streamName: string;
+    standardNumber: number;
+    /** False for Std 11 until the NEP syllabus lands: every content area shows
+     * "Coming soon" (spec §1, §2.5). */
+    standardIsLive: boolean;
   } | null;
   faculty: {facultyId: string; name: string} | null;
 }
@@ -55,6 +59,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
           rollNo: user.student.rollNo,
           streamCode: user.student.stream.code,
           streamName: user.student.stream.name,
+          standardNumber: user.student.stream.standard.number,
+          standardIsLive: user.student.stream.standard.isLive,
         }
       : null,
     faculty: user.faculty ? {facultyId: user.faculty.facultyId, name: user.faculty.name} : null,

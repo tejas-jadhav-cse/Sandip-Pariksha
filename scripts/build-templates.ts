@@ -1,6 +1,7 @@
 import {mkdir, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {STUDENT_TEMPLATE_FILENAME, buildStudentImportTemplate} from '../lib/templates/students';
+import {SYLLABUS_TEMPLATE_FILENAME, buildSyllabusTemplate} from '../lib/templates/syllabus';
 
 /**
  * Writes the downloadable Excel templates into /templates (spec §13).
@@ -17,6 +18,9 @@ async function main(): Promise<void> {
 
   await writeFile(join(directory, STUDENT_TEMPLATE_FILENAME), await buildStudentImportTemplate());
   written.push(STUDENT_TEMPLATE_FILENAME);
+
+  await writeFile(join(directory, SYLLABUS_TEMPLATE_FILENAME), await buildSyllabusTemplate());
+  written.push(SYLLABUS_TEMPLATE_FILENAME);
 
   console.log(`templates/ ← ${written.join(', ')}`);
 }

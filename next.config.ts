@@ -18,6 +18,13 @@ const nextConfig: NextConfig = {
   // Playwright and lab PCs reach the dev server over 127.0.0.1 / the LAN IP.
   allowedDevOrigins: ['127.0.0.1', 'localhost'],
   typedRoutes: false,
+  /*
+   * BullMQ ships optional drivers (valkey-glide and friends) that it never
+   * loads with our ioredis connection. Bundling it makes webpack chase them
+   * and fail the build on a dependency nothing installs; left external, it is
+   * a plain Node require at runtime, which is what the worker does anyway.
+   */
+  serverExternalPackages: ['bullmq'],
   eslint: {
     // Linting runs as its own CI step (`pnpm lint`), not inside `next build`.
     ignoreDuringBuilds: true,

@@ -138,4 +138,18 @@ export const AUDIT = {
   facultyCreated: 'faculty.created',
   facultyUpdated: 'faculty.updated',
   facultyPasswordReset: 'faculty.password.reset',
+
+  // M4 — syllabus, content slots, uploads
+  syllabusPreviewed: 'syllabus.import.previewed',
+  syllabusImported: 'syllabus.import.committed',
+  syllabusActivated: 'syllabus.version.activated',
+  standardVisibilityChanged: 'standard.visibility.changed',
+  blueprintSaved: 'blueprint.saved',
+  contentUploaded: 'content.uploaded',
+  /** A new file in a slot that already had one: the old becomes version n-1. */
+  contentReplaced: 'content.replaced',
+  contentPublished: 'content.published',
+  contentArchived: 'content.archived',
+  contentDownloadChanged: 'content.download.changed',
+  contentTextExtracted: 'content.text.extracted',
 } as const;

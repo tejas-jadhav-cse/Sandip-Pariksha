@@ -8,6 +8,7 @@ import {
   type ImportContext,
 } from '../../lib/importers/students';
 import {type Table, formatOf, readTable, UnreadableFileError} from '../../lib/importers/table';
+import {STUDENT_TEMPLATE_FILENAME, buildStudentImportTemplate} from '../../lib/templates/students';
 
 /**
  * The department's student list (spec §13.5).
@@ -376,6 +377,45 @@ describe('reading the file itself', () => {
 
     expect(table.rows[0]).toHaveLength(7);
     expect(buildStudentImportPreview(table, CONTEXT).errors).toEqual([]);
+  });
+
+  /**
+   * Our own templates open with a "Read me" sheet, so "the first worksheet" is
+   * the wrong answer: a teacher who downloads the template, fills it in and
+   * uploads it was told the file had no PRN column.
+   */
+  it('reads the data sheet, not the instructions in front of it', async () => {
+    const workbook = new ExcelJS.Workbook();
+    const readMe = workbook.addWorksheet('Read me');
+    readMe.addRow(['Student import — how to fill this in']);
+    readMe.addRow(['• One row per student. Keep the heading row.']);
+
+    const sheet = workbook.addWorksheet('Students');
+    sheet.addRow(['PRN', 'Full name', 'Standard', 'Stream', 'Division', 'Academic year']);
+    sheet.addRow(['2026SUJC01234', 'Aarav Patil', 12, 'Science', 'A', '2026-27']);
+
+    const buffer = await workbook.xlsx.writeBuffer();
+
+    // By name, which is what the importer asks for …
+    const named = await readTable(new Uint8Array(buffer), 'class.xlsx', {sheet: 'Students'});
+    expect(named.headers[0]).toBe('PRN');
+
+    // … and without a name, because a department's own export may call its
+    // sheet anything at all. One filled column is prose, not a table.
+    const guessed = await readTable(new Uint8Array(buffer), 'class.xlsx');
+    expect(guessed.headers[0]).toBe('PRN');
+    expect(buildStudentImportPreview(guessed, CONTEXT).errors).toEqual([]);
+  });
+
+  it('round-trips the template a teacher actually downloads', async () => {
+    const bytes = await buildStudentImportTemplate();
+    const table = await readTable(bytes, STUDENT_TEMPLATE_FILENAME, {sheet: 'Students'});
+    const preview = buildStudentImportPreview(table, CONTEXT);
+
+    expect(preview.missingColumns).toEqual([]);
+    expect(preview.errors).toEqual([]);
+    // The one example row, which is a complete student.
+    expect(preview.ready).toHaveLength(1);
   });
 });
 

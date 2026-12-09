@@ -82,3 +82,26 @@ silently skipped — each line says who or what unblocks it.
 - [ ] **Faculty batch scope** — `FacultyProfile.batchScope` is in the schema
       and empty for everyone, which means "every batch" (spec §1: off at
       launch). No screen sets it yet.
+- [ ] **Real syllabus files** — the seed carries two to four SAMPLE concepts a
+      chapter (spec §20). The super admin's import (§13.1) is what loads the
+      real tree; until the college supplies it, every chapter screen shows
+      sample concepts with `[Sample]` summaries.
+- [ ] **Who uploaded this** — design/StudentChapter.dc.html captions the mind
+      map "Mind map PDF · uploaded by Prof. Deshmukh". `ContentItem` records
+      `uploadedById`, so it is a join away; left out of M4 because nothing else
+      on the student side names a teacher yet.
+- [ ] **The super admin's sidebar footer shows the email twice** — the app
+      shell draws name over login id, and for the super admin both are the
+      email address. It should say "Super admin" underneath. Shell work, so it
+      belongs with the M10 polish pass rather than with M4's screens.
+- [ ] **Scanned PDFs have no text** — `extractPdfText` reports
+      `looksScanned`, and the content manager shows "no text found" on the
+      slot, but nothing tells the teacher at upload time and there is no OCR.
+      Search over notes is Phase 2 (spec §3.2); revisit then.
+- [ ] **Bulk ZIP size** — the archive is capped at 200 MB and read into memory
+      to unzip. That is fine for a chapter at a time, which is how §13.4
+      describes it. A whole-syllabus upload would want streaming.
+- [ ] **Marathi for the new screens** — `syllabusAdmin`, `content` and
+      `syllabus` namespaces are machine-drafted like the rest (spec §16), and
+      the board's "OR" is left untranslated in the chapter's marks line
+      because that is the word printed on the paper.

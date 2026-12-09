@@ -1,0 +1,83 @@
+import {type CurrentUser, getCurrentUser} from './auth/current-user';
+import {type Action, can} from './rbac';
+
+/**
+ * Cross-site protection and the capability check for route handlers (spec §16).
+ *
+ * Next's server actions carry their own origin check; a route handler does
+ * not, so every one of ours that changes something has to ask for itself.
+ *
+ * The rule is the simple one: a browser always sends `Origin` on a POST, and
+ * it has to name a host we answer on. Behind Caddy that is the public host in
+ * `Host`, which is also what `APP_URL` says, so both are accepted.
+ */
+
+function allowedHosts(request: Request): Set<string> {
+  const hosts = new Set<string>();
+
+  const host = request.headers.get('host');
+  if (host) hosts.add(host.toLowerCase());
+
+  const appUrl = process.env.APP_URL;
+  if (appUrl) {
+    try {
+      hosts.add(new URL(appUrl).host.toLowerCase());
+    } catch {
+      // A malformed APP_URL is a deployment problem, not a request problem.
+    }
+  }
+
+  return hosts;
+}
+
+/** A refusal to return, or null when the request may go ahead. */
+export function refuseCrossSite(request: Request): Response | null {
+  const origin = request.headers.get('origin');
+  if (!origin) {
+    return Response.json(
+      {ok: false, message: 'That request did not come from a page'},
+      {status: 403},
+    );
+  }
+
+  let host: string;
+  try {
+    host = new URL(origin).host.toLowerCase();
+  } catch {
+    return Response.json(
+      {ok: false, message: 'That request did not come from a page'},
+      {status: 403},
+    );
+  }
+
+  if (!allowedHosts(request).has(host)) {
+    return Response.json(
+      {ok: false, message: 'That request came from another site'},
+      {status: 403},
+    );
+  }
+
+  return null;
+}
+
+/**
+ * The capability check, in the shape a route handler can answer with.
+ *
+ * `requireAction` redirects or throws, which is right for a page and wrong
+ * here: a `fetch` wants a status and a sentence, not a sign-in page it cannot
+ * parse as JSON.
+ */
+export async function userForAction(
+  action: Action,
+): Promise<{user: CurrentUser; refusal?: never} | {user?: never; refusal: Response}> {
+  const user = await getCurrentUser();
+
+  if (!user || user.status === 'BLOCKED') {
+    return {refusal: Response.json({ok: false, message: 'Sign in first'}, {status: 401})};
+  }
+  if (!can(user, action)) {
+    return {refusal: Response.json({ok: false, message: 'Not allowed'}, {status: 403})};
+  }
+
+  return {user};
+}

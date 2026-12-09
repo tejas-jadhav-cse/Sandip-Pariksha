@@ -40,12 +40,24 @@ export function formatOf(fileName: string): TableFormat | null {
 
 export class UnreadableFileError extends Error {}
 
-export async function readTable(data: Uint8Array, fileName: string): Promise<Table> {
+export interface ReadTableOptions {
+  /**
+   * The sheet to read, when the workbook has more than one. Matched without
+   * regard to case or surrounding spaces; ignored for a CSV.
+   */
+  sheet?: string;
+}
+
+export async function readTable(
+  data: Uint8Array,
+  fileName: string,
+  options: ReadTableOptions = {},
+): Promise<Table> {
   const format = formatOf(fileName);
   if (!format) {
     throw new UnreadableFileError(`${fileName} is not a .csv or .xlsx file`);
   }
-  return format === 'csv' ? readCsv(data) : readXlsx(data);
+  return format === 'csv' ? readCsv(data) : readXlsx(data, options);
 }
 
 function readCsv(data: Uint8Array): Table {
@@ -67,7 +79,7 @@ function readCsv(data: Uint8Array): Table {
   return {headers, rows, rowNumbers};
 }
 
-async function readXlsx(data: Uint8Array): Promise<Table> {
+async function readXlsx(data: Uint8Array, options: ReadTableOptions): Promise<Table> {
   const workbook = new ExcelJS.Workbook();
   try {
     // ExcelJS declares its loader against an ArrayBuffer, while an upload
@@ -83,7 +95,7 @@ async function readXlsx(data: Uint8Array): Promise<Table> {
     );
   }
 
-  const sheet = workbook.worksheets[0];
+  const sheet = pickSheet(workbook, options.sheet);
   if (!sheet) throw new UnreadableFileError('the workbook has no sheets');
 
   const headers: string[] = [];
@@ -111,6 +123,52 @@ async function readXlsx(data: Uint8Array): Promise<Table> {
   });
 
   return {headers, rows, rowNumbers};
+}
+
+/**
+ * Which sheet holds the data (DECISIONS.md D-39).
+ *
+ * Not simply the first one. Every template this project generates opens with a
+ * "Read me" sheet, so a teacher who downloads one, fills it in and uploads it
+ * would otherwise have their file read as a one-column page of instructions
+ * and be told it has no PRN column.
+ *
+ * The named sheet wins. Failing that, the first sheet whose header row has at
+ * least two filled cells, which a page of prose never does. Failing even that,
+ * the first sheet, so an unusual workbook still gets a real error about its
+ * columns rather than one about its sheets.
+ */
+function pickSheet(workbook: ExcelJS.Workbook, wanted?: string): ExcelJS.Worksheet | undefined {
+  const sheets = workbook.worksheets;
+  if (sheets.length <= 1) return sheets[0];
+
+  if (wanted) {
+    const target = wanted.trim().toLowerCase();
+    const named = sheets.find((sheet) => sheet.name.trim().toLowerCase() === target);
+    if (named) return named;
+  }
+
+  const withColumns = sheets.find((sheet) => headerWidthOf(sheet) >= 2);
+  return withColumns ?? sheets[0];
+}
+
+/** How many filled cells the sheet's first non-empty row has. */
+function headerWidthOf(sheet: ExcelJS.Worksheet): number {
+  let width = 0;
+  let found = false;
+
+  sheet.eachRow({includeEmpty: false}, (row) => {
+    if (found) return;
+    let filled = 0;
+    for (let column = 1; column <= row.cellCount; column += 1) {
+      if (cellText(row.getCell(column).value) !== '') filled += 1;
+    }
+    if (filled === 0) return;
+    width = filled;
+    found = true;
+  });
+
+  return width;
 }
 
 /** One cell as text, whatever ExcelJS or Papa handed over. */

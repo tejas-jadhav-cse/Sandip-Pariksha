@@ -441,3 +441,74 @@ would show up as a diff on every run while saying nothing about what changed.
 What is in git is the definition and `templates/README.md`, which says how to
 produce the files. The headings there normalise to the aliases in
 `lib/importers/students.ts`, so the template and the parser cannot drift.
+
+### D-33 · Uploaded files are streamed by the app, not handed out as signed store URLs
+
+Spec §16 asks for "signed URLs (5 min)". `/api/content/[id]` instead checks the
+session and the student's stream on every request and streams the bytes itself.
+
+Two reasons. In `docker/compose.prod.yml` only Caddy is published, so an object
+store URL does not resolve from a lab PC at all — a redirect would simply fail.
+And a presigned URL is a bearer token: once issued it works for whoever holds
+it, from any browser, until it expires. For a chapter's notes the week before
+an exam that is the wrong shape. Streaming costs one hop through the web
+container for a file of at most 25 MB, which this box can afford.
+
+`allowDownload` therefore picks `inline` over `attachment` rather than deciding
+whether a URL exists at all. It was never a control — a browser's own PDF
+viewer has a save button — and README.md says so plainly.
+
+### D-34 · A syllabus file carries one standard
+
+A version belongs to one `Standard`, so a file with both Std 11 and Std 12 rows
+would have to become two versions with one label between them. The importer
+refuses the second standard with the row that introduced it rather than
+guessing which one the file is "really" for.
+
+### D-35 · Files are uploaded through route handlers, not server actions
+
+Spec §0.8 says file upload belongs in a route handler, and there is a hard
+reason as well as a stylistic one: a server action's body is capped
+(`experimental.serverActions.bodySizeLimit`, 2 MB here), and a chapter's quick
+notes are routinely larger. Uploading through an action would have failed on
+the first real PDF with a generic error.
+
+So `/api/content/upload` and `/api/content/bulk` take the files, and the small
+state changes — publish, archive, allow-download — stay server actions. Route
+handlers do not get Next's own origin check, so both call `refuseCrossSite()`
+and `userForAction()` from `lib/http.ts` (spec §16).
+
+### D-36 · A concept is "done" or "todo"; "now" is whichever one is open
+
+The design draws three status dots. Two of them are facts about the student —
+`ConceptStat` says whether they have answered enough of it correctly — and the
+third, "now", is a fact about the screen: it is the concept they are looking
+at. So the server sends `done | todo` and the chapter screen draws "now" for
+the selected row. Nothing is stored about "where a student is", which would go
+stale the moment they clicked something else.
+
+### D-37 · The blueprint editor has a Q8A column and a Q8B column
+
+The design merges them into one "Q8". They are two questions with two different
+languages in Science (§2.3: Q8A HTML, Q8B JavaScript) and a chapter can supply
+one without the other — Advanced Web Designing gives Q8A five marks and Q8B
+none. A merged column could not express that, and the paper engine needs the
+split to fill the right OR group. Nine columns, not eight.
+
+### D-38 · Replacing a file keeps the slot's published and download settings
+
+Uploading into a full slot archives what was there and takes its place, as spec
+§12.3 asks. It also inherits `status` and `allowDownload` from the file it
+replaced. A teacher fixing a typo in a published chapter's notes in February
+means to publish the fix; making them click Publish again is how a class ends
+up with a slot that silently went dark.
+
+### D-39 · `readTable` picks the sheet that has columns on it
+
+Our own generated templates open on a "Read me" sheet (spec §13). Reading
+`worksheets[0]` meant a teacher who downloaded the student template, filled it
+in and uploaded it was told "The file has no PRN column".
+
+`readTable` now takes the sheet name the caller expects and, failing that,
+falls back to the first sheet with two or more headings. The bug shipped in M3
+and was found by the M4 round-trip test; both importers now name their sheet.

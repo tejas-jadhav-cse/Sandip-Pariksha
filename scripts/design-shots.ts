@@ -5,10 +5,16 @@
  *   pnpm design:shots                      # every route below, 1440 and 390
  *   pnpm design:shots /login /sa/login     # just these routes
  *   pnpm design:shots --as 2026SUJC01234 Kx7mP2qa /s /change-password
+ *   pnpm design:shots --sa /sa/syllabus
  *
  * `--as <login id> <password>` signs in through the real form first, which is
  * the only way to photograph a page behind the guard. Use a demo account from
  * the README table; nothing here is meant to run against real students.
+ *
+ * `--sa` does the same for the super admin, reading the enrolled authenticator
+ * secret straight out of the database — a development convenience, and the one
+ * place in this repo that generates a code instead of asking a person for one.
+ * It needs the account to have finished TOTP setup already.
  *
  * Needs a server already running (`pnpm dev`, or the docker stack).
  * Override with BASE_URL=http://localhost:3000.
@@ -17,6 +23,10 @@
  */
 import {mkdir} from 'node:fs/promises';
 import {type BrowserContext, chromium} from '@playwright/test';
+import {PrismaClient} from '@prisma/client';
+import {generateSync} from 'otplib';
+
+if (!process.env.DATABASE_URL) process.loadEnvFile();
 
 const BASE_URL = process.env.BASE_URL ?? 'http://127.0.0.1:3000';
 const OUT_DIR = '.design-shots';
@@ -41,6 +51,35 @@ async function signIn(context: BrowserContext, loginId: string, password: string
   await page.close();
 }
 
+/** The same, for the super admin's email + password + authenticator code. */
+async function signInSuperAdmin(context: BrowserContext): Promise<void> {
+  const email = process.env.SUPER_ADMIN_EMAIL ?? '';
+  const password = process.env.SUPER_ADMIN_INITIAL_PASSWORD ?? '';
+  if (!email || !password) throw new Error('--sa needs SUPER_ADMIN_* in the environment');
+
+  const prisma = new PrismaClient();
+  const user = await prisma.user.findUnique({where: {loginId: email}});
+  await prisma.$disconnect();
+  if (!user?.totpSecret) {
+    throw new Error('The super admin has not finished authenticator setup; sign in once by hand');
+  }
+
+  const page = await context.newPage();
+  await page.goto(`${BASE_URL}/sa/login`, {waitUntil: 'networkidle'});
+  await page.getByRole('textbox', {name: /Email/}).fill(email);
+  await page.getByRole('textbox', {name: /^Password/}).fill(password);
+  const first = page.waitForResponse((r) => r.request().method() === 'POST', {timeout: 30_000});
+  await page.getByRole('button', {name: /Sign in/}).click();
+  await first;
+
+  await page.getByRole('textbox', {name: 'Digit 1'}).click();
+  await page.keyboard.type(generateSync({strategy: 'totp', secret: user.totpSecret, period: 30}));
+  const second = page.waitForResponse((r) => r.request().method() === 'POST', {timeout: 30_000});
+  await page.getByRole('button', {name: /Sign in|Confirm/}).click();
+  await second;
+  await page.close();
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const routes = args.filter((arg) => arg.startsWith('/'));
@@ -52,6 +91,7 @@ async function main(): Promise<void> {
   if (account && (!account.loginId || !account.password)) {
     throw new Error('--as needs a login id and a password');
   }
+  const asSuperAdmin = args.includes('--sa');
 
   await mkdir(OUT_DIR, {recursive: true});
   const browser = await chromium.launch();
@@ -65,6 +105,7 @@ async function main(): Promise<void> {
           timezoneId: 'Asia/Kolkata',
         });
         if (account) await signIn(context, account.loginId, account.password);
+        if (asSuperAdmin) await signInSuperAdmin(context);
 
         const page = await context.newPage();
         await page.goto(`${BASE_URL}${route}`, {waitUntil: 'networkidle'});

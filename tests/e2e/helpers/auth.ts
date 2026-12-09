@@ -99,6 +99,29 @@ export function totpNow(secret: string): string {
 }
 
 /**
+ * Signs the super admin in, enrolling an authenticator the first time.
+ *
+ * There is one super admin and the auth specs deliberately fail sign-ins with
+ * it, so this starts from a known state rather than from whatever they left.
+ */
+export async function signInSuperAdmin(page: Page): Promise<void> {
+  const {email, secret} = await ensureSuperAdminEnrolled(page);
+  await unlock(email);
+  await signOut(page);
+
+  await page.goto('/sa/login');
+  await page.getByRole('textbox', {name: /Email/}).fill(email);
+  await page
+    .getByRole('textbox', {name: /^Password/})
+    .fill(process.env.SUPER_ADMIN_INITIAL_PASSWORD ?? 'SuperAdmin@123');
+  await submit(page, page.getByRole('button', {name: /Sign in/}));
+
+  await fillCode(page, totpNow(secret));
+  await submit(page, page.getByRole('button', {name: /Sign in|Confirm/}));
+  await expect(page).toHaveURL(/\/sa$/);
+}
+
+/**
  * Makes sure the super admin has an authenticator enrolled, and returns its
  * secret so a test can produce a valid code.
  *

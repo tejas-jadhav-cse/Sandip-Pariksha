@@ -142,6 +142,15 @@ export async function studentFilterOptions(): Promise<StudentFilterOptions> {
 
 export const IMPORT_KIND = 'students';
 
+/**
+ * The sheet the generated template puts the rows on.
+ *
+ * Named rather than taken as "the first sheet", because the template opens
+ * with a "Read me" page — a teacher who fills in the file we gave them was
+ * otherwise told it had no PRN column.
+ */
+const SHEET_NAME = 'Students';
+
 export async function importContext(): Promise<ImportContext> {
   const [years, streams, prns, batches] = await Promise.all([
     prisma.academicYear.findMany({select: {label: true}}),
@@ -170,7 +179,7 @@ export async function createImportJob(
   fileName: string,
   data: Uint8Array,
 ): Promise<ImportJobView> {
-  const table = await readTable(data, fileName);
+  const table = await readTable(data, fileName, {sheet: SHEET_NAME});
   const preview = buildStudentImportPreview(table, await importContext());
 
   const extension = fileName.toLowerCase().endsWith('.csv') ? 'csv' : 'xlsx';
@@ -212,7 +221,7 @@ export async function readImportJob(id: string): Promise<ImportJobView | null> {
   // Re-read and re-check rather than trusting the stored summary: the file is
   // the record, and the database may have moved on since the preview.
   const data = await getObject(job.fileKey);
-  const table = await readTable(data, fileName);
+  const table = await readTable(data, fileName, {sheet: SHEET_NAME});
   const preview = buildStudentImportPreview(table, await importContext());
 
   return {id: job.id, fileName, preview};

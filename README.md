@@ -14,17 +14,19 @@ open are recorded in [`DECISIONS.md`](DECISIONS.md); anything deferred is in
 
 ## Status
 
-| Milestone | What it adds                                                              | State    |
-| --------- | ------------------------------------------------------------------------- | -------- |
-| M0        | Scaffold: Next.js 15, Astryx, i18n, Docker, test harness                  | **done** |
-| M1        | Prisma schema, migrations, seed, blueprints                               | **done** |
-| M2        | Auth: PRN sign-in, super-admin TOTP, sessions, RBAC, audit                | **done** |
-| M3        | Students, batches, CSV/Excel import, passwords and printed login slips    | **done** |
-| M4–M10    | Syllabus, questions, papers, exam screen, checking, live exams, analytics | planned  |
+| Milestone | What it adds                                                           | State    |
+| --------- | ---------------------------------------------------------------------- | -------- |
+| M0        | Scaffold: Next.js 15, Astryx, i18n, Docker, test harness               | **done** |
+| M1        | Prisma schema, migrations, seed, blueprints                            | **done** |
+| M2        | Auth: PRN sign-in, super-admin TOTP, sessions, RBAC, audit             | **done** |
+| M3        | Students, batches, CSV/Excel import, passwords and printed login slips | **done** |
+| M4        | Syllabus import and versions, blueprints, content slots, uploads       | **done** |
+| M5–M10    | Questions, papers, exam screen, checking, live exams, analytics        | planned  |
 
-Real UI so far: the sign-in screens, `/f/students`, `/f/batches` and
-`/sa/faculty`. Every other route renders a labelled placeholder so the
-navigation is walkable end to end.
+Real UI so far: the sign-in screens, `/f/students`, `/f/batches`,
+`/sa/faculty`, `/sa/syllabus`, `/f/content` and the student's `/s/syllabus`.
+Every other route renders a labelled placeholder so the navigation is walkable
+end to end.
 
 ## Requirements
 
@@ -165,6 +167,60 @@ A student who mistypes their slip five times is locked out for fifteen minutes
 (spec §16). **Unlock account** on the students screen clears that without
 touching the password, so nobody has to reprint a slip mid-class. Every one of
 these actions is written to the audit log.
+
+## Loading the syllabus and its content
+
+Nothing about the syllabus is hard-coded (spec §0.3). Chapters, topics and
+concepts come from a spreadsheet the super admin imports at `/sa/syllabus`, one
+row per concept (spec §13.1):
+
+```bash
+pnpm templates:build     # also writes templates/syllabus-template.xlsx
+```
+
+The import never touches what students see. It creates a **draft** version; the
+tree is reviewed on screen, with every row that could not be placed and why;
+and only **Activate** makes it live — which retires the version before it and
+leaves old papers pointing at the syllabus they were written against. Codes are
+built from the stream and the numbers (`SCI-3`, `SCI-3.2.1`), never typed, so a
+code cannot be a typo.
+
+Std 11 is seeded and importable but switched off: **Visible to students** on its
+card is what opens it, and until then every learning page says "Coming soon"
+(spec §1, §2.5). The same screen holds the blueprint — marks per chapter and
+question type, adding up while you type, refusing to save a paper pattern that
+does not come to 80.
+
+Faculty fill the content slots at `/f/content`: three per chapter (mind map,
+quick notes, practical) and three per concept (mind map, explanation, extra
+reading). One file at a time, or a ZIP named after what each file belongs to
+(spec §13.4):
+
+```
+SCI-3_chapter-notes.pdf   SCI-3.2.1_mindmap.pdf   SCI-3.2.1_explanation.pdf
+```
+
+Every file in the archive is reported, including the ones that could not be
+placed and why — a silent skip is how a chapter turns up without its notes in
+February. Uploading into a full slot keeps the old file as an earlier version
+and inherits its published and download settings (DECISIONS.md D-38).
+
+A PDF is then handed to the worker, which pulls its text into `extractedText`
+for the coverage view and, in Phase 2, search. Run it with `pnpm worker:dev`.
+The upload does not wait for it, and a file whose text never arrives shows as
+"no text found" on the slot rather than failing.
+
+### Who can read an uploaded file
+
+Files are private. `/api/content/[id]` checks the session and the student's own
+stream on **every** request, and streams the bytes itself rather than
+redirecting to the object store (DECISIONS.md D-33). A draft is invisible to
+students, another stream's file answers 404 rather than 403, and a signed-out
+request answers 401.
+
+**Allow download** is a courtesy, not a control: it decides whether the route
+offers the file as an attachment. A browser's own PDF viewer has a save button
+either way, and nothing served to a screen can stop a screenshot.
 
 ## Checks
 
