@@ -95,6 +95,7 @@ export type StartRequest =
   | {kind: 'CONCEPT'; conceptIds: string[]}
   | {kind: 'CHAPTER'; chapterCode: string}
   | {kind: 'PRACTICE'}
+  | {kind: 'BOOKMARKS'}
   | {kind: 'CUSTOM'; chapterCodes: string[]; sections?: SectionCode[]}
   | {kind: 'FULL_MOCK'};
 
@@ -247,6 +248,16 @@ async function buildPaper(
         : {ok: false, reason: 'short', shortCells: made.shortCells};
     }
 
+    case 'BOOKMARKS': {
+      // Same generator as the mistakes run: a list of questions the student
+      // chose, newest first, in whatever order they bookmarked them.
+      const saved = await bookmarkedQuestions(context);
+      const made = generateMistakesPractice(saved, context.blueprint);
+      return made.ok
+        ? {ok: true, kind: PaperKind.PRACTICE, title: 'My bookmarks', ...made.paper}
+        : {ok: false, reason: 'short', shortCells: made.shortCells};
+    }
+
     case 'CUSTOM': {
       const codes = context.chapters
         .filter((chapter) => request.chapterCodes.includes(chapter.code))
@@ -324,6 +335,25 @@ async function conceptsIn(context: StudentContext, conceptIds: readonly string[]
  * right in November is not a mistake any more, and putting it back in front of
  * the student would be busywork.
  */
+/** The questions this student bookmarked, newest first. */
+async function bookmarkedQuestions(context: StudentContext): Promise<BankQuestion[]> {
+  const saved = await prisma.bookmark.findMany({
+    where: {userId: context.userId},
+    orderBy: {createdAt: 'desc'},
+    select: {questionId: true},
+  });
+  if (saved.length === 0) return [];
+
+  // `loadBank` is the scope check: a bookmark kept from last year's syllabus,
+  // or from a question since archived, simply is not in it.
+  const bank = await loadBank(context);
+  const byId = new Map(bank.map((question) => [question.id, question]));
+  return saved.flatMap((row) => {
+    const question = byId.get(row.questionId);
+    return question ? [question] : [];
+  });
+}
+
 async function mistakeQuestions(context: StudentContext): Promise<BankQuestion[]> {
   const responses = await prisma.response.findMany({
     where: {attempt: {userId: context.userId}, isCorrect: {not: null}},

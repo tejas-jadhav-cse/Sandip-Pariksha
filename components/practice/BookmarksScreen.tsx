@@ -52,7 +52,9 @@ export function BookmarksScreen({
 
   const practise = () => {
     startTransition(async () => {
-      const started = await startPracticeAction({kind: 'PRACTICE'});
+      const started = await startPracticeAction({
+        kind: tab === 'bookmarks' ? 'BOOKMARKS' : 'PRACTICE',
+      });
       if (started.ok) router.push(`/s/practice/run/${started.attemptId}`);
     });
   };
@@ -73,10 +75,14 @@ export function BookmarksScreen({
         <Tab value="mistakes" label={t('tab.mistakes')} />
       </TabList>
 
-      {tab === 'mistakes' && mistakes.length > 0 ? (
+      {shown.length > 0 ? (
         <HStack gap={2}>
           <Button
-            label={t('practiseMistakes', {count: mistakes.length})}
+            label={
+              tab === 'bookmarks'
+                ? t('practiseBookmarks', {count: shown.length})
+                : t('practiseMistakes', {count: shown.length})
+            }
             onClick={practise}
             isDisabled={pending}
           />

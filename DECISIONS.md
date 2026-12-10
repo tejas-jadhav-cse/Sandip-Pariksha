@@ -622,3 +622,23 @@ proportion, and those still fill every cell exactly or refuse.
 The practice card's marks are counted the same way — Q1–Q5 off the matrix plus
 the pairs the chapter can actually supply — because a card that promises 15
 marks and hands out 17 is a card nobody trusts twice.
+
+### D-49 · A concept test on a concept card is about that concept
+
+`generateConceptTest` spreads its ten questions round-robin across however
+many concepts it is handed (spec §8.1), which is what the weak-concepts list
+on `/s` will want in M10. The button on a concept card hands it one: that
+concept. Going wider would be a surprise — a student who opened "The audio
+element" and asked for a longer test means a longer test on the audio element,
+not on its neighbours.
+
+So the two buttons on a concept card are the same test at two lengths: five
+for a check after reading, ten to work it properly.
+
+### D-50 · A bookmark is a question, everywhere
+
+The model has always been per question (spec §7). The disabled Bookmark button
+on the concept card promised something the schema could not keep, so it is
+gone. The toggle lives where a student actually forms the opinion — on the
+question, while practising, and on each question in a review — and
+`/s/bookmarks` practises them back as a paper of their own.

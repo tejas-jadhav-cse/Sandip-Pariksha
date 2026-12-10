@@ -448,7 +448,6 @@
     "tabMindMap": "Mind map",
     "tabQuickTest": "Quick test",
     "conceptEyebrow": "CONCEPT {number} · {topic}",
-    "bookmark": "Bookmark",
     "noSummary": "No summary has been written for this concept yet.",
     "explanationViewer": "Explanation",
     "extraReading": "Extra reading",
@@ -766,6 +765,9 @@
     "removeBookmark": "Remove",
     "metaQuestions": "{count, plural, one {1 question} other {# questions}} · untimed",
     "durationHours": "{hours} h {minutes}",
-    "durationMinutes": "{minutes} min"
+    "durationMinutes": "{minutes} min",
+    "conceptTestTitle": "Concept test · {name}",
+    "startConceptTest": "Concept test · 10 Qs",
+    "practiseBookmarks": "{count, plural, one {Practise the one bookmark} other {Practise # bookmarks}}"
   }
 }

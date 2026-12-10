@@ -10,7 +10,7 @@ import {Link} from '@astryxdesign/core/Link';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
-import {QuickTestCard} from '../practice/QuickTestCard';
+import {ConceptPracticeCard} from '../practice/ConceptPracticeCard';
 import {useIsPhone} from '../useIsPhone';
 import styles from './ChapterScreen.module.css';
 import type {ChapterView, ConceptView, FileView} from './student-types';
@@ -222,17 +222,14 @@ function ConceptPanel({
       {showExplanation ? (
         <Card padding={6}>
           <Stack gap={3}>
-            {/* Wraps on a phone: the eyebrow carries a topic name and squeezed
-                the Bookmark button down to "Book…" at 390px. */}
-            <HStack justify="between" vAlign="center" gap={3} wrap="wrap">
-              <Text color="secondary" type="supporting" weight="semibold">
-                {t('conceptEyebrow', {
-                  number: concept.number,
-                  topic: topicName.toUpperCase(),
-                })}
-              </Text>
-              <Button variant="secondary" size="sm" label={t('bookmark')} isDisabled />
-            </HStack>
+            {/* No bookmark here: a bookmark is a question (spec §7), and it is
+                offered on each question in practice and in a review. */}
+            <Text color="secondary" type="supporting" weight="semibold">
+              {t('conceptEyebrow', {
+                number: concept.number,
+                topic: topicName.toUpperCase(),
+              })}
+            </Text>
 
             <Heading level={2}>{concept.name}</Heading>
 
@@ -275,7 +272,7 @@ function ConceptPanel({
         </Card>
       ) : null}
 
-      {showQuiz ? <QuickTestCard conceptId={concept.id} conceptName={concept.name} /> : null}
+      {showQuiz ? <ConceptPracticeCard conceptId={concept.id} conceptName={concept.name} /> : null}
     </Stack>
   );
 }

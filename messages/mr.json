@@ -448,7 +448,6 @@
     "tabMindMap": "नकाशा",
     "tabQuickTest": "झटपट चाचणी",
     "conceptEyebrow": "संकल्पना {number} · {topic}",
-    "bookmark": "खूण करा",
     "noSummary": "या संकल्पनेचा सारांश अजून लिहिलेला नाही.",
     "explanationViewer": "स्पष्टीकरण",
     "extraReading": "अधिक वाचन",
@@ -766,6 +765,9 @@
     "removeBookmark": "काढून टाका",
     "metaQuestions": "{count, plural, one {1 प्रश्न} other {# प्रश्न}} · वेळेशिवाय",
     "durationHours": "{hours} ता {minutes}",
-    "durationMinutes": "{minutes} मिनिटे"
+    "durationMinutes": "{minutes} मिनिटे",
+    "conceptTestTitle": "संकल्पना चाचणी · {name}",
+    "startConceptTest": "संकल्पना चाचणी · 10 प्रश्न",
+    "practiseBookmarks": "{count, plural, one {एक खूण केलेला प्रश्न सोडवा} other {खूण केलेले # प्रश्न सोडवा}}"
   }
 }

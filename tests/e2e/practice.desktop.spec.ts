@@ -81,6 +81,63 @@ test.describe('a quick test on a concept', () => {
   });
 });
 
+test.describe('a concept test', () => {
+  test('is offered beside the quick test and draws ten questions', async ({page}) => {
+    await signIn(page, DEMO.science.loginId, DEMO.science.password);
+    await page.goto(`/s/syllabus/${CONCEPT.chapter}?concept=${CONCEPT.code}`);
+
+    await page.getByRole('button', {name: 'Concept test · 10 Qs'}).click();
+
+    await expect(page.getByRole('heading', {name: /^Concept test · /})).toBeVisible();
+    const counter = page.getByText(/^Question \d+ of \d+ · /);
+    await expect(counter).toBeVisible();
+
+    const attempt = await db().attempt.findFirst({
+      where: {userId: await scienceUserId(), paper: {kind: 'CONCEPT'}},
+      orderBy: {startedAt: 'desc'},
+      select: {paper: {select: {items: {select: {questionId: true}}}}},
+    });
+    // Ten is what it asks for; a thin concept gives what it has (D-44).
+    expect(attempt?.paper.items.length).toBeGreaterThan(0);
+    expect(attempt?.paper.items.length).toBeLessThanOrEqual(10);
+  });
+
+  test('the concept card no longer offers a bookmark of its own', async ({page}) => {
+    await signIn(page, DEMO.science.loginId, DEMO.science.password);
+    await page.goto(`/s/syllabus/${CONCEPT.chapter}?concept=${CONCEPT.code}`);
+
+    await expect(page.getByRole('heading', {name: 'The audio element', exact: true})).toBeVisible();
+    // A bookmark is a question (spec §7); it lives on each question instead.
+    await expect(page.getByRole('button', {name: 'Bookmark', exact: true})).toHaveCount(0);
+  });
+});
+
+test.describe('bookmarks', () => {
+  test('a question bookmarked in practice can be practised again from /s/bookmarks', async ({
+    page,
+  }) => {
+    const userId = await scienceUserId();
+    await db().bookmark.deleteMany({where: {userId}});
+
+    await signIn(page, DEMO.science.loginId, DEMO.science.password);
+    await page.goto(`/s/syllabus/${CONCEPT.chapter}?concept=${CONCEPT.code}`);
+    await page.getByRole('button', {name: 'Start quick test'}).click();
+    await expect(page.getByText(/^Question 1 of \d+ · /)).toBeVisible();
+
+    await page.getByRole('button', {name: 'Bookmark', exact: true}).click();
+    await expect(page.getByRole('button', {name: 'Bookmarked'})).toBeVisible();
+    expect(await db().bookmark.count({where: {userId}})).toBe(1);
+
+    await page.goto('/s/bookmarks');
+    await page.getByRole('button', {name: 'Practise the one bookmark'}).click();
+
+    await expect(page).toHaveURL(/\/s\/practice\/run\/[a-z0-9]+$/);
+    await expect(page.getByText(/^Question 1 of 1 · /)).toBeVisible();
+
+    await db().bookmark.deleteMany({where: {userId}});
+  });
+});
+
 test.describe('the custom mock builder', () => {
   test('totals chapters 1 and 3 the way the board weights them', async ({page}) => {
     await signIn(page, DEMO.science.loginId, DEMO.science.password);

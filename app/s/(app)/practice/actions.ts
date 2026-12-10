@@ -37,6 +37,7 @@ const startRequest = z.discriminatedUnion('kind', [
   z.object({kind: z.literal('CONCEPT'), conceptIds: z.array(z.string().min(1)).min(1).max(20)}),
   z.object({kind: z.literal('CHAPTER'), chapterCode: z.string().min(1)}),
   z.object({kind: z.literal('PRACTICE')}),
+  z.object({kind: z.literal('BOOKMARKS')}),
   z.object({
     kind: z.literal('CUSTOM'),
     chapterCodes: z.array(z.string().min(1)).min(1).max(20),

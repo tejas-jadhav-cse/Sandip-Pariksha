@@ -135,22 +135,15 @@ silently skipped — each line says who or what unblocks it.
       (`scoring.mcqWrongOptionZeroes`, `scoring.mcqPartialCredit`,
       `scoring.q7Counted`), so the answer is a row in `Setting`, not a release.
       The super admin screen that edits them is `/sa/rules`, in M10.
-- [ ] **A chapter test can be short on Q6** — one chapter supplies one or two
-      pairs, and the displayed Q6 wants four (D-16). A chapter test therefore
-      shows a two-pair match question, which the board never prints. Decide
-      with a teacher whether to pad from neighbouring chapters or leave it.
-- [ ] **Concept tests have no screen yet** — `generateConceptTest` and the
-      `CONCEPT` kind are built and tested, but nothing starts one. The design's
-      "practise these weak concepts" button on `/s` (spec §12.2) is where it
-      belongs, and `/s` arrives in M10.
+- [ ] **The weak-concepts concept test is still to come** — a concept card now
+      starts a ten-question test on its own concept (D-49). The round-robin
+      across several concepts that `generateConceptTest` does is for the
+      design's "practise these weak concepts" button on `/s`, in M10.
 - [ ] **Practice answers are not autosaved** — the instant-feedback runner
       posts one answer at a time and keeps the draft in React state, so a
       refresh mid-question loses the box. The exam screen's IndexedDB buffer
       and debounced autosave (spec §10.2) are M7's, and the attempt itself is
       already on the server, so what is lost is one unsent answer.
-- [ ] **A concept bookmark has no model** — `Bookmark` is per question (spec
-      §7). The Bookmark button on the concept card is still disabled; either
-      give the model a concept column or drop the button.
 - [ ] **Marathi for practice** — the `practice` namespace is machine-drafted
       like the rest (spec §16). The section names ("Match the following",
       "Fill in the blanks") are board vocabulary and want a teacher's eye.
