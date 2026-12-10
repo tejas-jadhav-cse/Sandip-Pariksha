@@ -104,10 +104,11 @@ export function CheckingScreen({view}: CheckingScreenProps) {
         setProblem(outcome.reason === 'locked' ? t('lockedNow') : t('saveFailed'));
         return;
       }
-      // Ask the server for the next unchecked answer past this one.
-      router.replace(
-        `/f/checking/${view.paperId}/${question.questionId}?after=${answer.attemptId}`,
-      );
+      // Ask the server for the next unchecked answer past this one. The base
+      // path differs by view: a paper's question, or a bank question across
+      // every paper it appears in (D-61).
+      const base = view.basePath ?? `/f/checking/${view.paperId}/${question.questionId}`;
+      router.replace(`${base}?after=${answer.attemptId}`);
       router.refresh();
     });
   };
@@ -194,7 +195,7 @@ export function CheckingScreen({view}: CheckingScreenProps) {
               {questions.map((entry) => (
                 <Link
                   key={entry.questionId}
-                  href={`/f/checking/${view.paperId}/${entry.questionId}`}
+                  href={entry.href ?? `/f/checking/${view.paperId}/${entry.questionId}`}
                   className={`${styles.navRow} ${
                     entry.questionId === question.questionId ? styles.navOn : ''
                   }`}

@@ -928,6 +928,21 @@
     "reasonLabel": "हे गुण का बदलत आहेत? (आवश्यक)",
     "reasonPlaceholder": "उदा. पुन्हा वाचल्यावर उदाहरण बरोबर आहे",
     "reasonRequired": "गुण का बदलत आहेत ते लिहा — विद्यार्थ्याला कळवले जाते आणि नोंद होते.",
-    "changeMark": "{total} पैकी {marks} असे बदला"
+    "changeMark": "{total} पैकी {marks} असे बदला",
+    "byQuestion": "प्रश्नानुसार",
+    "byPaper": "पेपरनुसार",
+    "filterStream": "शाखा",
+    "filterBatch": "तुकडी",
+    "filterKind": "पेपर",
+    "filterSince": "जमा",
+    "allStreams": "सर्व शाखा",
+    "allBatches": "सर्व तुकड्या",
+    "allKinds": "सर्व पेपर",
+    "anyTime": "कधीही",
+    "sinceToday": "गेल्या 24 तासांत",
+    "sinceWeek": "गेल्या 7 दिवसांत",
+    "sinceMonth": "गेल्या 30 दिवसांत",
+    "questionMeta": "{chapter} · {marks, plural, one {1 गुण} other {# गुण}} · {papers, plural, one {1 पेपर} other {# पेपर}}",
+    "answersLeft": "{count, plural, one {1 उत्तर बाकी} other {# उत्तरे बाकी}}"
   }
 }

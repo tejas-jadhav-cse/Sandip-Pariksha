@@ -804,3 +804,23 @@ set, because the draw depends on what that student has already seen (§8.1), so
 until M9 brings faculty-built papers the queue shows one card per student's
 mock. That is honest rather than ideal: those students genuinely did sit
 different papers, and there is no shared Q7.3 to mark across them.
+
+### D-61 · The checking queue groups by question first, by paper second
+
+D-60 named the problem: a generated mock belongs to one student, so grouping
+the checking queue by paper reads one card per student and there is no shared
+"Q7.3" to mark across a class.
+
+The thing those students do have in common is the bank question. The same Q7
+turns up in six different mocks, and marking all six answers in a row — with
+the model answer fixed on the right — is exactly where a mark scheme becomes
+consistent. So that is the default view, filterable by stream, batch, paper
+kind and date.
+
+By paper stays as a second tab, because for a faculty-built paper it is the
+better grouping: every student sat the same questions in the same order, and
+"Unit Test 2 · Q7.3 · 24 left" is one card for the whole class.
+
+Both views share the locks, the `needsMark`/`counted` rules (D-58) and the
+keyboard flow. Only the grouping differs, and `CheckingScreen` takes a
+`basePath` so Save-and-next walks whichever list it was opened from.

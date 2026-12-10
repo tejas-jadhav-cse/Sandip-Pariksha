@@ -178,13 +178,10 @@ A checklist, not a backlog: these are run each time, not finished once.
       and do a dry run with one class on the real lab PCs.
 - [ ] **Confirm the lab screens are at least 1024 × 768** — anything smaller
       gets "Open this exam on a desktop" and cannot sit the paper.
-- [ ] **The checking queue groups by paper** — right for a faculty-built paper
-      (one card for the class) and noisy for generated mocks, where every
-      student has their own paper (D-60). M9's model/PYQ/live papers are the
-      ones this was designed for; revisit the grouping once they exist.
-- [ ] **No batch filter on the checking queue** — spec §12.3 asks for counts
-      per batch. The queue lists every pending paper; with one class it is
-      short, with six it will not be.
+- [ ] **The by-paper tab still lists one card per student mock** — the
+      by-question view is the answer for generated mocks (D-61), and by paper
+      comes into its own with M9's model, PYQ and live papers, where every
+      student sat the same thing.
 - [ ] **Keyword hints are a word match** — half a marking point's significant
       words appearing in the answer turns the chip green. Deliberately loose
       (a false green a teacher corrects costs nothing, a missed one has them

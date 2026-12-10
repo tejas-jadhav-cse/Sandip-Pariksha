@@ -23,6 +23,8 @@ export interface QueueQuestionView {
   label: string;
   remaining: number;
   total: number;
+  /** Where the sidebar row goes. Defaults to the same paper's question. */
+  href?: string;
 }
 
 export interface AnswerView {
@@ -40,10 +42,29 @@ export interface AnswerView {
   hints: {text: string; found: boolean}[];
 }
 
+export interface QuestionRowView {
+  questionId: string;
+  section: string;
+  preview: string;
+  chapterName: string;
+  marks: number;
+  pending: number;
+  checked: number;
+  papers: number;
+}
+
+export interface FilterOptionsView {
+  streams: {id: string; name: string}[];
+  batches: {id: string; name: string}[];
+  kinds: string[];
+}
+
 export interface CheckingScreenProps {
   view: {
     paperId: string;
     paperTitle: string;
+    /** Where Save-and-next goes back to: a paper's question, or a question. */
+    basePath?: string;
     question: CheckingQuestionView;
     questions: QueueQuestionView[];
     answer: AnswerView | null;

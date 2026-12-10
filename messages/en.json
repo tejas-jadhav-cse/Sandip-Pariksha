@@ -928,6 +928,21 @@
     "reasonLabel": "Why is this mark changing? (required)",
     "reasonPlaceholder": "e.g. Second read: the example is valid after all",
     "reasonRequired": "Say why the mark is changing — the student is told, and it goes on the record.",
-    "changeMark": "Change to {marks} / {total}"
+    "changeMark": "Change to {marks} / {total}",
+    "byQuestion": "By question",
+    "byPaper": "By paper",
+    "filterStream": "Stream",
+    "filterBatch": "Batch",
+    "filterKind": "Paper",
+    "filterSince": "Submitted",
+    "allStreams": "All streams",
+    "allBatches": "All batches",
+    "allKinds": "All papers",
+    "anyTime": "Any time",
+    "sinceToday": "Last 24 hours",
+    "sinceWeek": "Last 7 days",
+    "sinceMonth": "Last 30 days",
+    "questionMeta": "{chapter} · {marks, plural, one {1 mark} other {# marks}} · {papers, plural, one {1 paper} other {# papers}}",
+    "answersLeft": "{count, plural, one {1 answer left} other {# answers left}}"
   }
 }

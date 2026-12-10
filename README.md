@@ -393,6 +393,13 @@ a person's, and until somebody gives them the student has no total out of
 eighty — so `/f/checking` is where that work lives, and a summary of it sits
 on the faculty dashboard.
 
+By question is the default: one bank question, every answer to it across
+every paper it turned up in, filterable by stream, batch, paper kind and
+date. That is the grouping that joins up students whose generated mocks are
+each their own paper, and the one where a mark scheme becomes consistent —
+the model answer stays on screen while twenty answers go past it (D-61).
+
+By paper is the second tab and the right one for a faculty-built paper.
 The queue lists papers, and inside each one its questions with how many
 answers are left. A teacher picks up "Q7.3" and marks it across the class:
 marking the same question twenty-four times in a row is how a mark scheme

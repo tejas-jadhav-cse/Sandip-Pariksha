@@ -168,3 +168,7 @@
   background: var(--color-background-card);
   color: var(--color-text-primary);
 }
+.questionCell {
+  flex: 999 1 420px;
+  min-width: 0;
+}
