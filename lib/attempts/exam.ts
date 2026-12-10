@@ -16,6 +16,7 @@ import {
   toDisplayIndex,
   toDisplayIndexes,
 } from '../engine/view';
+import {publishIntegrity} from '../live/bus';
 import {prisma} from '../prisma';
 import {studentContext} from './context';
 import type {QuestionTypeCode} from '../questions/definition';
@@ -477,6 +478,27 @@ export async function recordIntegrityEvent(
 
   const overLimit =
     settings.integrity && settings.autoSubmitOnLimit && warnings >= settings.warningLimit;
+
+  // The teacher's live feed, wherever this was recorded (D-64). The row above
+  // is the record; this is only how it reaches a screen, so it never decides
+  // anything and never throws.
+  if (attempt.liveExamId) {
+    const student = await prisma.studentProfile.findUnique({
+      where: {userId: user.id},
+      select: {prn: true, fullName: true},
+    });
+
+    await publishIntegrity({
+      liveExamId: attempt.liveExamId,
+      userId: user.id,
+      name: student?.fullName ?? '',
+      prn: student?.prn ?? '',
+      type: input.type,
+      at: new Date().toISOString(),
+      countsAsWarning,
+      warnings,
+    });
+  }
 
   if (overLimit && attempt.status === AttemptStatus.IN_PROGRESS) {
     await finishAttempt(user, attemptId, SubmitReason.WARNING_LIMIT);

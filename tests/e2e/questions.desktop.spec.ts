@@ -32,8 +32,46 @@ test.describe.configure({mode: 'serial'});
  *
  * A run that died before its own cleanup would leave the bodies behind, and
  * the next run's import would refuse them as duplicates of themselves.
+ *
+ * These questions are PUBLISHED by the time the spec ends, which means any
+ * other spec that generates a paper can draw them — and then the delete hits
+ * a foreign key and this cleanup fails, taking the spec with it. So the
+ * papers holding them go first: a paper containing a question whose body
+ * starts with this prefix is a test artefact by definition.
  */
 async function cleanUp(): Promise<void> {
+  const mine = await db().question.findMany({
+    where: {body: {startsWith: E2E_PREFIX}},
+    select: {id: true},
+  });
+  const ids = mine.map((question) => question.id);
+
+  if (ids.length > 0) {
+    const papers = await db().paperItem.findMany({
+      where: {questionId: {in: ids}},
+      select: {paperId: true},
+      distinct: ['paperId'],
+    });
+    const paperIds = papers.map((item) => item.paperId);
+
+    if (paperIds.length > 0) {
+      const attempts = await db().attempt.findMany({
+        where: {paperId: {in: paperIds}},
+        select: {id: true},
+      });
+      const attemptIds = attempts.map((attempt) => attempt.id);
+
+      await db().integrityEvent.deleteMany({where: {attemptId: {in: attemptIds}}});
+      await db().response.deleteMany({where: {attemptId: {in: attemptIds}}});
+      await db().attempt.deleteMany({where: {id: {in: attemptIds}}});
+      await db().paperItem.deleteMany({where: {paperId: {in: paperIds}}});
+      await db().paper.deleteMany({where: {id: {in: paperIds}}});
+    }
+
+    await db().bookmark.deleteMany({where: {questionId: {in: ids}}});
+    await db().response.deleteMany({where: {questionId: {in: ids}}});
+  }
+
   await db().question.deleteMany({where: {body: {startsWith: E2E_PREFIX}}});
 }
 

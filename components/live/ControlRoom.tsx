@@ -67,7 +67,8 @@ export function ControlRoom({
   const [state, setState] = useState<AttendanceUpdate | null>(initial);
   const [feed, setFeed] = useState<IntegrityFeedItem[]>([]);
   const [filter, setFilter] = useState<Filter>('all');
-  const [confirming, setConfirming] = useState<'start' | 'end' | 'message' | null>(null);
+  const [confirming, setConfirming] = useState<'start' | 'end' | 'message' | 'remove' | null>(null);
+  const [removing, setRemoving] = useState<AttendanceRow | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -358,10 +359,9 @@ export function ControlRoom({
                       onExtend={() => void send(EVENT.extend, {minutes: 5, userId: row.userId})}
                       onForceSubmit={() => void send(EVENT.forceSubmit, {userId: row.userId})}
                       onRemove={() => {
-                        const reason = window.prompt(t('removePrompt')) ?? '';
-                        if (reason.trim()) {
-                          void send(EVENT.remove, {userId: row.userId, reason: reason.trim()});
-                        }
+                        setRemoving(row);
+                        setMessage('');
+                        setConfirming('remove');
                       }}
                     />
                   ))}
@@ -463,19 +463,27 @@ export function ControlRoom({
                 ? 'confirmStartTitle'
                 : confirming === 'end'
                   ? 'confirmEndTitle'
-                  : 'messageTitle',
+                  : confirming === 'remove'
+                    ? 'removeTitle'
+                    : 'messageTitle',
             )}
             onOpenChange={() => setConfirming(null)}
           />
           <Stack gap={4} padding={5}>
-            {confirming === 'message' ? (
+            {confirming === 'message' || confirming === 'remove' ? (
               <>
-                <Text color="secondary">{t('messageBody')}</Text>
+                <Text color="secondary">
+                  {confirming === 'remove'
+                    ? t('removeBody', {name: removing?.name ?? '', prn: removing?.prn ?? ''})
+                    : t('messageBody')}
+                </Text>
                 <TextInput
-                  label={t('messageLabel')}
+                  label={t(confirming === 'remove' ? 'removeLabel' : 'messageLabel')}
                   value={message}
                   onChange={(value: string) => setMessage(value)}
-                  placeholder={t('messagePlaceholder')}
+                  placeholder={t(
+                    confirming === 'remove' ? 'removePlaceholder' : 'messagePlaceholder',
+                  )}
                   width="100%"
                 />
               </>
@@ -490,22 +498,36 @@ export function ControlRoom({
             <HStack gap={2} hAlign="end" wrap="wrap">
               <Button variant="secondary" label={t('cancel')} onClick={() => setConfirming(null)} />
               <Button
-                variant={confirming === 'end' ? 'destructive' : 'primary'}
+                variant={
+                  confirming === 'end' || confirming === 'remove' ? 'destructive' : 'primary'
+                }
                 label={t(
                   confirming === 'start'
                     ? 'confirmStart'
                     : confirming === 'end'
                       ? 'confirmEnd'
-                      : 'sendMessage',
+                      : confirming === 'remove'
+                        ? 'confirmRemove'
+                        : 'sendMessage',
                 )}
-                isDisabled={busy || (confirming === 'message' && message.trim().length === 0)}
+                // A reason is required for both: one is the message itself,
+                // the other goes on the audit record and is the only account
+                // of why a student's paper was taken away (spec §15).
+                isDisabled={
+                  busy ||
+                  ((confirming === 'message' || confirming === 'remove') &&
+                    message.trim().length === 0)
+                }
                 onClick={() => {
                   if (confirming === 'message') {
                     void send(EVENT.message, {text: message.trim()});
-                    setMessage('');
+                  } else if (confirming === 'remove' && removing) {
+                    void send(EVENT.remove, {userId: removing.userId, reason: message.trim()});
                   } else {
                     void send(confirming === 'start' ? EVENT.start : EVENT.end, {});
                   }
+                  setMessage('');
+                  setRemoving(null);
                   setConfirming(null);
                 }}
               />

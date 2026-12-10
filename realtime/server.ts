@@ -11,6 +11,7 @@ import {can} from '../lib/rbac';
 import {recordIntegrityEvent} from '../lib/attempts/exam';
 import {SWEEP_EVERY_MS, sweepExpiredAttempts} from '../lib/attempts/sweep';
 import {prisma} from '../lib/prisma';
+import {subscribeIntegrity} from '../lib/live/bus';
 import {
   EVENT,
   type ExamJoin,
@@ -237,27 +238,16 @@ live.on('connection', (raw) => {
       });
       if (!attempt) return;
 
+      // `recordIntegrityEvent` publishes to the bus itself, and the
+      // subscriber below relays it to every teacher watching — including the
+      // ones on another instance, and the ones watching an event the web
+      // process took over HTTP (D-64).
       const outcome = await recordIntegrityEvent({id: user.id}, attempt.id, {
         type: payload.type as IntegrityType,
         durationMs: payload.durationMs,
         meta: payload.meta,
       });
       if (!outcome) return;
-
-      const student = await prisma.studentProfile.findUnique({
-        where: {userId: user.id},
-        select: {prn: true, fullName: true},
-      });
-
-      live.to(facultyRoom(liveExamId)).emit(EVENT.integrityEvent, {
-        userId: user.id,
-        name: student?.fullName ?? user.name,
-        prn: student?.prn ?? '',
-        type: payload.type,
-        at: new Date().toISOString(),
-        countsAsWarning: outcome.warnings > 0,
-        warnings: outcome.warnings,
-      });
 
       if (outcome.autoSubmitted) {
         socket.emit(EVENT.examSubmitted, {
@@ -540,6 +530,20 @@ async function broadcastAttendance(liveExamId: string): Promise<void> {
  */
 const dirty = new Set<string>();
 
+/**
+ * Integrity events, from whichever process recorded them (D-64).
+ *
+ * A student's browser reports over HTTP so the warning count survives a
+ * dropped websocket, which means the web process writes the row and this
+ * process has the teacher. Redis carries it across, and the attendance tiles
+ * are refreshed with it so the flags count moves at the same moment as the
+ * line in the feed.
+ */
+const unsubscribe = subscribeIntegrity((item) => {
+  live.to(facultyRoom(item.liveExamId)).emit(EVENT.integrityEvent, item);
+  dirty.add(item.liveExamId);
+});
+
 const throttle = setInterval(() => {
   if (dirty.size === 0) return;
   const pending = [...dirty];
@@ -576,6 +580,7 @@ async function shutdown(signal: string): Promise<void> {
   logger.info('realtime.shutdown', {signal});
   clearInterval(sweep);
   clearInterval(throttle);
+  unsubscribe();
   await io.close();
   await Promise.allSettled([pubClient.quit(), subClient.quit()]);
   process.exit(0);

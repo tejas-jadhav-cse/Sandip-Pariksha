@@ -898,3 +898,124 @@ Three bugs fell out of looking at this, each invisible without a full hall:
 `attendance()` also falls back to the paper's own question count until a
 student's first heartbeat. "0 / 0 answered" reads like a broken screen; "0 / 31
 answered" reads like a student who has not started, which is the true thing.
+
+## D-64 — integrity events reach the control room through Redis
+
+A student's browser reports an integrity event over HTTP, not over its
+socket, because the warning count is the one thing in an exam that must
+survive a dropped websocket. So the WEB process writes the row — and the
+teacher watching is connected to the REALTIME process. Neither can reach the
+other's sockets, and behind the Redis adapter there may be several of each.
+
+The result was a control room whose integrity feed never showed anything in
+an actual exam. It worked in the socket smoke test, because that test emitted
+over the socket, which is a path the exam screen does not use.
+
+`recordIntegrityEvent` now publishes to a Redis channel and every realtime
+instance relays to the teachers it has. One path, whichever process took the
+event, and a teacher who reloads onto a different instance still sees the
+feed. The socket handler's own direct emit is gone — two paths to the same
+screen is how one of them rots.
+
+The feed is a convenience, not the record. `IntegrityEvent` rows are, and the
+report after the exam is read from them, so a publish that fails is logged
+and swallowed: an exam must not stop because a live feed missed a line.
+
+## D-65 — the load test is Node, not k6 or Artillery
+
+The spec asks for "k6 or Artillery" (§16). Neither fits what is under load.
+
+The exam's realtime half is Socket.IO 4: a namespace, a handshake, and
+acknowledgement callbacks. k6 speaks raw websockets, so a k6 script would
+have to reimplement all three and would then be testing its own
+reimplementation. Artillery has a socket.io engine, but it targets an older
+major and adds a dependency to test one we already have.
+
+`tests/load/live-exam.mjs` uses `socket.io-client` — already a dependency,
+and the very client the exam screen uses — so the load arrives through
+exactly the path a lab PC takes: lobby join, synchronised start, `exam:join`,
+heartbeats every five seconds, autosave over HTTP every ten, submit. It
+builds its own batch, students, paper and exam and removes them afterwards,
+including on Ctrl-C.
+
+Sessions are minted as rows rather than driven through the login form.
+Argon2id is deliberately slow, and timing a hundred sign-ins would measure
+the login page — which is not under test and is not what happens in a hall,
+where students are signed in before the lobby opens.
+
+## D-66 — the load test's numbers come from a production build
+
+The first 100-student run went against `pnpm dev` and failed: save p95
+1225 ms against a 500 ms budget, p99 2639 ms. The same run against
+`next start` cleared it with room to spare.
+
+|                     | `pnpm dev` | production build |
+| ------------------- | ---------- | ---------------- |
+| save p50            | 190 ms     | 29 ms            |
+| save p95            | 1225 ms    | **53 ms**        |
+| save p99            | 2639 ms    | 90 ms            |
+| start broadcast p95 | 830 ms     | 1043 ms          |
+| failed saves        | 0          | 0                |
+
+Twenty-three times, on the same machine against the same database, for the
+same code. The dev server compiles routes on demand in a single process with
+dev-mode React and source maps; none of that is in the hall.
+
+Worth saying plainly because the wrong conclusion here is expensive in both
+directions: a team that measures on `pnpm dev` either panics and rewrites a
+save path that is fine, or — having once seen it fail and shrugged — stops
+believing the number at all and misses the run that fails for a real reason.
+The README's checklist builds first and says so.
+
+The save path itself is four queries, one of which reads the whole paper to
+map a shuffled answer back to its canonical form. That is more than it needs
+to be and is the obvious thing to cache if the figure ever gets close; at
+53 ms p95 for a hundred students it is not close, and caching a paper per
+attempt is a correctness risk nobody is being paid for yet. Noted in TODO.md
+rather than done.
+
+## D-67 — a spec's fixture questions must not reach another spec's papers
+
+The live-exam spec picked four published fill-in-the-blanks from the stream,
+which is the obvious way to build a paper. It picked the question-bank spec's
+own fixtures, because by the end of that spec they are PUBLISHED and look
+like any other question.
+
+So a live exam's paper held them, and the question-bank spec's cleanup —
+`question.deleteMany` by body prefix — hit a foreign key and failed, taking
+its whole spec down with it. Nothing was wrong with the application; two
+specs had been introduced to each other by the database.
+
+Fixed from both ends, because either alone would leave the trap set.
+
+The live spec and the load test now draw only seeded `[Sample]` questions, so
+a fixture of one spec never ends up in a paper of another. And the
+question-bank spec's cleanup deletes the papers holding its questions first:
+a paper containing a question whose body starts with that prefix is a test
+artefact by definition, so there is nothing of value to lose.
+
+Worth the entry because the failure appears in the spec that is innocent. The
+question-bank spec broke; the live-exam spec caused it; running either alone
+passes. Only the full suite, in the wrong order, shows it.
+
+## D-68 — an e2e waits for the save, not for a guessed interval
+
+`exam.desktop.spec.ts` answered a paper, slept 1500 ms "to let the debounced
+save land", reloaded, and asserted the answers came back. It passed alone and
+failed in the full suite, at the assertion about Q2 — which reads exactly
+like lost answers and is not.
+
+The save is debounced 800 ms and then has to cross the wire. On a dev server
+with a second Playwright worker on it, that round trip measured p95 1225 ms
+(D-66), so the margin was about two hundred milliseconds, and the sleep was
+sometimes short. The application was saving correctly the whole time.
+
+It now polls the database until the responses are actually there. That is
+both the honest invariant — the comment above it already said "the answers
+are the server's, not the page's" — and the one that cannot be made flaky by
+a slow machine.
+
+A sleep in an e2e is a bet on a machine. Two full-suite runs failed in the
+same place before this was read as a test bug rather than a product one, so
+it is worth stating: when a spec passes alone and fails in the suite, suspect
+its clock before its subject.

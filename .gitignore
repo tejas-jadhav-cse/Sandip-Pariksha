@@ -47,5 +47,6 @@ Thumbs.db
 # be a diff every time.
 /templates/*.xlsx
 
-# Local realtime server log
+# Local run logs: the realtime server, and a full e2e run
 .rt.log
+.e2e.log

@@ -54,7 +54,16 @@ silently skipped — each line says who or what unblocks it.
 - [ ] **`SECURITY.md`** — written, covering the proxy trust boundary, sign-in
       throttling, passwords, sessions and audit. The OWASP top-10 review
       checklist spec §16 asks for is still M10.
-- [ ] **Load test** — `tests/load/live-exam.js` (350 VUs) is M9/M10.
+- [x] **Load test** — `tests/load/live-exam.mjs` (M9.5, D-65). Node rather
+      than k6, because the thing under load speaks Socket.IO 4. Run it against
+      a production build: the dev server’s save p95 is several times the real
+      figure. 350 VUs on staging is still a before-every-exam item below.
+- [ ] **Every autosave reads the whole paper** — `saveExamAnswers` calls
+      `loadAttemptFor`, which loads the paper, its items and every question on
+      it, to map one shuffled answer back to canonical. At 100 students that
+      is 53 ms p95 (D-66), comfortably inside the 500 ms budget, so it is left
+      alone: caching a paper per attempt is a correctness risk and nothing is
+      asking for it yet. Revisit if a 350-VU staging run gets close.
 - [ ] **`prisma.config.ts`** — the seed command lives in `package.json#prisma`,
       which Prisma 6 deprecates and Prisma 7 removes. Move it when the stack is
       next upgraded; it is a two-line change and nothing depends on the timing.
@@ -174,8 +183,14 @@ A checklist, not a backlog: these are run each time, not finished once.
       banner when it is not running, and `/api/health` reports `worker`.
 - [ ] **Check `/api/health`** — `checks.database` and `checks.worker` both
       true, from the machine the lab PCs will use.
-- [ ] **Run the load test on staging** with 350 virtual students (spec §19),
-      and do a dry run with one class on the real lab PCs.
+- [ ] **Run the load test on staging** with 350 virtual students (spec §19):
+      `VUS=350 MINUTES=10 LOAD_APP_URL=<staging> node tests/load/live-exam.mjs`,
+      against a production build. Then a dry run with one class on the real
+      lab PCs.
+- [ ] **Start the realtime server** — `pnpm realtime:start`, answering on
+      `/rt/health`. Without it the lobby never fills and nothing the control
+      room sends reaches a screen. In production check that Caddy still routes
+      `/rt/*` with the websocket upgrade intact.
 - [ ] **Confirm the lab screens are at least 1024 × 768** — anything smaller
       gets "Open this exam on a desktop" and cannot sit the paper.
 - [ ] **The by-paper tab still lists one card per student mock** — the

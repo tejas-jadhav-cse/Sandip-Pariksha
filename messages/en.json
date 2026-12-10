@@ -1141,7 +1141,6 @@
     "extend": "+5 min",
     "submitNow": "Submit now",
     "remove": "Remove",
-    "removePrompt": "Why is this student being removed? The reason goes on the record.",
     "settingsTitle": "This exam",
     "paper": "Paper",
     "stream": "Stream",
@@ -1182,6 +1181,11 @@
     "messagePlaceholder": "e.g. Ten minutes left.",
     "sendMessage": "Send",
     "pause": "Pause for all",
-    "resume": "Resume"
+    "resume": "Resume",
+    "removeTitle": "Remove this student from the exam?",
+    "removeBody": "Their paper closes and they cannot come back in. {name} · {prn}",
+    "removeLabel": "Why",
+    "removePlaceholder": "Caught with a phone",
+    "confirmRemove": "Remove from exam"
   }
 }

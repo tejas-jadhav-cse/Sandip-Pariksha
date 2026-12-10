@@ -16,6 +16,7 @@ if (!process.env.DATABASE_URL) {
 
 const PORT = Number(process.env.E2E_PORT ?? 3000);
 const BASE_URL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${PORT}`;
+const REALTIME_PORT = Number(process.env.REALTIME_PORT ?? 4000);
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -57,12 +58,31 @@ export default defineConfig({
       testIgnore: /.*\.desktop\.spec\.ts/,
     },
   ],
+  // The live-exam spec needs the Socket.IO server as well as the web app
+  // (spec §15). It reuses one that is already up, so a developer with
+  // `pnpm realtime:start` running in a terminal is not fighting Playwright
+  // for port 4000.
   webServer: process.env.E2E_BASE_URL
-    ? undefined
-    : {
-        command: `pnpm dev --port ${PORT}`,
-        url: BASE_URL,
-        reuseExistingServer: !process.env.CI,
-        timeout: 180_000,
-      },
+    ? [
+        {
+          command: 'pnpm realtime:start',
+          url: `http://127.0.0.1:${REALTIME_PORT}/rt/health`,
+          reuseExistingServer: !process.env.CI,
+          timeout: 60_000,
+        },
+      ]
+    : [
+        {
+          command: `pnpm dev --port ${PORT}`,
+          url: BASE_URL,
+          reuseExistingServer: !process.env.CI,
+          timeout: 180_000,
+        },
+        {
+          command: 'pnpm realtime:start',
+          url: `http://127.0.0.1:${REALTIME_PORT}/rt/health`,
+          reuseExistingServer: !process.env.CI,
+          timeout: 60_000,
+        },
+      ],
 });

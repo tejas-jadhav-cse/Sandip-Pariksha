@@ -1,3 +1,4 @@
+import {Prisma} from '@prisma/client';
 import {type Page, expect, test} from '@playwright/test';
 import {DEMO, db, signIn} from './helpers/auth';
 
@@ -125,7 +126,22 @@ test.describe('a full board-pattern paper', () => {
     await expect(page.getByRole('textbox', {name: 'Your answer'})).toHaveValue('');
 
     // --- Reload: the answers are the server's, not the page's -------------
-    await page.waitForTimeout(1500); // let the debounced save land
+    //
+    // Waiting for the save to land, not for a guessed interval. The save is
+    // debounced 800 ms and then has to cross the wire, and on a dev server
+    // busy with another worker that round trip can take longer than any
+    // number written here — which made this fail at the assertion below and
+    // read like lost answers rather than a race in the test.
+    await expect
+      .poll(
+        async () =>
+          db().response.count({
+            where: {attemptId, answer: {not: Prisma.DbNull}},
+          }),
+        {timeout: 30_000, message: 'the debounced saves must reach the server before the reload'},
+      )
+      .toBeGreaterThanOrEqual(5);
+
     await page.reload();
     // A paper under way does not ask for the instructions again.
     await expect(page.getByRole('heading', {name: /^Question /})).toBeVisible();

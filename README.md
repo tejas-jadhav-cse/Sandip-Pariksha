@@ -25,12 +25,13 @@ open are recorded in [`DECISIONS.md`](DECISIONS.md); anything deferred is in
 | M6        | Paper engine, scoring, practice, custom mocks, bookmarks               | **done** |
 | M7        | Board-style exam screen, integrity, submit, result, review             | **done** |
 | M8        | Q7/Q8 checking: queue, one answer at a time, locks, re-check           | **done** |
-| M9–M10    | Live exams, analytics                                                  | planned  |
+| M9        | Live exams: lobby, control room, realtime, integrity feed, reports     | **done** |
+| M10       | Analytics and dashboards                                               | planned  |
 
 Real UI so far: the sign-in screens, `/f/students`, `/f/batches`,
 `/sa/faculty`, `/sa/syllabus`, `/f/content`, `/f/questions` and the student's
-`/f/checking`, and the student's `/s/syllabus`, `/s/practice`, `/s/bookmarks`, `/s/exam/<id>`, `/s/result/<id>`
-and `/s/review/<id>`.
+`/f/checking`, `/f/live` and `/f/live/<id>`, and the student's `/s/syllabus`, `/s/practice`, `/s/bookmarks`, `/s/exam/<id>`, `/s/result/<id>`
+`/s/live/<code>` and `/s/review/<id>`.
 Every other route renders a labelled placeholder so the navigation is walkable
 end to end.
 
@@ -371,7 +372,7 @@ pre-exam checklist is at the end of `TODO.md`.
 ### Anti-cheating, and what it cannot do
 
 Per paper, off by default (`Paper.settings.integrity`). A practice mock at
-home watches nothing; M9 turns it on for live exams in a lab. Where it is on:
+home watches nothing; a live exam turns it on always. Where it is on:
 forced full screen, tab and window switches, blocked copy/paste/context menu,
 blocked dev-tools shortcuts, and a dev-tools size heuristic. Leaving the paper
 and opening dev tools count as warnings; a reflexive Ctrl-C is recorded but
@@ -385,6 +386,88 @@ Be honest with the college about the limit: **a browser cannot stop dev tools,
 a screenshot, or a phone on the desk.** This raises the cost of casual
 cheating and leaves a teacher a record. Safe Exam Browser enforcement
 (`lockdownRequired`) is Phase 2 and is the only thing that changes that.
+
+## Running a live exam
+
+A live exam is the one thing here with no second chance: three hundred
+students, one clock, and a teacher who cannot stop to debug. Everything below
+is the checklist, and the first two items are the ones that have actually
+gone wrong.
+
+### Before the day
+
+- [ ] **The worker is running.** `pnpm worker:start`. It closes a paper whose
+      browser was shut, and builds PDFs. The control room shows a red banner
+      when it is not — believe the banner.
+- [ ] **The realtime server is running.** `pnpm realtime:start`, answering on
+      `/rt/health`. Without it the lobby never fills and nothing a teacher
+      presses reaches a screen.
+- [ ] **Caddy routes `/rt/*` to it with a websocket upgrade.** In production
+      this is the whole protocol; a reverse proxy that strips the upgrade
+      header fails silently and looks like students not turning up.
+- [ ] **Load-tested on staging at the real class size.**
+      `VUS=350 MINUTES=10 node tests/load/live-exam.mjs` — see below.
+- [ ] **A dry run with one class (about 40) on the actual lab PCs.** Browser
+      versions and screen sizes in a lab are not what anybody assumes.
+- [ ] Paper built and published, questions reserved if the paper was uploaded
+      (they are, by default — see D-62).
+- [ ] Batches on the exam are the ones sitting it. A student not in them
+      cannot join, and cannot be let in once it starts.
+
+### On the day
+
+1. Open `/f/live/<id>` and leave it open. The lobby opens by itself when the
+   first student arrives.
+2. Watch **Present** against **Allowed**. Chase the absentees _now_: once the
+   exam starts there is no late entry and no override.
+3. Press **Start exam for N present**. Every screen turns over together.
+4. Watch the integrity feed and the **Needs attention** filter. Per student you
+   can give five more minutes, submit their paper, or remove them with a
+   reason.
+5. Power cut: **Pause for all** stops every clock and **Resume** gives the time
+   back.
+6. **End exam for all** closes anything still open. Q1–Q6 is scored at once;
+   Q7 and Q8 go to the checking queue.
+7. Export the report (Excel or PDF): results, absentees and integrity in one
+   file. Decide whether to release the paper's reserved questions to the
+   practice bank — the default is to keep them.
+
+### The load test
+
+```powershell
+VUS=100 MINUTES=10 node tests/load/live-exam.mjs
+```
+
+It creates its own batch, students, paper and exam, runs them through a whole
+exam, prints the numbers and removes everything. Three budgets from spec §16:
+save p95 under 500 ms, start broadcast under 2 s, zero failed saves.
+
+Run it against a **production build**, not `pnpm dev`. The same run, 100
+students for ten minutes, measured on one laptop:
+
+|                     | `pnpm dev` | production build |
+| ------------------- | ---------- | ---------------- |
+| save p50            | 190 ms     | 29 ms            |
+| save p95            | 1225 ms    | **53 ms**        |
+| save p99            | 2639 ms    | 90 ms            |
+| start broadcast p95 | 830 ms     | 1043 ms          |
+| failed saves        | 0          | 0                |
+
+The dev server compiles on demand in one process, so it fails the 500 ms
+budget by a factor of twenty while production clears it by a factor of ten.
+A failure on `pnpm dev` says nothing about the hall.
+
+```powershell
+NEXT_DIST_DIR=.next-build pnpm build
+```
+
+```powershell
+NEXT_DIST_DIR=.next-build APP_URL=http://127.0.0.1:3100 pnpm start --port 3100
+```
+
+```powershell
+VUS=350 MINUTES=10 LOAD_APP_URL=http://127.0.0.1:3100 node tests/load/live-exam.mjs
+```
 
 ## Checking Q7 and Q8
 
