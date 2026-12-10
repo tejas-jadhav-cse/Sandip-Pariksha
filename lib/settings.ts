@@ -34,6 +34,19 @@ export const SETTING_DEFAULTS = {
   'branding.appName': 'IT Practice',
   'security.forcePasswordChangeOnFirstLogin': false,
   'i18n.defaultLanguage': 'en',
+
+  /**
+   * Marking rules (spec §9.2). The defaults are the board's, read off the
+   * marking scheme; they are settings because §20 still lists "confirm Q4/Q5
+   * partial marking and the Q7 >5-attempted rule" as open with the board, and
+   * the answer must not need a release.
+   */
+  'scoring.mcqWrongOptionZeroes': true,
+  'scoring.mcqPartialCredit': true,
+  /** Which five of eight Q7 answers count. */
+  'scoring.q7Counted': 'FIRST_ATTEMPTED' as 'FIRST_ATTEMPTED' | 'BEST',
+  /** Strip a trailing full stop from a Q1 answer; never from `.jpg`. */
+  'normalisation.ignoreTrailingPunctuation': true,
 } as const;
 
 type SettingKey = keyof typeof SETTING_DEFAULTS;

@@ -9,6 +9,8 @@ const config = [
     ignores: [
       'node_modules/**',
       '.next/**',
+      // NEXT_DIST_DIR, for building without disturbing a running dev server.
+      '.next-build/**',
       'next-env.d.ts',
       'dist/**',
       'coverage/**',

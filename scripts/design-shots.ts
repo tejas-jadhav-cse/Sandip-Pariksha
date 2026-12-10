@@ -110,7 +110,15 @@ async function main(): Promise<void> {
         const page = await context.newPage();
         await page.goto(`${BASE_URL}${route}`, {waitUntil: 'networkidle'});
 
-        const slug = route === '/' ? 'root' : route.replace(/^\//, '').replace(/\//g, '-');
+        // A route may carry a query — `/s/practice?tab=custom` is its own
+        // screen — and `?` and `=` are not filename characters on Windows.
+        const slug =
+          route === '/'
+            ? 'root'
+            : route
+                .replace(/^\//, '')
+                .replace(/[^a-zA-Z0-9]+/g, '-')
+                .replace(/-+$/, '');
         const file = `${OUT_DIR}/${slug}-${viewport.name}.png`;
         await page.screenshot({path: file, fullPage: true});
         console.log(`${file}  (${route} @ ${viewport.width}px)`);

@@ -22,11 +22,12 @@ open are recorded in [`DECISIONS.md`](DECISIONS.md); anything deferred is in
 | M3        | Students, batches, CSV/Excel import, passwords and printed login slips | **done** |
 | M4        | Syllabus import and versions, blueprints, content slots, uploads       | **done** |
 | M5        | Question bank: template, Excel import, editor, approval, coverage      | **done** |
-| M6–M10    | Papers, exam screen, checking, live exams, analytics                   | planned  |
+| M6        | Paper engine, scoring, practice, custom mocks, bookmarks               | **done** |
+| M7–M10    | Exam screen, Q7/Q8 checking, live exams, analytics                     | planned  |
 
 Real UI so far: the sign-in screens, `/f/students`, `/f/batches`,
 `/sa/faculty`, `/sa/syllabus`, `/f/content`, `/f/questions` and the student's
-`/s/syllabus`.
+`/s/syllabus`, `/s/practice` and `/s/bookmarks`.
 Every other route renders a labelled placeholder so the navigation is walkable
 end to end.
 
@@ -268,6 +269,56 @@ never leave the server for a student's screen. Everything student-facing is
 built with `lib/questions/serialize.ts`, and `tests/unit/question-serialize.test.ts`
 asserts it field by field (spec §8.3).
 
+## Practising
+
+A student practises in two places, and they are different things.
+
+`/s/syllabus/<chapter>?concept=<code>` carries a **quick test**: five objective
+questions on that one concept, marked one at a time with the answer and the
+explanation shown straight after. It starts on a button, because drawing five
+questions creates a real attempt and reading a mind map should not leave a
+half-finished test in the records.
+
+`/s/practice` is the rest. **Practice** lists a chapter test per chapter (Q1–Q6
+of that chapter, in board proportion, untimed) and a **My mistakes** run of
+everything the student last got wrong. **Full mocks** builds the whole
+board-pattern paper. **Custom mock** is the builder: tick chapters and the
+aside recalculates marks, minutes and the per-section question mix as you go.
+Model papers, PYQs and test series are faculty-built and arrive in M9; their
+tabs say so rather than hiding.
+
+Nothing is generated in advance. A paper is drawn when Start is pressed,
+least-seen-first, so a student's fourth mock is mostly questions they have not
+met. If a blueprint cell cannot be filled the paper is refused and the screen
+names the cell — "SCI-4 Q1 still need more questions" — because a board-pattern
+paper that is quietly 74 marks teaches the wrong exam.
+
+The engine is pure and lives in `lib/engine`: `paper.ts` generates, `view.ts`
+derives the display order from the attempt's seed (nothing about the order is
+stored) and maps a student's "second option" back to the bank's index, and
+`score.ts` holds the board's answer rules. `lib/attempts` is the database side.
+
+The timed kinds — full and custom mocks — open at `/s/exam/<attemptId>`, which
+is a placeholder until M7 builds the board-style screen.
+
+### Scoring rules a teacher can change
+
+Spec §9.2 leaves two questions open against the current board scheme, so both
+are settings rather than code:
+
+| Setting                                   | Default           | What it decides                                         |
+| ----------------------------------------- | ----------------- | ------------------------------------------------------- |
+| `scoring.mcqWrongOptionZeroes`            | `true`            | A wrong option in Q4/Q5 scores the whole question zero  |
+| `scoring.mcqPartialCredit`                | `true`            | One mark per correct option, rather than all-or-nothing |
+| `scoring.q7Counted`                       | `FIRST_ATTEMPTED` | Which five of eight Q7 answers count                    |
+| `normalisation.ignoreTrailingPunctuation` | `true`            | Strips a trailing full stop — never from `.jpg`         |
+
+Q1 answers are compared by the board's own rules (spec §2.2): case and spacing
+do not matter, `alt + p` and `alt+p` are the same, `< form >` is `<form>`. An
+abbreviation is **not** accepted unless a teacher added it to the question's
+accepted answers, and "six" is not 6 — marking those right would teach a habit
+the board fails students for.
+
 ## Checks
 
 ```bash
@@ -278,14 +329,27 @@ pnpm test:e2e    # playwright — needs `pnpm exec playwright install chromium` 
 pnpm build
 ```
 
-All four must pass before a milestone is committed.
+All five must pass before a milestone is committed.
+
+Do not run `pnpm build` while `pnpm dev` is up: both write to `.next`, and the
+dev server then serves a half-replaced manifest — every page 500s and every
+server action id is unknown, which looks like a broken app and is not. Build
+into its own directory instead:
+
+```powershell
+NEXT_DIST_DIR=.next-build pnpm build
+```
+
+The same applies to `pnpm test:e2e`, which starts its own dev server unless
+`E2E_BASE_URL` points it at one that is already running.
 
 ## Layout
 
 ```
 app/           Next.js routes — (auth) sign-in, /s student, /f faculty, /sa super admin
 components/    shared UI built on Astryx; components/exam is the board-style screen (M7)
-lib/           env, redis, s3, i18n, logger — and from M6 the pure engine in lib/engine
+lib/           env, redis, s3, i18n, logger; lib/engine is the pure paper engine
+               (generate, shuffle, score) and lib/attempts is its database side
 realtime/      Socket.IO server for live exams (M9)
 worker/        BullMQ workers: imports, PDF text, slips, auto-submit, analytics
 prisma/        schema, migrations, seed (M1)

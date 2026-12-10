@@ -11,8 +11,21 @@ const withNextIntl = createNextIntlPlugin('./lib/i18n/request.ts');
  */
 const useStandalone = process.env.NEXT_OUTPUT_STANDALONE === '1' || process.platform !== 'win32';
 
+/*
+ * `next build` and `next dev` both write to `.next`, so running the build
+ * check while a dev server is up leaves that server serving a half-replaced
+ * manifest: every page 500s and every server action id is unknown, which
+ * looks exactly like a broken app and cost this project a whole e2e run.
+ *
+ * `NEXT_DIST_DIR=.next-build pnpm build` keeps them apart. It is opt-in so
+ * that Docker, `next start` and CI keep the default — only a developer with a
+ * dev server already up needs it.
+ */
+const distDir = process.env.NEXT_DIST_DIR;
+
 const nextConfig: NextConfig = {
   output: useStandalone ? 'standalone' : undefined,
+  ...(distDir ? {distDir} : {}),
   reactStrictMode: true,
   poweredByHeader: false,
   // Playwright and lab PCs reach the dev server over 127.0.0.1 / the LAN IP.

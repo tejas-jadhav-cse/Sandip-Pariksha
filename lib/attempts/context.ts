@@ -1,0 +1,149 @@
+import {PubStatus, VersionStatus} from '@prisma/client';
+import type {CurrentUser} from '../auth/current-user';
+import type {Blueprint} from '../engine/blueprint';
+import type {BankQuestion} from '../engine/paper';
+import {prisma} from '../prisma';
+
+/**
+ * The one scoping decision every practice path makes: which syllabus, which
+ * stream, which blueprint.
+ *
+ * It is repeated here rather than passed down from a page, for the same reason
+ * `lib/content/access.ts` repeats it: a Commerce student must not be able to
+ * reach a Science question by posting a concept id, and a page prop is not a
+ * check. Everything downstream — the bank, the generators, the answer path —
+ * works inside what this returns.
+ */
+
+export interface PracticeChapter {
+  id: string;
+  code: string;
+  number: number;
+  name: string;
+  /** Marks this chapter carries in the board paper, from the blueprint. */
+  boardMarks: number;
+}
+
+export interface StudentContext {
+  userId: string;
+  streamId: string;
+  streamCode: string;
+  streamName: string;
+  versionId: string;
+  standardIsLive: boolean;
+  blueprint: Blueprint;
+  chapters: PracticeChapter[];
+}
+
+export async function studentContext(user: CurrentUser): Promise<StudentContext | null> {
+  const student = user.student;
+  if (!student) return null;
+
+  const stream = await prisma.stream.findUnique({
+    where: {code: student.streamCode},
+    select: {id: true, code: true, name: true, standardId: true},
+  });
+  if (!stream) return null;
+
+  const version = await prisma.syllabusVersion.findFirst({
+    where: {standardId: stream.standardId, status: VersionStatus.ACTIVE},
+    select: {id: true},
+  });
+  if (!version) return null;
+
+  const [blueprintRow, chapters] = await Promise.all([
+    prisma.blueprint.findUnique({
+      where: {streamId_versionId: {streamId: stream.id, versionId: version.id}},
+    }),
+    prisma.chapter.findMany({
+      where: {versionId: version.id, streamId: stream.id},
+      orderBy: {number: 'asc'},
+      select: {id: true, code: true, number: true, name: true},
+    }),
+  ]);
+
+  const blueprint = blueprintRow ? (blueprintRow.data as unknown as Blueprint) : null;
+  if (!blueprint) return null;
+
+  return {
+    userId: user.id,
+    streamId: stream.id,
+    streamCode: stream.code,
+    streamName: stream.name,
+    versionId: version.id,
+    standardIsLive: student.standardIsLive,
+    blueprint,
+    chapters: chapters.map((chapter) => ({
+      ...chapter,
+      boardMarks: Object.values(blueprint.matrix[chapter.code] ?? {}).reduce(
+        (total, marks) => total + marks,
+        0,
+      ),
+    })),
+  };
+}
+
+/**
+ * Every question this student could be asked, with how often they have met it.
+ *
+ * One query for the bank and one for the history, rather than a count per
+ * question: a full mock asks about forty cells and a student two months in has
+ * a few hundred responses, which is one `groupBy` and not forty round trips.
+ *
+ * Only PUBLISHED questions in the ACTIVE version of the student's own stream
+ * ever come back, which is the rule that makes everything downstream safe to
+ * address by id.
+ */
+export async function loadBank(
+  context: StudentContext,
+  filter: {conceptIds?: readonly string[]; chapterCodes?: readonly string[]} = {},
+): Promise<BankQuestion[]> {
+  const chapterIds = filter.chapterCodes
+    ? context.chapters
+        .filter((chapter) => filter.chapterCodes!.includes(chapter.code))
+        .map((chapter) => chapter.id)
+    : undefined;
+
+  const [questions, seen] = await Promise.all([
+    prisma.question.findMany({
+      where: {
+        status: PubStatus.PUBLISHED,
+        ...(filter.conceptIds ? {conceptId: {in: [...filter.conceptIds]}} : {}),
+        concept: {
+          versionId: context.versionId,
+          topic: {
+            chapter: {
+              streamId: context.streamId,
+              ...(chapterIds ? {id: {in: chapterIds}} : {}),
+            },
+          },
+        },
+      },
+      select: {
+        id: true,
+        type: true,
+        codeLanguage: true,
+        marks: true,
+        conceptId: true,
+        concept: {select: {topic: {select: {chapter: {select: {code: true}}}}}},
+      },
+    }),
+    prisma.response.groupBy({
+      by: ['questionId'],
+      where: {attempt: {userId: context.userId}},
+      _count: {questionId: true},
+    }),
+  ]);
+
+  const seenCounts = new Map(seen.map((row) => [row.questionId, row._count.questionId]));
+
+  return questions.map((question) => ({
+    id: question.id,
+    chapterCode: question.concept.topic.chapter.code,
+    conceptId: question.conceptId,
+    type: question.type,
+    codeLanguage: question.codeLanguage,
+    marks: question.marks,
+    seenCount: seenCounts.get(question.id) ?? 0,
+  }));
+}

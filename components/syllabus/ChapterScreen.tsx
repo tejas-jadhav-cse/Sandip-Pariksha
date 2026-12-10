@@ -10,6 +10,7 @@ import {Link} from '@astryxdesign/core/Link';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
+import {QuickTestCard} from '../practice/QuickTestCard';
 import {useIsPhone} from '../useIsPhone';
 import styles from './ChapterScreen.module.css';
 import type {ChapterView, ConceptView, FileView} from './student-types';
@@ -23,9 +24,8 @@ import type {ChapterView, ConceptView, FileView} from './student-types';
  * tabs. It is the one layout in this project that cannot be a media query:
  * tabs have to know which section is showing.
  *
- * The quick test is a placeholder until M6 builds the paper engine. It is here
- * rather than left out because the slot it occupies is what makes the concept
- * page feel finished, and an honest "coming with practice tests" beats a gap.
+ * The quick test is the paper engine's smallest paper: five objective
+ * questions from this one concept, checked one at a time (spec §8.1).
  */
 
 type Panel = 'explanation' | 'mindmap' | 'quiz';
@@ -222,7 +222,9 @@ function ConceptPanel({
       {showExplanation ? (
         <Card padding={6}>
           <Stack gap={3}>
-            <HStack justify="between" vAlign="center" gap={3}>
+            {/* Wraps on a phone: the eyebrow carries a topic name and squeezed
+                the Bookmark button down to "Book…" at 390px. */}
+            <HStack justify="between" vAlign="center" gap={3} wrap="wrap">
               <Text color="secondary" type="supporting" weight="semibold">
                 {t('conceptEyebrow', {
                   number: concept.number,
@@ -273,17 +275,7 @@ function ConceptPanel({
         </Card>
       ) : null}
 
-      {showQuiz ? (
-        <Card padding={6}>
-          <Stack gap={3}>
-            <HStack justify="between" vAlign="center" wrap="wrap" gap={2}>
-              <Heading level={3}>{t('quickTestTitle', {name: concept.name})}</Heading>
-              <Badge variant="yellow" label={t('quickTestSoonBadge')} />
-            </HStack>
-            <Text color="secondary">{t('quickTestSoon')}</Text>
-          </Stack>
-        </Card>
-      ) : null}
+      {showQuiz ? <QuickTestCard conceptId={concept.id} conceptName={concept.name} /> : null}
     </Stack>
   );
 }

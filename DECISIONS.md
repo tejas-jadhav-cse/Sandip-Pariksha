@@ -561,3 +561,46 @@ SCI or COM.
 
 The page loads at most 500 rows and says so in its subtitle; a bank that
 outgrows one page needs paging, not a bigger number.
+
+### D-44 · A loose practice kind takes a thin bank; a blueprint paper does not
+
+A full mock, a custom mock and a chapter test are shaped by the blueprint, so
+a cell that cannot be filled refuses the whole paper and reports the short
+cells (spec §8.1). A quick test, a concept test and a mistakes run are not:
+they ask for five, ten or twenty questions and hand back what there is.
+
+The difference is what the paper claims. A board-pattern paper that silently
+drops its two Q5 questions teaches a student that 74 marks is the exam. Five
+questions on one concept claims nothing but "five questions on this concept",
+and a concept with three of them is better practised than refused. The result
+carries `requested` alongside the items so a screen can say which it got.
+
+### D-45 · Roll-ups are written on submit, not queued
+
+`ConceptStat` and `TypeStat` are updated inside `finishAttempt`, in the same
+transaction as the score. Spec §9.3 lists them as a BullMQ job, and for the
+nightly batch aggregates (§14.3) that is still right — but these two are read
+by the page the student lands on immediately afterwards. A queued job means a
+result screen that disagrees with the progress page for as long as the worker
+takes. Two upserts per concept is a cost worth paying at the keystroke.
+
+### D-46 · The custom-mock builder runs the server's own arithmetic
+
+`summariseCustomMock` is imported into the browser, so the "35 marks · 70
+minutes · 20 questions" aside is computed by the same pure function that
+`generateCustomMock` then fills. A second implementation in the component
+would be a second implementation to drift, and the student would find out by
+starting a paper that was not the one the aside promised.
+
+This sends the blueprint to the browser. It is the board's published mark
+distribution and the chapter pages already print it, so there is nothing in it
+a student should not have. Answer keys are a different matter and never travel
+(spec §8.3).
+
+### D-47 · Choosing the Q6 pairs is not its own code path
+
+`selectMatchPairs` is gone. A Q6 cell is a blueprint cell like any other —
+"chapter 3 supplies one pair" — so `paper.ts` fills it through the same
+`cellsFor`/`fill` pair as Q1 through Q8B, which also gives it least-seen-first
+selection for free. `match.ts` now only assembles the displayed question from
+the pairs it is handed.

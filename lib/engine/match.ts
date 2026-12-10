@@ -10,9 +10,10 @@
  * item in the right column, so four left items face five right items and the
  * last pair cannot be got by elimination.
  *
- * Pure: picking and assembling only. Reading the bank is the caller's job.
+ * Pure: assembling only. Choosing which pairs a paper gets is one cell of the
+ * blueprint like any other, so it lives in `paper.ts` with the rest of them —
+ * which is also where a pair benefits from least-seen-first selection.
  */
-import type {Blueprint} from './blueprint';
 import {type Rng, pick, shuffle} from './random';
 
 /** One bank row, already read out of the database. */
@@ -39,49 +40,6 @@ export interface AssembledMatch {
 
 /** How many spare items the right column carries beyond the pairs. */
 export const EXTRA_RIGHT_ITEMS = 1;
-
-export interface ShortCell {
-  chapterCode: string;
-  section: 'Q6';
-  need: number;
-  have: number;
-}
-
-export type MatchSelection =
-  {ok: true; pairs: MatchPairItem[]} | {ok: false; shortCells: ShortCell[]};
-
-/**
- * Picks the Q6 pairs a paper needs: the blueprint's Q6 column says how many
- * pairs each chapter contributes (1 mark = 1 pair), and they come from that
- * chapter's pool.
- *
- * Returns the short cells rather than a smaller question — spec §8.1 is
- * explicit that a paper is never silently reduced.
- */
-export function selectMatchPairs(
-  blueprint: Blueprint,
-  poolByChapter: Record<string, MatchPairItem[]>,
-  rng: Rng,
-): MatchSelection {
-  const pairs: MatchPairItem[] = [];
-  const shortCells: ShortCell[] = [];
-
-  for (const [chapterCode, row] of Object.entries(blueprint.matrix)) {
-    // A Q6 cell counts pairs, not marks-worth-of-questions.
-    const need = row.Q6 ?? 0;
-    if (need <= 0) continue;
-
-    const pool = poolByChapter[chapterCode] ?? [];
-    if (pool.length < need) {
-      shortCells.push({chapterCode, section: 'Q6', need, have: pool.length});
-      continue;
-    }
-    pairs.push(...pick(pool, need, rng));
-  }
-
-  if (shortCells.length > 0) return {ok: false, shortCells};
-  return {ok: true, pairs};
-}
 
 /**
  * Builds the single displayed Q6 from the chosen pairs.

@@ -1,0 +1,866 @@
+import {AttemptStatus, PaperKind, PubStatus, SubmitReason} from '@prisma/client';
+import type {CurrentUser} from '../auth/current-user';
+import type {SectionCode} from '../engine/blueprint';
+import {
+  type BankQuestion,
+  type ShortCell,
+  generateChapterTest,
+  generateConceptTest,
+  generateCustomMock,
+  generateFullMock,
+  generateMistakesPractice,
+  generateQuickTest,
+} from '../engine/paper';
+import {mulberry32, newShuffleSeed} from '../engine/random';
+import {
+  type Score,
+  type ScoringRules,
+  acceptedSpellings,
+  isAutoChecked,
+  scoreAuto,
+} from '../engine/score';
+import {
+  type PaperItemRef,
+  type ViewQuestion,
+  type ViewableQuestion,
+  buildPaperView,
+  matchRightColumn,
+  optionOrder,
+  toCanonicalIndex,
+  toCanonicalIndexes,
+} from '../engine/view';
+import {prisma} from '../prisma';
+import type {QuestionTypeCode} from '../questions/definition';
+import {scoringRules} from '../scoring';
+import {type StudentContext, loadBank, studentContext} from './context';
+
+/**
+ * Starting, taking and finishing a practice paper (spec §8, §9, §12.2).
+ *
+ * The rule that shapes this file: a student's browser is never told anything
+ * it has not earned. `practiceView` sends the questions with no key attached;
+ * `answerPractice` checks one question on the server and sends back the verdict
+ * for that one question only. An instant-feedback test is instant because the
+ * server answers quickly, not because the answers were sitting in the page.
+ *
+ * Everything the student posts is in display space — "I picked the second
+ * option" — and is mapped back through the attempt's seed before it is stored,
+ * so what lands in `Response.answer` means the same thing whatever order the
+ * screen happened to show.
+ */
+
+// ---------------------------------------------------------------------------
+// Kinds and settings
+// ---------------------------------------------------------------------------
+
+/** Practice kinds answer one question at a time and show the answer at once. */
+export const INSTANT_FEEDBACK_KINDS: readonly PaperKind[] = [
+  PaperKind.QUICK,
+  PaperKind.CONCEPT,
+  PaperKind.CHAPTER,
+  PaperKind.PRACTICE,
+];
+
+/** Kinds that open in the board-style exam screen (spec §1, §10). */
+export const EXAM_SCREEN_KINDS: readonly PaperKind[] = [
+  PaperKind.FULL_MOCK,
+  PaperKind.CUSTOM,
+  PaperKind.MODEL,
+  PaperKind.PYQ,
+  PaperKind.SERIES,
+  PaperKind.LIVE,
+];
+
+export interface PaperSettings {
+  instantFeedback: boolean;
+  examScreen: boolean;
+  allowRetake: boolean;
+}
+
+export function paperSettings(value: unknown): PaperSettings {
+  const raw = (value ?? {}) as Partial<PaperSettings>;
+  return {
+    instantFeedback: raw.instantFeedback === true,
+    examScreen: raw.examScreen === true,
+    allowRetake: raw.allowRetake !== false,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Starting
+// ---------------------------------------------------------------------------
+
+export type StartRequest =
+  | {kind: 'QUICK'; conceptId: string}
+  | {kind: 'CONCEPT'; conceptIds: string[]}
+  | {kind: 'CHAPTER'; chapterCode: string}
+  | {kind: 'PRACTICE'}
+  | {kind: 'CUSTOM'; chapterCodes: string[]; sections?: SectionCode[]}
+  | {kind: 'FULL_MOCK'};
+
+export type StartResult =
+  | {ok: true; attemptId: string; paperId: string; kind: PaperKind; questionCount: number}
+  | {ok: false; reason: 'short'; shortCells: ShortCell[]}
+  | {ok: false; reason: 'empty'}
+  | {ok: false; reason: 'unavailable'};
+
+/**
+ * Builds a paper and the attempt that goes with it.
+ *
+ * The paper belongs to this student (`forUserId`): a generated mock is one
+ * student's draw from the bank and means nothing to anyone else. Faculty-built
+ * papers (M9) are the ones with no owner.
+ */
+export async function startAttempt(user: CurrentUser, request: StartRequest): Promise<StartResult> {
+  const context = await studentContext(user);
+  if (!context || !context.standardIsLive) return {ok: false, reason: 'unavailable'};
+
+  const built = await buildPaper(context, request);
+  if (!built.ok) return built;
+
+  const {items, totalMarks, durationMin, title, kind} = built;
+  if (items.length === 0) return {ok: false, reason: 'empty'};
+
+  const instantFeedback = INSTANT_FEEDBACK_KINDS.includes(kind);
+
+  const paper = await prisma.paper.create({
+    data: {
+      title,
+      kind,
+      streamId: context.streamId,
+      durationMin,
+      totalMarks,
+      status: PubStatus.PUBLISHED,
+      forUserId: context.userId,
+      settings: {
+        instantFeedback,
+        examScreen: EXAM_SCREEN_KINDS.includes(kind),
+        allowRetake: true,
+      },
+      items: {
+        create: items.map((item) => ({
+          section: item.section,
+          position: item.position,
+          questionId: item.questionId,
+          orGroup: item.orGroup,
+        })),
+      },
+    },
+    select: {id: true},
+  });
+
+  const attempt = await prisma.attempt.create({
+    data: {
+      userId: context.userId,
+      paperId: paper.id,
+      shuffleSeed: newShuffleSeed(),
+      deadlineAt: durationMin ? new Date(Date.now() + durationMin * 60_000) : null,
+    },
+    select: {id: true},
+  });
+
+  return {
+    ok: true,
+    attemptId: attempt.id,
+    paperId: paper.id,
+    kind,
+    questionCount: items.length,
+  };
+}
+
+interface BuiltPaper {
+  ok: true;
+  kind: PaperKind;
+  title: string;
+  items: PaperItemRef[];
+  totalMarks: number;
+  durationMin: number | null;
+}
+
+async function buildPaper(
+  context: StudentContext,
+  request: StartRequest,
+): Promise<BuiltPaper | Exclude<StartResult, {ok: true}>> {
+  const seedRng = seededRng();
+
+  switch (request.kind) {
+    case 'QUICK': {
+      const concept = await conceptIn(context, request.conceptId);
+      if (!concept) return {ok: false, reason: 'unavailable'};
+
+      const bank = await loadBank(context, {conceptIds: [concept.id]});
+      const made = generateQuickTest(bank, concept.id, seedRng);
+      return made.ok
+        ? {
+            ok: true,
+            kind: PaperKind.QUICK,
+            title: `Quick test · ${concept.name}`,
+            ...made.paper,
+          }
+        : {ok: false, reason: 'short', shortCells: made.shortCells};
+    }
+
+    case 'CONCEPT': {
+      const concepts = await conceptsIn(context, request.conceptIds);
+      if (concepts.length === 0) return {ok: false, reason: 'unavailable'};
+
+      const bank = await loadBank(context, {conceptIds: concepts.map((c) => c.id)});
+      const made = generateConceptTest(
+        bank,
+        concepts.map((concept) => concept.id),
+        seedRng,
+      );
+      return made.ok
+        ? {
+            ok: true,
+            kind: PaperKind.CONCEPT,
+            title:
+              concepts.length === 1
+                ? `Concept test · ${concepts[0]!.name}`
+                : `Concept test · ${concepts.length} concepts`,
+            ...made.paper,
+          }
+        : {ok: false, reason: 'short', shortCells: made.shortCells};
+    }
+
+    case 'CHAPTER': {
+      const chapter = context.chapters.find((entry) => entry.code === request.chapterCode);
+      if (!chapter) return {ok: false, reason: 'unavailable'};
+
+      const bank = await loadBank(context, {chapterCodes: [chapter.code]});
+      const made = generateChapterTest(context.blueprint, bank, chapter.code, seedRng);
+      return made.ok
+        ? {
+            ok: true,
+            kind: PaperKind.CHAPTER,
+            title: `Chapter test · ${chapter.number} ${chapter.name}`,
+            ...made.paper,
+          }
+        : {ok: false, reason: 'short', shortCells: made.shortCells};
+    }
+
+    case 'PRACTICE': {
+      const wrong = await mistakeQuestions(context);
+      const made = generateMistakesPractice(wrong, context.blueprint);
+      return made.ok
+        ? {ok: true, kind: PaperKind.PRACTICE, title: 'My mistakes', ...made.paper}
+        : {ok: false, reason: 'short', shortCells: made.shortCells};
+    }
+
+    case 'CUSTOM': {
+      const codes = context.chapters
+        .filter((chapter) => request.chapterCodes.includes(chapter.code))
+        .map((chapter) => chapter.code);
+      if (codes.length === 0) return {ok: false, reason: 'unavailable'};
+
+      const bank = await loadBank(context, {chapterCodes: codes});
+      const made = generateCustomMock(
+        context.blueprint,
+        bank,
+        {chapterCodes: codes, sections: request.sections},
+        seedRng,
+      );
+      return made.ok
+        ? {
+            ok: true,
+            kind: PaperKind.CUSTOM,
+            title: `Custom mock · ${codes.length} chapter${codes.length === 1 ? '' : 's'}`,
+            ...made.paper,
+          }
+        : {ok: false, reason: 'short', shortCells: made.shortCells};
+    }
+
+    case 'FULL_MOCK': {
+      const bank = await loadBank(context);
+      const made = generateFullMock(context.blueprint, bank, seedRng);
+      return made.ok
+        ? {
+            ok: true,
+            kind: PaperKind.FULL_MOCK,
+            title: `Full mock · ${context.streamName}`,
+            ...made.paper,
+          }
+        : {ok: false, reason: 'short', shortCells: made.shortCells};
+    }
+  }
+}
+
+/**
+ * The generator's own randomness, which decides WHICH questions a paper gets.
+ * The attempt's `shuffleSeed` is a different seed and decides the order they
+ * are shown in: a paper is drawn once, and displayed as often as the student
+ * reloads.
+ */
+function seededRng() {
+  return mulberry32(newShuffleSeed());
+}
+
+async function conceptIn(context: StudentContext, conceptId: string) {
+  return prisma.concept.findFirst({
+    where: {
+      id: conceptId,
+      versionId: context.versionId,
+      topic: {chapter: {streamId: context.streamId}},
+    },
+    select: {id: true, name: true, code: true},
+  });
+}
+
+async function conceptsIn(context: StudentContext, conceptIds: readonly string[]) {
+  return prisma.concept.findMany({
+    where: {
+      id: {in: [...conceptIds]},
+      versionId: context.versionId,
+      topic: {chapter: {streamId: context.streamId}},
+    },
+    select: {id: true, name: true, code: true},
+  });
+}
+
+/**
+ * Questions this student has got wrong, most recently first (spec §8.1).
+ *
+ * "Wrong" is the latest word on it: a question answered wrongly in October and
+ * right in November is not a mistake any more, and putting it back in front of
+ * the student would be busywork.
+ */
+async function mistakeQuestions(context: StudentContext): Promise<BankQuestion[]> {
+  const responses = await prisma.response.findMany({
+    where: {attempt: {userId: context.userId}, isCorrect: {not: null}},
+    orderBy: {attempt: {startedAt: 'desc'}},
+    select: {questionId: true, isCorrect: true},
+  });
+
+  const latest = new Map<string, boolean>();
+  for (const response of responses) {
+    if (!latest.has(response.questionId)) latest.set(response.questionId, response.isCorrect!);
+  }
+
+  const wrongIds = [...latest.entries()]
+    .filter(([, correct]) => !correct)
+    .map(([questionId]) => questionId);
+  if (wrongIds.length === 0) return [];
+
+  const bank = await loadBank(context);
+  const byId = new Map(bank.map((question) => [question.id, question]));
+  return wrongIds.flatMap((id) => {
+    const question = byId.get(id);
+    return question ? [question] : [];
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Taking
+// ---------------------------------------------------------------------------
+
+export interface PracticeQuestion extends ViewQuestion {
+  bookmarked: boolean;
+  /** The verdict, once this question has been answered. */
+  result: AnswerResult | null;
+}
+
+export interface PracticeView {
+  attemptId: string;
+  paperId: string;
+  kind: PaperKind;
+  title: string;
+  instantFeedback: boolean;
+  status: AttemptStatus;
+  totalMarks: number;
+  scoreTotal: number | null;
+  questions: PracticeQuestion[];
+}
+
+/**
+ * The paper as this student's screen needs it — with nothing in it that would
+ * answer a question (spec §8.3).
+ *
+ * A question they have already answered carries its verdict, because they have
+ * seen it; one they have not carries `result: null`.
+ */
+export async function practiceView(
+  user: CurrentUser,
+  attemptId: string,
+): Promise<PracticeView | null> {
+  const loaded = await loadAttempt(user, attemptId);
+  if (!loaded) return null;
+
+  const {attempt, paper, items, questions, settings} = loaded;
+  const rules = await scoringRules();
+
+  const [responses, bookmarks] = await Promise.all([
+    prisma.response.findMany({where: {attemptId: attempt.id}}),
+    prisma.bookmark.findMany({
+      where: {userId: user.id, questionId: {in: questions.map((question) => question.id)}},
+      select: {questionId: true},
+    }),
+  ]);
+
+  const answered = new Map(responses.map((response) => [response.questionId, response]));
+  const bookmarked = new Set(bookmarks.map((row) => row.questionId));
+
+  const view = buildPaperView(attempt.shuffleSeed, items, questions.map(toViewable));
+
+  const byId = new Map(questions.map((question) => [question.id, question]));
+
+  const flat: PracticeQuestion[] = view.flatMap((section) =>
+    section.questions.map((question) => {
+      const ids = question.pairs
+        ? question.pairs.map((pair) => pair.questionId)
+        : [question.questionId];
+      const done = ids.every((id) => answered.has(id));
+
+      return {
+        ...question,
+        bookmarked: ids.some((id) => bookmarked.has(id)),
+        result:
+          done && settings.instantFeedback
+            ? verdictFor(ids, byId, answered, attempt.shuffleSeed, question, rules)
+            : null,
+      };
+    }),
+  );
+
+  return {
+    attemptId: attempt.id,
+    paperId: paper.id,
+    kind: paper.kind,
+    title: paper.title,
+    instantFeedback: settings.instantFeedback,
+    status: attempt.status,
+    totalMarks: paper.totalMarks,
+    scoreTotal: attempt.scoreTotal,
+    questions: flat,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Answering
+// ---------------------------------------------------------------------------
+
+export type DisplayAnswer =
+  | {kind: 'text'; value: string}
+  | {kind: 'bool'; value: boolean}
+  | {kind: 'choice'; indexes: number[]}
+  | {kind: 'match'; rightIndex: number}
+  | {kind: 'none'};
+
+export interface AnswerInput {
+  questionId: string;
+  answer: DisplayAnswer;
+}
+
+/** What the right answer was, in the space the screen is drawing in. */
+export interface CorrectAnswerView {
+  text?: string;
+  bool?: boolean;
+  /** Display indexes, so the screen can tick them without re-ordering. */
+  indexes?: number[];
+  pairs?: {questionId: string; rightIndex: number}[];
+}
+
+export interface AnswerResult {
+  isCorrect: boolean;
+  marksAwarded: number;
+  marksPossible: number;
+  correct: CorrectAnswerView;
+  explanation: string | null;
+}
+
+export type AnswerOutcome =
+  | {ok: true; result: AnswerResult | null}
+  | {ok: false; reason: 'gone' | 'closed' | 'unknown-question'};
+
+/**
+ * Saves one displayed question's answer and, on a practice paper, says how it
+ * went.
+ *
+ * It takes a list because Q6 is four bank questions behind one screen control
+ * (D-16): the student fills in four selects and presses one button.
+ */
+export async function answerPractice(
+  user: CurrentUser,
+  attemptId: string,
+  inputs: readonly AnswerInput[],
+): Promise<AnswerOutcome> {
+  const loaded = await loadAttempt(user, attemptId);
+  if (!loaded) return {ok: false, reason: 'gone'};
+
+  const {attempt, items, questions, settings} = loaded;
+  if (attempt.status !== AttemptStatus.IN_PROGRESS) return {ok: false, reason: 'closed'};
+
+  const byId = new Map(questions.map((question) => [question.id, question]));
+  if (inputs.some((input) => !byId.has(input.questionId))) {
+    return {ok: false, reason: 'unknown-question'};
+  }
+
+  const rules = await scoringRules();
+  const rightColumn = matchRightColumn(attempt.shuffleSeed, items, questions.map(toViewable));
+
+  for (const input of inputs) {
+    const question = byId.get(input.questionId)!;
+    const canonical = toCanonicalAnswer(input.answer, question, attempt.shuffleSeed, rightColumn);
+    const score = isAutoChecked(question.type)
+      ? scoreAuto(scorable(question), canonical, rules)
+      : null;
+
+    await prisma.response.upsert({
+      where: {attemptId_questionId: {attemptId: attempt.id, questionId: question.id}},
+      create: {
+        attemptId: attempt.id,
+        questionId: question.id,
+        answer: canonical as never,
+        visited: true,
+        isCorrect: score?.isCorrect ?? null,
+        marksAwarded: score?.marksAwarded ?? null,
+      },
+      update: {
+        answer: canonical as never,
+        visited: true,
+        isCorrect: score?.isCorrect ?? null,
+        marksAwarded: score?.marksAwarded ?? null,
+      },
+    });
+  }
+
+  if (!settings.instantFeedback) return {ok: true, result: null};
+
+  const answered = await prisma.response.findMany({
+    where: {attemptId: attempt.id, questionId: {in: inputs.map((input) => input.questionId)}},
+  });
+  const responses = new Map(answered.map((response) => [response.questionId, response]));
+
+  const view = buildPaperView(attempt.shuffleSeed, items, questions.map(toViewable));
+  const shown = view
+    .flatMap((section) => section.questions)
+    .find((question) =>
+      question.pairs
+        ? question.pairs.some((pair) => pair.questionId === inputs[0]?.questionId)
+        : question.questionId === inputs[0]?.questionId,
+    );
+  if (!shown) return {ok: false, reason: 'unknown-question'};
+
+  const ids = shown.pairs ? shown.pairs.map((pair) => pair.questionId) : [shown.questionId];
+
+  return {
+    ok: true,
+    result: verdictFor(ids, byId, responses, attempt.shuffleSeed, shown, rules),
+  };
+}
+
+/** A bank question as every path in this file reads it. */
+interface StoredQuestionRow {
+  id: string;
+  type: QuestionTypeCode;
+  body: string;
+  options: unknown;
+  answerKey: unknown;
+  acceptedAnswers: string[];
+  explanation: string | null;
+  marks: number;
+  codeLanguage: string | null;
+  conceptId: string;
+}
+
+function verdictFor(
+  ids: readonly string[],
+  byId: Map<string, StoredQuestionRow>,
+  responses: Map<string, {isCorrect: boolean | null; marksAwarded: number | null}>,
+  seed: number,
+  shown: ViewQuestion,
+  rules: ScoringRules,
+): AnswerResult {
+  const marksAwarded = ids.reduce((total, id) => total + (responses.get(id)?.marksAwarded ?? 0), 0);
+  const marksPossible = ids.reduce((total, id) => total + (byId.get(id)?.marks ?? 0), 0);
+  const isCorrect = ids.every((id) => responses.get(id)?.isCorrect === true);
+
+  return {
+    isCorrect,
+    marksAwarded,
+    marksPossible,
+    correct: correctAnswerView(ids, byId, seed, shown, rules),
+    explanation: byId.get(ids[0]!)?.explanation ?? null,
+  };
+}
+
+function correctAnswerView(
+  ids: readonly string[],
+  byId: Map<string, StoredQuestionRow>,
+  seed: number,
+  shown: ViewQuestion,
+  rules: ScoringRules,
+): CorrectAnswerView {
+  const first = byId.get(ids[0]!);
+  if (!first) return {};
+
+  switch (first.type) {
+    case 'FIB':
+      return {text: acceptedSpellings(scorable(first))[0] ?? ''};
+    case 'TF':
+      return {bool: first.answerKey === true};
+    case 'MCQ1':
+    case 'MCQ2':
+    case 'MCQ3': {
+      const count = Array.isArray(first.options) ? first.options.length : 0;
+      const order = optionOrder(seed, first.id, count);
+      const canonical = Array.isArray(first.answerKey)
+        ? (first.answerKey as number[])
+        : typeof first.answerKey === 'number'
+          ? [first.answerKey]
+          : [];
+      // order[display] = canonical, so the screen's index is the position of
+      // the canonical one inside the order.
+      return {indexes: canonical.map((index) => order.indexOf(index)).filter((i) => i >= 0)};
+    }
+    case 'MATCH': {
+      const right = shown.rightColumn ?? [];
+      return {
+        pairs: ids.map((id) => {
+          const question = byId.get(id);
+          const key = typeof question?.answerKey === 'string' ? question.answerKey : '';
+          return {questionId: id, rightIndex: right.indexOf(key)};
+        }),
+      };
+    }
+    default:
+      void rules;
+      return {};
+  }
+}
+
+/** Maps what the screen sent into what the bank means (spec §8.2). */
+export function toCanonicalAnswer(
+  answer: DisplayAnswer,
+  question: {id: string; type: QuestionTypeCode; options: unknown},
+  seed: number,
+  rightColumn: readonly string[],
+): string | boolean | number | number[] | null {
+  switch (answer.kind) {
+    case 'none':
+      return null;
+    case 'text':
+      return answer.value;
+    case 'bool':
+      return answer.value;
+    case 'match':
+      return rightColumn[answer.rightIndex] ?? null;
+    case 'choice': {
+      const count = Array.isArray(question.options) ? question.options.length : 0;
+      const order = optionOrder(seed, question.id, count);
+      if (question.type === 'MCQ1') {
+        return toCanonicalIndex(order, answer.indexes[0] ?? -1);
+      }
+      return toCanonicalIndexes(order, answer.indexes);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Finishing
+// ---------------------------------------------------------------------------
+
+export interface AttemptResult {
+  attemptId: string;
+  paperId: string;
+  kind: PaperKind;
+  title: string;
+  scoreAuto: number;
+  scoreTotal: number | null;
+  totalMarks: number;
+  manualPending: boolean;
+  answered: number;
+  correct: number;
+  questionCount: number;
+}
+
+/**
+ * Closes an attempt and scores what a machine can (spec §9.3).
+ *
+ * The roll-ups are written here rather than queued. Spec §9.3 puts them on
+ * BullMQ, which is right for a 300-student live exam; for a five-question quick
+ * test it would mean the concept's dot on the syllabus tree moves a second or
+ * two after the student has gone back to look at it (DECISIONS.md D-45).
+ */
+export async function finishAttempt(
+  user: CurrentUser,
+  attemptId: string,
+  reason: SubmitReason = SubmitReason.USER,
+): Promise<AttemptResult | null> {
+  const loaded = await loadAttempt(user, attemptId);
+  if (!loaded) return null;
+
+  const {attempt, paper, questions} = loaded;
+  const rules = await scoringRules();
+
+  const responses = await prisma.response.findMany({where: {attemptId: attempt.id}});
+  const byId = new Map(questions.map((question) => [question.id, question]));
+
+  // Named apart from the imported `scoreAuto`, which this loop calls.
+  let autoMarks = 0;
+  let correct = 0;
+  const scored: {questionId: string; score: Score}[] = [];
+
+  for (const response of responses) {
+    const question = byId.get(response.questionId);
+    if (!question || !isAutoChecked(question.type)) continue;
+
+    const score = scoreAuto(scorable(question), response.answer as never, rules);
+    if (!score) continue;
+    scored.push({questionId: question.id, score});
+    autoMarks += score.marksAwarded;
+    if (score.isCorrect) correct += 1;
+  }
+
+  const manualPending = questions.some((question) => !isAutoChecked(question.type));
+
+  await prisma.$transaction([
+    ...scored.map(({questionId, score}) =>
+      prisma.response.update({
+        where: {attemptId_questionId: {attemptId: attempt.id, questionId}},
+        data: {isCorrect: score.isCorrect, marksAwarded: score.marksAwarded},
+      }),
+    ),
+    prisma.attempt.update({
+      where: {id: attempt.id},
+      data: {
+        status: AttemptStatus.SUBMITTED,
+        submittedAt: new Date(),
+        submitReason: reason,
+        scoreAuto: autoMarks,
+        scoreTotal: manualPending ? null : autoMarks,
+        manualPending,
+      },
+    }),
+  ]);
+
+  await rollUp(user.id, scored, byId);
+
+  return {
+    attemptId: attempt.id,
+    paperId: paper.id,
+    kind: paper.kind,
+    title: paper.title,
+    scoreAuto: autoMarks,
+    scoreTotal: manualPending ? null : autoMarks,
+    totalMarks: paper.totalMarks,
+    manualPending,
+    answered: responses.filter((response) => response.answer !== null).length,
+    correct,
+    questionCount: questions.length,
+  };
+}
+
+/**
+ * Concept and question-type roll-ups (spec §14.1).
+ *
+ * These are what the syllabus tree's dots, the weak-concept list and the
+ * question-type bars read, so they are written with the attempt rather than
+ * computed on every page load.
+ */
+async function rollUp(
+  userId: string,
+  scored: readonly {questionId: string; score: Score}[],
+  byId: Map<string, StoredQuestionRow>,
+): Promise<void> {
+  const now = new Date();
+
+  for (const {questionId, score} of scored) {
+    const question = byId.get(questionId);
+    if (!question) continue;
+
+    await prisma.conceptStat.upsert({
+      where: {userId_conceptId: {userId, conceptId: question.conceptId}},
+      create: {
+        userId,
+        conceptId: question.conceptId,
+        attempts: 1,
+        correct: score.isCorrect ? 1 : 0,
+        lastAt: now,
+      },
+      update: {
+        attempts: {increment: 1},
+        correct: {increment: score.isCorrect ? 1 : 0},
+        lastAt: now,
+      },
+    });
+
+    await prisma.typeStat.upsert({
+      where: {userId_qtype: {userId, qtype: question.type}},
+      create: {
+        userId,
+        qtype: question.type,
+        attempts: 1,
+        correct: score.marksAwarded,
+        possible: question.marks,
+      },
+      update: {
+        attempts: {increment: 1},
+        correct: {increment: score.marksAwarded},
+        possible: {increment: question.marks},
+      },
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Shared loading
+// ---------------------------------------------------------------------------
+
+async function loadAttempt(user: CurrentUser, attemptId: string) {
+  const attempt = await prisma.attempt.findFirst({
+    where: {id: attemptId, userId: user.id},
+  });
+  if (!attempt) return null;
+
+  const paper = await prisma.paper.findUnique({
+    where: {id: attempt.paperId},
+    include: {items: {orderBy: [{section: 'asc'}, {position: 'asc'}]}},
+  });
+  if (!paper) return null;
+
+  const questions = await prisma.question.findMany({
+    where: {id: {in: paper.items.map((item) => item.questionId)}},
+    select: {
+      id: true,
+      type: true,
+      body: true,
+      options: true,
+      answerKey: true,
+      acceptedAnswers: true,
+      explanation: true,
+      marks: true,
+      codeLanguage: true,
+      conceptId: true,
+    },
+  });
+
+  const items: PaperItemRef[] = paper.items.map((item) => ({
+    section: item.section as SectionCode,
+    position: item.position,
+    questionId: item.questionId,
+    orGroup: item.orGroup,
+  }));
+
+  return {attempt, paper, items, questions, settings: paperSettings(paper.settings)};
+}
+
+function toViewable(question: StoredQuestionRow): ViewableQuestion {
+  return {
+    id: question.id,
+    type: question.type,
+    body: question.body,
+    marks: question.marks,
+    codeLanguage: question.codeLanguage,
+    options: question.options as ViewableQuestion['options'],
+    matchRight: typeof question.answerKey === 'string' ? question.answerKey : null,
+  };
+}
+
+function scorable(question: StoredQuestionRow) {
+  return {
+    type: question.type,
+    answerKey: question.answerKey,
+    acceptedAnswers: question.acceptedAnswers,
+    marks: question.marks,
+  };
+}

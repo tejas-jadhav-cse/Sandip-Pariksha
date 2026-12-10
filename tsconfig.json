@@ -28,7 +28,8 @@
     "**/*.tsx",
     "**/*.mjs",
     ".next/types/**/*.ts",
+    ".next-build/types/**/*.ts",
     "astryx-themes.js"
   ],
-  "exclude": ["node_modules", ".next", "dist", "theme.template.ts"]
+  "exclude": ["node_modules", ".next", ".next-build", "dist", "theme.template.ts"]
 }

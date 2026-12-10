@@ -455,9 +455,6 @@
     "mindMap": "Mind map",
     "mindMapViewer": "Mind map for {name}",
     "noMindMap": "No mind map has been uploaded for this concept yet.",
-    "quickTestTitle": "Quick test · {name}",
-    "quickTestSoonBadge": "Coming soon",
-    "quickTestSoon": "Five questions on this concept, with instant feedback, arrive with practice.",
     "comingSoonBody": "Std {standard} is set up but not open yet. Its syllabus changes with the new state pattern, and will be loaded when it is published.",
     "comingSoonHint": "Your teacher will tell you when it opens."
   },
@@ -620,5 +617,155 @@
     "previewShortBox": "Write your answer in two or three lines",
     "matchLeft": "Left",
     "matchRight": "Right"
+  },
+  "practice": {
+    "title": "Practice and tests",
+    "subtitle": "Every paper follows the {stream} board blueprint. Mocks open in the desktop exam screen.",
+    "tab": {
+      "practice": "Practice",
+      "mocks": "Full mocks",
+      "model": "Model papers",
+      "pyq": "PYQs",
+      "series": "Test series",
+      "custom": "Custom mock",
+      "bookmarks": "Bookmarks",
+      "mistakes": "Mistakes"
+    },
+    "kind": {
+      "FULL_MOCK": "Mock",
+      "CUSTOM": "Mock",
+      "MODEL": "Model",
+      "PYQ": "PYQ",
+      "SERIES": "Series",
+      "LIVE": "Live",
+      "CHAPTER": "Practice",
+      "CONCEPT": "Practice",
+      "QUICK": "Practice",
+      "PRACTICE": "Practice"
+    },
+    "typeShort": {
+      "FIB": "Q1 Fill in the blanks",
+      "TF": "Q2 True or false",
+      "MCQ1": "Q3 One correct",
+      "MCQ2": "Q4 Two correct",
+      "MCQ3": "Q5 Three correct",
+      "MATCH": "Q6 Match",
+      "SHORT": "Q7 Short answer",
+      "CODE": "Q8 Code"
+    },
+    "section": {
+      "Q1": "Q1 Fill in the blanks",
+      "Q2": "Q2 True or false",
+      "Q3": "Q3 MCQ, one correct",
+      "Q4": "Q4 MCQ, two correct",
+      "Q5": "Q5 MCQ, three correct",
+      "Q6": "Q6 Match the following",
+      "Q7": "Q7 Short answer",
+      "Q8": "Q8 HTML / JavaScript code"
+    },
+    "description": {
+      "mistakes": "{count, plural, one {The one question you got wrong} other {The # questions you got wrong}}, in one go.",
+      "chapterTest": "Q1–Q6 types, in board proportion, with the answer after each one.",
+      "fullMock": "All chapters, the exact board blueprint, in the exam screen."
+    },
+    "chapterTestTitle": "{chapter} · chapter test",
+    "metaUntimed": "{marks} m · untimed",
+    "metaTimed": "{marks} m · {duration}",
+    "bestScore": "Best {marks} / {total}",
+    "accuracySoFar": "{percent}% right so far",
+    "notStarted": "Not started",
+    "start": "Start",
+    "empty": {
+      "practice": {
+        "title": "Nothing to practise yet",
+        "body": "Chapter tests appear as soon as your teacher approves questions for a chapter."
+      },
+      "mocks": {
+        "title": "No full mock yet",
+        "body": "A full mock needs every section of the board paper filled. Your teacher is still building the question bank."
+      },
+      "model": {
+        "title": "No model papers yet",
+        "body": "Model papers are published by your teacher. They will appear here when they are."
+      },
+      "pyq": {
+        "title": "No past papers yet",
+        "body": "Previous year papers are uploaded by your teacher. They will appear here when they are."
+      },
+      "series": {
+        "title": "No test series yet",
+        "body": "A test series is a set of papers with dates on them. Your teacher sets those up."
+      },
+      "custom": {
+        "title": "Choose some chapters",
+        "body": "Tick the chapters you want to practise and the paper is built in board proportion."
+      },
+      "bookmarks": {
+        "title": "No bookmarks yet",
+        "body": "Bookmark a question while you practise and it waits for you here."
+      },
+      "mistakes": {
+        "title": "No mistakes to go back to",
+        "body": "A question you get wrong is kept here until you get it right."
+      }
+    },
+    "shortBank": "This paper cannot be built yet: {cells} still need more questions.",
+    "shortCell": "{chapter} {section}",
+    "cannotBuild": "This paper cannot be built yet. Ask your teacher.",
+    "chooseChapters": "Choose chapters",
+    "boardProportion": "Question types stay in board proportion",
+    "marksInBoardPaper": "{marks} marks in the board paper",
+    "yourCustomMock": "YOUR CUSTOM MOCK",
+    "marks": "marks",
+    "minutes": "minutes",
+    "questions": "questions",
+    "columnSection": "Section",
+    "columnQs": "Qs",
+    "columnMarks": "Marks",
+    "startInExamScreen": "Start in exam screen",
+    "durationNote": "Duration is {duration} min × marks ÷ {total}, rounded up to 5 min.",
+    "quickTestTitle": "Quick test · {name}",
+    "quickTestMeta": "5 questions · instant answers",
+    "quickTestBlurb": "Five questions on this concept. You see the answer after each one.",
+    "quickTestEmpty": "There are no approved questions on this concept yet.",
+    "startQuickTest": "Start quick test",
+    "tryAgain": "Try again",
+    "yourAnswer": "Your answer",
+    "typeTheAnswer": "Type the answer",
+    "true": "True",
+    "false": "False",
+    "selectExactly": "Select exactly {count} options",
+    "matchHint": "Pick the right-hand item that goes with each one.",
+    "matchWith": "Goes with",
+    "choose": "Choose",
+    "checkedByHand": "This type is checked by your teacher.",
+    "correct": "Correct.",
+    "notQuite": "Not quite. The answer is {answer}.",
+    "youSaid": "You said {said}; the answer is {answer}.",
+    "yourPick": "your answer",
+    "seeThePairs": "below",
+    "questionOf": "Question {number} of {count} · {section}",
+    "earned": "{marks} of {total} marks",
+    "bookmark": "Bookmark",
+    "bookmarked": "Bookmarked",
+    "checkAnswer": "Check answer",
+    "nextQuestion": "Next question",
+    "finish": "Finish",
+    "finishedTitle": "Done",
+    "finishedScore": "{marks} out of {total}",
+    "finishedBlurb": "{correct} of {count} right.",
+    "again": "Another five",
+    "backToPractice": "Back to practice",
+    "nothingToPractise": "There is nothing to practise here yet.",
+    "runSubtitle": "{count} questions · {marks} marks · untimed",
+    "opensInExamScreen": "This paper opens in the exam screen, on a desktop.",
+    "openExamScreen": "Open the exam screen",
+    "savedTitle": "Bookmarks and mistakes",
+    "savedSubtitle": "What you saved, and what you got wrong and have not yet got right.",
+    "practiseMistakes": "{count, plural, one {Re-attempt the one mistake} other {Re-attempt # mistakes}}",
+    "removeBookmark": "Remove",
+    "metaQuestions": "{count, plural, one {1 question} other {# questions}} · untimed",
+    "durationHours": "{hours} h {minutes}",
+    "durationMinutes": "{minutes} min"
   }
 }

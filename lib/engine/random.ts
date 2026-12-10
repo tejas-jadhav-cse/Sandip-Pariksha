@@ -42,3 +42,25 @@ export function pick<T>(items: readonly T[], count: number, rng: Rng): T[] {
 export function newShuffleSeed(): number {
   return Math.floor(Math.random() * 2 ** 31);
 }
+
+/**
+ * FNV-1a, 32-bit. Spreads a string id over the seed space.
+ *
+ * Used to give each question and each section its own generator from the one
+ * stored seed, so a question's option order can be recomputed on its own when
+ * an answer arrives — without rebuilding the whole paper, and without storing
+ * a mapping that would then have to be kept in step with it.
+ */
+export function hashId(id: string): number {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < id.length; index += 1) {
+    hash ^= id.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
+/** The generator for one part of a paper: same seed and key, same order. */
+export function streamRng(seed: number, key: string): Rng {
+  return mulberry32((seed ^ hashId(key)) >>> 0);
+}
