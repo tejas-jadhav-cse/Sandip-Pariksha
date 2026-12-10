@@ -4,6 +4,7 @@ import {ExamEntry} from '@/components/exam/ExamEntry';
 import type {ExamPaperView} from '@/components/exam/types';
 import {examView} from '@/lib/attempts/exam';
 import {guardArea} from '@/lib/auth/guard';
+import {getEnv} from '@/lib/env';
 import {prisma} from '@/lib/prisma';
 
 /**
@@ -57,6 +58,9 @@ export default async function ExamScreenPage({params}: {params: Promise<{attempt
       paper={forBrowser}
       durationMin={paper?.durationMin ?? null}
       skipInstructions={view.liveExamId !== null}
+      live={
+        view.liveExamId ? {liveExamId: view.liveExamId, realtimeUrl: getEnv().REALTIME_URL} : null
+      }
     />
   );
 }

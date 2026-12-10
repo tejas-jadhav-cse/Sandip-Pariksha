@@ -26,9 +26,12 @@ export function ExamEntry({
   paper,
   durationMin,
   skipInstructions = false,
+  live = null,
 }: {
   paper: ExamPaperView;
   durationMin: number | null;
+  /** Set only for a live exam: the socket that carries a teacher's orders. */
+  live?: {liveExamId: string; realtimeUrl: string} | null;
   /**
    * A live exam goes straight to the paper. The lobby already showed the
    * board's rules and took the "I have read" tick, and every screen in the
@@ -85,5 +88,5 @@ export function ExamEntry({
     );
   }
 
-  return <ExamScreen paper={paper} />;
+  return <ExamScreen paper={paper} live={live} />;
 }

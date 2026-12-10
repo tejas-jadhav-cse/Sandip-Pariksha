@@ -19,6 +19,7 @@ import {
   toSavedAnswers,
 } from './types';
 import {useCountdown, useExamSync} from './useExamSync';
+import {useLiveExam} from './useLiveExam';
 
 /**
  * The board-style exam screen (spec §10, design/ExamScreen.dc.html).
@@ -39,7 +40,14 @@ function limitFor(question: ExamQuestionView): number | null {
   return null;
 }
 
-export function ExamScreen({paper}: {paper: ExamPaperView}) {
+export function ExamScreen({
+  paper,
+  live,
+}: {
+  paper: ExamPaperView;
+  /** Set only for a live exam: the socket that carries a teacher's orders. */
+  live?: {liveExamId: string; realtimeUrl: string} | null;
+}) {
   const t = useTranslations('exam');
   const router = useRouter();
 
@@ -52,6 +60,13 @@ export function ExamScreen({paper}: {paper: ExamPaperView}) {
   const [warningText, setWarningText] = useState<string | null>(null);
   const [outOfFullscreen, setOutOfFullscreen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  // In a live exam a teacher can move the deadline, so it is state rather
+  // than a fixed prop — and the server's time is read again with it, because
+  // a clock corrected by one and not the other drifts.
+  const [clock, setClock] = useState({deadlineAt: paper.deadlineAt, serverNow: paper.serverNow});
+  const [notice, setNotice] = useState<string | null>(null);
+  const [paused, setPaused] = useState(false);
 
   const section = paper.sections[sectionIndex]!;
   const question = section.questions[questionIndex]!;
@@ -75,7 +90,7 @@ export function ExamScreen({paper}: {paper: ExamPaperView}) {
     return seconds;
   }, []);
 
-  const countdown = useCountdown(paper.deadlineAt, paper.serverNow);
+  const countdown = useCountdown(clock.deadlineAt, clock.serverNow);
 
   const finish = useCallback(async () => {
     setSubmitting(true);
@@ -86,10 +101,43 @@ export function ExamScreen({paper}: {paper: ExamPaperView}) {
   }, [flush, submit, leave]);
 
   // The server ends the paper too, but a student watching the clock hit zero
-  // should see it happen rather than sit in front of a dead screen.
+  // should see it happen rather than sit in front of a dead screen. A paused
+  // exam is the one case where zero is not the end (spec §15 `exam:pause`).
   useEffect(() => {
-    if (countdown === 0 && !submitting) void finish();
-  }, [countdown, submitting, finish]);
+    if (countdown === 0 && !submitting && !paused) void finish();
+  }, [countdown, submitting, paused, finish]);
+
+  // The live-exam socket: progress out, a teacher's orders in (spec §15).
+  const answersRef = useRef(answers);
+  answersRef.current = answers;
+
+  useLiveExam({
+    liveExamId: live?.liveExamId ?? null,
+    realtimeUrl: live?.realtimeUrl ?? '',
+    progress: useCallback(() => {
+      const all = paper.sections.flatMap((entry) => entry.questions);
+      return {
+        answered: all.filter((q) => isAnswered(answersRef.current[q.questionId] ?? {kind: 'none'}))
+          .length,
+        total: all.length,
+        fullscreen: isFullscreen(),
+      };
+    }, [paper.sections]),
+    onDeadline: useCallback((deadlineAt: string, serverNow: string) => {
+      setClock({deadlineAt, serverNow});
+    }, []),
+    onMessage: useCallback((text: string) => setNotice(text), []),
+    onPaused: useCallback((value: boolean) => setPaused(value), []),
+    // The teacher ended it, forced this paper in, or removed the student.
+    // Their answers are already saved; the screen follows the server.
+    onClosed: useCallback(
+      (ended: {resultUrl: string | null}) => {
+        setSubmitting(true);
+        void flush().finally(() => router.replace(ended.resultUrl ?? '/s'));
+      },
+      [flush, router],
+    ),
+  });
 
   // Integrity, when the paper asks for it (spec §11). Off by default on a
   // practice mock; M9 turns it on for live exams.
@@ -263,6 +311,21 @@ export function ExamScreen({paper}: {paper: ExamPaperView}) {
               {t('backToFullScreen')}
             </button>
           ) : null}
+        </div>
+      ) : null}
+
+      {paused ? (
+        <div className={styles.notice} role="status">
+          <span>{t('pausedNotice')}</span>
+        </div>
+      ) : null}
+
+      {notice ? (
+        <div className={styles.notice} role="status">
+          <span>{t('fromTeacher', {text: notice})}</span>
+          <button type="button" className={styles.warningButton} onClick={() => setNotice(null)}>
+            {t('dismissNotice')}
+          </button>
         </div>
       ) : null}
 

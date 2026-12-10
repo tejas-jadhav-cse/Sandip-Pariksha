@@ -13,6 +13,7 @@ import {SWEEP_EVERY_MS, sweepExpiredAttempts} from '../lib/attempts/sweep';
 import {prisma} from '../lib/prisma';
 import {
   EVENT,
+  type ExamJoin,
   type ExtendRequest,
   type HeartbeatReport,
   type IntegrityReport,
@@ -32,6 +33,8 @@ import {
   markDisconnected,
   openLobby,
   pauseExam,
+  recordHeartbeat,
+  rejoinExam,
   removeParticipant,
   resumeExam,
   startExam,
@@ -172,27 +175,53 @@ live.on('connection', (raw) => {
     })();
   });
 
+  // --- Student: back on the exam screen, mid-paper ------------------------
+  socket.on(EVENT.examJoin, (payload: ExamJoin, ack?: (result: unknown) => void) => {
+    void (async () => {
+      const context = await liveContext(payload?.liveExamId ?? '');
+      if (!context) {
+        ack?.({ok: false, reason: 'not-found'});
+        return;
+      }
+
+      const rejoined = await rejoinExam(context, user.id);
+      if (!rejoined) {
+        ack?.({ok: false, reason: 'no-attempt'});
+        return;
+      }
+
+      socket.data.liveExamId = context.id;
+      socket.data.studentOf = context.id;
+      await socket.join(examRoom(context.id));
+
+      ack?.({
+        ok: true,
+        deadlineAt: rejoined.deadlineAt,
+        serverNow: new Date().toISOString(),
+        paused: context.state === 'PAUSED',
+      });
+
+      await broadcastAttendance(context.id);
+    })();
+  });
+
   // --- Student: still here, and this is how far I am ----------------------
   socket.on(EVENT.heartbeat, (payload: HeartbeatReport) => {
     void (async () => {
       const liveExamId = socket.data.studentOf;
       if (!liveExamId) return;
 
-      await prisma.liveParticipant
-        .update({
-          where: {liveExamId_userId: {liveExamId, userId: user.id}},
-          data: {
-            lastSeenAt: new Date(),
-            device: {
-              progress: {
-                answered: Number(payload?.answered ?? 0),
-                total: Number(payload?.total ?? 0),
-                fullscreen: payload?.fullscreen !== false,
-              },
-            } as never,
-          },
-        })
-        .catch(() => undefined);
+      await recordHeartbeat(liveExamId, user.id, {
+        answered: Number(payload?.answered ?? 0),
+        total: Number(payload?.total ?? 0),
+        fullscreen: payload?.fullscreen !== false,
+      }).catch(() => undefined);
+
+      // Not broadcast here: 300 students beating every 5 seconds would
+      // rebuild the whole picture sixty times a second. The exam is marked
+      // dirty and the throttle below sends one update per second instead
+      // (spec §15 `attendance:update`).
+      dirty.add(liveExamId);
     })();
   });
 
@@ -502,6 +531,29 @@ async function broadcastAttendance(liveExamId: string): Promise<void> {
 }
 
 /**
+ * Exams whose picture has moved since the last second (spec §15).
+ *
+ * Heartbeats arrive constantly and each one changes one cell of one row. A
+ * broadcast per heartbeat would rebuild the whole attendance from the
+ * database sixty times a second for a full hall; one per second per exam
+ * keeps a teacher's table alive at a cost that does not grow with the class.
+ */
+const dirty = new Set<string>();
+
+const throttle = setInterval(() => {
+  if (dirty.size === 0) return;
+  const pending = [...dirty];
+  dirty.clear();
+
+  for (const liveExamId of pending) {
+    // Nobody is watching this one: skip the rebuild entirely.
+    if (live.adapter.rooms.get(facultyRoom(liveExamId))?.size) {
+      void broadcastAttendance(liveExamId).catch(() => undefined);
+    }
+  }
+}, 1000);
+
+/**
  * The overdue sweep, again (D-55).
  *
  * It belongs to the worker, and it runs here too because during an exam this
@@ -523,6 +575,7 @@ httpServer.listen(env.REALTIME_PORT, () => {
 async function shutdown(signal: string): Promise<void> {
   logger.info('realtime.shutdown', {signal});
   clearInterval(sweep);
+  clearInterval(throttle);
   await io.close();
   await Promise.allSettled([pubClient.quit(), subClient.quit()]);
   process.exit(0);

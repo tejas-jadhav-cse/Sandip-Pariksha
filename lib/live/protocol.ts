@@ -64,6 +64,22 @@ export interface LobbyParticipant {
   attemptId: string | null;
 }
 
+/**
+ * A student's own browser, back on the exam screen.
+ *
+ * The lobby page unmounts when the paper opens, taking its socket with it, so
+ * the browser that is actually writing has to say who it is again — otherwise
+ * the exam room is empty for the whole exam and nothing a teacher presses
+ * reaches a single screen.
+ */
+export interface ExamJoin {
+  liveExamId: string;
+}
+
+export type ExamJoinResult =
+  | {ok: true; deadlineAt: string | null; serverNow: string; paused: boolean}
+  | {ok: false; reason: 'not-found' | 'no-attempt'};
+
 export interface HeartbeatReport {
   answered: number;
   total: number;
@@ -181,6 +197,7 @@ export interface IntegrityFeedItem {
 export const EVENT = {
   // student → server
   lobbyJoin: 'lobby:join',
+  examJoin: 'exam:join',
   heartbeat: 'heartbeat',
   integrity: 'integrity',
 

@@ -40,6 +40,8 @@ export interface LiveContext {
   durationMin: number | null;
   totalMarks: number;
   sections: number;
+  /** Questions on the paper, so progress reads sensibly before any heartbeat. */
+  questionCount: number;
   subject: string;
   rules: ReturnType<typeof liveRules>;
 }
@@ -83,6 +85,7 @@ export async function liveContext(idOrCode: string): Promise<LiveContext | null>
     durationMin: exam.paper.durationMin,
     totalMarks: exam.paper.totalMarks,
     sections: new Set(exam.paper.items.map((item) => item.section)).size,
+    questionCount: exam.paper.items.length,
     subject: `Information Technology · ${exam.paper.stream.name}`,
     rules: liveRules(exam.rules),
   };
@@ -281,28 +284,94 @@ export async function startExam(
 // While it runs
 // ---------------------------------------------------------------------------
 
+/**
+ * A student's five-second "still here, and this is how far I am".
+ *
+ * The progress is merged into the device JSON rather than written over it:
+ * the lab and PC number a teacher needs to walk up to a stuck student were
+ * recorded once, at the lobby door, and a heartbeat that replaced the whole
+ * column would erase them a few seconds into every exam.
+ */
 export async function recordHeartbeat(
   liveExamId: string,
   userId: string,
   report: {answered: number; total: number; fullscreen: boolean},
 ): Promise<void> {
+  const participant = await prisma.liveParticipant.findUnique({
+    where: {liveExamId_userId: {liveExamId, userId}},
+    select: {device: true, status: true},
+  });
+  if (!participant) return;
+
+  const device = (participant.device ?? {}) as Record<string, unknown>;
+
   await prisma.liveParticipant.update({
     where: {liveExamId_userId: {liveExamId, userId}},
     data: {
       lastSeenAt: new Date(),
-      device: {progress: report} as never,
+      device: {...device, progress: report} as never,
+      // A heartbeat from a paper in progress is also proof they are back.
+      ...(participant.status === ParticipantStatus.DISCONNECTED
+        ? {status: ParticipantStatus.WRITING}
+        : {}),
     },
   });
 }
 
-/** Marks a participant as dropped. Their paper and their clock carry on. */
+/**
+ * Marks a participant as dropped. Their paper and their clock carry on.
+ *
+ * Only someone who was still working can drop. A socket closes on the way to
+ * the result page too, and a student who handed their paper in must not turn
+ * red in the control room a second later.
+ */
 export async function markDisconnected(liveExamId: string, userId: string): Promise<void> {
   await prisma.liveParticipant
-    .update({
-      where: {liveExamId_userId: {liveExamId, userId}},
+    .updateMany({
+      where: {
+        liveExamId,
+        userId,
+        status: {in: [ParticipantStatus.WRITING, ParticipantStatus.IN_LOBBY]},
+      },
       data: {status: ParticipantStatus.DISCONNECTED},
     })
     .catch(() => undefined);
+}
+
+/**
+ * A student's own socket, back on the exam screen (spec §15).
+ *
+ * The lobby socket closes when the lobby page unmounts, so the browser that
+ * is actually writing the paper has to say who it is again. Without this the
+ * exam room holds nobody once the exam starts: no heartbeat reaches the
+ * control room, and extend, message and end reach no screen.
+ *
+ * It proves nothing by itself — a student may only rejoin an exam they
+ * already have an attempt on, which only `startExam` creates.
+ */
+export async function rejoinExam(
+  context: LiveContext,
+  userId: string,
+): Promise<{attemptId: string; deadlineAt: string | null} | null> {
+  const attempt = await prisma.attempt.findFirst({
+    where: {liveExamId: context.id, userId, status: AttemptStatus.IN_PROGRESS},
+    select: {id: true, deadlineAt: true},
+  });
+  if (!attempt) return null;
+
+  await prisma.liveParticipant
+    .updateMany({
+      where: {liveExamId: context.id, userId, status: {not: ParticipantStatus.REMOVED}},
+      data: {status: ParticipantStatus.WRITING, lastSeenAt: new Date()},
+    })
+    .catch(() => undefined);
+
+  return {
+    // Their own deadline, which an individual extension may have moved past
+    // the exam's (spec §15 `exam:extend`).
+    attemptId: attempt.id,
+    deadlineAt: (attempt.deadlineAt ?? context.deadlineAt)?.toISOString() ?? null,
+  };
 }
 
 export interface ExtendResult {
@@ -564,7 +633,10 @@ export async function attendance(context: LiveContext): Promise<AttendanceUpdate
       device: readDevice(participant?.device),
       fullscreen: progress.fullscreen,
       answered: progress.answered,
-      total: progress.total,
+      // The paper's own length until the student's first heartbeat says
+      // otherwise: "0 / 0 answered" tells a teacher nothing and reads like a
+      // broken screen rather than a student who has not started.
+      total: progress.total || context.questionCount,
       warnings: attempt ? (warningsByAttempt.get(attempt.id) ?? 0) : 0,
       attemptId: attempt?.id ?? null,
       extraSeconds: participant?.extraSeconds ?? 0,

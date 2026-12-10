@@ -853,3 +853,48 @@ different case and cannot be fixed by reserving: students may have met them
 already. The create screen warns — "N questions in this paper are already in
 the practice bank" — rather than refusing, because sometimes that is exactly
 what a teacher wants.
+
+## D-63 — the exam screen holds the live socket, not the lobby
+
+The lobby page opens a socket, joins the exam room and heartbeats every five
+seconds. Then the exam starts, the lobby unmounts, and that socket closes.
+
+Which meant the exam room was empty for the entire exam. Everything the
+control room sends goes to that room, so nothing a teacher pressed reached a
+single screen: no extension, no message, no pause, no "End exam for all" — and
+no heartbeat came back, so the live progress table sat frozen on whatever was
+true at the lobby door. The server side of §15 had been right since M9.2; the
+browser that was actually writing the paper had simply never introduced
+itself.
+
+So the exam screen opens its own socket (`components/exam/useLiveExam.ts`) and
+says who it is with `exam:join`. The server only lets it in if that student
+already has an attempt on that exam, which only `startExam` creates — the
+event proves nothing by itself, and is not a second way into an exam.
+
+`socket.on('connect')` fires on every reconnect, so a student whose network
+drops in the hall rejoins by itself and turns green upstairs again, with the
+deadline they are owed — their own, which an individual extension may have
+moved past the exam's.
+
+Answers still do not go over the socket. They are saved over HTTP with an
+IndexedDB buffer behind them (spec §10.2). A websocket is the wrong place to
+put the one thing in this application that must never be lost.
+
+Three bugs fell out of looking at this, each invisible without a full hall:
+
+- **A heartbeat wrote over the whole device record.** The lab and PC number a
+  teacher needs to walk up to a stuck student is typed once, at the lobby
+  door; five seconds into every exam it was gone. Progress is merged in now.
+- **A closing socket marked a student DISCONNECTED unconditionally** — including
+  the socket closing on the way to the result page, so everyone who handed a
+  paper in turned red a second later. Only WRITING and IN_LOBBY can drop.
+- **Progress was never broadcast.** It reached the database and stopped there.
+  Broadcasting per heartbeat would rebuild the whole attendance sixty times a
+  second for a full hall, so the exam is marked dirty and one update goes out
+  per second (spec §15 already asks for 1/s), and only when a teacher is
+  actually watching.
+
+`attendance()` also falls back to the paper's own question count until a
+student's first heartbeat. "0 / 0 answered" reads like a broken screen; "0 / 31
+answered" reads like a student who has not started, which is the true thing.

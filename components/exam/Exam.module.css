@@ -134,6 +134,24 @@
   font-weight: var(--font-weight-medium);
 }
 
+/*
+ * A word from the teacher, or a paused exam. The same bar as a warning but
+ * in blue: nothing is wrong, and a student in an exam hall should be able to
+ * tell the two apart at a glance without reading either.
+ */
+.notice {
+  min-height: var(--exam-warning-bar);
+  flex: none;
+  background: var(--color-info-muted);
+  color: var(--color-on-info-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-2) var(--spacing-5);
+  font-weight: var(--font-weight-medium);
+}
+
 .warningButton {
   flex: none;
   height: 30px;
