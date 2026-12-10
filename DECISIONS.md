@@ -759,3 +759,48 @@ navigation, and a column of black buttons would mean nothing is primary.
 
 Destructive stays `destructive`, cancel stays `secondary`, and a row action in
 a table stays `ghost`.
+
+### D-58 · What needs marking is not what counts
+
+Q8 offers two options and counts the better one. While only one of them has a
+mark, "the better of the two" picks the marked one — so the unmarked sibling
+reads as not counting, and a queue built on "which answers count" skips it
+forever. The paper then never finishes and the student never gets a total.
+
+So `manualTotal` returns two sets. `counted` is what the marks add up from;
+`needsMark` is what somebody still has to read, which includes every attempted
+answer whose mark could still change the outcome. The checking queue, the
+"N left" counts and the next-answer picker all use `needsMark`.
+
+They differ in the other direction too, and that is the point of having both:
+a sixth Q7 answer can never count under `FIRST_ATTEMPTED`, so nobody is asked
+to read it and the student is not kept waiting while nobody does.
+
+### D-59 · Checking is split by question, and names are hidden by default
+
+A teacher picks up "Unit Test 2 · Q7.3" and marks it across the class rather
+than marking one student's paper end to end. Marking the same question
+twenty-four times in a row is how a mark scheme stays consistent, and the
+screen shows one answer at a time for the same reason — a checker who can see
+the next three starts comparing them instead of marking them.
+
+Names are hidden by default, with the toggle in the header. Not for secrecy:
+so that the same answer gets the same mark whoever wrote it.
+
+Two teachers on one question take a Redis lock per answer with a five-minute
+TTL. A database column would need cleaning up after a laptop lid closed
+mid-answer, and there is nobody to do it. If Redis is down nothing locks and
+two teachers can collide — the right failure, since the alternative is a
+checking screen nobody can use.
+
+### D-60 · A generated mock is one student's paper, so the queue reads one card per student
+
+The checking queue groups by paper, which is what spec §12.3 describes. For a
+faculty-built paper — a model paper, a PYQ, a live exam — that is one card for
+the whole class, which is the point.
+
+A generated mock is drawn for one student and stored with `Paper.forUserId`
+set, because the draw depends on what that student has already seen (§8.1), so
+until M9 brings faculty-built papers the queue shows one card per student's
+mock. That is honest rather than ideal: those students genuinely did sit
+different papers, and there is no shared Q7.3 to mark across them.

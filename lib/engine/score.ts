@@ -277,3 +277,117 @@ export function countedCodeAnswer(responses: readonly CountableResponse[]): stri
 
 /** No negative marking anywhere (spec §9.2). Kept as a named fact, not a stray 0. */
 export const PENALTY_FOR_A_WRONG_ANSWER = 0;
+
+// ---------------------------------------------------------------------------
+// The manual half of a paper
+// ---------------------------------------------------------------------------
+
+/** One manual answer, as the checking screen and the total both see it. */
+export interface ManualResponse extends CountableResponse {
+  /** Q7, Q8A or Q8B. */
+  section: string;
+  /** Null until a teacher has marked it. */
+  checked: boolean;
+}
+
+export interface ManualTotal {
+  /** The marks that count toward the paper (spec §9.2). */
+  marks: number;
+  /** Question ids whose marks count. */
+  counted: string[];
+  /**
+   * Attempted answers that do not count — Q7's sixth onward, and the weaker
+   * of two Q8 options. Shown to the student and the checker as "not counted"
+   * rather than hidden: they wrote it, and a checker who disagrees with the
+   * cut-off needs to see what was cut.
+   */
+  notCounted: string[];
+  /** True while any answer that could count is still unmarked. */
+  pending: boolean;
+  /**
+   * The answers somebody still has to read.
+   *
+   * NOT the same as the unmarked members of `counted`. When a student
+   * attempted both Q8 options and only one has a mark, "the better of the
+   * two" picks the marked one by default — so the unmarked sibling looks
+   * like it does not count, when in fact nothing is decided until it has a
+   * mark too. Asking `counted` what to mark next skips it forever.
+   */
+  needsMark: string[];
+}
+
+/**
+ * Totals the part of a paper a person marks (spec §9.2, §9.3).
+ *
+ * Two board rules decide what counts, and both are about offering more than
+ * the student has to do: Q7 shows eight and counts five, Q8 offers two
+ * options in each part and counts one. Neither can be applied question by
+ * question — "does this Q7 answer count?" depends on the other seven — which
+ * is why the total is computed over the whole paper every time a mark is
+ * saved rather than accumulated.
+ *
+ * `shownPerShortSection` is the blueprint's `attempt` for Q7 (five on a board
+ * paper). A paper without that section simply has no Q7 responses.
+ */
+export function manualTotal(
+  responses: readonly ManualResponse[],
+  shortAttempt: number,
+  rules: ScoringRules = DEFAULT_SCORING_RULES,
+): ManualTotal {
+  const counted = new Set<string>();
+
+  const short = responses.filter((response) => response.section === 'Q7');
+  for (const id of countedShortAnswers(short, shortAttempt, rules)) counted.add(id);
+
+  // Each Q8 part is its own OR choice, so each is counted on its own.
+  for (const section of ['Q8A', 'Q8B']) {
+    const part = responses.filter((response) => response.section === section);
+    const best = countedCodeAnswer(part);
+    if (best) counted.add(best);
+  }
+
+  const byId = new Map(responses.map((response) => [response.questionId, response]));
+  const marks = [...counted].reduce((total, id) => total + (byId.get(id)?.marksAwarded ?? 0), 0);
+
+  const notCounted = responses
+    .filter((response) => response.attempted && !counted.has(response.questionId))
+    .map((response) => response.questionId);
+
+  const needsMark = responses
+    .filter((response) => stillDecides(response, counted, rules))
+    .map((response) => response.questionId);
+
+  return {
+    marks,
+    counted: [...counted],
+    notCounted,
+    pending: needsMark.length > 0,
+    needsMark,
+  };
+}
+
+/**
+ * Does this answer still hold the paper open?
+ *
+ * An unmarked answer that counts, obviously. But also an unmarked one that
+ * does NOT currently count and could come to: both Q8 options attempted with
+ * one unmarked leaves "the higher of the two" undecided, and the same is true
+ * of every attempted Q7 answer when the rule is `BEST`.
+ *
+ * Under the default `FIRST_ATTEMPTED` a sixth Q7 answer can never count
+ * however it is marked, so nobody has to read it and the student is not kept
+ * waiting while nobody does.
+ */
+function stillDecides(
+  response: ManualResponse,
+  counted: ReadonlySet<string>,
+  rules: ScoringRules,
+): boolean {
+  if (response.checked) return false;
+  if (counted.has(response.questionId)) return true;
+  if (!response.attempted) return false;
+
+  if (response.section === 'Q7') return rules.q7Counted === 'BEST';
+  // Q8 always picks by marks, so an unmarked attempt is always undecided.
+  return true;
+}

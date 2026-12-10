@@ -1,0 +1,56 @@
+/**
+ * Client-safe view models for the checking screen.
+ *
+ * A separate file from `lib/checking/service.ts` so a client component can
+ * import the shapes without dragging Prisma and the scoring engine into the
+ * browser bundle.
+ */
+
+export interface CheckingQuestionView {
+  questionId: string;
+  label: string;
+  section: string;
+  body: string;
+  marks: number;
+  chapterName: string;
+  modelAnswer: string | null;
+  markingPoints: string[];
+  isCode: boolean;
+}
+
+export interface QueueQuestionView {
+  questionId: string;
+  label: string;
+  remaining: number;
+  total: number;
+}
+
+export interface AnswerView {
+  attemptId: string;
+  questionId: string;
+  index: number;
+  count: number;
+  studentName: string | null;
+  answer: string;
+  timeSpentS: number;
+  marksAwarded: number | null;
+  remark: string | null;
+  isCode: boolean;
+  orOption: number | null;
+  hints: {text: string; found: boolean}[];
+}
+
+export interface CheckingScreenProps {
+  view: {
+    paperId: string;
+    paperTitle: string;
+    question: CheckingQuestionView;
+    questions: QueueQuestionView[];
+    answer: AnswerView | null;
+    lockedBy: {name: string} | null;
+    checked: number;
+    total: number;
+    /** Opened to change a mark that has already been given (spec §9.3). */
+    reviewing: boolean;
+  };
+}

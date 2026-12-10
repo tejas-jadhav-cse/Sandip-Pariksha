@@ -24,11 +24,12 @@ open are recorded in [`DECISIONS.md`](DECISIONS.md); anything deferred is in
 | M5        | Question bank: template, Excel import, editor, approval, coverage      | **done** |
 | M6        | Paper engine, scoring, practice, custom mocks, bookmarks               | **done** |
 | M7        | Board-style exam screen, integrity, submit, result, review             | **done** |
-| M8–M10    | Q7/Q8 checking, live exams, analytics                                  | planned  |
+| M8        | Q7/Q8 checking: queue, one answer at a time, locks, re-check           | **done** |
+| M9–M10    | Live exams, analytics                                                  | planned  |
 
 Real UI so far: the sign-in screens, `/f/students`, `/f/batches`,
 `/sa/faculty`, `/sa/syllabus`, `/f/content`, `/f/questions` and the student's
-`/s/syllabus`, `/s/practice`, `/s/bookmarks`, `/s/exam/<id>`, `/s/result/<id>`
+`/f/checking`, and the student's `/s/syllabus`, `/s/practice`, `/s/bookmarks`, `/s/exam/<id>`, `/s/result/<id>`
 and `/s/review/<id>`.
 Every other route renders a labelled placeholder so the navigation is walkable
 end to end.
@@ -384,6 +385,37 @@ Be honest with the college about the limit: **a browser cannot stop dev tools,
 a screenshot, or a phone on the desk.** This raises the cost of casual
 cheating and leaves a teacher a record. Safe Exam Browser enforcement
 (`lockdownRequired`) is Phase 2 and is the only thing that changes that.
+
+## Checking Q7 and Q8
+
+Q1–Q6 are marked the moment a paper is submitted. The other twenty marks are
+a person's, and until somebody gives them the student has no total out of
+eighty — so `/f/checking` is where that work lives, and a summary of it sits
+on the faculty dashboard.
+
+The queue lists papers, and inside each one its questions with how many
+answers are left. A teacher picks up "Q7.3" and marks it across the class:
+marking the same question twenty-four times in a row is how a mark scheme
+stays consistent, and the screen shows one answer at a time for the same
+reason. **Names are hidden by default** — not for secrecy, but so the same
+answer gets the same mark whoever wrote it.
+
+Marks are 0 to 2 in halves for Q7 and 0 to 5 for Q8. Digits give marks and
+Enter saves, so a teacher with three hundred answers never needs the mouse.
+The keyword chips beside an answer are a reading aid matched against the
+marking points and nothing more; the screen says so.
+
+**"N left" means N answers somebody must read.** A sixth Q7 answer cannot
+count however it is marked (five of eight), so nobody is asked for it. Both
+Q8 options do, because the better of the two is not decided until both have a
+mark (D-58). When the last of those lands, the student's `scoreTotal` is
+released and they are notified.
+
+Two teachers can split a paper. Opening an answer takes a Redis lock on it for
+five idle minutes, and the queue skips what somebody else holds.
+
+A mark that has already been given is changed through **Review**, which asks
+for a reason. The reason goes on the audit record and to the student.
 
 ## Checks
 

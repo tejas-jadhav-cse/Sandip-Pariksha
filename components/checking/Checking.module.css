@@ -1,0 +1,170 @@
+/* Q7 and Q8 checking — design/FacultyChecking.dc.html. */
+
+.page {
+  max-width: 1360px;
+}
+
+/* --- Queue -------------------------------------------------------------- */
+
+.questionList {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--spacing-2);
+}
+
+.questionRow {
+  padding: var(--spacing-2) 0;
+}
+
+/* --- Checking screen ---------------------------------------------------- */
+
+.header {
+  background: var(--color-background-card);
+  border-bottom: 1px solid var(--color-border);
+  padding: 14px var(--spacing-5);
+  margin: calc(var(--spacing-5) * -1) calc(var(--spacing-5) * -1) 0;
+}
+
+.progressTrack {
+  width: 220px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-background-gray);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-4);
+  align-items: flex-start;
+}
+
+.sidebar {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.middle {
+  flex: 999 1 520px;
+  min-width: 0;
+}
+
+.aside {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+
+.questionNav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.navRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+  padding: var(--spacing-2) 10px;
+  border-radius: var(--radius-inner);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.navRow:hover {
+  background: var(--color-background-body);
+}
+
+.navOn {
+  background: var(--color-neutral);
+  font-weight: var(--font-weight-semibold);
+}
+
+.answerBox {
+  padding: var(--spacing-4);
+  border-radius: var(--radius-element);
+  background: var(--color-background-body);
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.answerCode {
+  display: flex;
+  border-radius: var(--radius-element);
+  background: var(--color-background-body);
+  overflow: hidden;
+}
+
+.lineNumbers {
+  padding: var(--spacing-4) var(--spacing-2);
+  color: var(--color-text-disabled);
+  font-family: var(--font-family-code);
+  font-size: 13px;
+  line-height: 1.7;
+  text-align: right;
+  white-space: pre;
+  user-select: none;
+}
+
+.codeText {
+  flex: 1;
+  min-width: 0;
+  padding: var(--spacing-4) var(--spacing-3);
+  font-family: var(--font-family-code);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+.markingPoint {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.markGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.markButton {
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-element);
+  background: var(--color-neutral);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-bold);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.markOn {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.markButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.remark {
+  padding: 10px var(--spacing-3);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-element);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-base);
+  resize: vertical;
+  background: var(--color-background-card);
+  color: var(--color-text-primary);
+}

@@ -46,7 +46,9 @@ export function ReviewScreen({title, questions}: {title: string; questions: Revi
               <HStack gap={2} vAlign="center" hAlign="between" wrap="wrap">
                 <HStack gap={2} vAlign="center" wrap="wrap">
                   <Badge variant="neutral" label={question.section} />
-                  {question.verdict === 'pending' ? (
+                  {question.notCounted ? (
+                    <Badge variant="neutral" label={t('notCounted')} />
+                  ) : question.verdict === 'pending' ? (
                     <Badge variant="warning" label={t('awaitingCheck')} />
                   ) : (
                     <Badge
