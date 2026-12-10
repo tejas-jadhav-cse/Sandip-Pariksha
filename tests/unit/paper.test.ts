@@ -7,6 +7,7 @@ import {
 } from '../../lib/engine/blueprint';
 import {
   type BankQuestion,
+  CHAPTER_TEST_MATCH,
   generateChapterTest,
   generateConceptTest,
   generateCustomMock,
@@ -416,8 +417,58 @@ describe('a chapter test', () => {
     expect(new Set(result.paper.items.map((item) => item.section))).toEqual(
       new Set(['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6']),
     );
-    // Chapter 1's Q1–Q6 marks: 2 + 1 + 2 + 6 + 3 + 1.
-    expect(result.paper.totalMarks).toBe(15);
+    // Chapter 1's Q1–Q5 marks are 2 + 1 + 2 + 6 + 3 = 14; Q6 is whatever the
+    // chapter's own pairs come to, up to four (D-48). The bank holds three.
+    expect(result.paper.items.filter((item) => item.section === 'Q6')).toHaveLength(3);
+    expect(result.paper.totalMarks).toBe(17);
+  });
+
+  it('builds its match question from up to four of its own pairs', () => {
+    const bank = buildBank(SCIENCE_BLUEPRINT, 9); // nine Q6 pairs in chapter 1
+    const result = generateChapterTest(SCIENCE_BLUEPRINT, bank, 'SCI-1', mulberry32(31));
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.paper.items.filter((item) => item.section === 'Q6')).toHaveLength(
+      CHAPTER_TEST_MATCH.max,
+    );
+  });
+
+  it('leaves Q6 out when the chapter has fewer than two pairs', () => {
+    const bank = buildBank(SCIENCE_BLUEPRINT).filter((question) => {
+      const {chapterCode, section} = cellOf(question.id);
+      // One pair left in chapter 1: a two-item match is barely a question.
+      return !(chapterCode === 'SCI-1' && section === 'Q6') || question.id.endsWith('|0');
+    });
+    const result = generateChapterTest(SCIENCE_BLUEPRINT, bank, 'SCI-1', mulberry32(32));
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.paper.items.filter((item) => item.section === 'Q6')).toHaveLength(0);
+    expect(result.paper.totalMarks).toBe(14);
+  });
+
+  it('never refuses a chapter test for want of pairs', () => {
+    const bank = buildBank(SCIENCE_BLUEPRINT).filter(
+      (question) => cellOf(question.id).section !== 'Q6',
+    );
+    const result = generateChapterTest(SCIENCE_BLUEPRINT, bank, 'SCI-1', mulberry32(33));
+
+    // The blueprint sections still have to be filled exactly; Q6 does not.
+    expect(result.ok).toBe(true);
+  });
+
+  it('still fills Q6 from the blueprint in a full mock', () => {
+    const result = generateFullMock(
+      SCIENCE_BLUEPRINT,
+      buildBank(SCIENCE_BLUEPRINT),
+      mulberry32(34),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    // One pair per chapter that supplies one, four in all (spec §2.3).
+    expect(result.paper.items.filter((item) => item.section === 'Q6')).toHaveLength(4);
   });
 
   it('draws on nothing but its own chapter', () => {

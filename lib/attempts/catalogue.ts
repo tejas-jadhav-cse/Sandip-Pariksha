@@ -1,5 +1,6 @@
-import {AttemptStatus, PaperKind} from '@prisma/client';
+import {AttemptStatus, PaperKind, PubStatus, QType} from '@prisma/client';
 import type {CurrentUser} from '../auth/current-user';
+import {CHAPTER_TEST_MATCH} from '../engine/paper';
 import {prisma} from '../prisma';
 import {type StudentContext} from './context';
 
@@ -61,7 +62,10 @@ export async function practiceCatalogue(
     countMistakes(user.id),
   ]);
 
-  const conceptChapter = await chapterOfConcept(context);
+  const [conceptChapter, matchPairs] = await Promise.all([
+    chapterOfConcept(context),
+    countMatchPairs(context),
+  ]);
 
   /** chapterCode → [attempts, correct] */
   const byChapter = new Map<string, [number, number]>();
@@ -100,7 +104,7 @@ export async function practiceCatalogue(
       title: `${chapter.number} ${chapter.name}`,
       descriptionKey: 'chapterTest',
       descriptionValues: {},
-      marks: objectiveMarks(context, chapter.code),
+      marks: objectiveMarks(context, chapter.code, matchPairs.get(chapter.code) ?? 0),
       questionCount: null,
       durationMin: null,
       accuracyPercent: attempts > 0 ? Math.round((correct / attempts) * 100) : null,
@@ -130,13 +134,48 @@ export async function practiceCatalogue(
   };
 }
 
-/** The objective marks a chapter test is worth — Q1 to Q6 of that chapter. */
-function objectiveMarks(context: StudentContext, chapterCode: string): number {
+/**
+ * The marks a chapter test is worth — Q1 to Q5 from the blueprint, plus the
+ * match question the chapter can actually build (D-48).
+ *
+ * The Q6 part is counted rather than read off the matrix because a chapter
+ * test does not use the matrix for it: a card that promises 15 marks and
+ * hands out 17 is a card nobody trusts twice.
+ */
+function objectiveMarks(
+  context: StudentContext,
+  chapterCode: string,
+  availablePairs: number,
+): number {
   const row = context.blueprint.matrix[chapterCode] ?? {};
-  return (['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6'] as const).reduce(
+  const objective = (['Q1', 'Q2', 'Q3', 'Q4', 'Q5'] as const).reduce(
     (total, code) => total + (row[code] ?? 0),
     0,
   );
+  const pairs = Math.min(availablePairs, CHAPTER_TEST_MATCH.max);
+  return objective + (pairs >= CHAPTER_TEST_MATCH.min ? pairs : 0);
+}
+
+/** Approved match pairs per chapter — one mark each (D-16). */
+async function countMatchPairs(context: StudentContext): Promise<Map<string, number>> {
+  const pairs = await prisma.question.findMany({
+    where: {
+      status: PubStatus.PUBLISHED,
+      type: QType.MATCH,
+      concept: {
+        versionId: context.versionId,
+        topic: {chapter: {streamId: context.streamId}},
+      },
+    },
+    select: {concept: {select: {topic: {select: {chapter: {select: {code: true}}}}}}},
+  });
+
+  const counts = new Map<string, number>();
+  for (const pair of pairs) {
+    const code = pair.concept.topic.chapter.code;
+    counts.set(code, (counts.get(code) ?? 0) + 1);
+  }
+  return counts;
 }
 
 async function chapterOfConcept(context: StudentContext): Promise<Map<string, string>> {

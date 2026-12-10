@@ -287,7 +287,17 @@ export function generateCustomMock(
 /**
  * One chapter's objective questions, in the proportion the board gives that
  * chapter. Untimed, with the answer shown after each one (spec §8.1).
+ *
+ * Q6 is the exception, and deliberately so (DECISIONS.md D-48). The board's
+ * match question takes one pair from each of four chapters, so a chapter's own
+ * blueprint cell is one or two pairs — and a two-item match is barely a
+ * question. A chapter test therefore builds its own match from up to four of
+ * that chapter's pairs, and leaves Q6 out entirely when there are fewer than
+ * two. A practice paper does not have to be the board's paper; a full or
+ * custom mock still is.
  */
+export const CHAPTER_TEST_MATCH = {min: 2, max: 4} as const;
+
 export function generateChapterTest(
   blueprint: Blueprint,
   bank: readonly BankQuestion[],
@@ -297,20 +307,33 @@ export function generateChapterTest(
 ): Generation {
   const cells = cellsFor(blueprint, {
     chapterCodes: [chapterCode],
-    sections,
+    sections: sections.filter((code) => code !== 'Q6'),
     includeOptional: false,
   });
   const filled = fill(cells, bank, rng);
   if ('shortCells' in filled) return {ok: false, shortCells: filled.shortCells};
 
+  const items = [...filled.items];
+  let marks = filled.marks;
+
+  if (sections.includes('Q6')) {
+    // Nothing above is a MATCH question, so there is nothing to exclude.
+    const pool = bank.filter(
+      (question) => question.chapterCode === chapterCode && question.type === 'MATCH',
+    );
+    const pairs = leastSeenFirst(pool, CHAPTER_TEST_MATCH.max, rng);
+
+    if (pairs.length >= CHAPTER_TEST_MATCH.min) {
+      pairs.forEach((question, index) => {
+        items.push({section: 'Q6', position: index + 1, questionId: question.id, orGroup: null});
+        marks += question.marks;
+      });
+    }
+  }
+
   return {
     ok: true,
-    paper: {
-      items: filled.items,
-      totalMarks: filled.marks,
-      durationMin: null,
-      requested: filled.items.length,
-    },
+    paper: {items, totalMarks: marks, durationMin: null, requested: items.length},
   };
 }
 

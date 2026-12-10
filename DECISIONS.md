@@ -604,3 +604,21 @@ a student should not have. Answer keys are a different matter and never travel
 `cellsFor`/`fill` pair as Q1 through Q8B, which also gives it least-seen-first
 selection for free. `match.ts` now only assembles the displayed question from
 the pairs it is handed.
+
+### D-48 · A chapter test builds its own match question
+
+The board's Q6 takes one pair from each of four chapters (spec §2.3), so a
+chapter's own blueprint cell is one or two pairs — and a two-item match is
+barely a question. A chapter test therefore ignores the Q6 column and builds
+its match from up to four of that chapter's own approved pairs, with the usual
+one spare right-hand item. Fewer than two pairs and Q6 is left out of that
+chapter's test altogether.
+
+This is the first place a generated paper departs from the blueprint, and the
+line is the paper's claim. A chapter test claims to be practice on one
+chapter; a full mock and a custom mock claim to be the board's paper in board
+proportion, and those still fill every cell exactly or refuse.
+
+The practice card's marks are counted the same way — Q1–Q5 off the matrix plus
+the pairs the chapter can actually supply — because a card that promises 15
+marks and hands out 17 is a card nobody trusts twice.
