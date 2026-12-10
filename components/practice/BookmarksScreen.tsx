@@ -78,6 +78,7 @@ export function BookmarksScreen({
       {shown.length > 0 ? (
         <HStack gap={2}>
           <Button
+            variant="primary"
             label={
               tab === 'bookmarks'
                 ? t('practiseBookmarks', {count: shown.length})

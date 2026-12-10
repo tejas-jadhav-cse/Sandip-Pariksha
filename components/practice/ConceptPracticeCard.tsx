@@ -88,6 +88,7 @@ export function ConceptPracticeCard({
 
         <HStack gap={2} wrap="wrap">
           <Button
+            variant="primary"
             label={state.phase === 'none' ? t('tryAgain') : t('startQuickTest')}
             onClick={() => start('QUICK')}
             isDisabled={pending}

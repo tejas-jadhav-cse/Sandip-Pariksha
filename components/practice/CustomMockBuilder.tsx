@@ -184,6 +184,7 @@ export function CustomMockBuilder({
           {problem ? <Banner status="warning" collapsible={false} title={problem} /> : null}
 
           <Button
+            variant="primary"
             label={t('startInExamScreen')}
             onClick={start}
             isDisabled={pending || chosen.length === 0}

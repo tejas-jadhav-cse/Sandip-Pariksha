@@ -147,11 +147,6 @@ silently skipped — each line says who or what unblocks it.
 - [ ] **Marathi for practice** — the `practice` namespace is machine-drafted
       like the rest (spec §16). The section names ("Match the following",
       "Fill in the blanks") are board vocabulary and want a teacher's eye.
-- [ ] **Primary buttons are Astryx's secondary everywhere but the exam screen**
-      — `Button` defaults to `variant="secondary"`, and spec §5.4 makes the
-      primary action the accent (near-black) button. M7's screens pass
-      `variant="primary"`; `/f/students`, `/f/content`, `/f/questions`,
-      `/sa/*` and `/s/practice` have not been audited for it.
 - [ ] **A reconnect does not re-enter full screen** — the warning banner's
       "Back to full screen" button does, but a student who reloads mid-paper
       lands in the exam without it. The browser will not grant full screen

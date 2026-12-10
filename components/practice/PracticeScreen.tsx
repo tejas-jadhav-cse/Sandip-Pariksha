@@ -161,7 +161,13 @@ function PaperCard({paper}: {paper: PaperCardView}) {
           <Text weight="semibold" type="supporting">
             {paper.best}
           </Text>
-          <Button label={t('start')} onClick={open} isDisabled={pending} size="sm" />
+          <Button
+            variant="primary"
+            label={t('start')}
+            onClick={open}
+            isDisabled={pending}
+            size="sm"
+          />
         </HStack>
       </Stack>
     </Card>

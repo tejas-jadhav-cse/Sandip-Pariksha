@@ -743,3 +743,19 @@ exam.
 Redis being unreachable reads as "worker down", deliberately. To the person
 reading the banner the two mean the same thing: the background jobs are not
 running.
+
+### D-57 · One accent button per screen, and a list of cards is not a screen
+
+Spec §5.4 makes the primary action the accent button, and Astryx's `Button`
+defaults to `secondary` — so a screen gets its accent button only by asking.
+The audit found M2's and M3's screens already correct and the gap in M6's
+practice screens, where every call to action was rendering neutral.
+
+The rule applied: ONE accent button for the thing the screen is for. A grid of
+paper cards is the exception that proves it — each card's Start is accent,
+because the design draws it that way and because the cards are the screen, not
+a list beside its main action. A list of chapter links is not: those are
+navigation, and a column of black buttons would mean nothing is primary.
+
+Destructive stays `destructive`, cancel stays `secondary`, and a row action in
+a table stays `ghost`.

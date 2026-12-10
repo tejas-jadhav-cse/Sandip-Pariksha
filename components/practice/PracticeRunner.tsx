@@ -171,12 +171,14 @@ export function PracticeRunner({
 
         {hasAnswer ? (
           <Button
+            variant="primary"
             label={isLast ? t('finish') : t('nextQuestion')}
             onClick={next}
             isDisabled={pending}
           />
         ) : (
           <Button
+            variant="primary"
             label={t('checkAnswer')}
             onClick={check}
             isDisabled={pending || !isAnswered(draft)}

@@ -102,6 +102,24 @@ test.describe('a concept test', () => {
     expect(attempt?.paper.items.length).toBeLessThanOrEqual(10);
   });
 
+  test('the chapter page starts a chapter test', async ({page}) => {
+    await signIn(page, DEMO.science.loginId, DEMO.science.password);
+    await page.goto(`/s/syllabus/${CONCEPT.chapter}`);
+
+    // Live since M6; it was a disabled "coming soon" until the engine existed.
+    await page.getByRole('button', {name: 'Chapter test'}).click();
+
+    await expect(page).toHaveURL(/\/s\/practice\/run\/[a-z0-9]+$/, {timeout: 30_000});
+    await expect(page.getByText(/^Question 1 of \d+ · /)).toBeVisible();
+
+    const attempt = await db().attempt.findFirst({
+      where: {userId: await scienceUserId(), paper: {kind: 'CHAPTER'}},
+      orderBy: {startedAt: 'desc'},
+      select: {paper: {select: {durationMin: true}}},
+    });
+    expect(attempt?.paper.durationMin).toBeNull(); // untimed (spec §8.1)
+  });
+
   test('the concept card no longer offers a bookmark of its own', async ({page}) => {
     await signIn(page, DEMO.science.loginId, DEMO.science.password);
     await page.goto(`/s/syllabus/${CONCEPT.chapter}?concept=${CONCEPT.code}`);

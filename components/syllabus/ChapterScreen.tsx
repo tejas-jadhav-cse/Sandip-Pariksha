@@ -1,6 +1,7 @@
 'use client';
 
-import {useState} from 'react';
+import {useState, useTransition} from 'react';
+import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
@@ -10,6 +11,7 @@ import {Link} from '@astryxdesign/core/Link';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
+import {startPracticeAction} from '@/app/s/(app)/practice/actions';
 import {ConceptPracticeCard} from '../practice/ConceptPracticeCard';
 import {useIsPhone} from '../useIsPhone';
 import styles from './ChapterScreen.module.css';
@@ -51,6 +53,20 @@ export function ChapterScreen({
   const [panel, setPanel] = useState<Panel>('explanation');
 
   const concept = concepts.find((entry) => entry.code === conceptCode) ?? concepts[0] ?? null;
+
+  const router = useRouter();
+  const [starting, startTransition] = useTransition();
+
+  /** The whole chapter's Q1–Q6, untimed, with the answer after each one. */
+  const startChapterTest = () => {
+    startTransition(async () => {
+      const started = await startPracticeAction({kind: 'CHAPTER', chapterCode: chapter.code});
+      if (started.ok) router.push(`/s/practice/run/${started.attemptId}`);
+      // A chapter whose bank is short says so on /s/practice, where the card
+      // has room for the short cells; here there is only a button.
+      else router.push('/s/practice');
+    });
+  };
 
   return (
     <Stack gap={5} className={styles.page}>
@@ -103,11 +119,13 @@ export function ChapterScreen({
               label={t('chapterNotes')}
             />
           ) : null}
+          {/* Live since M6 built chapter tests; it was a disabled M4
+              placeholder until the engine behind it existed. */}
           <Button
             variant="primary"
             label={t('chapterTest')}
-            isDisabled
-            tooltip={t('chapterTestSoon')}
+            isDisabled={starting}
+            onClick={startChapterTest}
           />
         </HStack>
       </HStack>
