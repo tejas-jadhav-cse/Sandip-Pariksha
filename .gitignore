@@ -46,3 +46,6 @@ Thumbs.db
 # the app. exceljs does not write byte-identical zips, so a rebuilt file would
 # be a diff every time.
 /templates/*.xlsx
+
+# Local realtime server log
+.rt.log

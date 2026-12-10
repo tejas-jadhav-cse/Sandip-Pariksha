@@ -1002,5 +1002,74 @@
     },
     "alreadyPublic": "{count, plural, one {1 question in this paper is already in the practice bank} other {# questions in this paper are already in the practice bank}}",
     "alreadyPublicHelp": "Students may have met them in a mock. An uploaded paper holds its own questions back until you release them; one built from existing questions cannot."
+  },
+  "lobby": {
+    "header": "Sandip University Junior College · Live exam",
+    "examCode": "Exam code",
+    "loading": "Loading your exam…",
+    "waiting": "In the lobby · waiting for your teacher to start",
+    "starting": "Starting now…",
+    "marks": "Marks",
+    "duration": "Duration",
+    "sections": "Sections",
+    "scheduled": "Scheduled",
+    "minutes": "{minutes} min",
+    "blurb": "The paper appears on every screen at the same moment when your teacher presses Start. Once it starts, nobody else can join.",
+    "deviceCheck": "Device check",
+    "checkBrowser": "Desktop browser",
+    "checkScreen": "Screen is at least {width} × {height}",
+    "checkConnection": "Connection stable",
+    "checkConnectionLost": "Connection lost — trying again",
+    "checkFullscreen": "Full screen is on",
+    "checkFullscreenOff": "Full screen is off",
+    "enterFullScreen": "Enter full screen",
+    "who": "PRN {prn} · {className}",
+    "joinedAt": "Joined {at}",
+    "labLabel": "Which machine are you on?",
+    "labPlaceholder": "e.g. Lab 2, PC 14",
+    "boardRulesTitle": "How to write answers (board rules)",
+    "boardRules": {
+      "rule1": "Write full forms, not short forms: Hyper Text Markup Language, not <example></example>.",
+      "rule2": "Write tags with angle brackets: <example></example>, not form.",
+      "rule3": "Write numbers as digits: <example></example>, not six.",
+      "rule4": "Write symbols, not words: <example></example>, not hash.",
+      "rule5": "Start file extensions with a dot: <example></example>.",
+      "rule6": "Upper or lower case are both fine.",
+      "rule7": "Write key combinations as <example></example>, not alt p."
+    },
+    "duringTitle": "During the exam",
+    "duringBlurb": "Leaving full screen or switching tabs shows a warning and is reported to your teacher. After 3 warnings the paper submits itself. Copy, paste and right-click are off.",
+    "iHaveRead": "I have read the instructions.",
+    "backHome": "Back to home",
+    "refused": {
+      "not-found": {
+        "title": "No exam with that code",
+        "body": "Check the code on the board. It is six characters, like 7KQ-4M2."
+      },
+      "started": {
+        "title": "Exam already started — late entry is not allowed",
+        "body": "The paper opened on every screen at the same moment and the lobby closed then. Speak to your teacher."
+      },
+      "ended": {
+        "title": "That exam has finished",
+        "body": "Your result appears under Mock tests and PYQs once your teacher has checked Q7 and Q8."
+      },
+      "wrong-batch": {
+        "title": "This exam is not for your batch",
+        "body": "Check the code on the board, or ask your teacher which exam you are sitting."
+      },
+      "not-a-student": {
+        "title": "Only students sit a live exam",
+        "body": "Faculty watch the exam from the control room instead."
+      },
+      "second-login": {
+        "title": "You are already writing this paper somewhere else",
+        "body": "A paper can be open on one machine at a time. Go back to the machine you started on, or tell your teacher."
+      },
+      "timeout": {
+        "title": "Could not reach the exam",
+        "body": "The connection to the exam server failed. Tell your teacher, and try again."
+      }
+    }
   }
 }

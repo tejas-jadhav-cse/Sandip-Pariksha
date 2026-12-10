@@ -25,17 +25,28 @@ type Fit = 'unknown' | 'ok' | 'tooSmall';
 export function ExamEntry({
   paper,
   durationMin,
+  skipInstructions = false,
 }: {
   paper: ExamPaperView;
   durationMin: number | null;
+  /**
+   * A live exam goes straight to the paper. The lobby already showed the
+   * board's rules and took the "I have read" tick, and every screen in the
+   * hall has to turn over at the same moment — an instructions page with a
+   * button on it would start forty students at forty different times while
+   * their clocks ran (spec §15).
+   */
+  skipInstructions?: boolean;
 }) {
   const [fit, setFit] = useState<Fit>('unknown');
-  // A paper already under way skips the instructions. A student who refreshed,
-  // or whose browser crashed, is in the middle of an exam with a clock
-  // running — making them read the rules again costs them seconds they do not
-  // have, and they have already agreed to them.
-  const [started, setStarted] = useState(() =>
-    paper.sections.some((section) => section.questions.some((question) => question.visited)),
+  // A paper already under way skips the instructions too. A student who
+  // refreshed, or whose browser crashed, is in the middle of an exam with a
+  // clock running — making them read the rules again costs them seconds they
+  // do not have, and they have already agreed to them.
+  const [started, setStarted] = useState(
+    () =>
+      skipInstructions ||
+      paper.sections.some((section) => section.questions.some((question) => question.visited)),
   );
 
   useEffect(() => {

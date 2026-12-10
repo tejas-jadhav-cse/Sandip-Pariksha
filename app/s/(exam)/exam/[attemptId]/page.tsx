@@ -52,5 +52,11 @@ export default async function ExamScreenPage({params}: {params: Promise<{attempt
     warnings: view.warnings,
   };
 
-  return <ExamEntry paper={forBrowser} durationMin={paper?.durationMin ?? null} />;
+  return (
+    <ExamEntry
+      paper={forBrowser}
+      durationMin={paper?.durationMin ?? null}
+      skipInstructions={view.liveExamId !== null}
+    />
+  );
 }

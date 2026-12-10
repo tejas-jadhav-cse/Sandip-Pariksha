@@ -56,3 +56,116 @@
   background: var(--color-background-card);
   color: var(--color-text-primary);
 }
+
+/* --- Lobby (design/ExamLobby.dc.html) ----------------------------------- */
+
+.lobby {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: var(--spacing-6) var(--spacing-5) var(--spacing-10);
+}
+
+.lobbyBar {
+  padding-bottom: var(--spacing-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.lobbyGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--spacing-4);
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .lobbyGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lobbyTiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .lobbyTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.lobbyTile {
+  background: var(--color-background-body);
+  border-radius: var(--radius-element);
+  padding: var(--spacing-3);
+}
+
+.checkGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .checkGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: var(--spacing-3);
+  border-radius: var(--radius-element);
+}
+
+.checkOk {
+  background: color-mix(in srgb, var(--color-success-muted) 30%, var(--color-background-card));
+}
+
+.checkWarn {
+  background: color-mix(in srgb, var(--color-warning-muted) 35%, var(--color-background-card));
+}
+
+.avatar {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-background-gray);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--font-weight-semibold);
+}
+
+.rules {
+  margin: 0;
+  padding-left: var(--spacing-5);
+  list-style: decimal;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rules code {
+  font-family: var(--font-family-code);
+  background: var(--color-background-body);
+  border-radius: var(--radius-inner);
+  padding: 0 4px;
+}
+
+.refusedPage {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-6);
+}
+
+.refusedCard {
+  width: 100%;
+  max-width: 460px;
+}

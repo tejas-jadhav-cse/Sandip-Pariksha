@@ -158,6 +158,8 @@ export interface ExamView {
   settings: ExamPaperSettings;
   /** Warnings already counted against this attempt (spec §11). */
   warnings: number;
+  /** Set when this paper is being sat in a live exam (spec §15). */
+  liveExamId: string | null;
 }
 
 /**
@@ -177,7 +179,14 @@ export async function examView(user: CurrentUser, attemptId: string): Promise<Ex
   if (!loaded) return null;
 
   const {attempt, paper, items, questions} = loaded;
-  const settings = examSettings(paper.settings);
+
+  // A live exam is monitored, whatever the paper's own settings say. The
+  // paper may have been picked rather than uploaded, and a hall with an
+  // invigilator in it is the one place integrity is not optional (spec §11).
+  const settings = {
+    ...examSettings(paper.settings),
+    ...(attempt.liveExamId ? {integrity: true} : {}),
+  };
 
   const [responses, warnings] = await Promise.all([
     prisma.response.findMany({where: {attemptId: attempt.id}}),
@@ -225,7 +234,9 @@ export async function examView(user: CurrentUser, attemptId: string): Promise<Ex
     student: {
       name: user.student?.fullName ?? user.name,
       prn: user.student?.prn ?? user.loginId,
-      className: `${user.student?.standardNumber ?? ''} ${user.student?.streamName ?? ''}`.trim(),
+      // The stream is already called "XII Science"; prefixing the standard
+      // number as well reads "12 XII Science".
+      className: [user.student?.streamName, user.student?.division].filter(Boolean).join(' '),
     },
     // The subject, not the board's name: this is Sandip University's screen
     // and it carries Sandip University's branding (spec §10).
@@ -233,6 +244,7 @@ export async function examView(user: CurrentUser, attemptId: string): Promise<Ex
     sections,
     settings,
     warnings,
+    liveExamId: attempt.liveExamId,
   };
 }
 

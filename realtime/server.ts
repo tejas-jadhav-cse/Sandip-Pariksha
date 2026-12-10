@@ -70,10 +70,26 @@ const httpServer = createServer((req, res) => {
   res.end(JSON.stringify({ok: false, error: 'not_found'}));
 });
 
+/**
+ * Origins a browser may open a socket from.
+ *
+ * Behind Caddy this is one origin and the list has one entry. In development
+ * the web app answers on both `localhost` and `127.0.0.1`, which a browser
+ * treats as different hosts — and a student whose page is on one while
+ * APP_URL names the other gets a CORS refusal and a lobby that says nothing
+ * useful. Both loopback spellings are allowed; nothing else is.
+ */
+const allowedOrigins = (() => {
+  const app = new URL(env.APP_URL);
+  const twin = new URL(env.APP_URL);
+  if (app.hostname === 'localhost') twin.hostname = '127.0.0.1';
+  else if (app.hostname === '127.0.0.1') twin.hostname = 'localhost';
+  return [...new Set([app.origin, twin.origin])];
+})();
+
 const io = new Server(httpServer, {
   path: '/rt/socket.io',
-  // Browsers reach this through Caddy on the same origin as the web app.
-  cors: {origin: env.APP_URL, credentials: true},
+  cors: {origin: allowedOrigins, credentials: true},
   // 300 students per exam, two concurrent exams (spec §15 Capacity).
   pingInterval: 10_000,
   pingTimeout: 20_000,

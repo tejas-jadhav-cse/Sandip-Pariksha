@@ -187,7 +187,7 @@ export async function joinLobby(
     you: {
       name: profile.fullName,
       prn: profile.prn,
-      className: `${profile.stream.standard.number} ${profile.stream.name}`,
+      className: [profile.stream.name, profile.division].filter(Boolean).join(' '),
       joinedAt: participant.joinedAt.toISOString(),
       status: participant.status,
       attemptId: attempt?.status === AttemptStatus.IN_PROGRESS ? attempt.id : null,
