@@ -271,6 +271,39 @@ export async function commitQuestionImport(
   return {created: created.length, images, byType};
 }
 
+/**
+ * Writes a batch of drafts into the bank, returning their ids IN ORDER.
+ *
+ * The paper importer needs this (§13.3): a paper's items point at the
+ * questions the same workbook created, so the order has to be the order the
+ * drafts came in. The overrides exist because a paper's questions are
+ * PUBLISHED on arrival — a live exam cannot wait for an approval queue — and
+ * carry the paper's own source so analytics can tell a PYQ from a mock.
+ */
+export async function createQuestionsFrom(
+  actorId: string,
+  drafts: readonly DraftQuestion[],
+  overrides: {status?: PubStatus; source?: QSource; pyqYear?: string | null} = {},
+): Promise<{ids: string[]}> {
+  if (drafts.length === 0) return {ids: []};
+
+  const created = await prisma.$transaction(
+    drafts.map((draft) =>
+      prisma.question.create({
+        data: {
+          ...toCreateInput(draft, actorId),
+          ...(overrides.status ? {status: overrides.status} : {}),
+          ...(overrides.source ? {source: overrides.source} : {}),
+          ...(overrides.pyqYear !== undefined ? {pyqYear: overrides.pyqYear} : {}),
+        },
+        select: {id: true},
+      }),
+    ),
+  );
+
+  return {ids: created.map((question) => question.id)};
+}
+
 function toCreateInput(draft: DraftQuestion, actorId: string): Prisma.QuestionUncheckedCreateInput {
   return {
     conceptId: draft.conceptId,

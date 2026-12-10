@@ -1,0 +1,58 @@
+/* Live exams — design/FacultyLiveExam.dc.html and ExamLobby.dc.html. */
+
+.page {
+  max-width: 1360px;
+}
+
+/* The code goes on a board at the front of a lab, so it is set to be read. */
+.code {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.08em;
+  padding: 2px var(--spacing-2);
+  border-radius: var(--radius-inner);
+  background: var(--color-background-body);
+}
+
+.codeLarge {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.1em;
+}
+
+.form {
+  max-width: 820px;
+}
+
+.twoUp {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-4);
+}
+
+@media (max-width: 720px) {
+  .twoUp {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sectionCheck {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.dateInput {
+  height: var(--size-element-lg);
+  padding: 0 var(--spacing-3);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-element);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-base);
+  background: var(--color-background-card);
+  color: var(--color-text-primary);
+}
