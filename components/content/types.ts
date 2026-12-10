@@ -18,6 +18,13 @@ export type SlotCode =
   | 'CONCEPT_EXPLANATION'
   | 'CONCEPT_EXTRA';
 
+/**
+ * A content item's publication state.
+ *
+ * Deliberately narrower than Prisma's `PubStatus`, which also carries
+ * RESERVED — that one is for questions held back for a live exam (D-62) and
+ * means nothing for a PDF.
+ */
 export type ContentStatus = 'DRAFT' | 'IN_REVIEW' | 'PUBLISHED' | 'ARCHIVED';
 
 export type SlotItemView = {

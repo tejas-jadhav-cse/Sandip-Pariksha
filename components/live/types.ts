@@ -6,6 +6,8 @@ export interface PaperOption {
   streamName: string;
   totalMarks: number;
   durationMin: number | null;
+  /** Questions already in the practice bank: students may have seen them. */
+  alreadyPublic: number;
 }
 
 export interface BatchOption {

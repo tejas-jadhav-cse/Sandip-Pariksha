@@ -215,16 +215,25 @@ export async function listLiveExams(): Promise<LiveExamRow[]> {
 }
 
 /** The papers a live exam can be built on: fixed, and nobody's in particular. */
-export async function pickablePapers(): Promise<
-  {
-    id: string;
-    title: string;
-    kind: PaperKind;
-    streamName: string;
-    totalMarks: number;
-    durationMin: number | null;
-  }[]
-> {
+export interface PickablePaper {
+  id: string;
+  title: string;
+  kind: PaperKind;
+  streamName: string;
+  totalMarks: number;
+  durationMin: number | null;
+  /**
+   * How many of its questions are already in the practice bank (D-62).
+   *
+   * A paper built from existing questions cannot have them taken back —
+   * students may have met them in a mock already — so the screen warns
+   * rather than refusing. An uploaded paper reserves its own questions and
+   * this is zero.
+   */
+  alreadyPublic: number;
+}
+
+export async function pickablePapers(): Promise<PickablePaper[]> {
   const papers = await prisma.paper.findMany({
     where: {forUserId: null, status: PubStatus.PUBLISHED},
     orderBy: {createdAt: 'desc'},
@@ -236,6 +245,7 @@ export async function pickablePapers(): Promise<
       totalMarks: true,
       durationMin: true,
       stream: {select: {name: true}},
+      items: {select: {question: {select: {status: true}}}},
     },
   });
 
@@ -246,5 +256,7 @@ export async function pickablePapers(): Promise<
     streamName: paper.stream.name,
     totalMarks: paper.totalMarks,
     durationMin: paper.durationMin,
+    alreadyPublic: paper.items.filter((item) => item.question.status === PubStatus.PUBLISHED)
+      .length,
   }));
 }

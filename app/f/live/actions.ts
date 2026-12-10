@@ -5,6 +5,7 @@ import {z} from 'zod';
 import {requireAction} from '@/lib/auth/current-user';
 import {commitPaperImport} from '@/lib/live/paper-import';
 import {type CreateOutcome, createLiveExam} from '@/lib/live/service';
+import {releaseReservedQuestions} from '@/lib/live/reserved';
 
 /**
  * Scheduling a live exam (spec §12.3).
@@ -50,6 +51,24 @@ export async function createLiveExamAction(input: unknown): Promise<CreateLiveRe
 
 export type CommitPaperResult =
   {ok: true; paperId: string; questions: number; items: number} | {ok: false; message: string};
+
+/**
+ * Moves a finished exam's held-back questions into the practice bank (D-62).
+ *
+ * Deliberately one-way and deliberately not automatic: keeping them reserved
+ * is the default because releasing cannot be undone — students start meeting
+ * them in mocks the moment it happens.
+ */
+export async function releaseQuestionsAction(
+  liveExamId: string,
+): Promise<{ok: true; released: number}> {
+  const user = await requireAction('liveExam.manage');
+  const result = await releaseReservedQuestions(user, liveExamId);
+
+  revalidatePath(`/f/live/${liveExamId}`);
+  revalidatePath('/f/questions');
+  return {ok: true, ...result};
+}
 
 /** Turns a previewed §13.3 workbook into a fixed paper a live exam can use. */
 export async function commitPaperAction(importId: string): Promise<CommitPaperResult> {

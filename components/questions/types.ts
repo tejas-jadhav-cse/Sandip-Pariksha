@@ -14,7 +14,8 @@ import type {QuestionTypeCode} from '@/lib/questions/definition';
 
 export type DifficultyCode = 'EASY' | 'MEDIUM' | 'HARD';
 export type SourceCode = 'FACULTY' | 'PYQ' | 'MODEL_PAPER' | 'TEXTBOOK' | 'SAMPLE';
-export type StatusCode = 'DRAFT' | 'IN_REVIEW' | 'PUBLISHED' | 'ARCHIVED';
+/** RESERVED is a question held back for a live exam (D-62). */
+export type StatusCode = 'DRAFT' | 'IN_REVIEW' | 'PUBLISHED' | 'RESERVED' | 'ARCHIVED';
 export type {QuestionTypeCode};
 
 export type QuestionRowView = {

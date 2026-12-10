@@ -3,6 +3,7 @@ import {unzipSync} from 'fflate';
 import {AUDIT, audit} from '../audit';
 import {prisma} from '../prisma';
 import {deleteObject, putObject} from '../s3';
+import type {ContentStatus} from '../../components/content/types';
 import {enqueuePdfText} from './queue';
 import {
   CHAPTER_SLOTS,
@@ -38,7 +39,7 @@ export interface SlotItemView {
   title: string;
   mime: string;
   sizeBytes: number;
-  status: PubStatus;
+  status: ContentStatus;
   version: number;
   allowDownload: boolean;
   hasExtractedText: boolean;
@@ -95,7 +96,10 @@ function viewOf(item: ContentItem | undefined): SlotItemView | null {
     title: item.title,
     mime: item.mime,
     sizeBytes: item.sizeBytes,
-    status: item.status,
+    // RESERVED is a question held back for a live exam (D-62) and is never
+    // set on a content item; narrowing here keeps it out of the content UI's
+    // own union rather than widening that to a state it cannot be in.
+    status: item.status === PubStatus.RESERVED ? 'DRAFT' : item.status,
     version: item.version,
     allowDownload: item.allowDownload,
     hasExtractedText: Boolean(item.extractedText),

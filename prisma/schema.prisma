@@ -56,6 +56,10 @@ enum PubStatus {
   DRAFT
   IN_REVIEW
   PUBLISHED
+  /// Held back for a live exam: approved, but not in the practice bank yet.
+  /// A student must not meet a question in a mock the week before they sit
+  /// it in a hall (D-62). Released, or kept, when the exam ends.
+  RESERVED
   ARCHIVED
 }
 

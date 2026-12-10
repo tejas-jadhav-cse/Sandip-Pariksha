@@ -131,6 +131,15 @@ export function CreateLiveExam({papers, batches}: {papers: PaperOption[]; batche
             <Text color="secondary">{t('noPapers')}</Text>
           )}
 
+          {paper && paper.alreadyPublic > 0 ? (
+            <Banner
+              status="warning"
+              collapsible={false}
+              title={t('alreadyPublic', {count: paper.alreadyPublic})}
+              description={t('alreadyPublicHelp')}
+            />
+          ) : null}
+
           <Stack gap={2}>
             <Text type="supporting" color="secondary">
               {t('orUpload')}

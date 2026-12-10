@@ -188,3 +188,7 @@ A checklist, not a backlog: these are run each time, not finished once.
       hunting), but it has had no teacher's eye on it yet.
 - [ ] **Marathi for checking** — the `checking` and `admin` namespaces are
       machine-drafted like the rest (spec §16).
+- [ ] **Release-or-keep has no button yet** — `releaseReservedQuestions` and
+      `releaseQuestionsAction` are built and audited (D-62); the control room
+      that offers the choice is M9 step 4. Until then a live paper's
+      questions stay reserved, which is the safe default.

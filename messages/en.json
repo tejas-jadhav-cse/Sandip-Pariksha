@@ -534,7 +534,8 @@
       "DRAFT": "Draft",
       "IN_REVIEW": "In review",
       "PUBLISHED": "Approved",
-      "ARCHIVED": "Archived"
+      "ARCHIVED": "Archived",
+      "RESERVED": "Held for a live exam"
     },
     "coverageTitle": "What a paper could be built from",
     "coverageSubtitle": "Approved questions against what one full paper needs, cell by cell. A chapter with plenty of Q1 and no Q4 cannot make a paper.",
@@ -998,6 +999,8 @@
       "no-batches": "Choose at least one batch.",
       "personal-paper": "That is a generated practice mock, drawn for one student. A live exam needs a fixed paper everyone can sit.",
       "invalid": "Check the form and try again."
-    }
+    },
+    "alreadyPublic": "{count, plural, one {1 question in this paper is already in the practice bank} other {# questions in this paper are already in the practice bank}}",
+    "alreadyPublicHelp": "Students may have met them in a mock. An uploaded paper holds its own questions back until you release them; one built from existing questions cannot."
   }
 }

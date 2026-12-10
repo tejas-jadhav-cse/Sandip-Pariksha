@@ -824,3 +824,32 @@ better grouping: every student sat the same questions in the same order, and
 Both views share the locks, the `needsMark`/`counted` rules (D-58) and the
 keyboard flow. Only the grouping differs, and `CheckingScreen` takes a
 `basePath` so Save-and-next walks whichever list it was opened from.
+
+### D-62 · A live exam's questions are held back until it has run
+
+A question uploaded with a live paper is `RESERVED`: approved, in the bank,
+and invisible to every generator and every student-facing page. A student who
+met Q7.3 in a practice mock on Tuesday is not sitting the same exam on Friday
+as the student who did not.
+
+The rule needed no new filtering. Every student-facing query already asks for
+`PUBLISHED` — `loadBank`, which every generator is downstream of, the bookmark
+check, the chapter-test pair count — so a fifth status is excluded by
+construction. What a test can still do is stop a future generator reaching
+past `loadBank`, and `tests/unit/reserved-questions.test.ts` does that by
+reading the source of the queries that CHOOSE questions.
+
+Looking up questions a student has already answered or bookmarked is exempt,
+deliberately: those must keep rendering after a question is reserved or
+archived, or a student's own review would go blank behind them.
+
+Nothing releases on its own. When the exam ends a teacher chooses in the
+control room, and the default is to keep them reserved — a paper worth setting
+once is usually worth setting again next year, and releasing is the
+irreversible half of the choice.
+
+A paper built in the paper builder from questions already in the bank is a
+different case and cannot be fixed by reserving: students may have met them
+already. The create screen warns — "N questions in this paper are already in
+the practice bank" — rather than refusing, because sometimes that is exactly
+what a teacher wants.

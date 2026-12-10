@@ -128,10 +128,19 @@ export async function commitPaperImport(
   if (!stream) throw new Error(`No stream with code ${preview.cover.streamCode}`);
 
   // The questions first: the paper's items point at them.
+  //
+  // A LIVE paper's questions are RESERVED, not PUBLISHED: a student must not
+  // meet one in a practice mock the week before they sit it in a hall
+  // (D-62). A model paper or a PYQ is practice material by its nature, so
+  // those go straight into the bank.
   const created = await createQuestionsFrom(
     actorId,
     preview.items.map((item) => item.question),
-    {status: PubStatus.PUBLISHED, source: sourceFor(kind), pyqYear: preview.cover.pyqYear},
+    {
+      status: kind === PaperKind.LIVE ? PubStatus.RESERVED : PubStatus.PUBLISHED,
+      source: sourceFor(kind),
+      pyqYear: preview.cover.pyqYear,
+    },
   );
 
   const paper = await prisma.paper.create({

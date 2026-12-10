@@ -368,9 +368,9 @@ export function QuestionsScreen({
                 placeholder={t('filterStatus')}
                 value={selected.status}
                 onChange={(value) => setFilter('status', value)}
-                options={(['DRAFT', 'IN_REVIEW', 'PUBLISHED', 'ARCHIVED'] as StatusCode[]).map(
-                  (value) => ({value, label: t(`status.${value}`)}),
-                )}
+                options={(
+                  ['DRAFT', 'IN_REVIEW', 'PUBLISHED', 'RESERVED', 'ARCHIVED'] as StatusCode[]
+                ).map((value) => ({value, label: t(`status.${value}`)}))}
               />
             </HStack>
 
@@ -465,10 +465,13 @@ export function QuestionsScreen({
   );
 }
 
-const STATUS_VARIANT: Record<StatusCode, 'green' | 'yellow' | 'blue' | 'neutral'> = {
+const STATUS_VARIANT: Record<StatusCode, 'green' | 'yellow' | 'blue' | 'purple' | 'neutral'> = {
   PUBLISHED: 'green',
   IN_REVIEW: 'blue',
   DRAFT: 'yellow',
+  // Held back for a live exam, so not green: it is approved but students
+  // cannot meet it yet (D-62).
+  RESERVED: 'purple',
   ARCHIVED: 'neutral',
 };
 

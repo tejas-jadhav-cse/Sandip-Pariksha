@@ -134,7 +134,9 @@ const _slotCodesMatch: Record<ContentSlot, SlotCode> = {
   CONCEPT_EXPLANATION: 'CONCEPT_EXPLANATION',
   CONCEPT_EXTRA: 'CONCEPT_EXTRA',
 };
-const _statusesMatch: Record<PubStatus, ContentStatus> = {
+// RESERVED belongs to questions held back for a live exam (D-62); a content
+// item never carries it, so it is excluded rather than mapped.
+const _statusesMatch: Record<Exclude<PubStatus, 'RESERVED'>, ContentStatus> = {
   DRAFT: 'DRAFT',
   IN_REVIEW: 'IN_REVIEW',
   PUBLISHED: 'PUBLISHED',

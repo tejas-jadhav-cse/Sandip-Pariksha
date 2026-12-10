@@ -204,6 +204,7 @@ const _statusesMatch: Record<PubStatus, StatusCode> = {
   DRAFT: 'DRAFT',
   IN_REVIEW: 'IN_REVIEW',
   PUBLISHED: 'PUBLISHED',
+  RESERVED: 'RESERVED',
   ARCHIVED: 'ARCHIVED',
 };
 void _typesMatch;
