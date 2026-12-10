@@ -642,3 +642,64 @@ on the concept card promised something the schema could not keep, so it is
 gone. The toggle lives where a student actually forms the opinion — on the
 question, while practising, and on each question in a review — and
 `/s/bookmarks` practises them back as a paper of their own.
+
+### D-51 · The exam screen is hand-built, not Astryx components
+
+Every other screen in this app uses Astryx controls (spec §0.4). The exam
+screen does not: its options are row-shaped buttons, its palette is a grid of
+coloured squares and circles, and its footer is four plain buttons.
+
+The reason is the whole point of the product. A student practises here so that
+the board's own exam client in February feels like something they have already
+done — the same controls in the same places, behaving the same way. An Astryx
+radio list is a better control; it is also a different one. The components
+still carry the right roles (`radio`, `checkbox`, `radiogroup`, `timer`), so a
+keyboard and a screen reader work.
+
+Colours are still Astryx tokens throughout, except the five palette statuses
+the spec itself exempts (§10.3), which live in `components/exam/layout.ts`
+with every other fixed measurement — so when screenshots of the board's
+software arrive (TODO.md) the edit is a table of numbers.
+
+### D-52 · Integrity is off by default, and the server decides
+
+`Paper.settings.integrity` defaults to false, so a generated practice mock
+does not watch anything. A student revising at home should not lose a paper
+for alt-tabbing to a calculator; a live exam in a lab has an invigilator in
+the room and a different answer, and M9 turns it on there.
+
+Where it is on, the browser reports and the server decides. The warning count
+lives in `IntegrityEvent`, the limit check runs in the events route, and the
+auto-submit is the server's call. A page edited to stop sending events gains
+nothing it could not have got by closing the laptop — the deadline job submits
+either way.
+
+The honest limit is in the README: a browser cannot stop dev tools, a
+screenshot or a second device. Safe Exam Browser (`lockdownRequired`) is the
+only thing that would change that, and it is Phase 2.
+
+### D-53 · The paper ends three ways, and two of them are the server's
+
+A student presses Submit; the countdown reaches zero; or a BullMQ job fires at
+the deadline. The third is the one that matters, because it is the only one
+that works when the browser is gone — a closed lid at 2 h 29 has to produce
+the same paper as sitting there. `finishAttempt` refuses an attempt that is
+not in progress, so all three racing each other is a no-op rather than a
+double score, and submitting cancels the job.
+
+The browser's countdown exists so a student can watch the clock, not so the
+clock can be trusted: the offset is taken from the `serverNow` that came with
+the paper, and the deadline is the server's.
+
+### D-54 · Answers are buffered locally before they are sent
+
+Spec §16 asks for zero answer loss. Every answer is written to IndexedDB
+first, posted after an 800 ms debounce, swept every ten seconds, and deleted
+locally only once the server has acknowledged it. A reconnect flushes whatever
+is left, and so does the next load of the same attempt.
+
+The buffer fails soft everywhere — a private window, a disabled IndexedDB, a
+quota refusal — because the server-side autosave is the real guarantee and
+this is the belt to its braces. What it cannot do is reopen a closed paper:
+the save route answers 409 for a submitted attempt, and a buffer flushed after
+the deadline is dropped.

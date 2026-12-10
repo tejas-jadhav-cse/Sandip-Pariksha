@@ -147,3 +147,28 @@ silently skipped — each line says who or what unblocks it.
 - [ ] **Marathi for practice** — the `practice` namespace is machine-drafted
       like the rest (spec §16). The section names ("Match the following",
       "Fill in the blanks") are board vocabulary and want a teacher's eye.
+- [ ] **Primary buttons are Astryx's secondary everywhere but the exam screen**
+      — `Button` defaults to `variant="secondary"`, and spec §5.4 makes the
+      primary action the accent (near-black) button. M7's screens pass
+      `variant="primary"`; `/f/students`, `/f/content`, `/f/questions`,
+      `/sa/*` and `/s/practice` have not been audited for it.
+- [ ] **The deadline job needs the worker running** — `pnpm worker` (or the
+      `worker` service in Docker) is what submits a paper whose browser is
+      gone (D-53). Without it the only auto-submit is the client's countdown,
+      which a closed laptop does not run. Say so in the pre-exam checklist.
+- [ ] **A reconnect does not re-enter full screen** — the warning banner's
+      "Back to full screen" button does, but a student who reloads mid-paper
+      lands in the exam without it. The browser will not grant full screen
+      without a gesture, so this needs a small "you are not in full screen"
+      prompt rather than a silent request (spec §11).
+- [ ] **Dev-tools detection is a window-size heuristic** — it misses an
+      undocked window and fires on a very narrow one. The `debugger`-timing
+      check spec §11 also mentions was left out deliberately: it freezes the
+      tab for anyone who has dev tools open for an innocent reason, during
+      their exam. Revisit with Safe Exam Browser in Phase 2.
+- [ ] **The exam screen has no Marathi review** — the `exam` namespace is
+      machine-drafted. The board's answer-writing rules (spec §2.2) are
+      reproduced there and want a teacher's eye more than anything else in
+      the app.
+- [ ] **Student photos are a placeholder** — the top bar has the slot the
+      board's software has (spec §10.1); nothing uploads into it yet.

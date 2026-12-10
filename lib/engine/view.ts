@@ -109,6 +109,27 @@ export function toCanonicalIndex(order: readonly number[], display: number): num
   return order[display] ?? null;
 }
 
+/**
+ * The way back: what the screen should tick to show a stored answer.
+ *
+ * The exam screen reloads — a refresh, a reconnect, a student coming back to
+ * question 4 after question 9 — and every time it has to put the saved answer
+ * back under the option the student actually clicked. The answer is stored
+ * canonically, so that is this inverse (spec §8.2).
+ */
+export function toDisplayIndexes(order: readonly number[], canonical: readonly number[]): number[] {
+  return canonical
+    .map((index) => order.indexOf(index))
+    .filter((index) => index >= 0)
+    .sort((a, b) => a - b);
+}
+
+/** The single-index form, for Q3. */
+export function toDisplayIndex(order: readonly number[], canonical: number): number | null {
+  const at = order.indexOf(canonical);
+  return at >= 0 ? at : null;
+}
+
 function matchPairsOf(
   items: readonly PaperItemRef[],
   bank: Map<string, ViewableQuestion>,

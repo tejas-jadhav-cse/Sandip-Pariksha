@@ -23,11 +23,13 @@ open are recorded in [`DECISIONS.md`](DECISIONS.md); anything deferred is in
 | M4        | Syllabus import and versions, blueprints, content slots, uploads       | **done** |
 | M5        | Question bank: template, Excel import, editor, approval, coverage      | **done** |
 | M6        | Paper engine, scoring, practice, custom mocks, bookmarks               | **done** |
-| M7–M10    | Exam screen, Q7/Q8 checking, live exams, analytics                     | planned  |
+| M7        | Board-style exam screen, integrity, submit, result, review             | **done** |
+| M8–M10    | Q7/Q8 checking, live exams, analytics                                  | planned  |
 
 Real UI so far: the sign-in screens, `/f/students`, `/f/batches`,
 `/sa/faculty`, `/sa/syllabus`, `/f/content`, `/f/questions` and the student's
-`/s/syllabus`, `/s/practice` and `/s/bookmarks`.
+`/s/syllabus`, `/s/practice`, `/s/bookmarks`, `/s/exam/<id>`, `/s/result/<id>`
+and `/s/review/<id>`.
 Every other route renders a labelled placeholder so the navigation is walkable
 end to end.
 
@@ -318,6 +320,55 @@ do not matter, `alt + p` and `alt+p` are the same, `< form >` is `<form>`. An
 abbreviation is **not** accepted unless a teacher added it to the question's
 accepted answers, and "six" is not 6 — marking those right would teach a habit
 the board fails students for.
+
+## Sitting a paper
+
+A full or custom mock opens at `/s/exam/<attemptId>` in the board-style exam
+screen: top bar with the subject, the student's name and PRN and a timer that
+turns red under five minutes; Q1–Q8 section tabs with answered counts; the
+question panel with a control per type; and the palette on the right with the
+five statuses the board uses — answered green, not answered red, not visited
+grey, marked purple, answered-and-marked purple with a green ring. Those five
+colours are the only raw hex in the application (spec §10.3); they live with
+every other exam measurement in `components/exam/layout.ts`.
+
+Before it opens, an instructions page reproduces the board's answer-writing
+rules word for word, because those are exactly what the auto-marking enforces.
+Start enters full screen.
+
+Below 1024 × 768, or on a touch-primary device, the route shows "Open this
+exam on a desktop" instead. The HSC IT theory paper is taken on a desktop in
+the board's own software, so practising it on a phone would be practice for
+the wrong thing. The learning and practice pages stay responsive.
+
+**Answers are never only in the page.** Each one is written to IndexedDB,
+posted after an 800 ms debounce, swept every ten seconds, and dropped locally
+only once the server has it. A reconnect flushes the buffer; so does the next
+load of the same attempt.
+
+**The paper ends three ways** — the student submits, the countdown reaches
+zero, or a BullMQ job fires at the deadline. The third is the one that works
+when the browser is gone, so `pnpm worker` (or the `worker` service in Docker)
+must be running for a real exam. Submitting cancels the job, and submitting
+twice is a no-op.
+
+### Anti-cheating, and what it cannot do
+
+Per paper, off by default (`Paper.settings.integrity`). A practice mock at
+home watches nothing; M9 turns it on for live exams in a lab. Where it is on:
+forced full screen, tab and window switches, blocked copy/paste/context menu,
+blocked dev-tools shortcuts, and a dev-tools size heuristic. Leaving the paper
+and opening dev tools count as warnings; a reflexive Ctrl-C is recorded but
+does not. At the limit (default 3) the paper is submitted.
+
+The browser reports; the server decides. The count lives in `IntegrityEvent`
+and the auto-submit is the server's call, so a page edited to stop sending
+events gains nothing — the deadline job still fires.
+
+Be honest with the college about the limit: **a browser cannot stop dev tools,
+a screenshot, or a phone on the desk.** This raises the cost of casual
+cheating and leaves a teacher a record. Safe Exam Browser enforcement
+(`lockdownRequired`) is Phase 2 and is the only thing that changes that.
 
 ## Checks
 

@@ -1,0 +1,285 @@
+import {type Page, expect, test} from '@playwright/test';
+import {DEMO, db, signIn} from './helpers/auth';
+
+/**
+ * The board-style exam screen, end to end (spec §10, §11).
+ *
+ * The things worth driving a real browser for are the ones a unit test cannot
+ * see: that an answer of every type survives a reload, that the palette says
+ * what the student's paper actually is, that submitting produces a Q1–Q6
+ * score with Q7 and Q8 still pending, and that the two ways a paper ends
+ * without the student pressing anything — the clock and the warning limit —
+ * really end it.
+ */
+
+test.describe.configure({mode: 'serial'});
+
+async function scienceUserId(): Promise<string> {
+  const user = await db().user.findUnique({
+    where: {loginId: DEMO.science.loginId},
+    select: {id: true},
+  });
+  return user!.id;
+}
+
+/**
+ * Builds a full board-pattern mock and stops on the instructions page.
+ *
+ * A full mock, not a custom one: only the board's own paper has Q7's eight
+ * for five and Q8's two OR options in each part (spec §2.1), and those are
+ * exactly the parts of this screen with nothing else like them.
+ */
+async function startFullMock(page: Page): Promise<string> {
+  await signIn(page, DEMO.science.loginId, DEMO.science.password);
+  await page.goto('/s/practice?tab=mocks');
+
+  await page.getByRole('button', {name: 'Start'}).first().click();
+  await page.waitForURL(/\/s\/exam\/[a-z0-9]+$/, {timeout: 60_000});
+
+  return page.url().split('/').pop()!;
+}
+
+async function enterPaper(page: Page): Promise<void> {
+  await page.getByRole('checkbox', {name: 'I have read the instructions'}).click();
+  await page.getByRole('button', {name: 'Start the paper'}).click();
+  await expect(page.getByRole('heading', {name: /^Question /})).toBeVisible();
+}
+
+/**
+ * Clicks the section tab and waits for its first question.
+ *
+ * Q8's parts are numbered 8A and 8B the way the board prints them, so the
+ * heading there is not "Question 1" (spec §2.1).
+ */
+async function openSection(page: Page, code: string): Promise<void> {
+  const label = code.startsWith('Q8') ? code.slice(1) : '1';
+  await page.getByRole('button', {name: new RegExp(`^${code} `)}).click();
+  await expect(page.getByRole('heading', {name: `Question ${label}`})).toBeVisible();
+}
+
+const palette = (page: Page) => page.getByLabel('Question palette');
+
+test.describe('a full board-pattern paper', () => {
+  test('is answered, marked, cleared, reloaded and submitted', async ({page}) => {
+    test.slow(); // twenty questions, a reload and a submit
+
+    const attemptId = await startFullMock(page);
+    await enterPaper(page);
+
+    // --- Q1, fill in the blanks -------------------------------------------
+    await openSection(page, 'Q1');
+    await page.getByRole('textbox', {name: 'Your answer'}).fill('<form>');
+    await expect(palette(page).getByRole('button', {name: /^Question 1, Answered/})).toBeVisible();
+
+    // --- Q2, true or false ------------------------------------------------
+    await openSection(page, 'Q2');
+    // Untouched is "not answered", never an answer of False.
+    await expect(palette(page).getByRole('button', {name: /^Question 1, Not/})).toBeVisible();
+    await page.getByRole('radio', {name: 'True'}).click();
+
+    // --- Q3, one correct --------------------------------------------------
+    await openSection(page, 'Q3');
+    await page.getByRole('radio').first().click();
+
+    // --- Q4, exactly two --------------------------------------------------
+    await openSection(page, 'Q4');
+    await expect(page.getByText('Select exactly 2 options.')).toBeVisible();
+    const boxes = page.getByRole('checkbox');
+    await boxes.nth(0).click();
+    await boxes.nth(1).click();
+    // A third is refused by the screen, not only by the marking (spec §10.1).
+    await expect(boxes.nth(2)).toBeDisabled();
+
+    // --- Q5, exactly three ------------------------------------------------
+    await openSection(page, 'Q5');
+    await expect(page.getByText('Select exactly 3 options.')).toBeVisible();
+
+    // --- Q6, match --------------------------------------------------------
+    await openSection(page, 'Q6');
+    const selects = page.getByRole('combobox');
+    await expect(selects.first()).toBeVisible();
+    await selects.first().selectOption({index: 1});
+
+    // --- Q7, eight shown and any five counted -----------------------------
+    await openSection(page, 'Q7');
+    await expect(page.getByText(/Attempted \d+ of 8 · any 5 count/)).toBeVisible();
+    await page
+      .getByRole('textbox', {name: 'Your answer'})
+      .fill('Search Engine Optimization improves a page’s ranking.');
+
+    // --- Q8, code with an OR switch ---------------------------------------
+    await openSection(page, 'Q8A');
+    await expect(page.getByRole('button', {name: 'Option 1'})).toBeVisible();
+    await expect(page.getByRole('button', {name: 'OR · Option 2'})).toBeVisible();
+    await page.getByRole('textbox', {name: 'Your answer'}).fill('<html></html>');
+
+    // --- Mark one for review, and clear one -------------------------------
+    await openSection(page, 'Q3');
+    await page.getByRole('button', {name: 'Mark for review and next'}).click();
+    await expect(
+      palette(page).getByRole('button', {name: /^Question 1, (Marked|Answered and marked)/}),
+    ).toBeVisible();
+
+    await openSection(page, 'Q1');
+    await page.getByRole('button', {name: 'Clear response'}).click();
+    await expect(page.getByRole('textbox', {name: 'Your answer'})).toHaveValue('');
+
+    // --- Reload: the answers are the server's, not the page's -------------
+    await page.waitForTimeout(1500); // let the debounced save land
+    await page.reload();
+    // A paper under way does not ask for the instructions again.
+    await expect(page.getByRole('heading', {name: /^Question /})).toBeVisible();
+
+    await openSection(page, 'Q2');
+    await expect(page.getByRole('radio', {name: 'True'})).toBeChecked();
+    await openSection(page, 'Q8A');
+    await expect(page.getByRole('textbox', {name: 'Your answer'})).toHaveValue('<html></html>');
+    await openSection(page, 'Q1');
+    await expect(page.getByRole('textbox', {name: 'Your answer'})).toHaveValue('');
+
+    // --- Submit -----------------------------------------------------------
+    await page.getByRole('button', {name: 'Submit paper'}).click();
+    await expect(page.getByRole('heading', {name: 'Submit this paper?'})).toBeVisible();
+    await expect(page.getByText(/questions have no answer in them\./)).toBeVisible();
+    await page.getByRole('button', {name: 'Submit paper', exact: true}).last().click();
+
+    await expect(page).toHaveURL(new RegExp(`/s/result/${attemptId}$`), {timeout: 60_000});
+    await expect(page.getByRole('heading', {name: 'Paper submitted'})).toBeVisible();
+
+    // Q1–Q6 are marked at once; Q8 waits for a teacher (spec §9.3).
+    await expect(page.getByText('AUTO-CHECKED NOW · Q1–Q6')).toBeVisible();
+    await expect(page.getByText('Awaiting faculty check').first()).toBeVisible();
+
+    const attempt = await db().attempt.findUnique({
+      where: {id: attemptId},
+      select: {
+        status: true,
+        submitReason: true,
+        scoreAuto: true,
+        scoreTotal: true,
+        manualPending: true,
+      },
+    });
+    expect(attempt?.status).toBe('SUBMITTED');
+    expect(attempt?.submitReason).toBe('USER');
+    expect(attempt?.scoreAuto).not.toBeNull();
+    // Twenty of the eighty marks are a person's to give.
+    expect(attempt?.manualPending).toBe(true);
+    expect(attempt?.scoreTotal).toBeNull();
+  });
+
+  test('the review shows what was written and what the answer was', async ({page}) => {
+    const attempt = await db().attempt.findFirst({
+      where: {userId: await scienceUserId(), status: 'SUBMITTED', paper: {kind: 'FULL_MOCK'}},
+      orderBy: {submittedAt: 'desc'},
+      select: {id: true},
+    });
+
+    await signIn(page, DEMO.science.loginId, DEMO.science.password);
+    await page.goto(`/s/review/${attempt!.id}`);
+
+    await expect(page.getByRole('heading', {name: 'Your answers'})).toBeVisible();
+    await expect(page.getByText('YOU WROTE').first()).toBeVisible();
+    // A bookmark is offered on each question, which is where the opinion forms.
+    await expect(page.getByRole('button', {name: 'Bookmark'}).first()).toBeVisible();
+  });
+});
+
+test.describe('a paper that ends without the student', () => {
+  test('is submitted when the clock runs out', async ({page}) => {
+    const attemptId = await startFullMock(page);
+
+    // Six seconds left, which is the one thing a mock cannot be given through
+    // the UI. The clock is the server's either way (spec §10.2).
+    await db().attempt.update({
+      where: {id: attemptId},
+      data: {deadlineAt: new Date(Date.now() + 6_000)},
+    });
+
+    await page.reload();
+    await enterPaper(page);
+    await expect(page.getByRole('timer')).toBeVisible();
+
+    await expect(page).toHaveURL(new RegExp(`/s/result/${attemptId}$`), {timeout: 30_000});
+
+    const attempt = await db().attempt.findUnique({
+      where: {id: attemptId},
+      select: {status: true},
+    });
+    expect(attempt?.status).toBe('SUBMITTED');
+  });
+
+  test('is submitted at the warning limit when integrity is on', async ({page}) => {
+    const attemptId = await startFullMock(page);
+
+    const attempt = await db().attempt.findUnique({
+      where: {id: attemptId},
+      select: {paperId: true, paper: {select: {settings: true}}},
+    });
+    await db().paper.update({
+      where: {id: attempt!.paperId},
+      data: {
+        settings: {
+          ...(attempt!.paper.settings as object),
+          integrity: true,
+          warningLimit: 3,
+          autoSubmitOnLimit: true,
+        },
+      },
+    });
+
+    await page.reload();
+    await enterPaper(page);
+
+    // Driving real full-screen exits in a headless browser is unreliable, so
+    // this posts the same events the client posts. The rule under test is the
+    // server's: the browser does not get to decide when it has had enough.
+    for (let n = 1; n <= 3; n += 1) {
+      const outcome = await page.evaluate(async (id) => {
+        const response = await fetch(`/api/attempts/${id}/events`, {
+          method: 'POST',
+          headers: {'content-type': 'application/json'},
+          body: JSON.stringify({type: 'FULLSCREEN_EXIT'}),
+        });
+        return response.json();
+      }, attemptId);
+      expect(outcome.warnings).toBe(n);
+      expect(outcome.autoSubmitted).toBe(n === 3);
+    }
+
+    const after = await db().attempt.findUnique({
+      where: {id: attemptId},
+      select: {status: true, submitReason: true},
+    });
+    expect(after?.status).toBe('SUBMITTED');
+    expect(after?.submitReason).toBe('WARNING_LIMIT');
+  });
+
+  test('refuses a save once the paper is closed', async ({page}) => {
+    const attempt = await db().attempt.findFirst({
+      where: {userId: await scienceUserId(), status: 'SUBMITTED'},
+      orderBy: {submittedAt: 'desc'},
+      select: {id: true, responses: {take: 1, select: {questionId: true}}},
+    });
+
+    await signIn(page, DEMO.science.loginId, DEMO.science.password);
+    await page.goto('/s/practice');
+
+    // A buffer flushed after the deadline must not reopen a scored paper.
+    const status = await page.evaluate(
+      async ({id, questionId}) => {
+        const response = await fetch(`/api/attempts/${id}/save`, {
+          method: 'POST',
+          headers: {'content-type': 'application/json'},
+          body: JSON.stringify({
+            answers: [{questionId, answer: {kind: 'text', value: 'too late'}}],
+          }),
+        });
+        return response.status;
+      },
+      {id: attempt!.id, questionId: attempt!.responses[0]?.questionId ?? 'none'},
+    );
+
+    expect(status).toBe(409);
+  });
+});

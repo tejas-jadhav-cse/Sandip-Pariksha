@@ -1,0 +1,614 @@
+import {
+  AttemptStatus,
+  IntegrityType,
+  type PaperKind,
+  PubStatus,
+  SubmitReason,
+} from '@prisma/client';
+import type {CurrentUser} from '../auth/current-user';
+import {SECTION_CODES, type SectionCode, sectionMarks} from '../engine/blueprint';
+import {
+  type ViewQuestion,
+  buildPaperView,
+  choiceOptions,
+  matchRightColumn,
+  optionOrder,
+  toDisplayIndex,
+  toDisplayIndexes,
+} from '../engine/view';
+import {prisma} from '../prisma';
+import {studentContext} from './context';
+import type {QuestionTypeCode} from '../questions/definition';
+import {
+  type DisplayAnswer,
+  type ExamPaperSettings,
+  examSettings,
+  finishAttempt,
+  loadAttemptFor,
+  toCanonicalAnswer,
+  toStoredQuestion,
+} from './service';
+
+/**
+ * The board-style exam screen's side of the server (spec §10, §11).
+ *
+ * Everything here is written against one rule: the browser is not trusted and
+ * is not authoritative. The clock is the server's, the deadline is the
+ * server's, the answer is normalised and stored by the server, and the paper
+ * is auto-submitted by a job whether or not a browser is still open. A tab
+ * that is closed, refreshed, disconnected or tampered with changes nothing
+ * about what the student's paper is worth.
+ *
+ * The one thing the browser owns is what it shows, and even that is derived
+ * from `Attempt.shuffleSeed` rather than stored, so it is the same on every
+ * reload (spec §8.2).
+ */
+
+// ---------------------------------------------------------------------------
+// The paper, as the exam screen draws it
+// ---------------------------------------------------------------------------
+
+/** Section headings, from the board's own paper (spec §2.1). */
+export const SECTION_NAMES: Record<SectionCode, string> = {
+  Q1: 'Fill in the blanks',
+  Q2: 'State true or false',
+  Q3: 'Multiple choice, one correct answer',
+  Q4: 'Multiple choice, two correct answers',
+  Q5: 'Multiple choice, three correct answers',
+  Q6: 'Match the following',
+  Q7: 'Answer briefly (attempt any 5 of 8)',
+  Q8A: 'Write code — one of two options',
+  Q8B: 'Write code — one of two options',
+};
+
+/** How many options a section allows a student to tick. */
+export function selectionLimit(type: QuestionTypeCode): number | null {
+  if (type === 'MCQ2') return 2;
+  if (type === 'MCQ3') return 3;
+  return null;
+}
+
+/**
+ * One screen control's state.
+ *
+ * Not the same shape as `DisplayAnswer`, which is one bank question's answer:
+ * Q6 is four bank questions behind a single control (D-16), so the control
+ * holds a pick per pair and the save sends four answers.
+ */
+export type ExamAnswer =
+  | {kind: 'text'; value: string}
+  | {kind: 'bool'; value: boolean}
+  | {kind: 'choice'; indexes: number[]}
+  | {kind: 'match'; picks: Record<string, number | null>}
+  | {kind: 'none'};
+
+export interface ExamQuestion extends ViewQuestion {
+  /** The saved answer, back in the space the screen is drawing in. */
+  answer: ExamAnswer;
+  markedReview: boolean;
+  visited: boolean;
+  timeSpentS: number;
+}
+
+export interface ExamSection {
+  code: SectionCode;
+  name: string;
+  questions: ExamQuestion[];
+}
+
+export interface ExamView {
+  attemptId: string;
+  paperId: string;
+  kind: PaperKind;
+  title: string;
+  totalMarks: number;
+  status: AttemptStatus;
+  /** Null for an untimed paper; the screen then shows no clock. */
+  deadlineAt: string | null;
+  /** The server's clock, so the browser can work out its own offset. */
+  serverNow: string;
+  startedAt: string;
+  student: {name: string; prn: string; className: string};
+  subject: string;
+  sections: ExamSection[];
+  settings: ExamPaperSettings;
+  /** Warnings already counted against this attempt (spec §11). */
+  warnings: number;
+}
+
+/**
+ * Builds the whole paper for the exam screen.
+ *
+ * Nothing here can answer a question: `buildPaperView` carries no key, and the
+ * saved answer is the student's own (spec §8.3). The exam screen holds the
+ * entire paper in memory on purpose — a student jumping from Q1.3 to Q7.6
+ * should not wait for a request, and an exam hall's network is the one thing
+ * least worth depending on.
+ */
+export async function examView(user: CurrentUser, attemptId: string): Promise<ExamView | null> {
+  const loaded = await loadAttemptFor(user, attemptId);
+  if (!loaded) return null;
+
+  const {attempt, paper, items, questions} = loaded;
+  const settings = examSettings(paper.settings);
+
+  const [responses, warnings] = await Promise.all([
+    prisma.response.findMany({where: {attemptId: attempt.id}}),
+    prisma.integrityEvent.count({where: {attemptId: attempt.id, countsAsWarning: true}}),
+  ]);
+
+  const saved = new Map(responses.map((response) => [response.questionId, response]));
+  const viewable = questions.map(toStoredQuestion);
+  const view = buildPaperView(attempt.shuffleSeed, items, viewable);
+  const rightColumn = matchRightColumn(attempt.shuffleSeed, items, viewable);
+  const byId = new Map(questions.map((question) => [question.id, question]));
+
+  const sections: ExamSection[] = view.map((section) => ({
+    code: section.code,
+    name: SECTION_NAMES[section.code],
+    questions: section.questions.map((question) => {
+      const ids = question.pairs
+        ? question.pairs.map((pair) => pair.questionId)
+        : [question.questionId];
+      const rows = ids.flatMap((id) => {
+        const row = saved.get(id);
+        return row ? [row] : [];
+      });
+
+      return {
+        ...question,
+        answer: toDisplayAnswer(question, ids, saved, byId, attempt.shuffleSeed, rightColumn),
+        markedReview: rows.some((row) => row.markedReview),
+        visited: rows.some((row) => row.visited),
+        timeSpentS: rows.reduce((total, row) => total + row.timeSpentS, 0),
+      };
+    }),
+  }));
+
+  return {
+    attemptId: attempt.id,
+    paperId: paper.id,
+    kind: paper.kind,
+    title: paper.title,
+    totalMarks: paper.totalMarks,
+    status: attempt.status,
+    deadlineAt: attempt.deadlineAt?.toISOString() ?? null,
+    serverNow: new Date().toISOString(),
+    startedAt: attempt.startedAt.toISOString(),
+    student: {
+      name: user.student?.fullName ?? user.name,
+      prn: user.student?.prn ?? user.loginId,
+      className: `${user.student?.standardNumber ?? ''} ${user.student?.streamName ?? ''}`.trim(),
+    },
+    // The subject, not the board's name: this is Sandip University's screen
+    // and it carries Sandip University's branding (spec §10).
+    subject: `Information Technology · ${user.student?.streamName ?? ''}`.trim(),
+    sections,
+    settings,
+    warnings,
+  };
+}
+
+/** A stored answer, rendered back into the space the screen is drawing in. */
+function toDisplayAnswer(
+  question: ViewQuestion,
+  ids: readonly string[],
+  saved: Map<string, {answer: unknown}>,
+  byId: Map<string, {id: string; type: QuestionTypeCode; options: unknown}>,
+  seed: number,
+  rightColumn: readonly string[],
+): ExamAnswer {
+  if (question.pairs) {
+    const picks: Record<string, number | null> = {};
+    for (const id of ids) {
+      const value = saved.get(id)?.answer;
+      const at = typeof value === 'string' ? rightColumn.indexOf(value) : -1;
+      picks[id] = at >= 0 ? at : null;
+    }
+    return {kind: 'match', picks};
+  }
+
+  const value = saved.get(question.questionId)?.answer;
+  if (value === undefined || value === null) return {kind: 'none'};
+
+  switch (question.type) {
+    case 'FIB':
+    case 'SHORT':
+    case 'CODE':
+      return typeof value === 'string' ? {kind: 'text', value} : {kind: 'none'};
+
+    case 'TF':
+      return typeof value === 'boolean' ? {kind: 'bool', value} : {kind: 'none'};
+
+    case 'MCQ1': {
+      if (typeof value !== 'number') return {kind: 'none'};
+      const order = orderFor(byId.get(question.questionId), seed);
+      const display = toDisplayIndex(order, value);
+      return display === null ? {kind: 'none'} : {kind: 'choice', indexes: [display]};
+    }
+
+    case 'MCQ2':
+    case 'MCQ3': {
+      if (!Array.isArray(value)) return {kind: 'none'};
+      const order = orderFor(byId.get(question.questionId), seed);
+      const indexes = toDisplayIndexes(
+        order,
+        value.filter((entry) => Number.isInteger(entry)),
+      );
+      return indexes.length === 0 ? {kind: 'none'} : {kind: 'choice', indexes};
+    }
+
+    default:
+      return {kind: 'none'};
+  }
+}
+
+function orderFor(question: {id: string; options: unknown} | undefined, seed: number): number[] {
+  if (!question) return [];
+  const options = choiceOptions({
+    id: question.id,
+    type: 'MCQ1',
+    body: '',
+    marks: 0,
+    codeLanguage: null,
+    options: question.options as never,
+  });
+  return options ? optionOrder(seed, question.id, options.length) : [];
+}
+
+// ---------------------------------------------------------------------------
+// Saving
+// ---------------------------------------------------------------------------
+
+export interface ExamSaveInput {
+  questionId: string;
+  /** Absent leaves the stored answer alone — a visit or a flag on its own. */
+  answer?: DisplayAnswer;
+  markedReview?: boolean;
+  visited?: boolean;
+  /** Seconds to ADD to this question's running total (spec §10.2). */
+  timeSpentS?: number;
+}
+
+export type SaveOutcome =
+  | {ok: true; savedAt: string; deadlineAt: string | null}
+  | {ok: false; reason: 'gone' | 'closed' | 'unknown-question'};
+
+/**
+ * Autosave (spec §10.2).
+ *
+ * Writes whatever the screen sends and says nothing about whether it was
+ * right. It is deliberately idempotent and last-write-wins: the client
+ * debounces, sends every ten seconds anyway, and flushes its IndexedDB buffer
+ * on reconnect, so the same answer arrives more than once as a matter of
+ * course.
+ *
+ * It refuses a submitted attempt. A buffer flushed after the deadline must not
+ * reopen a paper the server has already closed and scored.
+ */
+export async function saveExamAnswers(
+  user: CurrentUser,
+  attemptId: string,
+  inputs: readonly ExamSaveInput[],
+): Promise<SaveOutcome> {
+  const loaded = await loadAttemptFor(user, attemptId);
+  if (!loaded) return {ok: false, reason: 'gone'};
+
+  const {attempt, items, questions} = loaded;
+  if (attempt.status !== AttemptStatus.IN_PROGRESS) return {ok: false, reason: 'closed'};
+
+  const byId = new Map(questions.map((question) => [question.id, question]));
+  if (inputs.some((input) => !byId.has(input.questionId))) {
+    return {ok: false, reason: 'unknown-question'};
+  }
+
+  const rightColumn = matchRightColumn(attempt.shuffleSeed, items, questions.map(toStoredQuestion));
+
+  for (const input of inputs) {
+    const question = byId.get(input.questionId)!;
+    const canonical =
+      input.answer === undefined
+        ? undefined
+        : toCanonicalAnswer(input.answer, question, attempt.shuffleSeed, rightColumn);
+
+    // No marking here. Q1–Q6 are scored on submit in one pass (spec §9.3), so
+    // an answer changed six times costs six writes and one scoring.
+    await prisma.response.upsert({
+      where: {attemptId_questionId: {attemptId: attempt.id, questionId: question.id}},
+      create: {
+        attemptId: attempt.id,
+        questionId: question.id,
+        answer: (canonical ?? null) as never,
+        markedReview: input.markedReview ?? false,
+        visited: input.visited ?? true,
+        timeSpentS: Math.max(0, Math.min(input.timeSpentS ?? 0, 86_400)),
+      },
+      update: {
+        ...(canonical === undefined ? {} : {answer: canonical as never}),
+        ...(input.markedReview === undefined ? {} : {markedReview: input.markedReview}),
+        ...(input.visited === undefined ? {} : {visited: input.visited}),
+        ...(input.timeSpentS
+          ? {timeSpentS: {increment: Math.max(0, Math.min(input.timeSpentS, 86_400))}}
+          : {}),
+      },
+    });
+  }
+
+  return {
+    ok: true,
+    savedAt: new Date().toISOString(),
+    deadlineAt: attempt.deadlineAt?.toISOString() ?? null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Integrity (spec §11)
+// ---------------------------------------------------------------------------
+
+/**
+ * The events that count against the warning limit.
+ *
+ * Copying, the context menu and a blocked keystroke are recorded but do not
+ * warn: they are things a student may do by habit, and a paper submitted for
+ * a reflexive Ctrl-C would be an injustice the screen cannot explain. Leaving
+ * the paper — full screen, the tab, the window — and opening dev tools are
+ * the ones that mean something.
+ */
+export const WARNING_EVENTS: readonly IntegrityType[] = [
+  IntegrityType.FULLSCREEN_EXIT,
+  IntegrityType.TAB_SWITCH,
+  IntegrityType.WINDOW_BLUR,
+  IntegrityType.DEVTOOLS,
+];
+
+export interface IntegrityInput {
+  type: IntegrityType;
+  durationMs?: number;
+  meta?: Record<string, unknown>;
+}
+
+export interface IntegrityOutcome {
+  ok: boolean;
+  warnings: number;
+  limit: number;
+  /** True when this event tipped the attempt over and it was submitted. */
+  autoSubmitted: boolean;
+}
+
+/**
+ * Records one integrity event and, at the limit, ends the paper.
+ *
+ * The decision is the server's. A client that is lying about its warning count
+ * — or has been edited not to send them at all — cannot talk itself out of a
+ * submission, and one that has been killed cannot avoid the deadline job.
+ */
+export async function recordIntegrityEvent(
+  user: CurrentUser,
+  attemptId: string,
+  input: IntegrityInput,
+): Promise<IntegrityOutcome | null> {
+  const loaded = await loadAttemptFor(user, attemptId);
+  if (!loaded) return null;
+
+  const {attempt, paper} = loaded;
+  const settings = examSettings(paper.settings);
+  const countsAsWarning = settings.integrity && WARNING_EVENTS.includes(input.type);
+
+  await prisma.integrityEvent.create({
+    data: {
+      attemptId: attempt.id,
+      type: input.type,
+      durationMs: input.durationMs ?? null,
+      meta: (input.meta ?? null) as never,
+      countsAsWarning,
+    },
+  });
+
+  const warnings = await prisma.integrityEvent.count({
+    where: {attemptId: attempt.id, countsAsWarning: true},
+  });
+
+  const overLimit =
+    settings.integrity && settings.autoSubmitOnLimit && warnings >= settings.warningLimit;
+
+  if (overLimit && attempt.status === AttemptStatus.IN_PROGRESS) {
+    await finishAttempt(user, attemptId, SubmitReason.WARNING_LIMIT);
+    return {ok: true, warnings, limit: settings.warningLimit, autoSubmitted: true};
+  }
+
+  return {ok: true, warnings, limit: settings.warningLimit, autoSubmitted: false};
+}
+
+// ---------------------------------------------------------------------------
+// The result (spec §12.2 `/s/result/[attemptId]`)
+// ---------------------------------------------------------------------------
+
+export interface SectionResult {
+  code: SectionCode;
+  name: string;
+  attempted: number;
+  shown: number;
+  /** Null while a teacher still has to mark it (spec §9.3). */
+  marks: number | null;
+  possible: number;
+}
+
+export interface ChapterResult {
+  code: string;
+  name: string;
+  marks: number;
+  possible: number;
+}
+
+export interface IntegrityLine {
+  type: IntegrityType;
+  at: string;
+  durationMs: number | null;
+}
+
+export interface ExamResultView {
+  attemptId: string;
+  title: string;
+  stream: string;
+  submittedAt: string | null;
+  autoMarks: number;
+  autoPossible: number;
+  manualPossible: number;
+  scoreTotal: number | null;
+  manualPending: boolean;
+  totalMarks: number;
+  minutesUsed: number;
+  durationMin: number | null;
+  warnings: number;
+  events: IntegrityLine[];
+  sections: SectionResult[];
+  chapters: ChapterResult[];
+  reviewReleased: boolean;
+}
+
+export async function examResult(
+  user: CurrentUser,
+  attemptId: string,
+): Promise<ExamResultView | null> {
+  const loaded = await loadAttemptFor(user, attemptId);
+  if (!loaded) return null;
+
+  const {attempt, paper, items, questions} = loaded;
+  if (attempt.status !== AttemptStatus.SUBMITTED) return null;
+
+  const [responses, events, chapters, context] = await Promise.all([
+    prisma.response.findMany({where: {attemptId: attempt.id}}),
+    prisma.integrityEvent.findMany({
+      where: {attemptId: attempt.id},
+      orderBy: {at: 'asc'},
+      select: {type: true, at: true, durationMs: true, countsAsWarning: true},
+    }),
+    chapterOf(questions.map((question) => question.id)),
+    studentContext(user),
+  ]);
+
+  /**
+   * What a section is WORTH, which is not what it prints.
+   *
+   * Q7 shows eight questions and counts five; Q8 offers two options in each
+   * part and counts one (spec §2.1). Summing the printed questions makes the
+   * manual half of a Science paper 36 marks instead of 20, and then the
+   * auto-checked half reads "out of 44" instead of "out of 60".
+   */
+  const countedMarks = (code: SectionCode): number | null => {
+    const section = context?.blueprint.sections.find((entry) => entry.code === code);
+    return section ? sectionMarks(section) : null;
+  };
+
+  const saved = new Map(responses.map((response) => [response.questionId, response]));
+  const byId = new Map(questions.map((question) => [question.id, question]));
+
+  const sections: SectionResult[] = [];
+  for (const code of SECTION_CODES) {
+    const inSection = items.filter((item) => item.section === code);
+    if (inSection.length === 0) continue;
+
+    let attempted = 0;
+    let marks = 0;
+    let possible = 0;
+    let manual = false;
+
+    for (const item of inSection) {
+      const question = byId.get(item.questionId);
+      if (!question) continue;
+      const row = saved.get(item.questionId);
+      if (row && row.answer !== null) attempted += 1;
+      possible += question.marks;
+      if (question.type === 'SHORT' || question.type === 'CODE') manual = true;
+      marks += row?.marksAwarded ?? 0;
+    }
+
+    // Q6's four pairs are one question on the paper (D-16).
+    const shown = code === 'Q6' ? 1 : inSection.length;
+    sections.push({
+      code,
+      name: SECTION_NAMES[code],
+      attempted: code === 'Q6' ? (attempted > 0 ? 1 : 0) : attempted,
+      shown,
+      marks: manual && attempt.manualPending ? null : marks,
+      possible: manual ? (countedMarks(code) ?? possible) : possible,
+    });
+  }
+
+  const byChapter = new Map<string, ChapterResult>();
+  for (const question of questions) {
+    if (question.type === 'SHORT' || question.type === 'CODE') continue;
+    const chapter = chapters.get(question.id);
+    if (!chapter) continue;
+
+    const row = saved.get(question.id);
+    const entry = byChapter.get(chapter.code) ?? {
+      code: chapter.code,
+      name: chapter.name,
+      marks: 0,
+      possible: 0,
+    };
+    entry.marks += row?.marksAwarded ?? 0;
+    entry.possible += question.marks;
+    byChapter.set(chapter.code, entry);
+  }
+
+  // The auto-checked half is simply what Q1–Q6 add up to: those sections
+  // print exactly what they count. The rest of the paper's total is the
+  // teacher's, whatever the OR options print.
+  const autoPossible = sections
+    .filter((section) => !section.code.startsWith('Q7') && !section.code.startsWith('Q8'))
+    .reduce((total, section) => total + section.possible, 0);
+  const manualPossible = Math.max(0, paper.totalMarks - autoPossible);
+
+  const finishedAt = attempt.submittedAt ?? new Date();
+  const settings = examSettings(paper.settings);
+
+  return {
+    attemptId: attempt.id,
+    title: paper.title,
+    stream: user.student?.streamName ?? '',
+    submittedAt: attempt.submittedAt?.toISOString() ?? null,
+    autoMarks: attempt.scoreAuto ?? 0,
+    autoPossible,
+    manualPossible,
+    scoreTotal: attempt.scoreTotal,
+    manualPending: attempt.manualPending,
+    totalMarks: paper.totalMarks,
+    minutesUsed: Math.max(
+      0,
+      Math.round((finishedAt.getTime() - attempt.startedAt.getTime()) / 60_000),
+    ),
+    durationMin: paper.durationMin,
+    warnings: events.filter((event) => event.countsAsWarning).length,
+    events: events.map((event) => ({
+      type: event.type,
+      at: event.at.toISOString(),
+      durationMs: event.durationMs,
+    })),
+    sections,
+    chapters: [...byChapter.values()].sort((a, b) => a.code.localeCompare(b.code)),
+    reviewReleased: settings.showAnswersAfter,
+  };
+}
+
+async function chapterOf(
+  questionIds: readonly string[],
+): Promise<Map<string, {code: string; name: string}>> {
+  if (questionIds.length === 0) return new Map();
+
+  const rows = await prisma.question.findMany({
+    where: {id: {in: [...questionIds]}, status: {not: PubStatus.ARCHIVED}},
+    select: {
+      id: true,
+      concept: {select: {topic: {select: {chapter: {select: {code: true, name: true}}}}}},
+    },
+  });
+
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      {code: row.concept.topic.chapter.code, name: row.concept.topic.chapter.name},
+    ]),
+  );
+}

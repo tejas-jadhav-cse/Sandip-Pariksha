@@ -10,6 +10,8 @@ import {
   pairDistractors,
   toCanonicalIndex,
   toCanonicalIndexes,
+  toDisplayIndex,
+  toDisplayIndexes,
 } from '../../lib/engine/view';
 
 /**
@@ -135,6 +137,22 @@ describe('mapping an answer back', () => {
     for (let display = 0; display < shown.length; display += 1) {
       expect(canonical[toCanonicalIndex(order, display)!]).toBe(shown[display]);
     }
+  });
+
+  it('puts a stored answer back under the option the student clicked', () => {
+    const order = optionOrder(SEED, 'q4', 5);
+    const picked = [3, 1];
+    const canonical = toCanonicalIndexes(order, picked);
+
+    // A refresh mid-exam has to tick the same two boxes again (spec §8.2).
+    expect(toDisplayIndexes(order, canonical)).toEqual([...picked].sort((a, b) => a - b));
+    expect(toDisplayIndex(order, toCanonicalIndex(order, 2)!)).toBe(2);
+  });
+
+  it('drops a stored index that is no longer on the screen', () => {
+    const order = optionOrder(SEED, 'q1', 3);
+    expect(toDisplayIndexes(order, [99])).toEqual([]);
+    expect(toDisplayIndex(order, 99)).toBeNull();
   });
 
   it('drops an index that was never on the screen', () => {

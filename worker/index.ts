@@ -4,7 +4,9 @@ import {getEnv} from '../lib/env';
 import {createQueueConnection} from '../lib/redis';
 import {logger} from '../lib/logger';
 import type {PdfTextJob} from '../lib/content/queue';
+import type {ExamDeadlineJob} from '../lib/attempts/queue';
 import {ALL_QUEUES, QUEUE, type QueueName} from './queues';
+import {processExamDeadline} from './processors/exam-deadline';
 import {processPdfText} from './processors/pdf-text';
 
 // Must run before getEnv(), which reads process.env lazily on first call.
@@ -26,6 +28,7 @@ type Processor = (job: Job) => Promise<void>;
 
 const PROCESSORS: Partial<Record<QueueName, Processor>> = {
   [QUEUE.PDF_TEXT]: (job) => processPdfText(job as Job<PdfTextJob>),
+  [QUEUE.EXAM_DEADLINE]: (job) => processExamDeadline(job as Job<ExamDeadlineJob>),
 };
 
 const workers = ALL_QUEUES.map((name: QueueName) => {

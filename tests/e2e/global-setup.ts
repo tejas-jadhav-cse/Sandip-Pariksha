@@ -25,6 +25,14 @@ const ROUTES = [
   '/s/practice',
   '/s/practice/mocks',
   '/s/bookmarks',
+  // Dynamic student routes. The id is nonsense and they answer 404 or a
+  // redirect, which compiles them all the same — and that is the point: the
+  // practice runner took twenty seconds to compile inside the test that first
+  // pushed to it, which reads exactly like a button that did nothing.
+  '/s/practice/run/warm-up',
+  '/s/exam/warm-up',
+  '/s/result/warm-up',
+  '/s/review/warm-up',
   '/f',
   '/f/students',
   '/f/batches',
@@ -46,6 +54,12 @@ const ROUTES = [
   '/api/content/upload',
   '/api/content/bulk',
   '/api/questions/upload',
+  // The exam API. These are POST-only and answer 405 to a GET, which is all
+  // this is for: the submit route pulls in the whole scoring engine and took
+  // twelve seconds to compile inside the test that first asked for it.
+  '/api/attempts/warm-up/save',
+  '/api/attempts/warm-up/events',
+  '/api/attempts/warm-up/submit',
 ];
 
 export default async function globalSetup(config: FullConfig): Promise<void> {

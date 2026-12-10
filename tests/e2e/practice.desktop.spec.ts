@@ -170,8 +170,9 @@ test.describe('the custom mock builder', () => {
     await page.getByRole('button', {name: 'Start in exam screen'}).click();
 
     await expect(page).toHaveURL(/\/s\/exam\/[a-z0-9]+$/);
-    // The screen itself is M7; what M6 owes is the paper behind it.
-    await expect(page.getByRole('heading', {name: 'Exam screen'})).toBeVisible();
+    // The exam screen is M7's; what the builder owes is the paper behind it,
+    // so this stops at the instructions page and checks the paper itself.
+    await expect(page.getByRole('button', {name: 'Start the paper'})).toBeVisible();
 
     const attemptId = page.url().split('/').pop()!;
     const attempt = await db().attempt.findUnique({

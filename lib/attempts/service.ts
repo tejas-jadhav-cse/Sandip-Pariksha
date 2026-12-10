@@ -33,6 +33,7 @@ import {prisma} from '../prisma';
 import type {QuestionTypeCode} from '../questions/definition';
 import {scoringRules} from '../scoring';
 import {type StudentContext, loadBank, studentContext} from './context';
+import {cancelAutoSubmit, scheduleAutoSubmit} from './queue';
 
 /**
  * Starting, taking and finishing a practice paper (spec §8, §9, §12.2).
@@ -83,6 +84,39 @@ export function paperSettings(value: unknown): PaperSettings {
     instantFeedback: raw.instantFeedback === true,
     examScreen: raw.examScreen === true,
     allowRetake: raw.allowRetake !== false,
+  };
+}
+
+/**
+ * What the exam screen needs to know about a paper (spec §10, §11).
+ *
+ * Integrity is OFF by default, and that is deliberate for a practice mock. A
+ * student practising alone at home should not have their paper submitted
+ * because they alt-tabbed to a calculator; a live exam in a lab is a different
+ * situation with an invigilator in the room, and M9 turns it on there.
+ */
+export interface ExamPaperSettings extends PaperSettings {
+  integrity: boolean;
+  warningLimit: number;
+  autoSubmitOnLimit: boolean;
+  /** Whether a student may read the answers afterwards (spec §12.2). */
+  showAnswersAfter: boolean;
+}
+
+export const DEFAULT_WARNING_LIMIT = 3;
+
+export function examSettings(value: unknown): ExamPaperSettings {
+  const raw = (value ?? {}) as Partial<ExamPaperSettings>;
+  const limit = Number(raw.warningLimit);
+
+  return {
+    ...paperSettings(value),
+    integrity: raw.integrity === true,
+    warningLimit: Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : DEFAULT_WARNING_LIMIT,
+    autoSubmitOnLimit: raw.autoSubmitOnLimit !== false,
+    // A generated practice mock releases its answers; a faculty-built paper
+    // waits for the teacher to release them (spec §12.3, M9).
+    showAnswersAfter: raw.showAnswersAfter !== false,
   };
 }
 
@@ -150,15 +184,20 @@ export async function startAttempt(user: CurrentUser, request: StartRequest): Pr
     select: {id: true},
   });
 
+  const deadlineAt = durationMin ? new Date(Date.now() + durationMin * 60_000) : null;
+
   const attempt = await prisma.attempt.create({
     data: {
       userId: context.userId,
       paperId: paper.id,
       shuffleSeed: newShuffleSeed(),
-      deadlineAt: durationMin ? new Date(Date.now() + durationMin * 60_000) : null,
+      deadlineAt,
     },
     select: {id: true},
   });
+
+  // The server ends the paper, not the browser (spec §10.2).
+  if (deadlineAt) await scheduleAutoSubmit(attempt.id, context.userId, deadlineAt);
 
   return {
     ok: true,
@@ -387,6 +426,8 @@ export interface PracticeQuestion extends ViewQuestion {
   bookmarked: boolean;
   /** The verdict, once this question has been answered. */
   result: AnswerResult | null;
+  /** What the student put, for a review after the paper closed. */
+  given: DisplayAnswer;
 }
 
 export interface PracticeView {
@@ -407,16 +448,25 @@ export interface PracticeView {
  *
  * A question they have already answered carries its verdict, because they have
  * seen it; one they have not carries `result: null`.
+ *
+ * The same function answers `/s/review/[attemptId]` after an exam-screen
+ * paper is submitted — the question is identical ("what was the answer?") and
+ * so is the rule that decides it: has this student earned the right to see it
+ * yet. During practice that is immediate; after an exam it is submission plus
+ * the paper's own release setting (spec §12.2).
  */
 export async function practiceView(
   user: CurrentUser,
   attemptId: string,
 ): Promise<PracticeView | null> {
-  const loaded = await loadAttempt(user, attemptId);
+  const loaded = await loadAttemptFor(user, attemptId);
   if (!loaded) return null;
 
   const {attempt, paper, items, questions, settings} = loaded;
   const rules = await scoringRules();
+
+  const released =
+    attempt.status === AttemptStatus.SUBMITTED && examSettings(paper.settings).showAnswersAfter;
 
   const [responses, bookmarks] = await Promise.all([
     prisma.response.findMany({where: {attemptId: attempt.id}}),
@@ -429,7 +479,7 @@ export async function practiceView(
   const answered = new Map(responses.map((response) => [response.questionId, response]));
   const bookmarked = new Set(bookmarks.map((row) => row.questionId));
 
-  const view = buildPaperView(attempt.shuffleSeed, items, questions.map(toViewable));
+  const view = buildPaperView(attempt.shuffleSeed, items, questions.map(toStoredQuestion));
 
   const byId = new Map(questions.map((question) => [question.id, question]));
 
@@ -443,8 +493,13 @@ export async function practiceView(
       return {
         ...question,
         bookmarked: ids.some((id) => bookmarked.has(id)),
+        given: givenAnswer(question, ids, answered),
+        // During practice the answer appears only once the question has been
+        // attempted. In a review after the paper closed it appears for every
+        // question, answered or not — a student who left Q1.4 blank needs to
+        // know what went there more than anyone.
         result:
-          done && settings.instantFeedback
+          released || (done && settings.instantFeedback)
             ? verdictFor(ids, byId, answered, attempt.shuffleSeed, question, rules)
             : null,
       };
@@ -462,6 +517,30 @@ export async function practiceView(
     scoreTotal: attempt.scoreTotal,
     questions: flat,
   };
+}
+
+/**
+ * What the student wrote, as text.
+ *
+ * A review shows the answer they gave, and for Q7 and Q8 that is the only
+ * thing on the screen worth reading. The choice types are already drawn from
+ * `result.correct` against the options, so this is the long-form answer.
+ */
+function givenAnswer(
+  question: ViewQuestion,
+  ids: readonly string[],
+  answered: Map<string, {answer: unknown}>,
+): DisplayAnswer {
+  if (question.pairs) return {kind: 'none'};
+
+  const value = answered.get(ids[0] ?? '')?.answer;
+  if (typeof value === 'string') return {kind: 'text', value};
+  if (typeof value === 'boolean') return {kind: 'bool', value};
+  if (typeof value === 'number') return {kind: 'choice', indexes: [value]};
+  if (Array.isArray(value)) {
+    return {kind: 'choice', indexes: value.filter((entry) => Number.isInteger(entry))};
+  }
+  return {kind: 'none'};
 }
 
 // ---------------------------------------------------------------------------
@@ -513,7 +592,7 @@ export async function answerPractice(
   attemptId: string,
   inputs: readonly AnswerInput[],
 ): Promise<AnswerOutcome> {
-  const loaded = await loadAttempt(user, attemptId);
+  const loaded = await loadAttemptFor(user, attemptId);
   if (!loaded) return {ok: false, reason: 'gone'};
 
   const {attempt, items, questions, settings} = loaded;
@@ -525,7 +604,7 @@ export async function answerPractice(
   }
 
   const rules = await scoringRules();
-  const rightColumn = matchRightColumn(attempt.shuffleSeed, items, questions.map(toViewable));
+  const rightColumn = matchRightColumn(attempt.shuffleSeed, items, questions.map(toStoredQuestion));
 
   for (const input of inputs) {
     const question = byId.get(input.questionId)!;
@@ -560,7 +639,7 @@ export async function answerPractice(
   });
   const responses = new Map(answered.map((response) => [response.questionId, response]));
 
-  const view = buildPaperView(attempt.shuffleSeed, items, questions.map(toViewable));
+  const view = buildPaperView(attempt.shuffleSeed, items, questions.map(toStoredQuestion));
   const shown = view
     .flatMap((section) => section.questions)
     .find((question) =>
@@ -712,14 +791,18 @@ export interface AttemptResult {
  * two after the student has gone back to look at it (DECISIONS.md D-45).
  */
 export async function finishAttempt(
-  user: CurrentUser,
+  user: {id: string},
   attemptId: string,
   reason: SubmitReason = SubmitReason.USER,
 ): Promise<AttemptResult | null> {
-  const loaded = await loadAttempt(user, attemptId);
+  const loaded = await loadAttemptFor(user, attemptId);
   if (!loaded) return null;
 
   const {attempt, paper, questions} = loaded;
+
+  // Submitting twice must not score twice, and the second caller is usually
+  // the deadline job arriving a moment after the student pressed Submit.
+  if (attempt.status !== AttemptStatus.IN_PROGRESS) return null;
   const rules = await scoringRules();
 
   const responses = await prisma.response.findMany({where: {attemptId: attempt.id}});
@@ -764,6 +847,7 @@ export async function finishAttempt(
   ]);
 
   await rollUp(user.id, scored, byId);
+  await cancelAutoSubmit(attempt.id);
 
   return {
     attemptId: attempt.id,
@@ -836,7 +920,12 @@ async function rollUp(
 // Shared loading
 // ---------------------------------------------------------------------------
 
-async function loadAttempt(user: CurrentUser, attemptId: string) {
+/**
+ * Takes an id rather than a `CurrentUser` so the auto-submit worker can use
+ * it too — but it still takes one, and still scopes the query by it. There is
+ * no "load this attempt" that skips whose it is.
+ */
+export async function loadAttemptFor(user: {id: string}, attemptId: string) {
   const attempt = await prisma.attempt.findFirst({
     where: {id: attemptId, userId: user.id},
   });
@@ -874,7 +963,7 @@ async function loadAttempt(user: CurrentUser, attemptId: string) {
   return {attempt, paper, items, questions, settings: paperSettings(paper.settings)};
 }
 
-function toViewable(question: StoredQuestionRow): ViewableQuestion {
+export function toStoredQuestion(question: StoredQuestionRow): ViewableQuestion {
   return {
     id: question.id,
     type: question.type,
