@@ -110,12 +110,36 @@ export async function createSession(userId: string, context: SessionContext): Pr
   return token;
 }
 
+/**
+ * The session row for a raw `Cookie:` header, or null.
+ *
+ * The same lookup as `readSession`, for the one caller that has a header but
+ * no Next request: the Socket.IO server (spec §15 — "client sends session
+ * cookie; server validates session → user"). It lives here so there is one
+ * definition of what a valid session is, token hashing and expiry included.
+ */
+export async function readSessionFromCookieHeader(header: string | undefined) {
+  if (!header) return null;
+
+  const token = header
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${SESSION_COOKIE}=`))
+    ?.slice(SESSION_COOKIE.length + 1);
+
+  return token ? sessionForToken(decodeURIComponent(token)) : null;
+}
+
 /** The session row for the current request, or null. Expired rows are swept. */
 export async function readSession() {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
+  return sessionForToken(token);
+}
+
+async function sessionForToken(token: string) {
   const session = await prisma.session.findUnique({
     where: {id: hashToken(token)},
     include: {

@@ -434,7 +434,9 @@ export interface IntegrityOutcome {
  * submission, and one that has been killed cannot avoid the deadline job.
  */
 export async function recordIntegrityEvent(
-  user: CurrentUser,
+  // An id, like `finishAttempt`: the realtime server reports these for a
+  // student it knows only from the session cookie (spec §15).
+  user: {id: string},
   attemptId: string,
   input: IntegrityInput,
 ): Promise<IntegrityOutcome | null> {

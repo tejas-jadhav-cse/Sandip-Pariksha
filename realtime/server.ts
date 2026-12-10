@@ -1,10 +1,41 @@
 import {createServer} from 'node:http';
-import {Server} from 'socket.io';
+import type {IntegrityType} from '@prisma/client';
+import {Server, type Socket} from 'socket.io';
 import {createAdapter} from '@socket.io/redis-adapter';
 import {loadDotEnv} from '../lib/load-dotenv';
 import {getEnv} from '../lib/env';
 import {createRedisConnection} from '../lib/redis';
 import {logger} from '../lib/logger';
+import {readSessionFromCookieHeader} from '../lib/auth/session';
+import {can} from '../lib/rbac';
+import {recordIntegrityEvent} from '../lib/attempts/exam';
+import {SWEEP_EVERY_MS, sweepExpiredAttempts} from '../lib/attempts/sweep';
+import {prisma} from '../lib/prisma';
+import {
+  EVENT,
+  type ExtendRequest,
+  type HeartbeatReport,
+  type IntegrityReport,
+  type LobbyJoin,
+  type ParticipantRequest,
+  type WatchRequest,
+  examRoom,
+  facultyRoom,
+} from '../lib/live/protocol';
+import {
+  attendance,
+  endExam,
+  extendTime,
+  forceSubmit,
+  joinLobby,
+  liveContext,
+  markDisconnected,
+  openLobby,
+  pauseExam,
+  removeParticipant,
+  resumeExam,
+  startExam,
+} from '../lib/live/runtime';
 
 // Must run before getEnv(), which reads process.env lazily on first call.
 loadDotEnv();
@@ -14,9 +45,20 @@ const env = getEnv();
 /**
  * Socket.IO server for live exams (spec §15).
  *
- * M0 brings up the process, the `/live` namespace and the Redis adapter that
- * lets several instances share rooms. The lobby/start/heartbeat/integrity
- * protocol is implemented in M9.
+ * Transport only: every decision — who may join, when the exam starts, what
+ * the deadline is — lives in `lib/live/runtime.ts`, so the rules hold whether
+ * they are reached over a websocket or from a page load.
+ *
+ * Two things here are worth reading twice.
+ *
+ * **Attendance is rebuilt from the database, never accumulated in memory.**
+ * With the Redis adapter two instances each see half the sockets, and a
+ * teacher who reloads the control room has seen none of them. The database is
+ * the one thing every instance and every page agree on.
+ *
+ * **The overdue sweep runs here too.** It is the worker's job (D-55), but the
+ * realtime process is the one that is certainly running during an exam, and a
+ * paper that nobody closes is the failure that matters most in this file.
  */
 const httpServer = createServer((req, res) => {
   if (req.url === '/health' || req.url === '/rt/health') {
@@ -43,13 +85,420 @@ io.adapter(createAdapter(pubClient, subClient));
 
 const live = io.of('/live');
 
-live.on('connection', (socket) => {
-  logger.info('realtime.connection', {socketId: socket.id});
+interface SocketUser {
+  id: string;
+  role: string;
+  name: string;
+}
+
+/** Who this socket is, decided once at connection from the session cookie. */
+interface LiveSocket extends Socket {
+  data: {
+    user?: SocketUser;
+    liveExamId?: string;
+    /** Set for a student, so a disconnect knows whose paper to mark. */
+    studentOf?: string;
+  };
+}
+
+live.use((socket, next) => {
+  void (async () => {
+    const session = await readSessionFromCookieHeader(socket.handshake.headers.cookie);
+    if (!session || session.user.deletedAt || session.user.status === 'BLOCKED') {
+      next(new Error('unauthenticated'));
+      return;
+    }
+
+    (socket as LiveSocket).data.user = {
+      id: session.user.id,
+      role: session.user.role,
+      name: session.user.student?.fullName ?? session.user.faculty?.name ?? session.user.loginId,
+    };
+    next();
+  })();
+});
+
+live.on('connection', (raw) => {
+  const socket = raw as LiveSocket;
+  const user = socket.data.user!;
+
+  // --- Student: joining the lobby ----------------------------------------
+  socket.on(EVENT.lobbyJoin, (payload: LobbyJoin, ack?: (result: unknown) => void) => {
+    void (async () => {
+      const context = await liveContext(payload?.code ?? '');
+      if (!context) {
+        ack?.({ok: false, reason: 'not-found'});
+        return;
+      }
+
+      // The lobby opens by itself once somebody arrives for a scheduled
+      // exam: a teacher who forgot to press a button should not keep a hall
+      // of students outside.
+      await openLobby(context);
+      const fresh = (await liveContext(context.id))!;
+
+      const result = await joinLobby(fresh, {
+        userId: user.id,
+        device: payload.device ?? {ua: '', screen: ''},
+      });
+
+      if (!result.ok) {
+        ack?.(result);
+        return;
+      }
+
+      socket.data.liveExamId = fresh.id;
+      socket.data.studentOf = fresh.id;
+      await socket.join(examRoom(fresh.id));
+      ack?.(result);
+
+      await broadcastAttendance(fresh.id);
+    })();
+  });
+
+  // --- Student: still here, and this is how far I am ----------------------
+  socket.on(EVENT.heartbeat, (payload: HeartbeatReport) => {
+    void (async () => {
+      const liveExamId = socket.data.studentOf;
+      if (!liveExamId) return;
+
+      await prisma.liveParticipant
+        .update({
+          where: {liveExamId_userId: {liveExamId, userId: user.id}},
+          data: {
+            lastSeenAt: new Date(),
+            device: {
+              progress: {
+                answered: Number(payload?.answered ?? 0),
+                total: Number(payload?.total ?? 0),
+                fullscreen: payload?.fullscreen !== false,
+              },
+            } as never,
+          },
+        })
+        .catch(() => undefined);
+    })();
+  });
+
+  // --- Student: something happened the teacher should know about ---------
+  socket.on(EVENT.integrity, (payload: IntegrityReport) => {
+    void (async () => {
+      const liveExamId = socket.data.studentOf;
+      if (!liveExamId || !payload?.type) return;
+
+      const attempt = await prisma.attempt.findFirst({
+        where: {liveExamId, userId: user.id},
+        select: {id: true},
+      });
+      if (!attempt) return;
+
+      const outcome = await recordIntegrityEvent({id: user.id}, attempt.id, {
+        type: payload.type as IntegrityType,
+        durationMs: payload.durationMs,
+        meta: payload.meta,
+      });
+      if (!outcome) return;
+
+      const student = await prisma.studentProfile.findUnique({
+        where: {userId: user.id},
+        select: {prn: true, fullName: true},
+      });
+
+      live.to(facultyRoom(liveExamId)).emit(EVENT.integrityEvent, {
+        userId: user.id,
+        name: student?.fullName ?? user.name,
+        prn: student?.prn ?? '',
+        type: payload.type,
+        at: new Date().toISOString(),
+        countsAsWarning: outcome.warnings > 0,
+        warnings: outcome.warnings,
+      });
+
+      if (outcome.autoSubmitted) {
+        socket.emit(EVENT.examSubmitted, {
+          reason: 'FORCED',
+          resultUrl: `/s/result/${attempt.id}`,
+        });
+      }
+
+      await broadcastAttendance(liveExamId);
+    })();
+  });
+
+  // --- Faculty: watching the control room ---------------------------------
+  socket.on(EVENT.watch, (payload: WatchRequest, ack?: (result: unknown) => void) => {
+    void (async () => {
+      if (!isFaculty(user)) {
+        ack?.({ok: false, reason: 'not-allowed'});
+        return;
+      }
+      const context = await liveContext(payload?.liveExamId ?? '');
+      if (!context) {
+        ack?.({ok: false, reason: 'not-found'});
+        return;
+      }
+
+      socket.data.liveExamId = context.id;
+      await socket.join(facultyRoom(context.id));
+      ack?.({ok: true, attendance: await attendance(context)});
+    })();
+  });
+
+  socket.on(EVENT.start, (payload: WatchRequest, ack?: (result: unknown) => void) => {
+    void (async () => {
+      const context = await facultyContext(user, payload?.liveExamId);
+      if (!context) {
+        ack?.({ok: false, reason: 'not-allowed'});
+        return;
+      }
+
+      const result = await startExam(user.id, context);
+      if (!result) {
+        ack?.({ok: false, reason: 'not-in-lobby'});
+        return;
+      }
+
+      // Every student's screen switches at the same moment. Each needs their
+      // own attempt id, so this is per-socket rather than a room broadcast.
+      const sockets = await live.in(examRoom(context.id)).fetchSockets();
+      for (const member of sockets) {
+        const userId = (member.data as LiveSocket['data']).user?.id;
+        const started = result.started.find((entry) => entry.userId === userId);
+        if (!started) continue;
+
+        member.emit(EVENT.examStarted, {
+          attemptId: started.attemptId,
+          deadlineAt: result.deadlineAt,
+          serverNow: new Date().toISOString(),
+        });
+      }
+
+      ack?.({ok: true, started: result.started.length});
+      await broadcastAttendance(context.id);
+    })();
+  });
+
+  socket.on(EVENT.extend, (payload: ExtendRequest, ack?: (result: unknown) => void) => {
+    void (async () => {
+      const context = await facultyContext(user, payload?.liveExamId);
+      if (!context) {
+        ack?.({ok: false, reason: 'not-allowed'});
+        return;
+      }
+
+      const minutes = Math.max(1, Math.min(Number(payload?.minutes ?? 0), 120));
+      const result = await extendTime(user.id, context, minutes, payload?.userId);
+      if (!result) {
+        ack?.({ok: false, reason: 'not-live'});
+        return;
+      }
+
+      const sockets = await live.in(examRoom(context.id)).fetchSockets();
+      for (const member of sockets) {
+        const userId = (member.data as LiveSocket['data']).user?.id;
+        if (!userId || !result.userIds.includes(userId)) continue;
+        member.emit(EVENT.examDeadline, {
+          deadlineAt: result.deadlineAt,
+          serverNow: new Date().toISOString(),
+          personal: Boolean(payload?.userId),
+        });
+      }
+
+      ack?.({ok: true, deadlineAt: result.deadlineAt});
+      await broadcastAttendance(context.id);
+    })();
+  });
+
+  socket.on(
+    EVENT.message,
+    (payload: WatchRequest & {text: string}, ack?: (result: unknown) => void) => {
+      void (async () => {
+        const context = await facultyContext(user, payload?.liveExamId);
+        if (!context) {
+          ack?.({ok: false, reason: 'not-allowed'});
+          return;
+        }
+
+        const text = String(payload?.text ?? '')
+          .slice(0, 500)
+          .trim();
+        if (!text) {
+          ack?.({ok: false, reason: 'empty'});
+          return;
+        }
+
+        live.to(examRoom(context.id)).emit(EVENT.examMessage, {
+          text,
+          at: new Date().toISOString(),
+        });
+        ack?.({ok: true});
+      })();
+    },
+  );
+
+  socket.on(EVENT.pause, (payload: WatchRequest, ack?: (result: unknown) => void) => {
+    void (async () => {
+      const context = await facultyContext(user, payload?.liveExamId);
+      if (!context) {
+        ack?.({ok: false, reason: 'not-allowed'});
+        return;
+      }
+
+      const paused = await pauseExam(user.id, context);
+      if (paused) {
+        pausedAt.set(context.id, Date.now());
+        live.to(examRoom(context.id)).emit(EVENT.examPaused, {at: new Date().toISOString()});
+      }
+      ack?.({ok: paused});
+      await broadcastAttendance(context.id);
+    })();
+  });
+
+  socket.on(EVENT.resume, (payload: WatchRequest, ack?: (result: unknown) => void) => {
+    void (async () => {
+      const context = await facultyContext(user, payload?.liveExamId);
+      if (!context) {
+        ack?.({ok: false, reason: 'not-allowed'});
+        return;
+      }
+
+      const since = pausedAt.get(context.id) ?? Date.now();
+      pausedAt.delete(context.id);
+      const result = await resumeExam(user.id, context, Date.now() - since);
+
+      live.to(examRoom(context.id)).emit(EVENT.examResumed, {
+        deadlineAt: result?.deadlineAt ?? null,
+        serverNow: new Date().toISOString(),
+      });
+      ack?.({ok: true});
+      await broadcastAttendance(context.id);
+    })();
+  });
+
+  socket.on(EVENT.forceSubmit, (payload: ParticipantRequest, ack?: (r: unknown) => void) => {
+    void (async () => {
+      const context = await facultyContext(user, payload?.liveExamId);
+      if (!context || !payload?.userId) {
+        ack?.({ok: false, reason: 'not-allowed'});
+        return;
+      }
+
+      const attemptId = await forceSubmit(user.id, context, payload.userId);
+      await tellStudent(context.id, payload.userId, {
+        reason: 'FORCED',
+        resultUrl: attemptId ? `/s/result/${attemptId}` : null,
+      });
+
+      ack?.({ok: Boolean(attemptId)});
+      await broadcastAttendance(context.id);
+    })();
+  });
+
+  socket.on(EVENT.remove, (payload: ParticipantRequest, ack?: (r: unknown) => void) => {
+    void (async () => {
+      const context = await facultyContext(user, payload?.liveExamId);
+      if (!context || !payload?.userId) {
+        ack?.({ok: false, reason: 'not-allowed'});
+        return;
+      }
+
+      await removeParticipant(user.id, context, payload.userId, payload.reason ?? '');
+      await tellStudent(context.id, payload.userId, {reason: 'REMOVED', resultUrl: null});
+
+      ack?.({ok: true});
+      await broadcastAttendance(context.id);
+    })();
+  });
+
+  socket.on(EVENT.end, (payload: WatchRequest, ack?: (result: unknown) => void) => {
+    void (async () => {
+      const context = await facultyContext(user, payload?.liveExamId);
+      if (!context) {
+        ack?.({ok: false, reason: 'not-allowed'});
+        return;
+      }
+
+      const result = await endExam(user.id, context);
+
+      const sockets = await live.in(examRoom(context.id)).fetchSockets();
+      for (const member of sockets) {
+        const userId = (member.data as LiveSocket['data']).user?.id;
+        if (!userId) continue;
+        const attempt = await prisma.attempt.findFirst({
+          where: {liveExamId: context.id, userId},
+          select: {id: true},
+        });
+        member.emit(EVENT.examSubmitted, {
+          reason: 'FACULTY_END',
+          resultUrl: attempt ? `/s/result/${attempt.id}` : null,
+        });
+      }
+
+      ack?.({ok: true, submitted: result.submitted});
+      await broadcastAttendance(context.id);
+    })();
+  });
 
   socket.on('disconnect', (reason) => {
-    logger.info('realtime.disconnect', {socketId: socket.id, reason});
+    void (async () => {
+      const liveExamId = socket.data.studentOf;
+      if (!liveExamId) return;
+
+      // Their paper and their clock carry on without them (spec §15).
+      await markDisconnected(liveExamId, user.id);
+      await broadcastAttendance(liveExamId);
+      logger.info('realtime.student_disconnect', {userId: user.id, liveExamId, reason});
+    })();
   });
 });
+
+/** When a pause started, so resuming can give the time back. */
+const pausedAt = new Map<string, number>();
+
+function isFaculty(user: SocketUser): boolean {
+  return can({id: user.id, role: user.role as never}, 'liveExam.run');
+}
+
+/** The exam, if this user is allowed to run it. */
+async function facultyContext(user: SocketUser, liveExamId: string | undefined) {
+  if (!isFaculty(user) || !liveExamId) return null;
+  return liveContext(liveExamId);
+}
+
+async function tellStudent(
+  liveExamId: string,
+  userId: string,
+  payload: {reason: string; resultUrl: string | null},
+): Promise<void> {
+  const sockets = await live.in(examRoom(liveExamId)).fetchSockets();
+  for (const member of sockets) {
+    if ((member.data as LiveSocket['data']).user?.id === userId) {
+      member.emit(EVENT.examSubmitted, payload);
+    }
+  }
+}
+
+/** One picture of the exam, to every teacher watching it. */
+async function broadcastAttendance(liveExamId: string): Promise<void> {
+  const context = await liveContext(liveExamId);
+  if (!context) return;
+  live.to(facultyRoom(liveExamId)).emit(EVENT.attendance, await attendance(context));
+}
+
+/**
+ * The overdue sweep, again (D-55).
+ *
+ * It belongs to the worker, and it runs here too because during an exam this
+ * is the process that is certainly up. Two sweepers cost one extra query a
+ * minute and submit nothing twice.
+ */
+const sweep = setInterval(() => {
+  void sweepExpiredAttempts().catch((error: unknown) => {
+    logger.error('realtime.sweep_failed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  });
+}, SWEEP_EVERY_MS);
 
 httpServer.listen(env.REALTIME_PORT, () => {
   logger.info('realtime.listening', {port: env.REALTIME_PORT});
@@ -57,6 +506,7 @@ httpServer.listen(env.REALTIME_PORT, () => {
 
 async function shutdown(signal: string): Promise<void> {
   logger.info('realtime.shutdown', {signal});
+  clearInterval(sweep);
   await io.close();
   await Promise.allSettled([pubClient.quit(), subClient.quit()]);
   process.exit(0);
