@@ -703,3 +703,43 @@ quota refusal — because the server-side autosave is the real guarantee and
 this is the belt to its braces. What it cannot do is reopen a closed paper:
 the save route answers 409 for a submitted attempt, and a buffer flushed after
 the deadline is dropped.
+
+### D-55 · A paper closes on the next request, whoever makes it
+
+M7 ended a paper three ways: the student submits, the client countdown hits
+zero, or a BullMQ job fires at the deadline. Two of those need a browser and
+the third needs the worker — so a college that forgot to start the worker, or
+a Redis that was flushed between the schedule and the deadline, left papers
+open indefinitely. There was no path that needed nothing but the web process.
+
+Now there is. `expireIfDue` runs at the top of every exam-facing entry point —
+opening the paper, saving an answer, reporting an integrity event, pressing
+Submit, loading the result — and submits with `TIMER` if the deadline passed
+more than thirty seconds ago. The request is then answered against a closed
+paper: a late save is refused 409 rather than landing in an open one.
+
+Thirty seconds of grace covers a save that was in flight and a little clock
+skew. It is not extra exam time; the student's own screen stopped them at
+zero.
+
+The worker also sweeps every sixty seconds, straight against `Attempt` rather
+than against the queue — the queue is the thing being covered for, so
+building the cover on it would share its failure. All four paths racing costs
+one submission: `finishAttempt` refuses an attempt that is not in progress.
+
+### D-56 · Faculty are told when the worker is down, students are not
+
+The worker writes a Redis key with a sixty-second TTL every fifteen seconds.
+`/api/health` reports it, and every `/f` screen shows a red banner when it is
+missing — including, from M9, the live-exam control room, which is when it
+matters most.
+
+Faculty, not students, because faculty are the ones who can act on it: it is
+their uploads that are not being read for search, and their exam that is
+leaning on the lazy expiry instead of the job. A student can do nothing about
+it and their paper still closes, so telling them would be noise during an
+exam.
+
+Redis being unreachable reads as "worker down", deliberately. To the person
+reading the banner the two mean the same thing: the background jobs are not
+running.

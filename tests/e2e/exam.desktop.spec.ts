@@ -209,6 +209,80 @@ test.describe('a paper that ends without the student', () => {
     expect(attempt?.status).toBe('SUBMITTED');
   });
 
+  test('is submitted on the next request even with no worker running', async ({page}) => {
+    const attemptId = await startFullMock(page);
+
+    // Past the deadline and past the grace, with nothing watching: no browser
+    // on the paper, and the e2e run has no worker process at all. The next
+    // thing that touches the attempt has to close it (D-55).
+    await db().attempt.update({
+      where: {id: attemptId},
+      data: {deadlineAt: new Date(Date.now() - 120_000)},
+    });
+
+    const before = await db().attempt.findUnique({
+      where: {id: attemptId},
+      select: {status: true},
+    });
+    expect(before?.status).toBe('IN_PROGRESS');
+
+    // Opening the paper is a request like any other.
+    await page.goto(`/s/exam/${attemptId}`);
+    await expect(page).toHaveURL(new RegExp(`/s/result/${attemptId}$`), {timeout: 30_000});
+
+    const after = await db().attempt.findUnique({
+      where: {id: attemptId},
+      select: {status: true, submitReason: true, scoreAuto: true},
+    });
+    expect(after?.status).toBe('SUBMITTED');
+    expect(after?.submitReason).toBe('TIMER');
+    // Closed AND scored: a paper that is merely marked submitted is no better
+    // than one left open.
+    expect(after?.scoreAuto).not.toBeNull();
+  });
+
+  test('refuses a save that arrives after the deadline', async ({page}) => {
+    const attemptId = await startFullMock(page);
+    await enterPaper(page);
+
+    const questionId = await page.evaluate(() => {
+      const button = document.querySelector('[aria-label^="Question 1,"]');
+      return button ? 'found' : 'none';
+    });
+    expect(questionId).toBe('found');
+
+    await db().attempt.update({
+      where: {id: attemptId},
+      data: {deadlineAt: new Date(Date.now() - 120_000)},
+    });
+
+    const response = await db().response.findFirst({
+      where: {attemptId},
+      select: {questionId: true},
+    });
+
+    const status = await page.evaluate(
+      async ({id, qid}) => {
+        const r = await fetch(`/api/attempts/${id}/save`, {
+          method: 'POST',
+          headers: {'content-type': 'application/json'},
+          body: JSON.stringify({answers: [{questionId: qid, answer: {kind: 'text', value: 'x'}}]}),
+        });
+        return r.status;
+      },
+      {id: attemptId, qid: response?.questionId ?? 'none'},
+    );
+
+    // The save expires the paper first, then finds it closed (D-55).
+    expect(status).toBe(409);
+    const after = await db().attempt.findUnique({
+      where: {id: attemptId},
+      select: {status: true, submitReason: true},
+    });
+    expect(after?.status).toBe('SUBMITTED');
+    expect(after?.submitReason).toBe('TIMER');
+  });
+
   test('is submitted at the warning limit when integrity is on', async ({page}) => {
     const attemptId = await startFullMock(page);
 

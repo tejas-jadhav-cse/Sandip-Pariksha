@@ -876,5 +876,9 @@
     "seeThePairs": "see the pairs below",
     "bookmark": "Bookmark",
     "bookmarked": "Bookmarked"
+  },
+  "admin": {
+    "workerDownTitle": "Background worker not running — auto-submit and PDF jobs are paused",
+    "workerDownBody": "Papers still close when a student’s own screen or the next request reaches them, but a paper whose browser was closed will not be submitted until someone opens it. Uploaded PDFs are not being read for search. Start the worker before a live exam."
   }
 }

@@ -152,10 +152,6 @@ silently skipped — each line says who or what unblocks it.
       primary action the accent (near-black) button. M7's screens pass
       `variant="primary"`; `/f/students`, `/f/content`, `/f/questions`,
       `/sa/*` and `/s/practice` have not been audited for it.
-- [ ] **The deadline job needs the worker running** — `pnpm worker` (or the
-      `worker` service in Docker) is what submits a paper whose browser is
-      gone (D-53). Without it the only auto-submit is the client's countdown,
-      which a closed laptop does not run. Say so in the pre-exam checklist.
 - [ ] **A reconnect does not re-enter full screen** — the warning banner's
       "Back to full screen" button does, but a student who reloads mid-paper
       lands in the exam without it. The browser will not grant full screen
@@ -172,3 +168,18 @@ silently skipped — each line says who or what unblocks it.
       the app.
 - [ ] **Student photos are a placeholder** — the top bar has the slot the
       board's software has (spec §10.1); nothing uploads into it yet.
+
+## Before every live exam
+
+A checklist, not a backlog: these are run each time, not finished once.
+
+- [ ] **Start the background worker** — `pnpm worker`, or the `worker` service
+      in Docker. Papers close without it (D-55), but only when something
+      touches them; with it they close on time. Every `/f` screen shows a red
+      banner when it is not running, and `/api/health` reports `worker`.
+- [ ] **Check `/api/health`** — `checks.database` and `checks.worker` both
+      true, from the machine the lab PCs will use.
+- [ ] **Run the load test on staging** with 350 virtual students (spec §19),
+      and do a dry run with one class on the real lab PCs.
+- [ ] **Confirm the lab screens are at least 1024 × 768** — anything smaller
+      gets "Open this exam on a desktop" and cannot sit the paper.

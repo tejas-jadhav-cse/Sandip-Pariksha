@@ -45,6 +45,50 @@ import {
  */
 
 // ---------------------------------------------------------------------------
+// Expiry
+// ---------------------------------------------------------------------------
+
+/**
+ * Slack on the deadline before anything is submitted behind a student's back.
+ *
+ * Thirty seconds covers a save that was in flight when the clock ran out and
+ * a little clock skew between the web process and the database. It is not
+ * extra exam time: the student's own countdown hit zero and their screen has
+ * already stopped them.
+ */
+export const EXPIRY_GRACE_MS = 30_000;
+
+/**
+ * Ends a paper whose deadline has passed, before answering the request that
+ * noticed (spec §10.2).
+ *
+ * The BullMQ job is the designed route and the sweep is its safety net, but
+ * both live in the worker — and a college that forgets to start the worker
+ * would otherwise have papers that never close at all. This path needs
+ * nothing running but the web process: the next time anybody touches the
+ * attempt, it is submitted first and the request is answered against a closed
+ * paper (DECISIONS.md D-55).
+ *
+ * Returns true when it submitted something.
+ */
+export async function expireIfDue(user: {id: string}, attemptId: string): Promise<boolean> {
+  const attempt = await prisma.attempt.findFirst({
+    where: {id: attemptId, userId: user.id},
+    select: {status: true, deadlineAt: true},
+  });
+
+  if (!attempt || attempt.status !== AttemptStatus.IN_PROGRESS || !attempt.deadlineAt) {
+    return false;
+  }
+  if (attempt.deadlineAt.getTime() + EXPIRY_GRACE_MS > Date.now()) return false;
+
+  // `finishAttempt` refuses an attempt that is not in progress, so the job,
+  // the sweep and this racing each other costs one submission, not three.
+  const result = await finishAttempt(user, attemptId, SubmitReason.TIMER);
+  return result !== null;
+}
+
+// ---------------------------------------------------------------------------
 // The paper, as the exam screen draws it
 // ---------------------------------------------------------------------------
 
@@ -126,6 +170,9 @@ export interface ExamView {
  * least worth depending on.
  */
 export async function examView(user: CurrentUser, attemptId: string): Promise<ExamView | null> {
+  // A paper whose clock ran out is closed before it is drawn (D-55).
+  await expireIfDue(user, attemptId);
+
   const loaded = await loadAttemptFor(user, attemptId);
   if (!loaded) return null;
 
@@ -291,6 +338,10 @@ export async function saveExamAnswers(
   attemptId: string,
   inputs: readonly ExamSaveInput[],
 ): Promise<SaveOutcome> {
+  // Before the write, not after: a save that arrives past the deadline must
+  // find a closed paper and be refused, not land in an open one (D-55).
+  await expireIfDue(user, attemptId);
+
   const loaded = await loadAttemptFor(user, attemptId);
   if (!loaded) return {ok: false, reason: 'gone'};
 
@@ -387,6 +438,8 @@ export async function recordIntegrityEvent(
   attemptId: string,
   input: IntegrityInput,
 ): Promise<IntegrityOutcome | null> {
+  await expireIfDue(user, attemptId);
+
   const loaded = await loadAttemptFor(user, attemptId);
   if (!loaded) return null;
 
@@ -470,6 +523,10 @@ export async function examResult(
   user: CurrentUser,
   attemptId: string,
 ): Promise<ExamResultView | null> {
+  // A student who closed the laptop and came back to the result page is how
+  // this is usually noticed: the paper is scored on the way in (D-55).
+  await expireIfDue(user, attemptId);
+
   const loaded = await loadAttemptFor(user, attemptId);
   if (!loaded) return null;
 

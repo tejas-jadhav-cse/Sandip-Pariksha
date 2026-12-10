@@ -346,11 +346,26 @@ posted after an 800 ms debounce, swept every ten seconds, and dropped locally
 only once the server has it. A reconnect flushes the buffer; so does the next
 load of the same attempt.
 
-**The paper ends three ways** — the student submits, the countdown reaches
-zero, or a BullMQ job fires at the deadline. The third is the one that works
-when the browser is gone, so `pnpm worker` (or the `worker` service in Docker)
-must be running for a real exam. Submitting cancels the job, and submitting
-twice is a no-op.
+**The paper ends four ways**, and only one of them needs a browser:
+
+1. the student presses Submit;
+2. their countdown reaches zero and the page submits;
+3. a BullMQ job fires at the deadline;
+4. **anything at all touches the attempt more than 30 s past its deadline** —
+   opening the paper, a save, an integrity event, loading the result — and it
+   is submitted with `TIMER` before the request is answered.
+
+The fourth needs nothing running but the web process, so a paper closes even
+with no worker, no Redis and no browser (D-55). The worker also sweeps every
+sixty seconds straight against `Attempt`, which catches a job that was lost
+rather than merely late. All four racing costs one submission: `finishAttempt`
+refuses an attempt that is not in progress.
+
+Start the worker anyway — `pnpm worker`, or the `worker` service in Docker.
+Without it papers close only when someone touches them, and uploaded PDFs are
+not read for search. It writes a Redis heartbeat; `/api/health` reports it,
+and every `/f` screen shows a red banner when it is missing (D-56). The
+pre-exam checklist is at the end of `TODO.md`.
 
 ### Anti-cheating, and what it cannot do
 

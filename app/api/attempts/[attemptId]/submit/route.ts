@@ -1,6 +1,6 @@
 import {SubmitReason} from '@prisma/client';
 import {z} from 'zod';
-import {type ExamSaveInput, saveExamAnswers} from '@/lib/attempts/exam';
+import {type ExamSaveInput, expireIfDue, saveExamAnswers} from '@/lib/attempts/exam';
 import {finishAttempt} from '@/lib/attempts/service';
 import {refuseCrossSite, userForAction} from '@/lib/http';
 
@@ -47,6 +47,12 @@ export async function POST(
   if (refusal) return refusal;
 
   const {attemptId} = await params;
+
+  // If the clock already ran out, this closes as TIMER and the answers below
+  // are refused — pressing Submit after the deadline does not reopen a paper
+  // or relabel how it ended (D-55).
+  await expireIfDue(user, attemptId);
+
   const parsed = body.safeParse(await request.json().catch(() => ({})));
   const pending = parsed.success ? (parsed.data.answers ?? []) : [];
 

@@ -5,6 +5,8 @@ import {createQueueConnection} from '../lib/redis';
 import {logger} from '../lib/logger';
 import type {PdfTextJob} from '../lib/content/queue';
 import type {ExamDeadlineJob} from '../lib/attempts/queue';
+import {SWEEP_EVERY_MS, sweepExpiredAttempts} from '../lib/attempts/sweep';
+import {HEARTBEAT_EVERY_MS, writeHeartbeat} from '../lib/worker-health';
 import {ALL_QUEUES, QUEUE, type QueueName} from './queues';
 import {processExamDeadline} from './processors/exam-deadline';
 import {processPdfText} from './processors/pdf-text';
@@ -52,10 +54,39 @@ for (const worker of workers) {
   });
 }
 
+/**
+ * The sweep and the heartbeat (spec §10.2, §16).
+ *
+ * Plain intervals rather than repeatable BullMQ jobs, and on purpose: both of
+ * these exist to cover the case where the queue itself has let something
+ * through, so building them on the queue would give them the same single
+ * point of failure. Two workers both sweeping costs one extra query a minute
+ * and submits nothing twice — `finishAttempt` refuses an attempt that is not
+ * in progress.
+ */
+const sweep = setInterval(() => {
+  void sweepExpiredAttempts().catch((error: unknown) => {
+    logger.error('worker.sweep_failed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  });
+}, SWEEP_EVERY_MS);
+
+const beat = setInterval(() => {
+  void writeHeartbeat({at: new Date().toISOString(), pid: process.pid, queues: [...ALL_QUEUES]});
+}, HEARTBEAT_EVERY_MS);
+
+// One of each at once, so a restarted worker is visible immediately and a
+// paper that expired while it was down does not wait a minute to close.
+void writeHeartbeat({at: new Date().toISOString(), pid: process.pid, queues: [...ALL_QUEUES]});
+void sweepExpiredAttempts().catch(() => undefined);
+
 logger.info('worker.started', {queues: ALL_QUEUES});
 
 async function shutdown(signal: string): Promise<void> {
   logger.info('worker.shutdown', {signal});
+  clearInterval(sweep);
+  clearInterval(beat);
   await Promise.allSettled(workers.map((worker) => worker.close()));
   await connection.quit();
   process.exit(0);

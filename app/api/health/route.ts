@@ -1,5 +1,6 @@
 import {NextResponse} from 'next/server';
 import {pingDatabase} from '@/lib/prisma';
+import {readWorkerStatus} from '@/lib/worker-health';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -16,14 +17,18 @@ export const runtime = 'nodejs';
  * `/sa/health` (M10) is the operator-facing view.
  */
 export async function GET() {
-  const database = await pingDatabase();
+  const [database, worker] = await Promise.all([pingDatabase(), readWorkerStatus()]);
 
   return NextResponse.json(
     {
       ok: true,
       service: 'web',
       uptimeSeconds: Math.round(process.uptime()),
-      checks: {database},
+      checks: {database, worker: worker.alive},
+      // Reported rather than folded into `ok`: a stopped worker does not stop
+      // the web process serving, and the lazy expiry covers the one thing
+      // that would otherwise hurt a student (spec §10.2, D-55).
+      worker,
       at: new Date().toISOString(),
     },
     {headers: {'cache-control': 'no-store'}},
