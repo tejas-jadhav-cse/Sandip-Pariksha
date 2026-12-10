@@ -1,0 +1,98 @@
+/* Question bank. No design file exists for this screen, so it follows
+ * design/FacultyStudents.dc.html: filters bar, table, selection toolbar, side
+ * panel. Astryx tokens only. */
+
+.page {
+  max-width: 1360px;
+}
+
+.columns {
+  align-items: flex-start;
+}
+
+/* The table takes the room and the editor keeps its 340px, until the viewport
+ * is too narrow for both and the editor drops underneath. Wider than the
+ * students aside because a question editor holds real text, not a slip; not
+ * wider than that, because what a teacher reads down the table is the question
+ * itself, and at 1440 every pixel the aside keeps comes out of it. */
+.tableColumn {
+  flex: 999 1 620px;
+  min-width: 0;
+}
+
+.aside {
+  flex: 1 1 340px;
+}
+
+.filters {
+  padding: var(--spacing-3) var(--spacing-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* The design's selection bar is the accent surface. Astryx's selection toolbar
+ * paints `--color-background-muted`, so the token is re-pointed for this one
+ * element rather than the component being rebuilt by hand (D-28). */
+.selectionBar {
+  --color-background-muted: var(--color-accent);
+  --color-text-primary: var(--color-on-accent);
+  --color-text-secondary: var(--color-on-accent);
+  --color-icon-primary: var(--color-on-accent);
+  --color-icon-secondary: var(--color-on-accent);
+  --color-overlay-hover: rgb(255 255 255 / 12%);
+}
+
+.tableScroll {
+  overflow-x: auto;
+}
+
+.tableScroll > * {
+  min-width: 760px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-2);
+}
+
+.errorText {
+  color: var(--color-text-error);
+}
+
+/* The student's view of the question, set apart from the fields that make it
+ * so it reads as a result rather than another part of the form. */
+.preview {
+  background: var(--color-background-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+  padding: var(--spacing-4);
+}
+
+.imageNote {
+  color: var(--color-text-secondary);
+}
+
+.matchColumn {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+/* One blueprint cell in the coverage row: "Q4 6/10". */
+.cell {
+  border: 1px solid var(--color-border-emphasized);
+  border-radius: var(--radius-inner);
+  padding: 0 var(--spacing-1);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.cellShort {
+  border-color: var(--color-error);
+  color: var(--color-text-error);
+}
+
+@media (max-width: 767px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

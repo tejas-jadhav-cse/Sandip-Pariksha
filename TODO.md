@@ -105,3 +105,28 @@ silently skipped — each line says who or what unblocks it.
       `syllabus` namespaces are machine-drafted like the rest (spec §16), and
       the board's "OR" is left untranslated in the chapter's marks line
       because that is the word printed on the paper.
+- [ ] **Student routes must serialise through `lib/questions/serialize.ts`** —
+      M6 and M7 build the paper a student sees. Every payload goes through
+      `toStudentQuestion` / `toReviewQuestion`; `hasNoSecrets` exists so a test
+      can assert it rather than a reviewer having to notice (spec §8.3).
+- [ ] **The §13.3 paper template has no download yet** — `lib/importers/paper.ts`
+      parses and checks a paper workbook against the stream blueprint, and its
+      unit tests build one by hand. The downloadable template and the screen
+      that uploads it belong to M9, where live exams need them.
+- [ ] **The question bank shows the newest 500** — the filters run in the
+      database (D-43), but the page itself is not paged. Six chapters at three
+      questions a cell is comfortably inside it; a real bank two years in is
+      not. Paging, or a count-and-narrow prompt, before the second cohort.
+- [ ] **Images are per question, not deduplicated** — the same diagram used by
+      four questions is stored four times (D-42). The files are small and the
+      alternative is a shared library with reference counting; revisit if a
+      chapter's uploads get heavy.
+- [ ] **Marathi for the question bank** — the `questions` namespace is
+      machine-drafted like the rest (spec §16). The question type names
+      ("Fill in the blanks", "Match the following") are board vocabulary and
+      want a teacher's eye, not a translator's.
+- [ ] **Q6 distractors are per pair** — each MATCH item carries its own spare
+      right-column entries (D-16). The engine assembling a Q6 from four pairs
+      picks one distractor to make five right-hand items; which one, and
+      whether a pair's own distractors are enough, is the paper engine's
+      problem in M6.

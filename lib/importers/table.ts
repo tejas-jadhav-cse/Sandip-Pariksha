@@ -60,6 +60,45 @@ export async function readTable(
   return format === 'csv' ? readCsv(data) : readXlsx(data, options);
 }
 
+/**
+ * Every sheet of a workbook, keyed by its name (spec §13.2, §13.3).
+ *
+ * The question bank arrives as eight sheets in one file, and the paper template
+ * as nine plus a cover. Calling `readTable` once per sheet would mean unzipping
+ * and parsing the same workbook nine times — slow enough to matter on a 2,000
+ * question upload, and nine chances for the sheet-picking fallback to pick
+ * something different.
+ *
+ * A CSV has no sheets, so it comes back as a single entry named for the file.
+ */
+export async function readWorkbook(
+  data: Uint8Array,
+  fileName: string,
+): Promise<Record<string, Table>> {
+  const format = formatOf(fileName);
+  if (!format) {
+    throw new UnreadableFileError(`${fileName} is not a .csv or .xlsx file`);
+  }
+  if (format === 'csv') return {[fileName]: readCsv(data)};
+
+  const workbook = new ExcelJS.Workbook();
+  try {
+    const bytes = new ArrayBuffer(data.byteLength);
+    new Uint8Array(bytes).set(data);
+    await workbook.xlsx.load(bytes);
+  } catch (error) {
+    throw new UnreadableFileError(
+      error instanceof Error ? error.message : 'the workbook could not be opened',
+    );
+  }
+
+  const sheets: Record<string, Table> = {};
+  for (const sheet of workbook.worksheets) {
+    sheets[sheet.name] = tableOf(sheet);
+  }
+  return sheets;
+}
+
 function readCsv(data: Uint8Array): Table {
   // A file saved from Excel on a Windows PC may carry a UTF-8 BOM; left in, it
   // becomes part of the first header and that column stops being recognised.
@@ -98,6 +137,11 @@ async function readXlsx(data: Uint8Array, options: ReadTableOptions): Promise<Ta
   const sheet = pickSheet(workbook, options.sheet);
   if (!sheet) throw new UnreadableFileError('the workbook has no sheets');
 
+  return tableOf(sheet);
+}
+
+/** One worksheet as a `Table`, header row first. */
+function tableOf(sheet: ExcelJS.Worksheet): Table {
   const headers: string[] = [];
   const rows: string[][] = [];
   const rowNumbers: number[] = [];

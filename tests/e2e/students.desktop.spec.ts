@@ -65,6 +65,11 @@ async function upload(page: Page, file: Fixture['file']): Promise<void> {
 
 for (const format of ['csv', 'xlsx'] as const) {
   test(`a ${format} class list imports, skipping the rows that cannot work`, async ({page}) => {
+    // Eighteen Argon2id hashes, a PDF of slips, and three sign-ins on top. The
+    // hashing is deliberately slow, and on a dev server shared with the other
+    // worker the last sign-in has run out the default budget before now.
+    test.slow();
+
     const {prefix, goodPrns, batchName, file} = await fixture(format);
 
     try {

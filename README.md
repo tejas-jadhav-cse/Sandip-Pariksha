@@ -21,10 +21,12 @@ open are recorded in [`DECISIONS.md`](DECISIONS.md); anything deferred is in
 | M2        | Auth: PRN sign-in, super-admin TOTP, sessions, RBAC, audit             | **done** |
 | M3        | Students, batches, CSV/Excel import, passwords and printed login slips | **done** |
 | M4        | Syllabus import and versions, blueprints, content slots, uploads       | **done** |
-| M5–M10    | Questions, papers, exam screen, checking, live exams, analytics        | planned  |
+| M5        | Question bank: template, Excel import, editor, approval, coverage      | **done** |
+| M6–M10    | Papers, exam screen, checking, live exams, analytics                   | planned  |
 
 Real UI so far: the sign-in screens, `/f/students`, `/f/batches`,
-`/sa/faculty`, `/sa/syllabus`, `/f/content` and the student's `/s/syllabus`.
+`/sa/faculty`, `/sa/syllabus`, `/f/content`, `/f/questions` and the student's
+`/s/syllabus`.
 Every other route renders a labelled placeholder so the navigation is walkable
 end to end.
 
@@ -221,6 +223,50 @@ request answers 401.
 **Allow download** is a courtesy, not a control: it decides whether the route
 offers the file as an attachment. A browser's own PDF viewer has a save button
 either way, and nothing served to a screen can stop a screenshot.
+
+## Filling the question bank
+
+`/f/questions` is where the eight board question types live. **Download
+template** gives a workbook with one sheet per type — `Q1_FIB` through
+`Q8_CODE` — a "Read me" sheet, and one filled example row on each, so the
+columns are shown rather than described (spec §13.2):
+
+```bash
+pnpm templates:build     # also writes templates/question-bank-template.xlsx
+```
+
+Two things are deliberately not in the file. **Marks** are not a column: they
+come from the stream's blueprint on every import and every save, because they
+are the board's and not a teacher's (DECISIONS.md D-41). And **Q6 is one row
+per pair** — the left item, its right item, and any spare right-column entries
+— because a match pair is what a chapter supplies and what a mark is given for
+(D-16). The engine assembles the printed Q6 from four of them.
+
+Upload the workbook and nothing is created yet: the screen names every row it
+cannot take, by sheet and by the row number Excel shows, with the reason in
+words ("Correct names 1 letter; a MCQ2 question needs 2"). **Skip N rows and
+import M** then creates the rest as **drafts**. A draft is invisible to
+students; selecting rows and pressing **Approve** publishes them. Editing a
+published question sends it back to review rather than changing what a class is
+sitting with.
+
+Pictures go in a ZIP beside the workbook, named as the body refers to them:
+
+```
+Question:  Name the tag used here.  ![](form-tag.png)
+```
+
+The side panel edits one question at a time and draws the student's view of it
+as you type — the options lettered and in order, the selection limit for Q4 and
+Q5, the code box for Q8. The card above the table, **What a paper could be
+built from**, counts approved questions against each blueprint cell: a chapter
+with plenty of Q1 and no Q4 cannot make a paper, and a chapter total would hide
+that.
+
+Answer keys, accepted answers, model answers, marking points and explanations
+never leave the server for a student's screen. Everything student-facing is
+built with `lib/questions/serialize.ts`, and `tests/unit/question-serialize.test.ts`
+asserts it field by field (spec §8.3).
 
 ## Checks
 

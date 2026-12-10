@@ -26,6 +26,7 @@ const ROUTES = [
   '/f/students',
   '/f/batches',
   '/f/content',
+  '/f/questions',
   '/sa',
   '/sa/faculty',
   '/sa/syllabus',
@@ -36,10 +37,12 @@ const ROUTES = [
   // compiles pdf-lib on first use, inside a test holding a download open.
   '/api/templates/students',
   '/api/templates/syllabus',
+  '/api/templates/questions',
   '/api/students/slips/warm-up',
   '/api/content/warm-up',
   '/api/content/upload',
   '/api/content/bulk',
+  '/api/questions/upload',
 ];
 
 export default async function globalSetup(config: FullConfig): Promise<void> {

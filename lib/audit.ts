@@ -152,4 +152,14 @@ export const AUDIT = {
   contentArchived: 'content.archived',
   contentDownloadChanged: 'content.download.changed',
   contentTextExtracted: 'content.text.extracted',
+
+  // M5 — question bank
+  questionsPreviewed: 'questions.import.previewed',
+  questionsImported: 'questions.import.committed',
+  questionCreated: 'question.created',
+  questionUpdated: 'question.updated',
+  /** Published: from here a paper may draw it (spec §13.2). */
+  questionApproved: 'question.approved',
+  questionArchived: 'question.archived',
+  questionDeleted: 'question.deleted',
 } as const;

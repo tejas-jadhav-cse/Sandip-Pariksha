@@ -10,6 +10,7 @@ import type {
 import {requireAction} from '@/lib/auth/current-user';
 import {contentTree} from '@/lib/content/service';
 import {prisma} from '@/lib/prisma';
+import {chapterCoverage} from '@/lib/questions/service';
 
 /**
  * Syllabus content (spec §12.3).
@@ -52,7 +53,9 @@ export default async function ContentPage({
   for (const streamId of candidates) {
     const tree = await contentTree(streamId);
     if (!tree || tree.chapters.length === 0) continue;
-    data = toManagerData(tree);
+    // Coverage is two numbers per chapter, not one: a chapter can have every
+    // slot filled and no question a paper could use (spec §12.3).
+    data = toManagerData(tree, await chapterCoverage(streamId));
     break;
   }
 
@@ -60,8 +63,10 @@ export default async function ContentPage({
 }
 
 type Tree = NonNullable<Awaited<ReturnType<typeof contentTree>>>;
+type Coverage = Awaited<ReturnType<typeof chapterCoverage>>;
 
-function toManagerData(tree: Tree): ContentManagerData {
+function toManagerData(tree: Tree, coverage: Coverage): ContentManagerData {
+  const questionsByChapter = new Map(coverage.map((row) => [row.chapterId, row]));
   const rowsByChapter: Record<string, SlotRowView[]> = {};
 
   for (const chapter of tree.chapters) {
@@ -109,6 +114,8 @@ function toManagerData(tree: Tree): ContentManagerData {
       total: chapter.total,
       percent: chapter.total === 0 ? 0 : Math.round((chapter.published / chapter.total) * 100),
       concepts: chapter.topics.reduce((total, topic) => total + topic.concepts.length, 0),
+      questionsHave: questionsByChapter.get(chapter.id)?.have ?? 0,
+      questionsNeed: questionsByChapter.get(chapter.id)?.need ?? 0,
     })),
     rowsByChapter,
   };

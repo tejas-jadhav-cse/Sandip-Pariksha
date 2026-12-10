@@ -24,10 +24,13 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  // Four, not one per core: the suite runs against `next dev`, which compiles
-  // a route the first time it is asked for. Eight workers all waiting on the
-  // same compile made sign-in look broken when it was only queued.
-  workers: process.env.CI ? 1 : 4,
+  // Two, not one per core: the suite runs against `next dev`, a single process
+  // that compiles a route the first time it is asked for. Eight workers all
+  // waiting on the same compile made sign-in look broken when it was only
+  // queued; four held until the question-bank specs started uploading
+  // workbooks, and then it was sign-in that timed out again, in other specs.
+  // The ceiling is the dev server's throughput, so the fix is fewer callers.
+  workers: process.env.CI ? 1 : 2,
   // Argon2id is deliberately slow, and on top of a first-request compile a
   // sign-in can take several seconds on a cold dev server. These timeouts are
   // about the dev server, not about what the app owes a student in the lab —

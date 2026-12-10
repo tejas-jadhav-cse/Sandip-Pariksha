@@ -1,5 +1,6 @@
 import {mkdir, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
+import {QUESTION_TEMPLATE_FILENAME, buildQuestionTemplate} from '../lib/templates/questions';
 import {STUDENT_TEMPLATE_FILENAME, buildStudentImportTemplate} from '../lib/templates/students';
 import {SYLLABUS_TEMPLATE_FILENAME, buildSyllabusTemplate} from '../lib/templates/syllabus';
 
@@ -21,6 +22,9 @@ async function main(): Promise<void> {
 
   await writeFile(join(directory, SYLLABUS_TEMPLATE_FILENAME), await buildSyllabusTemplate());
   written.push(SYLLABUS_TEMPLATE_FILENAME);
+
+  await writeFile(join(directory, QUESTION_TEMPLATE_FILENAME), await buildQuestionTemplate());
+  written.push(QUESTION_TEMPLATE_FILENAME);
 
   console.log(`templates/ ← ${written.join(', ')}`);
 }

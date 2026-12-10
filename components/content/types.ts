@@ -55,6 +55,9 @@ export type ChapterSummaryView = {
   total: number;
   percent: number;
   concepts: number;
+  /** Approved questions on hand, against what one full paper would need. */
+  questionsHave: number;
+  questionsNeed: number;
 };
 
 export type StreamOptionView = {

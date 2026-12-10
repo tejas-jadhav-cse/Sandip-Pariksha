@@ -259,6 +259,23 @@ function CoverageCard({chapters}: {chapters: ChapterSummaryView[]}) {
         <Text color="secondary">{t('filledOf', {filled: row.filled, total: row.total})}</Text>
       ),
     },
+    {
+      // Slots and questions are two different kinds of empty, and a chapter
+      // with every note uploaded and no approved Q4 still cannot make a paper
+      // (spec §12.3).
+      key: 'questions',
+      header: t('columnQuestions'),
+      width: pixel(150),
+      renderCell: (row: ChapterSummaryView) => (
+        <Text
+          color={
+            row.questionsNeed > 0 && row.questionsHave < row.questionsNeed ? 'accent' : 'secondary'
+          }
+        >
+          {t('questionsOf', {have: row.questionsHave, need: row.questionsNeed})}
+        </Text>
+      ),
+    },
   ];
 
   return (

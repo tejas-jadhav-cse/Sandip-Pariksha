@@ -512,3 +512,52 @@ in and uploaded it was told "The file has no PRN column".
 `readTable` now takes the sheet name the caller expects and, failing that,
 falls back to the first sheet with two or more headings. The bug shipped in M3
 and was found by the M4 round-trip test; both importers now name their sheet.
+
+### D-40 · One definition builds the template and validates the upload
+
+`lib/questions/definition.ts` holds the eight sheets — their names, their
+columns, which are required, which header aliases are accepted — and both
+`lib/templates/questions.ts` and `lib/importers/questions.ts` read it. Neither
+has a column list of its own.
+
+D-39 was the same bug in small: a template and a reader that agreed when they
+were written and stopped agreeing later. A teacher who downloads the template,
+fills it in and is told their file is wrong has no way to tell which of the two
+is at fault. The round-trip test imports the generated workbook's own example
+rows, so a column renamed on one side fails the unit tests, not a class.
+
+### D-41 · A question's marks come from the blueprint, never from the file
+
+The workbook has no marks column and the editor has no marks field. On import
+and on every save, `marksForType(blueprint, type, codeLanguage)` reads the
+stream's blueprint: Q4 is 2, Q5 is 3, a Q6 pair is 1, Q8 is 5.
+
+Spec §0.3 forbids hard-coding syllabus content, and marks are the board's, not
+a teacher's. Keeping them out of the file also means an uploaded workbook
+cannot quietly pay itself more than the paper allows, and a blueprint edit
+re-prices the bank instead of leaving it stale.
+
+### D-42 · Question images are stored under the question's own id
+
+A body may carry `![](diagram.png)`, with the pictures in a ZIP beside the
+workbook. Rather than rewriting the body to hold an S3 key, the file is copied
+to `questions/<questionId>/<name>` and served by
+`/api/questions/[id]/image/[name]`.
+
+The name in the body stays the name the teacher typed, so a body is still
+readable in the editor and still exports to a paper file unchanged. More
+importantly it turns the access check into one the route can actually answer:
+"may this person see THIS question?" — faculty always, a student only when the
+question is published, in the live version, and in their own stream.
+
+### D-43 · The structural filters live in the URL
+
+Stream, chapter, concept, type, difficulty, source and status are search
+params; only the text box filters in the browser. The query then runs in the
+database rather than over a page of rows, and "Science, chapter 3, Q4, still
+draft" is a link one teacher sends another. `?stream=` takes the stream's code
+as well as its id, because everything else in this app addresses a stream as
+SCI or COM.
+
+The page loads at most 500 rows and says so in its subtitle; a bank that
+outgrows one page needs paging, not a bigger number.
