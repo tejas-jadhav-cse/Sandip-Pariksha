@@ -120,12 +120,11 @@
       "batches": "Batches",
       "content": "Syllabus content",
       "questions": "Question bank",
-      "papers": "Papers and test series",
       "live": "Live exams",
       "checking": "Q7/Q8 checking",
       "analytics": "Student analytics",
       "flags": "Integrity flags",
-      "announcements": "Announcements"
+      "structure": "Structure"
     },
     "superAdmin": {
       "overview": "Overview",
@@ -359,6 +358,39 @@
     "draftNote": "Rows with problems are left out. Fix them and import again to add them later.",
     "reviewClose": "Close"
   },
+  "structure": {
+    "title": "Structure",
+    "help": "School, class, course, subject and chapter. Everything you upload or write hangs off a subject, so make the subject first.",
+    "school": "School",
+    "class": "Class",
+    "course": "Course",
+    "subject": "Subject",
+    "comingSoon": "Coming soon",
+    "archived": "Archived",
+    "noBlueprint": "No exam blueprint yet",
+    "students": "{count, plural, one {1 student} other {# students}}",
+    "questions": "{count, plural, one {1 question} other {# questions}}",
+    "rename": "Rename",
+    "renamePrompt": "New name",
+    "archive": "Archive",
+    "restore": "Restore",
+    "publish": "Make it live",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "addClass": "Add a class",
+    "addCourse": "Add a course",
+    "addSubject": "Add a subject",
+    "addChapter": "Add a chapter",
+    "classNumber": "Number",
+    "className": "Name",
+    "courseName": "Course name",
+    "courseCode": "Code",
+    "subjectName": "Subject name",
+    "codeOptional": "Code (optional)",
+    "chapterNumber": "No.",
+    "chapterName": "Chapter name",
+    "failed": "That did not work"
+  },
   "content": {
     "title": "Syllabus content",
     "subtitle": "{stream} · {version} · {published} of {total} slots published",
@@ -421,7 +453,8 @@
       "CONCEPT_EXTRA": "Extra reading"
     },
     "columnQuestions": "Questions",
-    "questionsOf": "{have} of {need} approved"
+    "questionsOf": "{have} of {need} approved",
+    "subjectLabel": "Subject: {subject}"
   },
   "syllabus": {
     "indexTitle": "Syllabus",
@@ -617,7 +650,8 @@
     "previewCodeBox": "Write your {language} program here",
     "previewShortBox": "Write your answer in two or three lines",
     "matchLeft": "Left",
-    "matchRight": "Right"
+    "matchRight": "Right",
+    "subjectLabel": "Subject: {subject}"
   },
   "practice": {
     "title": "Practice and tests",

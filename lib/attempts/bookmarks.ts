@@ -41,7 +41,7 @@ export async function toggleBookmark(user: CurrentUser, questionId: string): Pro
     where: {
       id: questionId,
       status: PubStatus.PUBLISHED,
-      concept: {versionId: context.versionId, topic: {chapter: {streamId: context.streamId}}},
+      concept: {versionId: context.versionId, topic: {chapter: {subjectId: context.subjectId}}},
     },
     select: {id: true},
   });

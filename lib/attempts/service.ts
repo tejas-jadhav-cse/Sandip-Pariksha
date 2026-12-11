@@ -350,7 +350,7 @@ async function conceptIn(context: StudentContext, conceptId: string) {
     where: {
       id: conceptId,
       versionId: context.versionId,
-      topic: {chapter: {streamId: context.streamId}},
+      topic: {chapter: {subjectId: context.subjectId}},
     },
     select: {id: true, name: true, code: true},
   });
@@ -361,7 +361,7 @@ async function conceptsIn(context: StudentContext, conceptIds: readonly string[]
     where: {
       id: {in: [...conceptIds]},
       versionId: context.versionId,
-      topic: {chapter: {streamId: context.streamId}},
+      topic: {chapter: {subjectId: context.subjectId}},
     },
     select: {id: true, name: true, code: true},
   });

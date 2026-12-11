@@ -370,12 +370,13 @@ async function needsMarkFor(attemptIds: readonly string[]): Promise<Set<string>>
     byAttempt.set(response.attemptId, map);
   }
 
-  // How many of Q7's eight count, per stream rather than per paper: the
-  // blueprint is the stream's, so papers of one stream share the answer.
+  // How many of Q7's eight count, per course rather than per paper: the
+  // blueprint belongs to the course's subject, so papers of one course share
+  // the answer.
   const streamIds = [...new Set(attempts.map((attempt) => attempt.paper.streamId))];
   const blueprints = await prisma.blueprint.findMany({
-    where: {streamId: {in: streamIds}, version: {status: 'ACTIVE'}},
-    select: {streamId: true, data: true},
+    where: {subject: {courseId: {in: streamIds}}, version: {status: 'ACTIVE'}},
+    select: {data: true, subject: {select: {courseId: true}}},
   });
 
   const shortByStream = new Map<string, number>();
@@ -383,7 +384,7 @@ async function needsMarkFor(attemptIds: readonly string[]): Promise<Set<string>>
     const sections = (blueprint.data as {sections?: {code: string; attempt?: number}[]} | null)
       ?.sections;
     const short = sections?.find((section) => section.code === 'Q7');
-    shortByStream.set(blueprint.streamId, short?.attempt ?? DEFAULT_SHORT_ATTEMPT);
+    shortByStream.set(blueprint.subject.courseId, short?.attempt ?? DEFAULT_SHORT_ATTEMPT);
   }
 
   for (const attempt of attempts) {

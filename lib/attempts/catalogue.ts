@@ -164,7 +164,7 @@ async function countMatchPairs(context: StudentContext): Promise<Map<string, num
       type: QType.MATCH,
       concept: {
         versionId: context.versionId,
-        topic: {chapter: {streamId: context.streamId}},
+        topic: {chapter: {subjectId: context.subjectId}},
       },
     },
     select: {concept: {select: {topic: {select: {chapter: {select: {code: true}}}}}}},
@@ -180,7 +180,7 @@ async function countMatchPairs(context: StudentContext): Promise<Map<string, num
 
 async function chapterOfConcept(context: StudentContext): Promise<Map<string, string>> {
   const concepts = await prisma.concept.findMany({
-    where: {versionId: context.versionId, topic: {chapter: {streamId: context.streamId}}},
+    where: {versionId: context.versionId, topic: {chapter: {subjectId: context.subjectId}}},
     select: {id: true, topic: {select: {chapter: {select: {code: true}}}}},
   });
   return new Map(concepts.map((concept) => [concept.id, concept.topic.chapter.code]));

@@ -104,8 +104,8 @@ export async function studentSyllabus(user: CurrentUser): Promise<StudentSyllabu
         },
       },
     }),
-    prisma.blueprint.findUnique({
-      where: {streamId_versionId: {streamId: stream.id, versionId: version.id}},
+    prisma.blueprint.findFirst({
+      where: {versionId: version.id, subject: {courseId: stream.id}},
     }),
     prisma.conceptStat.findMany({where: {userId: user.id}}),
   ]);

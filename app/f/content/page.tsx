@@ -104,6 +104,7 @@ function toManagerData(tree: Tree, coverage: Coverage): ContentManagerData {
     versionLabel: tree.versionLabel,
     streamId: tree.streamId,
     streamName: tree.streamName,
+    subjectName: tree.subjectName,
     chapters: tree.chapters.map((chapter) => ({
       id: chapter.id,
       code: chapter.code,

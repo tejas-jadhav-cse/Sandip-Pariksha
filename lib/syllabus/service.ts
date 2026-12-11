@@ -9,6 +9,7 @@ import {
 import {readTable} from '../importers/table';
 import {prisma} from '../prisma';
 import {getObject, putObject} from '../s3';
+import {subjectForCourse} from '../structure/subject';
 
 /**
  * Syllabus versions, the import that fills one, and the blueprints that hang
@@ -61,20 +62,24 @@ export async function listStreamCards(): Promise<StreamCard[]> {
   for (const stream of streams) {
     const active = activeByStandard.get(stream.standardId) ?? null;
 
-    const [chapters, concepts, approvedQuestions] = active
-      ? await Promise.all([
-          prisma.chapter.count({where: {versionId: active.id, streamId: stream.id}}),
-          prisma.concept.count({
-            where: {versionId: active.id, topic: {chapter: {streamId: stream.id}}},
-          }),
-          prisma.question.count({
-            where: {
-              status: PubStatus.PUBLISHED,
-              concept: {versionId: active.id, topic: {chapter: {streamId: stream.id}}},
-            },
-          }),
-        ])
-      : [0, 0, 0];
+    // Counted per subject, so a second subject's chapters are not added in.
+    const subject = await subjectForCourse(stream.id);
+
+    const [chapters, concepts, approvedQuestions] =
+      active && subject
+        ? await Promise.all([
+            prisma.chapter.count({where: {versionId: active.id, subjectId: subject.id}}),
+            prisma.concept.count({
+              where: {versionId: active.id, topic: {chapter: {subjectId: subject.id}}},
+            }),
+            prisma.question.count({
+              where: {
+                status: PubStatus.PUBLISHED,
+                concept: {versionId: active.id, topic: {chapter: {subjectId: subject.id}}},
+              },
+            }),
+          ])
+        : [0, 0, 0];
 
     cards.push({
       streamId: stream.id,
@@ -312,11 +317,21 @@ export async function commitSyllabusImport(
       const streamId = streamIdByCode.get(stream.streamCode);
       if (!streamId) continue;
 
+      // Chapters hang off a subject now (M10A §2.1). An imported syllabus is
+      // this course's main subject — today always Information Technology.
+      const subject = await tx.subject.findFirst({
+        where: {courseId: streamId, archived: false},
+        orderBy: [{order: 'asc'}, {createdAt: 'asc'}],
+        select: {id: true},
+      });
+      if (!subject) continue;
+
       for (const chapter of stream.chapters) {
         const createdChapter = await tx.chapter.create({
           data: {
             versionId: version.id,
             streamId,
+            subjectId: subject.id,
             number: chapter.number,
             code: chapter.code,
             name: chapter.name,
@@ -451,21 +466,26 @@ export interface BlueprintView {
 export async function listBlueprints(): Promise<BlueprintView[]> {
   const versions = await prisma.syllabusVersion.findMany({
     where: {status: VersionStatus.ACTIVE},
-    include: {blueprints: {include: {stream: true}}},
+    select: {
+      id: true,
+      label: true,
+      blueprints: {include: {subject: {include: {course: true}}}},
+    },
   });
 
   const views: BlueprintView[] = [];
   for (const version of versions) {
     for (const row of version.blueprints) {
+      const course = row.subject.course;
       const chapters = await prisma.chapter.findMany({
-        where: {versionId: version.id, streamId: row.streamId},
+        where: {versionId: version.id, subjectId: row.subjectId},
         orderBy: {number: 'asc'},
         select: {code: true, number: true, name: true},
       });
       views.push({
-        streamId: row.streamId,
-        streamCode: row.stream.code,
-        streamName: row.stream.name,
+        streamId: course.id,
+        streamCode: course.code,
+        streamName: course.name,
         versionId: version.id,
         versionLabel: version.label,
         chapters,
@@ -497,13 +517,26 @@ export async function saveBlueprint(
     throw new Error(report.issues[0]?.message ?? 'That blueprint does not add up');
   }
 
+  // The blueprint belongs to the course's subject (M10A §2.1); the editor
+  // still works in courses, so the subject is resolved here.
+  const subject = await prisma.subject.findFirst({
+    where: {courseId: streamId, archived: false},
+    orderBy: [{order: 'asc'}, {createdAt: 'asc'}],
+    select: {id: true},
+  });
+  if (!subject) throw new Error('That course has no subject to hold a blueprint');
+
   const before = await prisma.blueprint.findUnique({
-    where: {streamId_versionId: {streamId, versionId}},
+    where: {subjectId_versionId: {subjectId: subject.id, versionId}},
   });
 
   await prisma.blueprint.upsert({
-    where: {streamId_versionId: {streamId, versionId}},
-    create: {streamId, versionId, data: blueprint as unknown as Prisma.InputJsonValue},
+    where: {subjectId_versionId: {subjectId: subject.id, versionId}},
+    create: {
+      subjectId: subject.id,
+      versionId,
+      data: blueprint as unknown as Prisma.InputJsonValue,
+    },
     update: {data: blueprint as unknown as Prisma.InputJsonValue},
   });
 

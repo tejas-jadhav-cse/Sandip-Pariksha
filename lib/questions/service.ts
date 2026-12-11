@@ -17,6 +17,7 @@ import {
 } from '../importers/questions';
 import {readWorkbook} from '../importers/table';
 import {prisma} from '../prisma';
+import {subjectForCourse} from '../structure/subject';
 import {deleteObject, getObject, putObject} from '../s3';
 import {mimeForFile} from '../content/slots';
 import type {QuestionTypeCode} from './definition';
@@ -81,11 +82,11 @@ export async function questionImportContext(): Promise<QuestionImportContext> {
 
   const blueprintRows = await prisma.blueprint.findMany({
     where: {versionId: {in: versionIds}},
-    include: {stream: {select: {code: true}}},
+    include: {subject: {select: {course: {select: {code: true}}}}},
   });
   const blueprints: Record<string, Blueprint> = {};
   for (const row of blueprintRows) {
-    blueprints[row.stream.code] = row.data as unknown as Blueprint;
+    blueprints[row.subject.course.code] = row.data as unknown as Blueprint;
   }
 
   return {concepts: map, blueprints};
@@ -399,6 +400,8 @@ async function storeImages(
 
 export interface QuestionFilters {
   streamId?: string;
+  /** Set by the caller from the course's subject; narrows the bank to it. */
+  subjectId?: string;
   chapterId?: string;
   conceptId?: string;
   type?: QType;
@@ -442,7 +445,13 @@ export async function listQuestions(filters: QuestionFilters, limit = 500): Prom
         version: {status: VersionStatus.ACTIVE},
         topic: {
           chapterId: filters.chapterId,
-          chapter: filters.streamId ? {streamId: filters.streamId} : undefined,
+          // By subject where we know it (M10A §2.1): a second subject in the
+          // same course has its own chapters and its own bank.
+          chapter: filters.subjectId
+            ? {subjectId: filters.subjectId}
+            : filters.streamId
+              ? {streamId: filters.streamId}
+              : undefined,
         },
       },
     },
@@ -592,15 +601,13 @@ export async function saveQuestion(actorId: string, input: SaveQuestionInput): P
   });
   if (!concept) throw new QuestionError('That concept does not exist');
 
-  const blueprintRow = await prisma.blueprint.findUnique({
+  const blueprintRow = await prisma.blueprint.findFirst({
     where: {
-      streamId_versionId: {
-        streamId: concept.topic.chapter.streamId,
-        versionId: concept.versionId,
-      },
+      versionId: concept.versionId,
+      subject: {courseId: concept.topic.chapter.streamId},
     },
   });
-  if (!blueprintRow) throw new QuestionError('That stream has no blueprint yet');
+  if (!blueprintRow) throw new QuestionError('That subject has no blueprint yet');
 
   const blueprint = blueprintRow.data as unknown as Blueprint;
   const marks = marksForType(blueprint, input.type, input.codeLanguage);
@@ -782,27 +789,32 @@ export async function chapterCoverage(streamId: string): Promise<ChapterCoverage
   });
   if (!version) return [];
 
-  const blueprintRow = await prisma.blueprint.findUnique({
-    where: {streamId_versionId: {streamId: stream.id, versionId: version.id}},
+  // Scoped to the subject, not the course: a second subject under the same
+  // course has its own chapters and must not appear in this one's bank.
+  const subject = await subjectForCourse(stream.id);
+  if (!subject) return [];
+
+  const blueprintRow = await prisma.blueprint.findFirst({
+    where: {versionId: version.id, subjectId: subject.id},
   });
   const blueprint = blueprintRow ? (blueprintRow.data as unknown as Blueprint) : null;
 
   const chapters = await prisma.chapter.findMany({
-    where: {versionId: version.id, streamId: stream.id},
+    where: {versionId: version.id, subjectId: subject.id},
     orderBy: {number: 'asc'},
     select: {id: true, code: true, number: true, name: true},
   });
 
   const counts = await prisma.question.groupBy({
     by: ['type', 'status', 'codeLanguage', 'conceptId'],
-    where: {concept: {versionId: version.id, topic: {chapter: {streamId: stream.id}}}},
+    where: {concept: {versionId: version.id, topic: {chapter: {subjectId: subject.id}}}},
     _count: {_all: true},
   });
 
   const conceptChapter = new Map(
     (
       await prisma.concept.findMany({
-        where: {versionId: version.id, topic: {chapter: {streamId: stream.id}}},
+        where: {versionId: version.id, topic: {chapter: {subjectId: subject.id}}},
         select: {id: true, topic: {select: {chapterId: true}}},
       })
     ).map((concept) => [concept.id, concept.topic.chapterId]),

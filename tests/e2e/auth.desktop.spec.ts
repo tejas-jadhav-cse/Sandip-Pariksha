@@ -8,7 +8,7 @@ import {
   signIn,
   signOut,
   submit,
-  totpNow,
+  totpFresh,
   unlock,
 } from './helpers/auth';
 
@@ -82,7 +82,7 @@ test.describe('super admin', () => {
     const {email, secret} = await ensureSuperAdminEnrolled(page);
     await unlock(email);
 
-    await signInSuperAdmin(page, email, totpNow(secret));
+    await signInSuperAdmin(page, email, await totpFresh(secret));
 
     await expect(page).toHaveURL(/\/sa$/);
   });
@@ -96,7 +96,7 @@ test.describe('super admin', () => {
     const where = {actorId: admin!.id, action: AUDIT.loginSuccess};
     const before = await db().auditLog.count({where});
 
-    await signInSuperAdmin(page, email, totpNow(secret));
+    await signInSuperAdmin(page, email, await totpFresh(secret));
     await expect(page).toHaveURL(/\/sa$/);
 
     await expect.poll(() => db().auditLog.count({where})).toBeGreaterThan(before);

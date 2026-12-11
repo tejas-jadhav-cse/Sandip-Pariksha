@@ -80,6 +80,8 @@ export type ContentManagerData = {
   versionLabel: string;
   streamId: string;
   streamName: string;
+  /** Which subject the chapters below belong to (M10A §2.1). */
+  subjectName: string;
   chapters: ChapterSummaryView[];
   /** Chapter id → every slot under it, chapter slots first. */
   rowsByChapter: Record<string, SlotRowView[]>;

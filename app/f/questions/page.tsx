@@ -12,6 +12,7 @@ import type {
   StatusCode,
 } from '@/components/questions/types';
 import {requireAction} from '@/lib/auth/current-user';
+import {subjectForCourse} from '@/lib/structure/subject';
 import {prisma} from '@/lib/prisma';
 import {chapterCoverage, listQuestions, readQuestionImport} from '@/lib/questions/service';
 
@@ -57,9 +58,14 @@ export default async function QuestionsPage({searchParams}: {searchParams: Promi
     streams[0]?.id ??
     '';
 
-  const chapters = streamId
+  // The bank belongs to a **subject**, not to a course (M10A §2.1). Until
+  // the context bar lets a teacher pick one, it is the course's first
+  // subject, and the screen says which that is.
+  const subject = streamId ? await subjectForCourse(streamId) : null;
+
+  const chapters = subject
     ? await prisma.chapter.findMany({
-        where: {streamId, version: {status: VersionStatus.ACTIVE}},
+        where: {subjectId: subject.id, version: {status: VersionStatus.ACTIVE}},
         orderBy: {number: 'asc'},
         select: {id: true, streamId: true, code: true, number: true, name: true},
       })
@@ -67,14 +73,22 @@ export default async function QuestionsPage({searchParams}: {searchParams: Promi
 
   const chapterId = chapters.find((chapter) => chapter.id === query.chapter)?.id;
 
-  const concepts = await prisma.concept.findMany({
-    where: {
-      version: {status: VersionStatus.ACTIVE},
-      topic: {chapter: {streamId: streamId || undefined}},
-    },
-    orderBy: [{number: 'asc'}],
-    select: {id: true, code: true, number: true, name: true, topic: {select: {chapterId: true}}},
-  });
+  const concepts = subject
+    ? await prisma.concept.findMany({
+        where: {
+          version: {status: VersionStatus.ACTIVE},
+          topic: {chapter: {subjectId: subject.id}},
+        },
+        orderBy: [{number: 'asc'}],
+        select: {
+          id: true,
+          code: true,
+          number: true,
+          name: true,
+          topic: {select: {chapterId: true}},
+        },
+      })
+    : [];
 
   const conceptId = concepts.find((concept) => concept.id === query.concept)?.id;
 
@@ -97,6 +111,7 @@ export default async function QuestionsPage({searchParams}: {searchParams: Promi
   const rows = await listQuestions(
     {
       streamId: streamId || undefined,
+      subjectId: subject?.id,
       chapterId,
       conceptId,
       type: asEnum(QType, query.type),
@@ -114,6 +129,7 @@ export default async function QuestionsPage({searchParams}: {searchParams: Promi
     <QuestionsScreen
       questions={rows as QuestionRowView[]}
       coverage={coverage as CoverageRowView[]}
+      subjectName={subject?.name ?? null}
       options={options}
       selected={{
         stream: streamId,

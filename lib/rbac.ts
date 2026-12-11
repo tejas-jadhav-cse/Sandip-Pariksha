@@ -30,7 +30,9 @@ export const ACTIONS = [
   'students.issuePassword',
   'batches.manage',
   'content.manage',
+  'structure.manage',
   'roadmaps.read',
+  'roadmaps.manage',
   'questions.manage',
   'questions.approve',
   'papers.manage',
@@ -79,7 +81,11 @@ const MATRIX: Matrix = {
   'students.issuePassword': [SA, FAC],
   'batches.manage': [SA, FAC],
   'content.manage': [SA, FAC],
+  // The School › Class › Course › Subject tree is a teacher's to shape
+  // (M10A §2.1); only schools themselves are the super admin's.
+  'structure.manage': [SA, FAC],
   'roadmaps.read': [SA, FAC, STU],
+  'roadmaps.manage': [SA, FAC],
   'questions.manage': [SA, FAC],
   'questions.approve': [SA, FAC],
   'papers.manage': [SA, FAC],

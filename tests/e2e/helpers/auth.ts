@@ -69,16 +69,26 @@ export async function signIn(page: Page, loginId: string, password: string): Pro
  * re-rendered yet. So wait for the form to come back to life, or for the page to
  * leave it behind.
  */
-export async function submit(page: Page, button: Locator): Promise<void> {
+export async function submit(
+  page: Page,
+  button: Locator,
+  /**
+   * Thirty seconds suits a form. It does not suit work that is slow **on
+   * purpose**: importing a class hashes eighteen passwords with Argon2id,
+   * which is designed to take time, so that one step asks for longer rather
+   * than the helper being loosened for everything.
+   */
+  timeout = 30_000,
+): Promise<void> {
   const action = page.waitForResponse((response) => response.request().method() === 'POST', {
-    timeout: 30_000,
+    timeout,
   });
   await button.click();
   await action;
 
   await expect
     .poll(async () => (await button.count()) === 0 || (await button.isEnabled()), {
-      timeout: 30_000,
+      timeout,
       message: 'the server action never settled: the button is still pending',
     })
     .toBe(true);
@@ -94,8 +104,29 @@ export async function fillCode(page: Page, code: string): Promise<void> {
   await page.keyboard.type(code);
 }
 
+const TOTP_PERIOD_SECONDS = 30;
+/** Below this many seconds left, a code can expire mid-request. */
+const TOTP_SAFETY_SECONDS = 5;
+
 export function totpNow(secret: string): string {
-  return generateSync({strategy: 'totp', secret, period: 30});
+  return generateSync({strategy: 'totp', secret, period: TOTP_PERIOD_SECONDS});
+}
+
+/**
+ * A code with enough of its window left to survive being typed and posted.
+ *
+ * An authenticator code lives thirty seconds. Generating one at second 28,
+ * typing six digits and waiting for a round trip lands in the next window,
+ * and the sign-in is rejected for a reason that has nothing to do with what
+ * is being tested. So: if the window is nearly over, wait for the next one.
+ * It costs at most five seconds and removes a whole class of false failure.
+ */
+export async function totpFresh(secret: string): Promise<string> {
+  const left = TOTP_PERIOD_SECONDS - (Math.floor(Date.now() / 1000) % TOTP_PERIOD_SECONDS);
+  if (left < TOTP_SAFETY_SECONDS) {
+    await new Promise((resolve) => setTimeout(resolve, (left + 0.4) * 1000));
+  }
+  return totpNow(secret);
 }
 
 /**
@@ -116,7 +147,9 @@ export async function signInSuperAdmin(page: Page): Promise<void> {
     .fill(process.env.SUPER_ADMIN_INITIAL_PASSWORD ?? 'SuperAdmin@123');
   await submit(page, page.getByRole('button', {name: /Sign in/}));
 
-  await fillCode(page, totpNow(secret));
+  // Generated here, immediately before it is typed, and never in the last
+  // few seconds of its window.
+  await fillCode(page, await totpFresh(secret));
   await submit(page, page.getByRole('button', {name: /Sign in|Confirm/}));
   await expect(page).toHaveURL(/\/sa$/);
 }
@@ -152,7 +185,7 @@ export async function ensureSuperAdminEnrolled(
   const secret = typedKey.replace(/\s+/g, '');
   expect(stored?.totpSecret ?? null).toBeNull();
 
-  await fillCode(page, totpNow(secret));
+  await fillCode(page, await totpFresh(secret));
   await submit(page, page.getByRole('button', {name: /Confirm and sign in/}));
   await expect(page).toHaveURL(/\/sa$/);
 

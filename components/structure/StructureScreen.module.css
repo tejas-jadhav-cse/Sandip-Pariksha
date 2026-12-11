@@ -1,0 +1,69 @@
+/* The structure tree (M10A §7.0). Astryx tokens only. */
+
+.page {
+  max-width: 1100px;
+}
+
+.tree {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: center;
+  min-height: 44px;
+  padding: var(--spacing-1) var(--spacing-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.row:first-child {
+  border-top: 0;
+}
+
+/* The indent is the hierarchy, so it is the thing that must stay readable
+ * when a name is long: the label flexes, the actions never shrink. */
+.label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.actions {
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: center;
+  flex: none;
+}
+
+.mono {
+  font-family: var(--font-family-code);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.muted {
+  color: var(--color-text-secondary);
+}
+
+.addRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  align-items: flex-end;
+  padding: var(--spacing-3) var(--spacing-2);
+  border-top: 1px dashed var(--color-border-emphasized);
+}
+
+.narrow {
+  width: 110px;
+}
+
+.wide {
+  min-width: 220px;
+  flex: 1;
+}

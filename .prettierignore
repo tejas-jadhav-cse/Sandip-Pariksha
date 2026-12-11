@@ -16,3 +16,7 @@ AGENTS.md
 # Read-only UI reference exported from the Claude Design canvas.
 # Must stay byte-identical to the export — never reformat (DECISIONS.md D-18).
 design/
+
+# The owner's roadmap exports. These are the files a teacher uploads, kept
+# byte-for-byte so a test renders exactly what a student would see.
+fixtures/roadmaps/

@@ -8,7 +8,7 @@ import {
   signIn,
   signOut,
   submit,
-  totpNow,
+  totpFresh,
   unlock,
 } from './helpers/auth';
 import {passwordForPrn, pdfTextItems} from './helpers/pdf';
@@ -66,7 +66,7 @@ test('the super admin adds a faculty member who then signs in from the slip', as
       .getByRole('textbox', {name: /^Password/})
       .fill(process.env.SUPER_ADMIN_INITIAL_PASSWORD ?? 'SuperAdmin@123');
     await submit(page, page.getByRole('button', {name: /Sign in/}));
-    await fillCode(page, totpNow(secret));
+    await fillCode(page, await totpFresh(secret));
     await submit(page, page.getByRole('button', {name: /Sign in|Confirm/}));
     await expect(page).toHaveURL(/\/sa$/);
 

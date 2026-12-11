@@ -3,6 +3,7 @@ import type {CurrentUser} from '../auth/current-user';
 import type {Blueprint} from '../engine/blueprint';
 import type {BankQuestion} from '../engine/paper';
 import {prisma} from '../prisma';
+import {subjectForCourse} from '../structure/subject';
 
 /**
  * The one scoping decision every practice path makes: which syllabus, which
@@ -29,6 +30,16 @@ export interface StudentContext {
   streamId: string;
   streamCode: string;
   streamName: string;
+  /**
+   * The subject everything below is scoped to (M10A §2.1).
+   *
+   * A course may hold more than one subject, and chapters, questions and
+   * papers all belong to a subject rather than to the course. Filtering by
+   * the course alone would hand a student the chapters of every subject in
+   * it — so this, not `streamId`, is what scopes content.
+   */
+  subjectId: string;
+  subjectName: string;
   versionId: string;
   standardIsLive: boolean;
   blueprint: Blueprint;
@@ -67,12 +78,16 @@ export async function studentContextFor(
   });
   if (!version) return null;
 
+  // Until a student can pick a subject, it is the course's first one.
+  const subject = await subjectForCourse(stream.id);
+  if (!subject) return null;
+
   const [blueprintRow, chapters] = await Promise.all([
-    prisma.blueprint.findUnique({
-      where: {streamId_versionId: {streamId: stream.id, versionId: version.id}},
+    prisma.blueprint.findFirst({
+      where: {versionId: version.id, subjectId: subject.id},
     }),
     prisma.chapter.findMany({
-      where: {versionId: version.id, streamId: stream.id},
+      where: {versionId: version.id, subjectId: subject.id},
       orderBy: {number: 'asc'},
       select: {id: true, code: true, number: true, name: true},
     }),
@@ -86,6 +101,8 @@ export async function studentContextFor(
     streamId: stream.id,
     streamCode: stream.code,
     streamName: stream.name,
+    subjectId: subject.id,
+    subjectName: subject.name,
     versionId: version.id,
     standardIsLive,
     blueprint,
@@ -129,7 +146,7 @@ export async function loadBank(
           versionId: context.versionId,
           topic: {
             chapter: {
-              streamId: context.streamId,
+              subjectId: context.subjectId,
               ...(chapterIds ? {id: {in: chapterIds}} : {}),
             },
           },

@@ -44,25 +44,52 @@ function log(message: string): void {
 
 // ---------------------------------------------------------------------------
 
-async function seedStandardsAndStreams() {
+/**
+ * School → Class → Course → Subject (M10A §2.1).
+ *
+ * The tables still say Standard and Stream; the UI says Class and Course
+ * (D-89). Every course gets one Information Technology subject, which is what
+ * chapters, blueprints and roadmaps hang off.
+ */
+async function seedStructure() {
+  const school = await prisma.school.upsert({
+    where: {code: 'SUJC'},
+    update: {name: 'Sandip University Junior College', shortName: 'SUJC', order: 0},
+    create: {
+      code: 'SUJC',
+      name: 'Sandip University Junior College',
+      shortName: 'SUJC',
+      order: 0,
+    },
+  });
+
   const eleventh = await prisma.standard.upsert({
     where: {number: 11},
-    update: {isLive: false},
-    create: {number: 11, isLive: false},
+    update: {isLive: false, name: '11th', schoolId: school.id, order: 11},
+    create: {number: 11, isLive: false, name: '11th', schoolId: school.id, order: 11},
   });
   const twelfth = await prisma.standard.upsert({
     where: {number: 12},
-    update: {isLive: true},
-    create: {number: 12, isLive: true},
+    update: {isLive: true, name: '12th', schoolId: school.id, order: 12},
+    create: {number: 12, isLive: true, name: '12th', schoolId: school.id, order: 12},
   });
 
   const streamSpecs = [
-    {code: 'SCI', name: 'XII Science', boardSubjectCode: '97', standardId: twelfth.id},
-    {code: 'COM', name: 'XII Commerce', boardSubjectCode: '99', standardId: twelfth.id},
-    {code: 'XI_COMMON', name: 'XI Common', boardSubjectCode: null, standardId: eleventh.id},
+    {code: 'SCI', name: 'Science', boardSubjectCode: '97', standardId: twelfth.id, order: 0},
+    {code: 'COM', name: 'Commerce', boardSubjectCode: '99', standardId: twelfth.id, order: 1},
+    // The 11th syllabus is common to both streams, so its course is
+    // "General" and stays coming-soon until the NEP syllabus lands (§2.1).
+    {
+      code: 'XI_COMMON',
+      name: 'General',
+      boardSubjectCode: null,
+      standardId: eleventh.id,
+      order: 0,
+    },
   ];
 
   const streams = new Map<string, {id: string}>();
+  const subjects = new Map<string, {id: string}>();
   for (const spec of streamSpecs) {
     const stream = await prisma.stream.upsert({
       where: {code: spec.code},
@@ -70,13 +97,21 @@ async function seedStandardsAndStreams() {
         name: spec.name,
         boardSubjectCode: spec.boardSubjectCode,
         standardId: spec.standardId,
+        order: spec.order,
       },
       create: spec,
     });
     streams.set(spec.code, stream);
+
+    const subject = await prisma.subject.upsert({
+      where: {courseId_name: {courseId: stream.id, name: 'Information Technology'}},
+      update: {code: 'IT', order: 0, archived: false},
+      create: {courseId: stream.id, name: 'Information Technology', code: 'IT', order: 0},
+    });
+    subjects.set(spec.code, subject);
   }
 
-  return {eleventh, twelfth, streams};
+  return {school, eleventh, twelfth, streams, subjects};
 }
 
 async function seedVersion(standardId: string, status: VersionStatus) {
@@ -91,6 +126,7 @@ async function seedVersion(standardId: string, status: VersionStatus) {
 async function seedTree(
   versionId: string,
   streamId: string,
+  subjectId: string,
   syllabus: SeedStreamSyllabus,
 ): Promise<Map<string, SampleConceptRef[]>> {
   const byChapter = new Map<string, SampleConceptRef[]>();
@@ -99,8 +135,8 @@ async function seedTree(
     const code = chapterCode(syllabus.streamCode, chapter.number);
     const row = await prisma.chapter.upsert({
       where: {versionId_code: {versionId, code}},
-      update: {name: chapter.name, number: chapter.number, streamId},
-      create: {versionId, streamId, number: chapter.number, code, name: chapter.name},
+      update: {name: chapter.name, number: chapter.number, streamId, subjectId},
+      create: {versionId, streamId, subjectId, number: chapter.number, code, name: chapter.name},
     });
 
     const concepts: SampleConceptRef[] = [];
@@ -141,17 +177,17 @@ async function seedTree(
   return byChapter;
 }
 
-async function seedBlueprint(streamId: string, versionId: string, blueprint: Blueprint) {
+async function seedBlueprint(subjectId: string, versionId: string, blueprint: Blueprint) {
   const report = validateBlueprint(blueprint);
   if (!report.ok) {
     const detail = report.issues.map((i) => `  - ${i.message}`).join('\n');
-    throw new Error(`Blueprint for stream ${streamId} is invalid:\n${detail}`);
+    throw new Error(`Blueprint for subject ${subjectId} is invalid:\n${detail}`);
   }
 
   await prisma.blueprint.upsert({
-    where: {streamId_versionId: {streamId, versionId}},
+    where: {subjectId_versionId: {subjectId, versionId}},
     update: {data: blueprint as unknown as object},
-    create: {streamId, versionId, data: blueprint as unknown as object},
+    create: {subjectId, versionId, data: blueprint as unknown as object},
   });
 
   return report;
@@ -314,9 +350,11 @@ async function main() {
   });
   log(`  academic year      ${year.label}`);
 
-  const {eleventh, twelfth, streams} = await seedStandardsAndStreams();
-  log(`  standards          11 (not live), 12 (live)`);
-  log(`  streams            ${[...streams.keys()].join(', ')}`);
+  const {school, eleventh, twelfth, streams, subjects} = await seedStructure();
+  log(`  school             ${school.name}`);
+  log(`  classes            11th (not live), 12th (live)`);
+  log(`  courses            ${[...streams.keys()].join(', ')}`);
+  log(`  subjects           Information Technology in each course`);
 
   const twelfthVersion = await seedVersion(twelfth.id, VersionStatus.ACTIVE);
   const eleventhVersion = await seedVersion(eleventh.id, VersionStatus.DRAFT);
@@ -325,7 +363,8 @@ async function main() {
   const conceptsByChapter = new Map<string, Map<string, SampleConceptRef[]>>();
   for (const syllabus of TWELFTH_SYLLABUS) {
     const stream = streams.get(syllabus.streamCode)!;
-    const tree = await seedTree(twelfthVersion.id, stream.id, syllabus);
+    const subject = subjects.get(syllabus.streamCode)!;
+    const tree = await seedTree(twelfthVersion.id, stream.id, subject.id, syllabus);
     conceptsByChapter.set(syllabus.streamCode, tree);
     const concepts = [...tree.values()].flat().length;
     log(
@@ -334,14 +373,15 @@ async function main() {
   }
 
   const eleventhStream = streams.get(ELEVENTH_SYLLABUS.streamCode)!;
-  await seedTree(eleventhVersion.id, eleventhStream.id, ELEVENTH_SYLLABUS);
+  const eleventhSubject = subjects.get(ELEVENTH_SYLLABUS.streamCode)!;
+  await seedTree(eleventhVersion.id, eleventhStream.id, eleventhSubject.id, ELEVENTH_SYLLABUS);
   log(
     `  XI_COMMON          ${ELEVENTH_SYLLABUS.chapters.length} placeholder chapters, no concepts yet`,
   );
 
   for (const [code, blueprint] of Object.entries(BLUEPRINTS)) {
-    const stream = streams.get(code)!;
-    const report = await seedBlueprint(stream.id, twelfthVersion.id, blueprint);
+    const subject = subjects.get(code)!;
+    const report = await seedBlueprint(subject.id, twelfthVersion.id, blueprint);
     log(`  blueprint ${code.padEnd(8)} total ${report.grandTotal} marks · valid`);
   }
 

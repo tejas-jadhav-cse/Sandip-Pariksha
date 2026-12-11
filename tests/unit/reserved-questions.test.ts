@@ -25,7 +25,9 @@ const context = {
   userId: 'student-1',
   streamId: 'stream-sci',
   streamCode: 'SCI',
-  streamName: 'XII Science',
+  streamName: 'Science',
+  subjectId: 'subject-it',
+  subjectName: 'Information Technology',
   versionId: 'version-2026',
   standardIsLive: true,
   blueprint: {durationMin: 150, totalMarks: 80, sections: [], matrix: {}, optionalMatrix: {}},
@@ -118,13 +120,15 @@ describe('the bank a generated paper draws from', () => {
     expect(bookmarks).toContain('status: PubStatus.PUBLISHED');
   });
 
-  it('scopes to this student’s own stream and active version too', async () => {
+  it('scopes to this student’s own subject and active version too', async () => {
     // The same query carries the other two rules that keep a Commerce
-    // student out of a Science paper.
+    // student out of a Science paper — and, since M10A, keep a second
+    // subject in the same course out of this one's bank (D-89).
     await loadBank(context);
 
     const where = findMany.mock.calls[0]?.[0]?.where;
     expect(where.concept.versionId).toBe('version-2026');
-    expect(where.concept.topic.chapter.streamId).toBe('stream-sci');
+    expect(where.concept.topic.chapter.subjectId).toBe('subject-it');
+    expect(where.concept.topic.chapter.streamId).toBeUndefined();
   });
 });

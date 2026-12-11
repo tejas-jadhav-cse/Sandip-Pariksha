@@ -35,9 +35,12 @@ export default async function LobbyPage({params}: {params: Promise<{code: string
       student={{
         name: guard.user.student?.fullName ?? guard.user.name,
         prn: guard.user.student?.prn ?? guard.user.loginId,
-        // Not the standard number as well: the stream is already called
-        // "XII Science", so prefixing it read "12 XII Science".
-        className: [guard.user.student?.streamName, guard.user.student?.division]
+        // "12th Science A" — the class, the course and the division.
+        className: [
+          guard.user.student?.className,
+          guard.user.student?.streamName,
+          guard.user.student?.division,
+        ]
           .filter(Boolean)
           .join(' '),
       }}

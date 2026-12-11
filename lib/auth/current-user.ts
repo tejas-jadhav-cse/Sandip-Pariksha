@@ -25,7 +25,10 @@ export interface CurrentUser extends Actor {
     division: string;
     rollNo: string | null;
     streamCode: string;
+    /** The course: "Science". The class is separate (M10A §2.1). */
     streamName: string;
+    /** The class: "12th". */
+    className: string;
     standardNumber: number;
     /** False for Std 11 until the NEP syllabus lands: every content area shows
      * "Coming soon" (spec §1, §2.5). */
@@ -59,6 +62,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
           rollNo: user.student.rollNo,
           streamCode: user.student.stream.code,
           streamName: user.student.stream.name,
+          className: user.student.stream.standard.name || `${user.student.stream.standard.number}`,
           standardNumber: user.student.stream.standard.number,
           standardIsLive: user.student.stream.standard.isLive,
         }

@@ -76,8 +76,8 @@ async function reportStream(streamCode: string, streamName: string, blueprint: B
 
 async function main() {
   const blueprints = await prisma.blueprint.findMany({
-    include: {stream: true, version: true},
-    orderBy: {stream: {code: 'asc'}},
+    include: {subject: {include: {course: true}}, version: true},
+    orderBy: {subject: {course: {code: 'asc'}}},
   });
 
   if (blueprints.length === 0) {
@@ -91,8 +91,8 @@ async function main() {
   let allOk = true;
   for (const row of blueprints) {
     const ok = await reportStream(
-      row.stream.code,
-      `${row.stream.name} · syllabus ${row.version.label}`,
+      row.subject.course.code,
+      `${row.subject.course.name} · ${row.subject.name} · syllabus ${row.version.label}`,
       row.data as unknown as Blueprint,
     );
     allOk &&= ok;

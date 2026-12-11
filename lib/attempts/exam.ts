@@ -235,13 +235,17 @@ export async function examView(user: CurrentUser, attemptId: string): Promise<Ex
     student: {
       name: user.student?.fullName ?? user.name,
       prn: user.student?.prn ?? user.loginId,
-      // The stream is already called "XII Science"; prefixing the standard
-      // number as well reads "12 XII Science".
-      className: [user.student?.streamName, user.student?.division].filter(Boolean).join(' '),
+      // "12th Science A": the class, the course and the division, which is
+      // how a student would say where they sit.
+      className: [user.student?.className, user.student?.streamName, user.student?.division]
+        .filter(Boolean)
+        .join(' '),
     },
     // The subject, not the board's name: this is Sandip University's screen
     // and it carries Sandip University's branding (spec §10).
-    subject: `Information Technology · ${user.student?.streamName ?? ''}`.trim(),
+    subject: `Information Technology · ${[user.student?.className, user.student?.streamName]
+      .filter(Boolean)
+      .join(' ')}`.trim(),
     sections,
     settings,
     warnings,

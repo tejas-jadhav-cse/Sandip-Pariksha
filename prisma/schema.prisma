@@ -204,13 +204,36 @@ model AcademicYear {
 }
 
 // ---------------------------------------------------------------------------
-// Syllabus
+// Structure: School > Class > Course > Subject > Chapter (M10A §2.1)
+//
+// The UI says Class and Course; the tables still say Standard and Stream
+// (D-89). Renaming them would have touched a hundred and fifty call sites
+// across every milestone from M2 to M9, and the labels are what people read.
 // ---------------------------------------------------------------------------
 
+model School {
+  id        String  @id @default(cuid())
+  /// Stable handle, so a seed can upsert it: "SUJC".
+  code      String  @unique
+  name      String
+  shortName String?
+  order     Int     @default(0)
+  active    Boolean @default(true)
+
+  classes Standard[]
+}
+
+/// A **Class** in the UI: 11th, 12th.
 model Standard {
   id     String @id @default(cuid())
   /// 11, 12
   number Int    @unique
+  /// As shown: "11th".
+  name   String @default("")
+
+  schoolId String?
+  school   School? @relation(fields: [schoolId], references: [id])
+  order    Int     @default(0)
 
   /// Std 11 stays false until the NEP syllabus lands (spec §1, §2.5).
   isLive   Boolean           @default(false)
@@ -218,6 +241,7 @@ model Standard {
   versions SyllabusVersion[]
 }
 
+/// A **Course** in the UI: Science, Commerce, General.
 model Stream {
   id               String   @id @default(cuid())
   standardId       String
@@ -227,12 +251,36 @@ model Stream {
   name             String
   /// Board subject code: 97 Science, 99 Commerce.
   boardSubjectCode String?
+  order            Int      @default(0)
+
+  subjects Subject[]
+  chapters Chapter[]
+  students StudentProfile[]
+  batches  Batch[]
+  papers   Paper[]
+}
+
+/// What is actually taught in a course. Today there is one: Information
+/// Technology. The blueprint, the chapters and the roadmaps hang off it, so
+/// a second subject in the same course gets its own of each.
+model Subject {
+  id       String  @id @default(cuid())
+  courseId String
+  course   Stream  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  name     String
+  code     String?
+  order    Int     @default(0)
+  /// Hidden from students, but its questions and papers are left alone.
+  archived Boolean @default(false)
+
+  createdById String?
+  createdAt   DateTime @default(now())
 
   chapters   Chapter[]
   blueprints Blueprint[]
-  students   StudentProfile[]
-  batches    Batch[]
-  papers     Paper[]
+
+  @@unique([courseId, name])
+  @@index([courseId])
 }
 
 model SyllabusVersion {
@@ -257,6 +305,8 @@ model Chapter {
   version   SyllabusVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
   streamId  String
   stream    Stream          @relation(fields: [streamId], references: [id])
+  subjectId String
+  subject   Subject         @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   number    Int
   /// "SCI-3"
   code      String
@@ -267,6 +317,7 @@ model Chapter {
 
   @@unique([versionId, code])
   @@index([versionId, streamId, number])
+  @@index([subjectId, number])
 }
 
 model Topic {
@@ -367,7 +418,7 @@ model StudentProfile {
   /// Never shown to the student and never exported with their report. It is
   /// the one field here a student must not be able to read, so nothing that
   /// builds a student-facing view selects it.
-  facultyNote    String?
+  facultyNote String?
 
   batches BatchStudent[]
 
@@ -460,17 +511,19 @@ model Question {
   @@index([type, status])
 }
 
+/// The board paper's shape, per subject (M10A §2.1). A subject with no
+/// blueprint has roadmaps and practice but no board-format papers.
 model Blueprint {
   id        String          @id @default(cuid())
-  streamId  String
-  stream    Stream          @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  subjectId String
+  subject   Subject         @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   versionId String
   version   SyllabusVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
   /// Spec §2.6 shape: durationMin, totalMarks, sections[], matrix, optionalMatrix.
   data      Json
   updatedAt DateTime        @updatedAt
 
-  @@unique([streamId, versionId])
+  @@unique([subjectId, versionId])
 }
 
 // ---------------------------------------------------------------------------
@@ -741,4 +794,50 @@ model TypeStat {
   possible Float
 
   @@id([userId, qtype])
+}
+
+// ---------------------------------------------------------------------------
+// Roadmaps (M10A, simplified — D-88)
+//
+// One row per uploaded roadmap. The roadmap is the HTML a teacher made: we
+// store it, measure it and read a concept list out of it, then show it
+// exactly as it is. Nothing here is per student — no progress, no marking, no
+// record of what anybody opened.
+// ---------------------------------------------------------------------------
+
+model RoadmapAsset {
+  id        String  @id @default(cuid())
+  subjectId String
+  /// Null for the subject's complete-syllabus roadmap.
+  chapterId String?
+
+  /// PROCESSING | LIVE | FAILED.
+  status        String @default("PROCESSING")
+  /// Replaced wholesale on re-upload; the old revision's files are deleted.
+  revision      Int    @default(1)
+  /// roadmaps/<assetId>/<revision>/
+  storagePrefix String
+  /// The file inside the bundle a browser opens.
+  entryFile     String
+
+  /// The rendered content's own size, in CSS pixels.
+  width  Int @default(0)
+  height Int @default(0)
+
+  thumbKey String?
+  pdfKey   String?
+
+  /// The concept list read out of the page (§4) — content, not student data.
+  outline    Json?
+  /// Every visible line with its box, so search lands on the exact spot.
+  searchText Json?
+
+  failReason String?
+
+  uploadedById String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([subjectId, chapterId])
+  @@index([subjectId])
 }

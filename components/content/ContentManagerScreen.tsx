@@ -114,6 +114,11 @@ export function ContentManagerScreen({
               total: totals.total,
             })}
           </Text>
+          {/* A course may hold more than one subject; these chapters are one
+              subject's, and until the picker arrives the screen says which. */}
+          <Text type="supporting" color="secondary">
+            {t('subjectLabel', {subject: data.subjectName})}
+          </Text>
         </Stack>
         <HStack gap={2} wrap="wrap" vAlign="center">
           {streams.length > 1 ? (

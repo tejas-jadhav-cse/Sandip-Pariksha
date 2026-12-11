@@ -532,7 +532,7 @@ export async function manualResponsesFor(attemptId: string): Promise<ManualRespo
   });
 }
 
-/** Q7's "attempt any five" for this paper, from its stream's blueprint. */
+/** Q7's "attempt any five" for this paper, from its subject's blueprint. */
 export async function shortAttemptFor(paperId: string): Promise<number> {
   const paper = await prisma.paper.findUnique({
     where: {id: paperId},
@@ -541,7 +541,7 @@ export async function shortAttemptFor(paperId: string): Promise<number> {
   if (!paper) return DEFAULT_SHORT_ATTEMPT;
 
   const blueprint = await prisma.blueprint.findFirst({
-    where: {streamId: paper.streamId, version: {status: 'ACTIVE'}},
+    where: {subject: {courseId: paper.streamId}, version: {status: 'ACTIVE'}},
     select: {data: true},
   });
 

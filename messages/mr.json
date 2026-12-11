@@ -120,12 +120,11 @@
       "batches": "बॅच",
       "content": "अभ्यासक्रम सामग्री",
       "questions": "प्रश्नसंच",
-      "papers": "प्रश्नपत्रिका व चाचणी मालिका",
       "live": "थेट परीक्षा",
       "checking": "प्र.७/प्र.८ तपासणी",
       "analytics": "विद्यार्थी विश्लेषण",
       "flags": "गैरप्रकार नोंदी",
-      "announcements": "सूचना"
+      "structure": "रचना"
     },
     "superAdmin": {
       "overview": "आढावा",
@@ -359,6 +358,39 @@
     "draftNote": "अडचण असलेल्या ओळी वगळल्या आहेत. त्या दुरुस्त करून पुन्हा आयात करा.",
     "reviewClose": "बंद करा"
   },
+  "structure": {
+    "title": "रचना",
+    "help": "शाळा, इयत्ता, अभ्यासक्रम, विषय आणि प्रकरण. तुम्ही अपलोड करता ते सर्व विषयाखाली येते, म्हणून आधी विषय तयार करा.",
+    "school": "शाळा",
+    "class": "इयत्ता",
+    "course": "अभ्यासक्रम",
+    "subject": "विषय",
+    "comingSoon": "लवकरच",
+    "archived": "संग्रहित",
+    "noBlueprint": "अद्याप परीक्षा आराखडा नाही",
+    "students": "{count, plural, one {1 विद्यार्थी} other {# विद्यार्थी}}",
+    "questions": "{count, plural, one {1 प्रश्न} other {# प्रश्न}}",
+    "rename": "नाव बदला",
+    "renamePrompt": "नवीन नाव",
+    "archive": "संग्रहित करा",
+    "restore": "पुन्हा सुरू करा",
+    "publish": "विद्यार्थ्यांना दाखवा",
+    "delete": "हटवा",
+    "cancel": "रद्द करा",
+    "addClass": "इयत्ता जोडा",
+    "addCourse": "अभ्यासक्रम जोडा",
+    "addSubject": "विषय जोडा",
+    "addChapter": "प्रकरण जोडा",
+    "classNumber": "क्रमांक",
+    "className": "नाव",
+    "courseName": "अभ्यासक्रमाचे नाव",
+    "courseCode": "कोड",
+    "subjectName": "विषयाचे नाव",
+    "codeOptional": "कोड (ऐच्छिक)",
+    "chapterNumber": "क्र.",
+    "chapterName": "प्रकरणाचे नाव",
+    "failed": "हे झाले नाही"
+  },
   "content": {
     "title": "अभ्यासक्रम आशय",
     "subtitle": "{stream} · {version} · {total} पैकी {published} जागा प्रकाशित",
@@ -421,7 +453,8 @@
       "CONCEPT_EXTRA": "अधिक वाचन"
     },
     "columnQuestions": "प्रश्न",
-    "questionsOf": "{need} पैकी {have} मंजूर"
+    "questionsOf": "{need} पैकी {have} मंजूर",
+    "subjectLabel": "विषय: {subject}"
   },
   "syllabus": {
     "indexTitle": "अभ्यासक्रम",
@@ -617,7 +650,8 @@
     "previewCodeBox": "तुमचा {language} प्रोग्राम इथे लिहा",
     "previewShortBox": "दोन-तीन ओळींत उत्तर लिहा",
     "matchLeft": "डावी",
-    "matchRight": "उजवी"
+    "matchRight": "उजवी",
+    "subjectLabel": "विषय: {subject}"
   },
   "practice": {
     "title": "सराव आणि चाचण्या",

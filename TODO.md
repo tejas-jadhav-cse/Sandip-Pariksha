@@ -239,3 +239,16 @@ A checklist, not a backlog: these are run each time, not finished once.
 - [ ] **No roadmap design files** — `design-roadmaps.zip` was never supplied,
       so the roadmap screens are built from the spec's own descriptions.
       Worth a look before go-live.
+- [ ] **The faculty context bar is only on the roadmap screens** — M10A §2.1
+      asks for the School › Class › Course › Subject picker at the top of
+      Syllabus, Question bank and Papers too. Those screens already pick the
+      same thing through their own course switchers, and every course has
+      exactly one subject today, so retrofitting them was left out of H2
+      rather than risking M4–M7 behaviour for no change in what a teacher can
+      reach. Worth doing when a course gets its second subject.
+- [ ] **No `/f/papers` or `/f/announcements` screen** — both had a sidebar item
+      pointing at a route that does not exist, which told a teacher the screen
+      was there. The items are removed until the screens are built. Papers
+      should be **per subject** when it arrives (M10A §2.1), listing the
+      subject's model papers, PYQ papers and test series; announcements are
+      Phase 2 in the build spec.

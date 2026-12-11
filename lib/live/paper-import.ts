@@ -193,11 +193,10 @@ async function paperImportContext() {
 async function blueprintsByStream() {
   const rows = await prisma.blueprint.findMany({
     where: {version: {status: 'ACTIVE'}},
-    select: {data: true, stream: {select: {code: true}}},
+    select: {data: true, subject: {select: {course: {select: {code: true}}}}},
   });
 
-  return Object.fromEntries(rows.map((row) => [row.stream.code, row.data as never])) as Record<
-    string,
-    never
-  >;
+  return Object.fromEntries(
+    rows.map((row) => [row.subject.course.code, row.data as never]),
+  ) as Record<string, never>;
 }

@@ -231,8 +231,9 @@ async function coverageByChapter(
     if (!versionId) continue;
 
     const [blueprintRow, chapters] = await Promise.all([
-      prisma.blueprint.findUnique({
-        where: {streamId_versionId: {streamId: stream.id, versionId}},
+      // Via the course's subject, which is where the blueprint lives now.
+      prisma.blueprint.findFirst({
+        where: {versionId, subject: {courseId: stream.id}},
         select: {data: true},
       }),
       prisma.chapter.findMany({

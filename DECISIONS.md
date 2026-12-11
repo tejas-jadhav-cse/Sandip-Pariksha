@@ -1522,3 +1522,39 @@ poster.
 Kept for later steps: `roadmaps.read` in the RBAC table, `withinRate`, and
 the `/s/syllabus` redirect plan (D-85), which lands in H6 once the concept
 quick test has a home in Practice.
+
+## D-89 — the tree is School › Class › Course › Subject, and the tables keep their old names
+
+The owner's structure is School → Class → Course → Subject → Chapter. Two of
+those already existed under different names: the spec's **Standard** is the
+Class and its **Stream** is the Course.
+
+Renaming them in the schema would have been a clean idea and a dirty change:
+`streamId` alone appears a hundred and fifty times across forty files, and
+`stream`, `standardId`, `standardNumber` and `standardIsLive` many more — all
+of it inside M2–M9, whose behaviour this step is supposed to leave exactly as
+it was. So the tables stay `Standard` and `Stream`, and **every word a person
+reads says Class and Course**. `lib/structure/service.ts` is the one place
+that translates between the two, which is also the one place to look when
+they disagree.
+
+What is genuinely new is **Subject**, between Course and Chapter. Chapters and
+blueprints hang off it, so a course that one day teaches two subjects gets a
+paper shape for each instead of one inherited from the other. Today every
+course has exactly one — Information Technology — and `subjectForCourse` is
+how the rest of the app finds it.
+
+The 11th's course is **General**, since its syllabus is common to both
+streams, and it stays coming-soon until the NEP syllabus lands.
+
+Courses are now named "Science" and "Commerce" rather than "XII Science",
+because the class above them already says "12th". The three places that print
+a student's class on screen — the exam top bar, the lobby and the result page
+— compose it from both, so they read "12th Science A" where they used to read
+"XII Science A".
+
+**Nothing is deleted while it holds anything.** A class with courses, a course
+with students, a subject with chapters, a chapter with questions: those offer
+Archive, which hides them from students and leaves every question, attempt and
+mark where it was. A delete that quietly took a year of work with it is not a
+convenience.

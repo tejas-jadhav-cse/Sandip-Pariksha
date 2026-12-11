@@ -69,6 +69,7 @@ export function QuestionsScreen({
   selected,
   importJob,
   pageSize,
+  subjectName,
 }: {
   questions: QuestionRowView[];
   coverage: CoverageRowView[];
@@ -76,6 +77,8 @@ export function QuestionsScreen({
   selected: SelectedFilters;
   importJob: ImportView | null;
   pageSize: number;
+  /** Which subject's bank this is (M10A §2.1). */
+  subjectName: string | null;
 }) {
   const t = useTranslations('questions');
   const router = useRouter();
@@ -236,6 +239,12 @@ export function QuestionsScreen({
               ? t('subtitleCapped', {count: pageSize})
               : t('subtitle', {count: questions.length})}
           </Text>
+          {/* The bank belongs to a subject, not to the course (M10A §2.1). */}
+          {subjectName ? (
+            <Text type="supporting" color="secondary">
+              {t('subjectLabel', {subject: subjectName})}
+            </Text>
+          ) : null}
         </Stack>
 
         <HStack gap={2} wrap="wrap">

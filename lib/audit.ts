@@ -157,6 +157,16 @@ export const AUDIT = {
   roadmapUploaded: 'roadmap.uploaded',
   roadmapRemoved: 'roadmap.removed',
 
+  // M10A — School > Class > Course > Subject > Chapter
+  structureClassAdded: 'structure.class_added',
+  structureCourseAdded: 'structure.course_added',
+  structureSubjectAdded: 'structure.subject_added',
+  structureChapterAdded: 'structure.chapter_added',
+  structureRenamed: 'structure.renamed',
+  structureArchived: 'structure.archived',
+  structureRestored: 'structure.restored',
+  structureDeleted: 'structure.deleted',
+
   // M5 — question bank
   questionsPreviewed: 'questions.import.previewed',
   questionsImported: 'questions.import.committed',

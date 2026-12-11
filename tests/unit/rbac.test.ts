@@ -41,7 +41,9 @@ const TABLE: [Action, boolean, boolean, boolean][] = [
   ['content.manage', true, true, false],
   // Students read the published roadmaps; faculty also see their own drafts,
   // which the routes check separately on the document's status.
+  ['structure.manage', true, true, false],
   ['roadmaps.read', true, true, true],
+  ['roadmaps.manage', true, true, false],
   ['questions.manage', true, true, false],
   ['questions.approve', true, true, false],
   ['papers.manage', true, true, false],

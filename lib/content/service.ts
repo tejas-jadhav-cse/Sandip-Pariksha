@@ -2,6 +2,7 @@ import {type ContentItem, type ContentSlot, PubStatus, VersionStatus} from '@pri
 import {unzipSync} from 'fflate';
 import {AUDIT, audit} from '../audit';
 import {prisma} from '../prisma';
+import {subjectForCourse} from '../structure/subject';
 import {deleteObject, putObject} from '../s3';
 import type {ContentStatus} from '../../components/content/types';
 import {enqueuePdfText} from './queue';
@@ -81,6 +82,9 @@ export interface ChapterNode {
 }
 
 export interface ContentTree {
+  /** Which subject's chapters these are (M10A §2.1). */
+  subjectId: string;
+  subjectName: string;
   versionId: string;
   versionLabel: string;
   streamId: string;
@@ -145,8 +149,12 @@ export async function contentTree(
       });
   if (!version) return null;
 
+  // A course can hold more than one subject; the tree is one subject's.
+  const subject = await subjectForCourse(streamId);
+  if (!subject) return null;
+
   const chapters = await prisma.chapter.findMany({
-    where: {versionId: version.id, streamId},
+    where: {versionId: version.id, subjectId: subject.id},
     orderBy: {number: 'asc'},
     include: {
       topics: {
@@ -216,6 +224,8 @@ export async function contentTree(
     streamId: stream.id,
     streamCode: stream.code,
     streamName: stream.name,
+    subjectId: subject.id,
+    subjectName: subject.name,
     chapters: nodes,
   };
 }
