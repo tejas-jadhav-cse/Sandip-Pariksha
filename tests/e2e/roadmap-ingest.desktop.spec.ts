@@ -4,6 +4,7 @@ import {prisma} from '../../lib/prisma';
 import {readProgress} from '../../lib/roadmaps/progress';
 import {acceptRoadmapUpload} from '../../lib/roadmaps/service';
 import {listKeys} from '../../lib/s3';
+import {planSeed} from '../../lib/roadmaps/seed-service';
 import {roadmapForStudent, roadmapsForCourse} from '../../lib/roadmaps/viewer';
 import {processRoadmapIngest} from '../../worker/processors/roadmap-ingest';
 
@@ -172,6 +173,17 @@ test('a student still reads a roadmap whose replacement failed', async () => {
   const view = await roadmapForStudent(course.code, row.id);
   expect(view, 'the viewer still opens it').not.toBeNull();
   expect(view!.outline.length).toBeGreaterThan(0);
+
+  // And a teacher can still read a syllabus out of it. The same filter was
+  // in the seeding plan, where it quietly skipped the chapter rather than
+  // showing an error — "no live roadmap", about a roadmap students were
+  // reading at the time.
+  const chapter = await prisma.chapter.findFirstOrThrow({
+    where: {id: row.chapterId ?? undefined},
+    select: {id: true},
+  });
+  const plan = await planSeed(chapter.id);
+  expect(plan, 'a syllabus can still be read from it').not.toBeNull();
 });
 
 test('a replacement that cannot render leaves the live one alone', async () => {

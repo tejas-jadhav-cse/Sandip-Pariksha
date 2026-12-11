@@ -1,4 +1,5 @@
 import {requireAction} from '@/lib/auth/current-user';
+import {READABLE} from '@/lib/roadmaps/readable';
 import {RoadmapBoardScreen} from '@/components/roadmaps/RoadmapBoardScreen';
 import {prisma} from '@/lib/prisma';
 import {roadmapBoard} from '@/lib/roadmaps/faculty';
@@ -40,7 +41,7 @@ export default async function RoadmapsPage({
   // RoadmapAsset.subjectId is a plain column with no relation behind it, so
   // the courses are looked up from the subjects in a second step.
   const liveSubjects = await prisma.roadmapAsset.findMany({
-    where: {status: 'LIVE'},
+    where: READABLE,
     select: {subjectId: true},
     distinct: ['subjectId'],
   });

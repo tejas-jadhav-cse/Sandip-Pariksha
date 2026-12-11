@@ -1825,3 +1825,34 @@ said when it deferred this, and the reasoning did not expire.
 
 So the roadmap is for reading and the chapter page is for practising, and
 each links to the other: the roadmap header offers "Practise this chapter".
+
+## D-104 — what students read is a revision, not a status
+
+`RoadmapAsset.status` describes the **last upload attempt**. `revision`
+describes what is actually published. Every query that asks "can this be read"
+asks the second question, through one shared `READABLE` clause.
+
+The distinction is not academic. A teacher uploading a broken replacement
+leaves the row FAILED with its previous revision whole and still on disk —
+that is the promise D-93 makes. Filtering on the status broke exactly that
+promise in four places at once: the roadmap a class read that morning vanished
+from the index, the viewer, search and the PDFs because the second attempt was
+missing a font. It did the same to syllabus seeding, which reported "no live
+roadmap" about a roadmap students were reading at the time.
+
+So the faculty board shows **both** facts rather than one: _Live_ because
+students can read it, and _Last upload failed_ with the reason. The only state
+meaning a chapter has no roadmap is _None yet_ — a revision of zero.
+
+## D-105 — the syllabus is seeded from the posters, once, by hand
+
+XII Science's syllabus now comes from its roadmaps: 42 topics and 192 concepts
+across six chapters, read off the posters and confirmed chapter by chapter.
+The three SAMPLE concepts each chapter shipped with are untouched, because
+seeding never deletes (D-102).
+
+Nothing seeds automatically on upload, and that is the decision rather than an
+omission. A teacher re-uploading a corrected poster is doing something to a
+chapter that already carries questions and attempts; the diff in front of them
+is the point. Automatic seeding would make the common case invisible and the
+rare case — a poster that reorganises a chapter — destructive.

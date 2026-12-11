@@ -175,6 +175,131 @@ A student who mistypes their slip five times is locked out for fifteen minutes
 touching the password, so nobody has to reprint a slip mid-class. Every one of
 these actions is written to the audit log.
 
+## Uploading roadmaps
+
+A roadmap is a one-page poster of a whole chapter — the drawing a teacher made
+in Claude Design, shown to students exactly as it was made. The platform never
+redraws it, re-lays it out or restyles it, and nothing is recorded about what a
+student opens or reads (DECISIONS.md D-88). It also reads the chapter's concept
+list off the poster, which is where the syllabus now comes from.
+
+Faculty do all of this at **/f/roadmaps**.
+
+### Exporting from Claude Design
+
+Export the poster as a **single self-contained HTML file**. That is the default,
+and it is the shape to prefer: the fonts and images are packed inside it, so
+there is nothing to lose between your machine and the server.
+
+If you export a folder instead, **zip the folder** and upload the zip. It must
+contain an `index.html` at the top — if there are two pages and no
+`index.html`, the upload is refused and names them, because guessing which one
+is the poster is how the wrong page ends up in front of a class.
+
+Three things are refused with a reason rather than accepted quietly:
+
+- a file the page needs that is not in the zip, named exactly
+  (`assets/poster.woff2`) — a poster missing its script renders as a blank
+  white page and would otherwise go live looking like it worked;
+- an entry whose path climbs out of its own folder;
+- a folder called `_lms`, which is where the thumbnail and the PDFs are kept.
+
+A poster that reaches out to the internet — a Google Fonts link, say — is
+**accepted with a warning**. It will render for you and lose those fonts in
+front of students, because the viewer does not let a roadmap call anywhere.
+Re-export it with its files included.
+
+### Uploading one, or the whole folder
+
+The board has a row for every chapter plus the complete-syllabus map, whether
+or not anything has been put up, so the chapters still missing a roadmap are
+the ones you can see at a glance.
+
+**Upload a folder of roadmaps** takes the lot at once and files each by its
+name:
+
+| File name                        | Goes to                                      |
+| -------------------------------- | -------------------------------------------- |
+| `XII-Sci-Ch3.html`               | Chapter 3                                    |
+| `chapter-5.zip`                  | Chapter 5                                    |
+| `Ch 2 roadmap.html`              | Chapter 2                                    |
+| `XII-Sci-Complete-Syllabus.html` | the complete-syllabus map                    |
+| `roadmap-final-v2.html`          | **nothing** — reported back for you to place |
+
+A name it cannot read is never guessed at. A roadmap filed under the wrong
+chapter says nothing about being wrong, and a student revising chapter 3 would
+get chapter 5.
+
+Rendering takes about five seconds per poster and happens in the background, so
+the row says "Rendering" and the page needs a refresh to show it finished.
+Start the worker (`pnpm worker:dev`, or the `worker` service in Docker) or
+nothing will render at all.
+
+### Replacing one
+
+**Replace** on a row uploads a new revision. The one students are reading stays
+up until the new one has rendered, and only then are the old files swept away
+— so a replacement during a lesson cannot leave a class looking at a broken
+page.
+
+If the new file fails, **nothing changes for students**: they keep reading the
+roadmap that was there, and the row says both things — _Live_ and _Last upload
+failed_, with the reason. The one state that means a chapter has no roadmap is
+_None yet_.
+
+### Checking it before the class does
+
+**Preview** opens the roadmap in the student's own viewer — the same
+whiteboard, the same Map and List, deliberately, because a preview that shows
+something else is not a preview. Drag to pan, scroll or pinch to zoom, **Width**
+and **Fit** to get back.
+
+### Seeding the syllabus from a roadmap
+
+**Seed syllabus** reads the chapter's concept list off the poster and offers it
+as topics and concepts. It shows you what it would change **before** it changes
+anything:
+
+- **New topics** and **New concepts** — what would be added;
+- **Renamed** — a topic whose name the poster now words differently;
+- **In the syllabus, not on this roadmap** — rows the new poster no longer
+  mentions.
+
+That last group is **left exactly as it is**. Those rows may carry questions
+and a year of student answers, and removing them is a decision for a person,
+not for a drawing. Nothing here ever deletes.
+
+Running it again when nothing has changed says so and offers nothing: a diff
+that keeps proposing the same rows would mean the writes were failing.
+
+Two things the extractor leaves out on purpose, because they are not what
+anybody is examined on: the bullet points under "Advantages", "Pros and cons"
+and the like (the headings themselves stay), and a card that just repeats its
+branch's name. The lists it produces for all seven posters are written down in
+`fixtures/roadmaps/EXTRACTED-LISTS.md` — regenerate them with
+`pnpm roadmaps:lists` and read the diff.
+
+### What students get
+
+Every roadmap appears at `/s/roadmap` for students of that course, in syllabus
+order with the complete map first. On the whiteboard they can pan, zoom, search
+it with Ctrl K, and read the concept list beside it. Searching from Home reaches
+the posters too, and lands the view on the hit.
+
+Three ways out of a roadmap, all of which keep the creators' credits on the
+page: **Print this view** (what is on screen, one A4 sheet), **Print all** (the
+whole poster across A4 landscape), and **Download PDF** (one tall page, right
+for reading on a screen).
+
+In development the viewer needs the roadmap origin running as well as the app:
+
+```bash
+pnpm roadmaps:dev
+```
+
+Without it the poster frame is empty. In Docker the `roadmaps` service covers
+it.
+
 ## Loading the syllabus and its content
 
 Nothing about the syllabus is hard-coded (spec §0.3). Chapters, topics and

@@ -231,18 +231,9 @@ A checklist, not a backlog: these are run each time, not finished once.
       `releaseQuestionsAction` are built and audited (D-62); the control room
       that offers the choice is M9 step 4. Until then a live paper's
       questions stay reserved, which is the safe default.
-- [ ] **`/s/syllabus` still answers** — the M10A spec asks for a 308 redirect
-      to `/s/roadmap` at R5. It is deferred to R8 because those pages still
-      hold the concept quick test and the M4 chapter PDFs, which the roadmap
-      only takes over at R6 and R8 (D-85). The sidebar and the mobile tab bar
-      already point at the roadmap; only deep links still reach the old pages.
 - [ ] **No roadmap design files** — `design-roadmaps.zip` was never supplied,
       so the roadmap screens are built from the spec's own descriptions.
       Worth a look before go-live.
-- [ ] **No mobile layout for the whiteboard yet** — the panel moves under the
-      poster below 900px and the drag works with a finger, but pinch-to-zoom
-      is not wired and the toolbar is cramped. The learning pages are meant to
-      be usable on a phone (spec §1); worth a pass before go-live.
 - [ ] **The viewer needs the roadmap origin running** — `pnpm roadmaps:dev`
       alongside `pnpm dev`, or the poster frame is empty. In Docker the
       `roadmaps` service covers it; in development it is a second terminal
@@ -251,7 +242,23 @@ A checklist, not a backlog: these are run each time, not finished once.
       School › Class › Course › Subject picker. The bar now says where you
       are on the question bank, syllabus content and roadmap screens, and
       each keeps its own course switcher. Making the bar itself the picker
-      waits for a course to have a second subject, which none does.
+      waits for a course to have a second subject, which none has.
+- [ ] **The roadmap board does not poll** — a row that is rendering says so,
+      with the step and a bar, but only refreshes when the page does. A
+      render takes about five seconds, so a teacher who uploads seven files
+      reloads once. Worth a poll or a socket when somebody minds.
+- [ ] **"Skill Oriented Practicals" is still not its own unit** — the
+      complete-syllabus poster has a seventh band the six-chapter blueprint
+      does not cover. It appears in the student List and in search, which is
+      what the owner asked for, but it is not yet filed in the faculty
+      syllabus as a separate unit flagged "Practicals — not in board paper".
+      It needs no blueprint and no question-bank chapter, so it can never
+      reach a paper or a practice set.
+- [ ] **A chapter's syllabus is seeded once, by hand** — `Seed syllabus` on
+      the board reads a chapter's concept list off its poster and adds what
+      is missing. Nothing does it automatically on upload, deliberately: a
+      teacher sees the diff and decides. XII Science is seeded (42 topics,
+      192 concepts); Commerce has no roadmaps yet.
 - [ ] **No `/f/papers` or `/f/announcements` screen** — both had a sidebar item
       pointing at a route that does not exist, which told a teacher the screen
       was there. The items are removed until the screens are built. Papers
@@ -263,19 +270,3 @@ A checklist, not a backlog: these are run each time, not finished once.
       pending through the revalidation. Nothing is lost and the message is up,
       but it reads as if the page is stuck. Worth a look when that screen is
       next touched.
-- [ ] **No faculty screen for roadmaps yet** — H4 built the whole pipeline
-      behind `POST /api/roadmaps/upload`: it refuses a bad bundle in the
-      request, renders in the worker, and reports progress on a Redis key.
-      Nothing in the interface calls it until `/f/roadmaps` arrives in H6, so
-      today it is reachable only from a test. The upload route already
-      revalidates `/f/roadmaps` in readiness.
-- [ ] **A failed first upload leaves the row FAILED with no live revision** —
-      correct, but the faculty screen will need to say so differently from a
-      failed _replacement_, where the old roadmap is still readable. One is
-      "nothing is published yet"; the other is "students still see yesterday's".
-- [ ] **"Skill Oriented Practicals" becomes its own syllabus unit in H6** —
-      the complete-syllabus poster has a seventh band the six-chapter
-      blueprint does not cover. The owner wants it kept in the student List
-      and in search, and filed in the faculty syllabus as a separate unit
-      flagged "Practicals — not in board paper": no blueprint, no
-      question-bank chapter, so it can never reach a paper or a practice set.

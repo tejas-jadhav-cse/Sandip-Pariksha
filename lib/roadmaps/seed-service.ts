@@ -1,4 +1,5 @@
 import {AUDIT, audit} from '../audit';
+import {READABLE} from './readable';
 import {prisma} from '../prisma';
 import type {OutlineItem} from './outline';
 import {
@@ -46,7 +47,10 @@ export async function planSeed(chapterId: string): Promise<SeedPlan | null> {
   if (!chapter) return null;
 
   const asset = await prisma.roadmapAsset.findFirst({
-    where: {chapterId, subjectId: chapter.subjectId, status: 'LIVE'},
+    // By revision, not by status: a chapter whose last replacement failed
+    // still has a published roadmap, and a syllabus can be read from it
+    // (D-93). Filtering on the status skipped Chapter 6 entirely.
+    where: {chapterId, subjectId: chapter.subjectId, ...READABLE},
     select: {outline: true},
   });
   if (!asset || !Array.isArray(asset.outline)) return null;
