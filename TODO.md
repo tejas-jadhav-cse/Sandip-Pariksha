@@ -257,3 +257,9 @@ A checklist, not a backlog: these are run each time, not finished once.
       pending through the revalidation. Nothing is lost and the message is up,
       but it reads as if the page is stuck. Worth a look when that screen is
       next touched.
+- [ ] **"Skill Oriented Practicals" becomes its own syllabus unit in H6** —
+      the complete-syllabus poster has a seventh band the six-chapter
+      blueprint does not cover. The owner wants it kept in the student List
+      and in search, and filed in the faculty syllabus as a separate unit
+      flagged "Practicals — not in board paper": no blueprint, no
+      question-bank chapter, so it can never reach a paper or a practice set.

@@ -150,3 +150,22 @@ export function looksLikeConcept(text: string): boolean {
   if (isCredit(cleaned) || isPosterHeader(cleaned) || isCalloutLabel(cleaned)) return false;
   return true;
 }
+
+/**
+ * Section codes, compared the way a syllabus is read.
+ *
+ * `1.10` comes after `1.9`, not between `1.1` and `1.2`, so the parts are
+ * compared as numbers. A range — `1.5–1.7` — sorts by where it starts.
+ */
+export function compareSectionCodes(left: string, right: string): number {
+  const parts = (code: string) =>
+    (code.split(/[–—-]/)[0] ?? '').split('.').map((part) => Number(part.trim()) || 0);
+
+  const a = parts(left);
+  const b = parts(right);
+  for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
+    const difference = (a[index] ?? 0) - (b[index] ?? 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+}

@@ -13,6 +13,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright';
 import {type OutlineItem, readOutline, waitForPoster} from '../lib/roadmaps/outline';
+import {sortByCode} from '../lib/roadmaps/outline-order';
 
 /** This script's whole purpose is its output. */
 const write = (line = '') => process.stdout.write(`${line}\n`);
@@ -47,7 +48,9 @@ for (const file of files) {
   await page.goto(pathToFileURL(file).href, {waitUntil: 'networkidle'});
   await waitForPoster(page);
 
-  const result = await readOutline(page);
+  const raw = await readOutline(page);
+  // The List reads in syllabus order; the map is never reordered (D-88).
+  const result = {...raw, outline: sortByCode(raw.outline)};
   const declared = result.diagnostics.declared;
   const levels = countByLevel(result.outline);
   const total = [...levels.values()].reduce((sum, n) => sum + n, 0);
