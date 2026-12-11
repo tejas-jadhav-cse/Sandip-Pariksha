@@ -72,12 +72,18 @@ silently skipped — each line says who or what unblocks it.
       picking as those screens are built.
 - [x] **Mobile bottom tab bar** — rendered in M10 (`components/shell/MobileTabs.tsx`),
       students only, below 768px.
-- [ ] **`docker/compose.prod.yml`** — Caddy, HTTPS and the service graph are in
-      place; the nightly `pg_dump` + object-store mirror backup container, resource
-      limits and the restore runbook are M10.
-- [ ] **`SECURITY.md`** — written, covering the proxy trust boundary, sign-in
-      throttling, passwords, sessions and audit. The OWASP top-10 review
-      checklist spec §16 asks for is still M10.
+- [x] ~~**`docker/compose.prod.yml`**~~ — Caddy, HTTPS, the service graph, the
+      nightly `pg_dump` + object-store mirror backup container, resource limits
+      and the restore runbook are all in place. What has **not** happened is a
+      `docker compose -f docker/compose.prod.yml up -d` on a clean VM, which
+      M10's Definition of Done asks for and which needs a machine that is not
+      a developer's laptop.
+- [ ] **The OWASP top-10 review checklist** — `SECURITY.md` covers the proxy
+      trust boundary, sign-in throttling, passwords, sessions and audit, and
+      still says the checklist spec §16 asks for "lands in M10". M10 is
+      finished and it was not written. It is a read-through of ten categories
+      against code that already exists, so it is an afternoon — but it is an
+      afternoon nobody has spent, and the spec asks for it before go-live.
 - [x] **Load test** — `tests/load/live-exam.mjs` (M9.5, D-65). Node rather
       than k6, because the thing under load speaks Socket.IO 4. Run it against
       a production build: the dev server’s save p95 is several times the real
@@ -109,9 +115,9 @@ silently skipped — each line says who or what unblocks it.
       never take down a whole class's print job, but the slip is then wrong for
       that student. Embedding Noto Sans Devanagari (already a dependency for
       the UI) fixes it; it needs `@pdf-lib/fontkit` and a subsetting step.
-- [ ] **Student analytics profile** — `/f/students/[id]` exists from M3 because
-      every name in the table links to it, but it renders the placeholder until
-      M10 builds the profile (spec §14.2).
+- [x] ~~**Student analytics profile**~~ — `/f/students/[id]` renders the real
+      profile from M10: mastery heat-map, question-type accuracy against the
+      batch, the tests table and the private note (spec §14.2).
 - [ ] **Faculty batch scope** — `FacultyProfile.batchScope` is in the schema
       and empty for everyone, which means "every batch" (spec §1: off at
       launch). No screen sets it yet.
@@ -125,8 +131,9 @@ silently skipped — each line says who or what unblocks it.
       on the student side names a teacher yet.
 - [ ] **The super admin's sidebar footer shows the email twice** — the app
       shell draws name over login id, and for the super admin both are the
-      email address. It should say "Super admin" underneath. Shell work, so it
-      belongs with the M10 polish pass rather than with M4's screens.
+      email address. It should say "Super admin" underneath. M10's polish pass
+      was where this was meant to happen and it did not; it is a one-line
+      change in the shell.
 - [ ] **Scanned PDFs have no text** — `extractPdfText` reports
       `looksScanned`, and the content manager shows "no text found" on the
       slot, but nothing tells the teacher at upload time and there is no OCR.
@@ -143,9 +150,11 @@ silently skipped — each line says who or what unblocks it.
       `toStudentQuestion` / `toReviewQuestion`; `hasNoSecrets` exists so a test
       can assert it rather than a reviewer having to notice (spec §8.3).
 - [ ] **The §13.3 paper template has no download yet** — `lib/importers/paper.ts`
-      parses and checks a paper workbook against the stream blueprint, and its
-      unit tests build one by hand. The downloadable template and the screen
-      that uploads it belong to M9, where live exams need them.
+      parses and checks a paper workbook against the stream blueprint, and
+      its unit tests build one by hand. M9 was meant to bring the downloadable
+      template and the screen that uploads it; live exams got their papers
+      from the builder instead, so neither was built. `/api/templates` has
+      questions, students and syllabus, and no paper.
 - [ ] **The question bank shows the newest 500** — the filters run in the
       database (D-43), but the page itself is not paged. Six chapters at three
       questions a cell is comfortably inside it; a real bank two years in is
@@ -158,20 +167,20 @@ silently skipped — each line says who or what unblocks it.
       machine-drafted like the rest (spec §16). The question type names
       ("Fill in the blanks", "Match the following") are board vocabulary and
       want a teacher's eye, not a translator's.
-- [ ] **Q6 distractors are per pair** — each MATCH item carries its own spare
-      right-column entries (D-16). The engine assembling a Q6 from four pairs
-      picks one distractor to make five right-hand items; which one, and
-      whether a pair's own distractors are enough, is the paper engine's
-      problem in M6.
+- [x] ~~**Q6 distractors are per pair**~~ — `lib/engine/match.ts` assembles a
+      Q6 from four pairs and picks a distractor for the fifth right-hand item
+      (D-16), with its own unit tests.
 - [ ] **Confirm Q4/Q5 partial marking and the Q7 ">5 attempted" rule** — spec
       §9.2 flags both. They are now settings with the spec's defaults
       (`scoring.mcqWrongOptionZeroes`, `scoring.mcqPartialCredit`,
       `scoring.q7Counted`), so the answer is a row in `Setting`, not a release.
       The super admin screen that edits them is `/sa/rules`, in M10.
-- [ ] **The weak-concepts concept test is still to come** — a concept card now
-      starts a ten-question test on its own concept (D-49). The round-robin
-      across several concepts that `generateConceptTest` does is for the
-      design's "practise these weak concepts" button on `/s`, in M10.
+- [ ] **The weak-concepts button is a link, not a test** — a concept card
+      starts a ten-question test on its own concept (D-49), and
+      `generateConceptTest` already does a round-robin across several. The
+      home page's "practise these weak concepts" link goes to `/s/practice`
+      instead of drawing a paper from the weak list, which is what the design
+      shows and what M10 was supposed to wire.
 - [ ] **Practice answers are not autosaved** — the instant-feedback runner
       posts one answer at a time and keeps the draft in React state, so a
       refresh mid-question loses the box. The exam screen's IndexedDB buffer

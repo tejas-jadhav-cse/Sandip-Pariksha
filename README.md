@@ -27,13 +27,12 @@ open are recorded in [`DECISIONS.md`](DECISIONS.md); anything deferred is in
 | M8        | Q7/Q8 checking: queue, one answer at a time, locks, re-check           | **done** |
 | M9        | Live exams: lobby, control room, realtime, integrity feed, reports     | **done** |
 | M10       | Analytics, dashboards, super-admin, deploy runbook                     | **done** |
+| M10A      | Roadmaps: whiteboard viewer, faculty board, syllabus from the posters  | **done** |
 
-Real UI so far: the sign-in screens, `/f/students`, `/f/batches`,
-`/sa/faculty`, `/sa/syllabus`, `/f/content`, `/f/questions` and the student's
-`/f/checking`, `/f/live` and `/f/live/<id>`, and the student's `/s/syllabus`, `/s/practice`, `/s/bookmarks`, `/s/exam/<id>`, `/s/result/<id>`
-`/s/live/<code>` and `/s/review/<id>`.
-Every other route renders a labelled placeholder so the navigation is walkable
-end to end.
+Every screen in the build spec is built. What is **not** done is listed in
+`TODO.md`, and two of M10's own acceptance items are still open: a
+`docker compose -f docker/compose.prod.yml up -d` on a clean VM, and the
+350-student load run on staging. Both need a machine that is not this one.
 
 ## Requirements
 
