@@ -1698,7 +1698,10 @@
     "jumpTo": "येथे जा",
     "jumpNav": "या विषयाचे रोडमॅप",
     "comingSoon": "लवकरच",
-    "completeSyllabus": "संपूर्ण अभ्यासक्रम"
+    "completeSyllabus": "संपूर्ण अभ्यासक्रम",
+    "chapterEyebrow": "प्रकरण {number}",
+    "chapterMarks": "{marks} गुण",
+    "paperMarks": "{marks} गुण · संपूर्ण पेपर"
   },
   "roadmapBoard": {
     "title": "रोडमॅप",

@@ -6,6 +6,7 @@ import type {OutlineItem, SearchLine} from './outline';
 import type {JumpTarget} from '../../components/roadmaps/RoadmapJumpStrip';
 import {borrowSectionCodes} from './outline-clean';
 import {sortByCode} from './outline-order';
+import {type Blueprint, chapterBoardMarks} from '../engine/blueprint';
 import {mintToken} from './token';
 
 /**
@@ -24,6 +25,14 @@ import {mintToken} from './token';
 export interface RoadmapCard {
   id: string;
   title: string;
+  /**
+   * What this chapter is worth in the board paper, from the blueprint.
+   *
+   * Null when the subject has no blueprint, or none for this chapter: a
+   * missing number is shown as nothing rather than as a zero, which would
+   * read as "this chapter is not examined".
+   */
+  boardMarks: number | null;
   /** "SCI-3", for the link to this chapter's quick tests. Null for the map. */
   chapterCode: string | null;
   /** Null for the subject's complete-syllabus map, which sorts first. */
@@ -59,6 +68,36 @@ interface Row {
 
 type Chapters = Map<string, {number: number; name: string; code: string}>;
 
+interface Marks {
+  byChapter: Map<string, number>;
+  /** The whole paper, for the complete-syllabus row. */
+  paperTotal: number | null;
+}
+
+/**
+ * What each chapter is worth, read from the subject's blueprint.
+ *
+ * Never hard-coded (spec §0.3): the marks per chapter are the board's, they
+ * differ between Science and Commerce, and they change with a syllabus
+ * version. A subject with no blueprint gets no numbers rather than wrong ones.
+ */
+async function marksFor(subjectId: string): Promise<Marks> {
+  const row = await prisma.blueprint.findFirst({
+    where: {subjectId},
+    orderBy: {updatedAt: 'desc'},
+    select: {data: true},
+  });
+  if (!row) return {byChapter: new Map(), paperTotal: null};
+
+  const blueprint = row.data as unknown as Blueprint;
+  const byChapter = new Map<string, number>();
+  for (const code of Object.keys(blueprint.matrix ?? {})) {
+    byChapter.set(code, chapterBoardMarks(blueprint, code));
+  }
+
+  return {byChapter, paperTotal: blueprint.totalMarks ?? null};
+}
+
 /**
  * The chapter each roadmap belongs to, looked up separately.
  *
@@ -74,11 +113,12 @@ async function chaptersFor(subjectId: string): Promise<Chapters> {
   return new Map(rows.map((row) => [row.id, {number: row.number, name: row.name, code: row.code}]));
 }
 
-function toCard(row: Row, chapters: Chapters): RoadmapCard {
+function toCard(row: Row, chapters: Chapters, marks: Marks): RoadmapCard {
   const chapter = row.chapterId ? (chapters.get(row.chapterId) ?? null) : null;
   return {
     id: row.id,
     title: titleOf(chapter?.number ?? null, chapter?.name ?? null),
+    boardMarks: chapter ? (marks.byChapter.get(chapter.code) ?? null) : marks.paperTotal,
     chapterCode: chapter?.code ?? null,
     chapterNumber: chapter?.number ?? null,
     width: row.width,
@@ -148,8 +188,8 @@ export async function roadmapsForCourse(courseCode: string): Promise<RoadmapCard
     },
   });
 
-  const chapters = await chaptersFor(subject.id);
-  return inSyllabusOrder(rows.map((row) => toCard(row, chapters)));
+  const [chapters, marks] = await Promise.all([chaptersFor(subject.id), marksFor(subject.id)]);
+  return inSyllabusOrder(rows.map((row) => toCard(row, chapters, marks)));
 }
 
 /**
@@ -186,7 +226,7 @@ export async function roadmapForStudent(
   const env = getEnv();
   const token = mintToken(env.SESSION_SECRET, row.id, row.revision);
 
-  const chapters = await chaptersFor(subject.id);
+  const [chapters, marks] = await Promise.all([chaptersFor(subject.id), marksFor(subject.id)]);
   const siblings = (await roadmapsForCourse(courseCode)).filter((card) => card.id !== row.id);
 
   // The numbering is the syllabus's, and only the complete-syllabus poster
@@ -198,7 +238,7 @@ export async function roadmapForStudent(
     : stored;
 
   return {
-    ...toCard(row, chapters),
+    ...toCard(row, chapters, marks),
     // The ticket is a path segment so every relative image and font inside
     // the poster inherits it (§6).
     frameUrl: `${env.ROADMAP_ORIGIN}/r/${row.id}/${row.revision}/${token}/${row.entryFile}`,

@@ -1925,3 +1925,27 @@ Three things this needed that are not obvious:
 
 Zoom chosen from the browser's own menu cannot be intercepted by any page,
 by design. That case is left alone.
+
+## D-108 — a chapter has one colour, and it comes from the blueprint for marks
+
+Two things were added to the roadmap index and the jump strip, and both are
+about recognition rather than decoration.
+
+**A colour per chapter**, keyed on the chapter **number** so it survives a
+rename, a re-upload and a reordered list. Chapter 3 is the green one on the
+index, in the jump strip and anywhere else it appears, which is what lets a
+student who has been reading it for a week find it without reading the labels.
+Six colours from the theme's accent family — an HSC IT paper has six chapters
+— wrapping rather than running out, because a repeated colour beats an
+undefined one. A 4px line rather than a tint: a tinted card would put coloured
+text on a coloured ground and the contrast would have to be argued about.
+
+**Marks from the blueprint**, never written down. They are the board's
+numbers, they differ between Science and Commerce, and they change with a
+syllabus version (spec §0.3). A chapter the blueprint does not mention shows
+**no chip at all** rather than a zero: "0 marks" is a claim that the chapter is
+not examined, which is a different thing from "we do not know".
+
+The card's heading is the chapter's own name with the number as an eyebrow
+above it, so no card says "Chapter 3" twice. The complete-syllabus card has no
+eyebrow, because its would have repeated its title word for word.

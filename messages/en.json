@@ -1698,7 +1698,10 @@
     "jumpTo": "Jump to",
     "jumpNav": "Roadmaps in this subject",
     "comingSoon": "Coming soon",
-    "completeSyllabus": "Complete syllabus"
+    "completeSyllabus": "Complete syllabus",
+    "chapterEyebrow": "Chapter {number}",
+    "chapterMarks": "{marks} marks",
+    "paperMarks": "{marks} marks · full paper"
   },
   "roadmapBoard": {
     "title": "Roadmaps",

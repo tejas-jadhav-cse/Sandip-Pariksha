@@ -7,7 +7,8 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {Text} from '@astryxdesign/core/Text';
 import {requireUser} from '@/lib/auth/current-user';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
-import {roadmapsForCourse} from '@/lib/roadmaps/viewer';
+import {chapterColour} from '@/lib/roadmaps/chapter-colours';
+import {type RoadmapCard, roadmapsForCourse} from '@/lib/roadmaps/viewer';
 import styles from './page.module.css';
 
 /**
@@ -17,6 +18,17 @@ import styles from './page.module.css';
  * shape of the subject, not the order they happened to be uploaded in.
  */
 export const dynamic = 'force-dynamic';
+
+/**
+ * The card's heading, without the "Chapter 3 · " the eyebrow already says.
+ *
+ * Saying it twice on one card is the sort of thing nobody notices writing
+ * and everybody notices reading.
+ */
+function titleOnly(roadmap: RoadmapCard): string {
+  const [, rest] = roadmap.title.split(' · ');
+  return roadmap.chapterNumber === null ? roadmap.title : (rest ?? roadmap.title);
+}
 
 export default async function RoadmapIndex() {
   const user = await requireUser('/s/roadmap');
@@ -45,13 +57,34 @@ export default async function RoadmapIndex() {
           {roadmaps.map((roadmap) => (
             <li key={roadmap.id}>
               <Link href={`/s/roadmap/${roadmap.id}`} className={styles.cardLink}>
-                <Card className={styles.card}>
+                <Card
+                  className={styles.card}
+                  // The chapter's own colour, the same one it has in the
+                  // jump strip and anywhere else it appears.
+                  style={{borderLeftColor: chapterColour(roadmap.chapterNumber).line}}
+                >
                   <div className={styles.cardHead}>
-                    <Heading level={3}>{roadmap.title}</Heading>
+                    {/* Only a chapter gets an eyebrow: the complete map's
+                        would repeat the title word for word underneath. */}
                     {roadmap.chapterNumber === null ? (
-                      <Badge label={t('completeSyllabus')} variant="info" />
+                      <span />
+                    ) : (
+                      <span className={styles.eyebrow}>
+                        {t('chapterEyebrow', {number: roadmap.chapterNumber})}
+                      </span>
+                    )}
+                    {roadmap.boardMarks !== null ? (
+                      <Badge
+                        label={
+                          roadmap.chapterNumber === null
+                            ? t('paperMarks', {marks: roadmap.boardMarks})
+                            : t('chapterMarks', {marks: roadmap.boardMarks})
+                        }
+                        variant={roadmap.chapterNumber === null ? 'info' : 'neutral'}
+                      />
                     ) : null}
                   </div>
+                  <Heading level={3}>{titleOnly(roadmap)}</Heading>
                   <Text type="supporting">
                     {t('branches', {count: roadmap.concepts})} · {roadmap.width}×{roadmap.height}
                   </Text>

@@ -29,8 +29,12 @@
   .card {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-2);
+    gap: var(--spacing-1);
     height: 100%;
+    /* The chapter's colour, set inline from the shared map. A 4px line
+       rather than a tint: it marks the card without colouring the text it
+       sits beside, which has to stay readable at AA. */
+    border-left: 4px solid var(--color-border-emphasized);
   }
 
   .cardHead {
@@ -38,5 +42,28 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--spacing-2);
+  }
+
+  /* The marks are the point of the chip; a truncated "80 marks · full …"
+     is worse than a slightly narrower title. */
+  .cardHead > :last-child {
+    flex-shrink: 0;
+  }
+
+  .eyebrow {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-supporting);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* On a phone the chip drops under the eyebrow rather than squeezing the
+     title into two words a line. */
+  @media (max-width: 767px) {
+    .cardHead {
+      flex-wrap: wrap;
+      justify-content: flex-start;
+    }
   }
 }

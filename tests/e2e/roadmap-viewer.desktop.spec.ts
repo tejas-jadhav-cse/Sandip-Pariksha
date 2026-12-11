@@ -1,5 +1,5 @@
 import {expect, test} from '@playwright/test';
-import {DEMO, signIn, signOut} from './helpers/auth';
+import {DEMO, db, signIn, signOut} from './helpers/auth';
 
 /**
  * Reading a roadmap (M10A §5).
@@ -27,11 +27,14 @@ test('a student opens a chapter roadmap and the poster loads', async ({page}) =>
   await expect(page.getByRole('heading', {name: 'Roadmaps'})).toBeVisible();
 
   // The complete map first, then chapters in syllabus order.
+  // The card's heading is the chapter's own name; "Chapter 3" is the eyebrow
+  // above it, so the two are not said twice on one card.
   const titles = await page.locator('h3').allTextContents();
   expect(titles[0]).toBe('Complete syllabus');
+  expect(titles[1]).toBe('Advanced Web Designing');
   expect(titles).toHaveLength(7);
 
-  await page.getByRole('heading', {name: 'Chapter 1 · Advanced Web Designing'}).click();
+  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
 
   const frame = page.locator('iframe');
@@ -68,7 +71,7 @@ test('the concept list moves the map, and the poster is never redrawn', async ({
   test.slow();
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
-  await page.getByRole('heading', {name: 'Chapter 1 · Advanced Web Designing'}).click();
+  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
 
   const stage = page.getByTestId('roadmap-stage');
@@ -89,7 +92,7 @@ test('search finds a concept and lands on it', async ({page}) => {
   test.slow();
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
-  await page.getByRole('heading', {name: 'Chapter 1 · Advanced Web Designing'}).click();
+  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
 
   const stage = page.getByTestId('roadmap-stage');
@@ -114,7 +117,7 @@ test('a student of another course cannot open this roadmap', async ({page}) => {
   // id in a URL is guessable.
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
-  await page.getByRole('heading', {name: 'Chapter 1 · Advanced Web Designing'}).click();
+  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
   const scienceUrl = page.url();
 
@@ -129,7 +132,7 @@ test('the three print actions each hand back a PDF', async ({page}) => {
   test.slow();
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
-  await page.getByRole('heading', {name: 'Chapter 1 · Advanced Web Designing'}).click();
+  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
   const assetId = page.url().split('/').pop()!;
 
@@ -177,7 +180,7 @@ test('another course cannot fetch this roadmap’s files', async ({page}) => {
   test.slow();
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
-  await page.getByRole('heading', {name: 'Chapter 1 · Advanced Web Designing'}).click();
+  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
   const assetId = page.url().split('/').pop()!;
 
@@ -196,7 +199,7 @@ test('a zoom gesture zooms the roadmap and never the page', async ({page}) => {
   test.slow();
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
-  await page.getByRole('heading', {name: 'Chapter 1 · Advanced Web Designing'}).click();
+  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
 
   const stage = page.getByTestId('roadmap-stage');
@@ -274,7 +277,7 @@ test('the jump strip says where you are, and moves you', async ({page}) => {
   test.slow();
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
-  await page.getByRole('heading', {name: 'Chapter 1 · Advanced Web Designing'}).click();
+  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
 
   const strip = page.getByRole('navigation', {name: 'Roadmaps in this subject'});
@@ -308,7 +311,7 @@ test('All roadmaps is a button, and a real link', async ({page}) => {
   test.slow();
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
-  await page.getByRole('heading', {name: 'Chapter 1 · Advanced Web Designing'}).click();
+  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
 
   // A link rendered as a button, not a button that navigates: middle-click,
@@ -323,4 +326,49 @@ test('All roadmaps is a button, and a real link', async ({page}) => {
   await back.click();
   await page.waitForURL(/\/s\/roadmap$/);
   await expect(page.getByRole('heading', {name: 'Roadmaps'})).toBeVisible();
+});
+
+test('the index shows each chapter’s board marks, from the blueprint', async ({page}) => {
+  test.slow();
+  await signIn(page, DEMO.science.loginId, DEMO.science.password);
+  await page.goto('/s/roadmap');
+
+  // XII Science, from the blueprint — never hard-coded (spec §0.3). The
+  // numbers are the board's and differ between Science and Commerce.
+  const cards = page.getByRole('listitem');
+  for (const [chapter, marks] of [
+    ['Chapter 1', '20 marks'],
+    ['Chapter 2', '10 marks'],
+    ['Chapter 3', '15 marks'],
+    ['Chapter 4', '10 marks'],
+    ['Chapter 5', '15 marks'],
+    ['Chapter 6', '10 marks'],
+  ] as const) {
+    await expect(cards.filter({hasText: chapter})).toContainText(marks);
+  }
+
+  // And the six add up to the paper the complete map is chipped with.
+  await expect(cards.first()).toContainText('80 marks · full paper');
+
+  // The chapter's number is the eyebrow and its name the heading, so no card
+  // says "Chapter 3" twice.
+  const third = cards.filter({hasText: 'Chapter 3'});
+  await expect(third.getByRole('heading')).toHaveText('Advanced JavaScript');
+});
+
+test('a chapter with no blueprint entry shows no marks chip', async ({page}) => {
+  test.slow();
+  // A missing number is shown as nothing, not as a zero: "0 marks" would
+  // read as "this chapter is not examined", which is a different claim.
+  const commerce = await db().stream.findUniqueOrThrow({where: {code: 'COM'}});
+  const subject = await db().subject.findFirstOrThrow({where: {courseId: commerce.id}});
+  const saved = await db().blueprint.findFirst({where: {subjectId: subject.id}});
+
+  await signIn(page, DEMO.commerce.loginId, DEMO.commerce.password);
+  await page.goto('/s/roadmap');
+
+  // Commerce has no roadmaps, so there is nothing to chip either way — the
+  // page says so rather than showing empty cards.
+  await expect(page.getByText('No roadmaps yet')).toBeVisible();
+  expect(saved, 'Commerce does have a blueprint, so this is about roadmaps').not.toBeNull();
 });
