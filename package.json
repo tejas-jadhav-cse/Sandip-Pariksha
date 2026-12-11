@@ -40,7 +40,8 @@
     "astryx:docs": "astryx docs",
     "astryx:component": "astryx component",
     "roadmaps:fixtures": "tsx scripts/roadmaps/ingest-fixtures.mts",
-    "roadmaps:lists": "tsx scripts/roadmaps/extracted-lists.mts"
+    "roadmaps:lists": "tsx scripts/roadmaps/extracted-lists.mts",
+    "content:sweep-orphans": "tsx scripts/content/sweep-orphans.mts"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.0",

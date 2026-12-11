@@ -1856,3 +1856,35 @@ omission. A teacher re-uploading a corrected poster is doing something to a
 chapter that already carries questions and attempts; the diff in front of them
 is the point. Automatic seeding would make the common case invisible and the
 rare case — a poster that reorganises a chapter — destructive.
+
+## D-106 — the per-concept mind map is removed, the chapter one stays
+
+Owner decision, 12 December 2026: the product does not offer a mind map for
+each concept. Removed rather than hidden — the slot, the upload option, the
+viewer, the phone tab it had, its strings and its tests are gone, and the
+`ContentSlot` enum no longer has the value.
+
+**The chapter mind map is untouched.** It is a different slot, a different
+file and a different thing, and nobody asked for it to go. The request said
+"per-concept" throughout, so that is what went. It does mean the `rg` the
+owner gave as a proof still matches — on `CHAPTER_MINDMAP`, deliberately.
+
+Two things the removal turned up:
+
+- The enum value could not simply be dropped: Postgres will not remove a value
+  a row still uses, and cannot remove one value from a type at all. The
+  migration deletes the rows, rebuilds the type without the value, and swaps
+  the column over.
+- The migration cannot reach object storage, so the PDFs are still there. A
+  migration that silently deleted a teacher's uploads would be the wrong kind
+  of thorough, so `pnpm content:sweep-orphans` lists what no row points at and
+  removes it only with `--delete`. An unreferenced file is usually rubbish and
+  occasionally evidence that a migration went wrong, which is the case where
+  deleting by reflex destroys the only copy.
+
+And one bug it exposed. The faculty coverage figure counted `2 + concepts × 3`
+slots, written out as numbers beside a comment claiming six kinds. There have
+always been **three** chapter slots, so the denominator was short by one and
+every chapter's content coverage read higher than it was. It is now counted
+from `CHAPTER_SLOTS` and `CONCEPT_SLOTS`: a number that has to be kept in step
+with a list is a number that will not be.

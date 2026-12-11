@@ -46,7 +46,7 @@
 - Student accounts are created by **importing the department's CSV or Excel list** (exported from the college ERP; there is **no live ERP integration**). Login ID = PRN.
 - Passwords are **issued by faculty** (generated or from the import file). Faculty can **print login slips / credential lists** right after issuing or resetting passwords.
 - Every faculty member can manage every student by default. (Data model supports limiting a faculty member to batches; off at launch.)
-- Content (quick notes, mind maps, short explanations) is **created by faculty outside the platform** (e.g. with Claude) and **uploaded as PDFs/images** into syllabus slots.
+- Content (quick notes, chapter mind maps, short explanations) is **created by faculty outside the platform** (e.g. with Claude) and **uploaded as PDFs/images** into syllabus slots. *(The per-concept mind map was removed by owner decision on 12 December 2026 — DECISIONS.md D-106. The chapter mind map stays.)*
 - Language: content and exams in **English**; the **interface** can switch **English ↔ Marathi**.
 - **Mock tests, model papers, PYQ papers, test-series papers and live exams** open in the **board-style exam screen, desktop only** (min 1024×768). Learning and practice pages are responsive (phone + desktop).
 - Live exams: up to **300 students at once** (support 2 concurrent live exams). **No late joiners** after start. Faculty see present/absent before starting. Full anti-cheating (Section 11).
@@ -311,7 +311,7 @@ enum Role { SUPER_ADMIN FACULTY STUDENT }
 enum UserStatus { ACTIVE BLOCKED }
 enum VersionStatus { DRAFT ACTIVE RETIRED }
 enum YearStatus { OPEN CLOSED }
-enum ContentSlot { CHAPTER_MINDMAP CHAPTER_NOTES CHAPTER_PRACTICAL CONCEPT_MINDMAP CONCEPT_EXPLANATION CONCEPT_EXTRA }
+enum ContentSlot { CHAPTER_MINDMAP CHAPTER_NOTES CHAPTER_PRACTICAL CONCEPT_EXPLANATION CONCEPT_EXTRA } // CONCEPT_MINDMAP removed 12 Dec 2026 (D-106)
 enum PubStatus { DRAFT IN_REVIEW PUBLISHED ARCHIVED }
 enum QType { FIB TF MCQ1 MCQ2 MCQ3 MATCH SHORT CODE }
 enum Difficulty { EASY MEDIUM HARD }
@@ -765,8 +765,8 @@ Design reference: the Claude Design canvas "IT Practice LMS — UI/UX (Astryx)" 
 | Route | Screen |
 |---|---|
 | `/s` Home | H1 greeting; "HSC IT online exam on [EXAM DATE]"; search field; notifications bell. Row: **live exam card** (accent; badge "Live exam today"; title; time/marks/duration/lobby time; "Open lobby" — enabled when lobby open, desktop only) + **readiness ring** (0–100, delta this week). Row: Continue learning (chapter, next concept, progress bar, Resume) · Test series (paper n of N, segmented progress, closes date, Start paper) · Weak concepts (4 rows with % pill coloured <40 error, <60 warning, else success; "Practise these"). Row: Syllabus progress (chapter bars + board marks) · Recent results table (test, type, score, status pill). |
-| `/s/syllabus` & `/s/syllabus/[chapterCode]` | Breadcrumb; chapter H1 + "15 marks in board paper" + per-section marks text; buttons Chapter mind map, Quick notes PDF, Chapter test. Left: topic/concept tree with status dots (done/now/todo). Right: **concept card** (eyebrow "CONCEPT 3.2.1 · EVENTS", H1 name, summary paragraph, mind-map viewer area, Bookmark) + **Quick test** card (question, options grid, instant feedback banner, Next). 11th students: every content area shows EmptyState "Coming soon". |
-| `/s/search?q=` | Search input; filter chips All/Concepts/Notes/Questions with counts; results: concept cards (chapter·topic, highlighted name, summary, buttons "Quick test · 5 Qs", "Mind map"), "In notes" PDF hits (page + snippet; Phase 2 full-text), recent searches. Typo tolerant (pg_trgm). |
+| `/s/syllabus` & `/s/syllabus/[chapterCode]` | Breadcrumb; chapter H1 + "15 marks in board paper" + per-section marks text; buttons Chapter mind map, Quick notes PDF, Chapter test. Left: topic/concept tree with status dots (done/now/todo). Right: **concept card** (eyebrow "CONCEPT 3.2.1 · EVENTS", H1 name, summary paragraph, Bookmark; the mind-map viewer area was removed 12 Dec 2026 — D-106) + **Quick test** card (question, options grid, instant feedback banner, Next). 11th students: every content area shows EmptyState "Coming soon". |
+| `/s/search?q=` | Search input; filter chips All/Concepts/Notes/Questions with counts; results: concept cards (chapter·topic, highlighted name, summary, button "Quick test · 5 Qs"; the "Mind map" button was removed 12 Dec 2026 — D-106), "In notes" PDF hits (page + snippet; Phase 2 full-text), recent searches. Typo tolerant (pg_trgm). |
 | `/s/practice` | Tabs: Practice · Full mocks · Model papers · PYQs · Test series · **Custom mock**. Paper cards: type badge, meta (marks · duration), title, description, best score/status, Start/Retake. Custom mock: 2-column chapter toggle cards (name + board marks) and a summary aside (marks, minutes, questions, per-section table Qs/marks, "Start in exam screen", formula note). Live recalculation. |
 | `/s/progress` | Period segmented control. KPI tiles: Readiness, Average full mock, Tests taken, Live exams attended. Full-mock score bar chart. Accuracy by question type (Q1–Q8 bars, coloured by threshold) + note on weakest. Chapter mastery vs board weight table (priority pill). My mistakes list + "Re-attempt N mistakes". |
 | `/s/live/[code]` Lobby | Desktop only. Header with exam code. Status pill "In the lobby · waiting for your teacher to start"; title; tiles Marks/Duration/Sections/Scheduled; note "paper appears on every screen at the same moment… Once it starts, nobody else can join." Device check list (desktop browser, screen ≥1024×768, connection, full screen) + "Enter full screen". Student card (name, PRN, class, lab/PC text field, joined time). Board rules list. Integrity rules + "I have read the instructions" checkbox. When faculty starts → instantly switches to exam screen. If already started → "Exam already started — late entry is not allowed." |
@@ -833,7 +833,7 @@ Images: put `![](image-file-name.png)` in Question and upload a .zip with the im
 Workbook with a `Paper` sheet (`Title*, Stream*, Kind* (Live/Model/PYQ), Duration (min)*, Total marks*, PYQ year`) + sheets Q1…Q8 using the same columns as 13.2 (+ `OR group` column on Q8: 1 or 2). On upload: validate against the stream blueprint (counts and marks per section); show mismatches; on confirm create Paper + PaperItems and save questions into the bank with source = paper kind (concept code required so analytics work).
 
 ### 13.4 Content bulk ZIP
-Files named `<code>_<slot>.pdf`: `SCI-3_chapter-mindmap.pdf`, `SCI-3_chapter-notes.pdf`, `SCI-3.2.1_mindmap.pdf`, `SCI-3.2.1_explanation.pdf`, `SCI-3.2.1_extra.pdf`. Accepted PDF/PNG/JPG, max 25 MB each. Text extracted from PDFs by worker into `extractedText`.
+Files named `<code>_<slot>.pdf`: `SCI-3_chapter-mindmap.pdf`, `SCI-3_chapter-notes.pdf`, `SCI-3.2.1_explanation.pdf`, `SCI-3.2.1_extra.pdf`. (`SCI-3.2.1_mindmap.pdf` was removed 12 Dec 2026 — D-106.) Accepted PDF/PNG/JPG, max 25 MB each. Text extracted from PDFs by worker into `extractedText`.
 
 ### 13.5 Student import template (CSV or XLSX — same columns)
 `PRN* | Full name* | Standard* (11/12) | Stream* (Science/Commerce/Common) | Division* | Roll number | Academic year* (2026-27) | Batch | Gender | Date of birth (YYYY-MM-DD or DD-MM-YYYY) | Student mobile | Student email | Parent/guardian name | Parent mobile | Password`
@@ -1001,7 +1001,7 @@ DoD: all tests green; `docker compose -f docker/compose.prod.yml up -d` on a cle
 1. Faculty can import a class, print slips, and students can log in with PRN.
 2. A Science and a Commerce student can each generate and take a full board-pattern mock in the exam screen and see their Q1–Q6 score instantly; faculty can check Q7/Q8 and the student sees the total out of 80.
 3. Faculty can run a live exam for a class: see present/absent, start for everyone at once, no late entry, see live progress and integrity flags, and get results.
-4. Faculty can upload notes/mind maps/questions using the templates; students can learn concept-wise with quick tests.
+4. Faculty can upload notes/chapter mind maps/questions using the templates; students can learn concept-wise with quick tests.
 5. Analytics show each student's weak chapters, concepts and question types.
 6. 11th standard exists and shows "Coming soon".
 7. All tests in Section 16 pass, and the app runs with one `docker compose up`.

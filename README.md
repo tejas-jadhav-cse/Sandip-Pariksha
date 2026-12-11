@@ -323,12 +323,13 @@ question type, adding up while you type, refusing to save a paper pattern that
 does not come to 80.
 
 Faculty fill the content slots at `/f/content`: three per chapter (mind map,
-quick notes, practical) and three per concept (mind map, explanation, extra
-reading). One file at a time, or a ZIP named after what each file belongs to
+quick notes, practical) and two per concept (explanation, extra reading).
+There is no per-concept mind map — the roadmap is the map now (DECISIONS.md
+D-106). One file at a time, or a ZIP named after what each file belongs to
 (spec §13.4):
 
 ```
-SCI-3_chapter-notes.pdf   SCI-3.2.1_mindmap.pdf   SCI-3.2.1_explanation.pdf
+SCI-3_chapter-notes.pdf   SCI-3.2.1_explanation.pdf   SCI-3.2.1_extra.pdf
 ```
 
 Every file in the archive is reported, including the ones that could not be
@@ -404,7 +405,7 @@ A student practises in two places, and they are different things.
 `/s/syllabus/<chapter>?concept=<code>` carries a **quick test**: five objective
 questions on that one concept, marked one at a time with the answer and the
 explanation shown straight after. It starts on a button, because drawing five
-questions creates a real attempt and reading a mind map should not leave a
+questions creates a real attempt and reading an explanation should not leave a
 half-finished test in the records.
 
 `/s/practice` is the rest. **Practice** lists a chapter test per chapter (Q1–Q6

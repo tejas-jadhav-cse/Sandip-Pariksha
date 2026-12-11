@@ -37,7 +37,6 @@ export interface StudentConcept {
   name: string;
   summary: string | null;
   /** Published slot content, by slot. */
-  mindMap: StudentFile | null;
   explanation: StudentFile | null;
   extra: StudentFile | null;
   /** The design's status dots; "now" is whichever one is open (D-36). */
@@ -141,7 +140,7 @@ export async function studentSyllabus(user: CurrentUser): Promise<StudentSyllabu
   };
 
   const [chapterMindMap, chapterNotes, chapterPractical] = CHAPTER_SLOTS;
-  const [conceptMindMap, conceptExplanation, conceptExtra] = CONCEPT_SLOTS;
+  const [conceptExplanation, conceptExtra] = CONCEPT_SLOTS;
 
   return {
     versionLabel: version.label,
@@ -158,7 +157,6 @@ export async function studentSyllabus(user: CurrentUser): Promise<StudentSyllabu
           number: concept.number,
           name: concept.name,
           summary: concept.summary,
-          mindMap: fileIn(concept.id, conceptMindMap),
           explanation: fileIn(concept.id, conceptExplanation),
           extra: fileIn(concept.id, conceptExtra),
           state: (accuracy.get(concept.id) ?? 0) >= DONE_ACCURACY ? 'done' : 'todo',

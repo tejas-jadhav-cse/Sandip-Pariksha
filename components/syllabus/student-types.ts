@@ -19,7 +19,6 @@ export type ConceptView = {
   number: string;
   name: string;
   summary: string | null;
-  mindMap: FileView | null;
   explanation: FileView | null;
   extra: FileView | null;
   state: 'done' | 'todo';

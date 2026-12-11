@@ -21,7 +21,7 @@ import type {ChapterView, ConceptView, FileView} from './student-types';
  * Chapter and concept — design/StudentChapter.dc.html on a desktop,
  * design/ConceptMobile.dc.html on a phone.
  *
- * Desktop shows the explanation and the mind map together with the quick test
+ * Desktop shows the explanation together with the quick test
  * under them. A phone has no room for that, so the same three sections become
  * tabs. It is the one layout in this project that cannot be a media query:
  * tabs have to know which section is showing.
@@ -30,7 +30,7 @@ import type {ChapterView, ConceptView, FileView} from './student-types';
  * questions from this one concept, checked one at a time (spec §8.1).
  */
 
-type Panel = 'explanation' | 'mindmap' | 'quiz';
+type Panel = 'explanation' | 'quiz';
 
 export function ChapterScreen({
   chapter,
@@ -219,7 +219,6 @@ function ConceptPanel({
   const t = useTranslations('syllabus');
 
   const showExplanation = !isPhone || panel === 'explanation';
-  const showMindMap = !isPhone || panel === 'mindmap';
   const showQuiz = !isPhone || panel === 'quiz';
 
   return (
@@ -232,7 +231,6 @@ function ConceptPanel({
           onChange={(value) => onPanel(value as Panel)}
         >
           <SegmentedControlItem value="explanation" label={t('tabExplanation')} />
-          <SegmentedControlItem value="mindmap" label={t('tabMindMap')} />
           <SegmentedControlItem value="quiz" label={t('tabQuickTest')} />
         </SegmentedControl>
       </Stack>
@@ -271,21 +269,6 @@ function ConceptPanel({
                 />
               </HStack>
             ) : null}
-          </Stack>
-        </Card>
-      ) : null}
-
-      {showMindMap ? (
-        <Card padding={6}>
-          <Stack gap={3}>
-            <Heading level={3}>{t('mindMap')}</Heading>
-            {concept.mindMap ? (
-              <Viewer file={concept.mindMap} label={t('mindMapViewer', {name: concept.name})} />
-            ) : (
-              <Stack className={styles.viewerEmpty}>
-                <Text color="secondary">{t('noMindMap')}</Text>
-              </Stack>
-            )}
           </Stack>
         </Card>
       ) : null}

@@ -102,7 +102,7 @@ button.treeRow:focus-visible {
 
 /*
  * A PDF or image sits in its own frame rather than loose on the card: it keeps
- * the page from jumping as pages load, and gives the "no mind map yet" message
+ * the page from jumping as pages load, and gives the "nothing here yet" message
  * somewhere to live.
  */
 .viewer {
@@ -140,7 +140,7 @@ button.treeRow:focus-visible {
 /*
  * The phone's tab bar (design/ConceptMobile.dc.html).
  *
- * Hidden on a desktop, where the design shows the explanation and the mind map
+ * Hidden on a desktop, where the design shows the explanation
  * together. Which sections are rendered is decided in JavaScript from the same
  * breakpoint, so a hidden tab bar never leaves a section unreachable.
  */

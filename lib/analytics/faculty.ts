@@ -1,4 +1,5 @@
 import {AttemptStatus, LiveState, PubStatus, VersionStatus} from '@prisma/client';
+import {CHAPTER_SLOTS, CONCEPT_SLOTS} from '../content/slots';
 import {prisma} from '../prisma';
 import {chapterBoardMarks, type Blueprint} from '../engine/blueprint';
 import {checkingQueue} from '../checking/service';
@@ -205,10 +206,17 @@ export async function facultyDashboard(): Promise<FacultyDashboard> {
 /**
  * Slots filled and approved questions, per chapter.
  *
- * "Slots" is the six content kinds of spec §7 `ContentSlot`: two per chapter
- * and three per concept. A chapter with a mind map and notes but nothing on
- * its concepts is a third covered, which is the true picture even though the
- * chapter itself looks done.
+ * "Slots" is the content kinds of spec §7 `ContentSlot`: three per chapter
+ * (mind map, notes, practical) and two per concept (explanation, extra
+ * reading) since the per-concept mind map was removed (D-106). A chapter with
+ * its own files but nothing on its concepts is a small fraction covered,
+ * which is the true picture even though the chapter itself looks done.
+ *
+ * Counted from `CHAPTER_SLOTS` and `CONCEPT_SLOTS` rather than written out.
+ * They were written out, as 2 and 3, and the 2 was wrong: there have always
+ * been three chapter slots, so every chapter's coverage read higher than it
+ * was. A number that has to be kept in step with a list is a number that
+ * will not be.
  */
 async function coverageByChapter(
   streams: readonly {id: string; code: string; name: string; standardId: string}[],
@@ -269,11 +277,13 @@ async function coverageByChapter(
     for (const chapter of chapters) {
       const concepts = chapter.topics.flatMap((topic) => topic.concepts);
 
-      // Two chapter slots, three per concept (spec §7 ContentSlot).
-      const possible = 2 + concepts.length * 3;
+      const possible = CHAPTER_SLOTS.length + concepts.length * CONCEPT_SLOTS.length;
       const filled =
-        Math.min(chapter._count.content, 2) +
-        concepts.reduce((sum, concept) => sum + Math.min(concept._count.content, 3), 0);
+        Math.min(chapter._count.content, CHAPTER_SLOTS.length) +
+        concepts.reduce(
+          (sum, concept) => sum + Math.min(concept._count.content, CONCEPT_SLOTS.length),
+          0,
+        );
 
       rows.push({
         code: chapter.code,

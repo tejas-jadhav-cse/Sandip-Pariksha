@@ -126,7 +126,7 @@ silently skipped — each line says who or what unblocks it.
       real tree; until the college supplies it, every chapter screen shows
       sample concepts with `[Sample]` summaries.
 - [ ] **Who uploaded this** — design/StudentChapter.dc.html captions the mind
-      map "Mind map PDF · uploaded by Prof. Deshmukh". `ContentItem` records
+      map "Chapter mind map PDF · uploaded by Prof. Deshmukh". `ContentItem` records
       `uploadedById`, so it is a join away; left out of M4 because nothing else
       on the student side names a teacher yet.
 - [ ] **The super admin's sidebar footer shows the email twice** — the app

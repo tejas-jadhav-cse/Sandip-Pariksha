@@ -21,7 +21,7 @@ import type {RunnerView} from './types';
  * `generateConceptTest` is for the weak-concepts list on `/s` (M10).
  *
  * Neither starts on page load. Drawing questions creates a real attempt, and a
- * student who opened a concept to read the mind map should not leave a
+ * student who opened a concept to read its explanation should not leave a
  * half-finished test behind them in the records.
  */
 

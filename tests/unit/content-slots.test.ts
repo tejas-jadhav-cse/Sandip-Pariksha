@@ -30,7 +30,7 @@ describe('slots', () => {
 
   it('knows which level each slot belongs to', () => {
     expect(ownerOfSlot(ContentSlot.CHAPTER_NOTES)).toBe('chapter');
-    expect(ownerOfSlot(ContentSlot.CONCEPT_MINDMAP)).toBe('concept');
+    expect(ownerOfSlot(ContentSlot.CONCEPT_EXPLANATION)).toBe('concept');
   });
 });
 
@@ -41,9 +41,6 @@ describe('building a name', () => {
     );
     expect(fileNameForSlot('SCI-3', ContentSlot.CHAPTER_NOTES, 'pdf')).toBe(
       'SCI-3_chapter-notes.pdf',
-    );
-    expect(fileNameForSlot('SCI-3.2.1', ContentSlot.CONCEPT_MINDMAP, '.pdf')).toBe(
-      'SCI-3.2.1_mindmap.pdf',
     );
     expect(fileNameForSlot('SCI-3.2.1', ContentSlot.CONCEPT_EXPLANATION, '.pdf')).toBe(
       'SCI-3.2.1_explanation.pdf',
@@ -77,11 +74,27 @@ describe('reading a name', () => {
   });
 
   it('accepts the spellings a teacher is likely to use', () => {
-    for (const name of ['SCI-3.2.1_mind-map.pdf', 'SCI-3.2.1_map.png', 'SCI-3.2.1_MINDMAP.jpg']) {
+    for (const name of [
+      'SCI-3.2.1_explanation.pdf',
+      'SCI-3.2.1_explain.png',
+      'SCI-3.2.1_EXPLANATION.jpg',
+    ]) {
       const parsed = parseContentFileName(name);
       expect(parsed.ok, name).toBe(true);
-      if (parsed.ok) expect(parsed.value.slot).toBe(ContentSlot.CONCEPT_MINDMAP);
+      if (parsed.ok) expect(parsed.value.slot).toBe(ContentSlot.CONCEPT_EXPLANATION);
     }
+  });
+
+  it('no longer knows what a concept mind map is', () => {
+    // Removed by owner decision (D-106). A file named for it is not quietly
+    // filed somewhere else — it comes back unparsed, so a teacher uploading
+    // an old folder is told rather than finding it under "explanation".
+    for (const name of ['SCI-3.2.1_mindmap.pdf', 'SCI-3.2.1_mind-map.pdf', 'SCI-3.2.1_map.png']) {
+      expect(parseContentFileName(name).ok, name).toBe(false);
+    }
+
+    // The chapter mind map is a different slot and is untouched.
+    expect(parseContentFileName('SCI-3_chapter-mindmap.pdf').ok).toBe(true);
   });
 
   it('strips a folder, so a zipped folder works the same as loose files', () => {

@@ -45,7 +45,7 @@ async function fixture(): Promise<Fixture> {
 }
 
 /** Named after the chapter and concept they belong to (spec §13.4). */
-const ZIP_FILES = ['SCI-1_chapter-notes.pdf', 'SCI-1.1.1_mindmap.pdf'] as const;
+const ZIP_FILES = ['SCI-1_chapter-notes.pdf', 'SCI-1.1.1_explanation.pdf'] as const;
 const ZIP_JUNK = 'thumbs-and-notes.pdf';
 /** A file with no title of its own is filed under its name, less the extension. */
 const ZIP_TITLES = ZIP_FILES.map((name) => name.replace(/\.pdf$/, ''));
@@ -63,7 +63,7 @@ async function cleanUp(): Promise<void> {
       OR: [
         {title: {startsWith: TITLE_PREFIX}},
         {title: {in: ZIP_TITLES}},
-        {conceptId, slot: {in: ['CONCEPT_EXPLANATION', 'CONCEPT_MINDMAP']}},
+        {conceptId, slot: 'CONCEPT_EXPLANATION'},
         {chapterId, slot: 'CHAPTER_NOTES'},
       ],
     },
@@ -204,9 +204,9 @@ test('a ZIP fills the slots its file names point at, and says what it could not 
     expect(notes?.chapterId).not.toBeNull();
     expect(notes?.conceptId).toBeNull();
 
-    const mindMap = placed.find((item) => item.title === ZIP_TITLES[1]);
-    expect(mindMap?.slot).toBe('CONCEPT_MINDMAP');
-    expect(mindMap?.conceptId).not.toBeNull();
+    const explanation = placed.find((item) => item.title === ZIP_TITLES[1]);
+    expect(explanation?.slot).toBe('CONCEPT_EXPLANATION');
+    expect(explanation?.conceptId).not.toBeNull();
   } finally {
     await cleanUp();
   }

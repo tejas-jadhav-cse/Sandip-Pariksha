@@ -16,11 +16,7 @@ export const CHAPTER_SLOTS = [
   ContentSlot.CHAPTER_PRACTICAL,
 ] as const;
 
-export const CONCEPT_SLOTS = [
-  ContentSlot.CONCEPT_MINDMAP,
-  ContentSlot.CONCEPT_EXPLANATION,
-  ContentSlot.CONCEPT_EXTRA,
-] as const;
+export const CONCEPT_SLOTS = [ContentSlot.CONCEPT_EXPLANATION, ContentSlot.CONCEPT_EXTRA] as const;
 
 export type SlotOwner = 'chapter' | 'concept';
 
@@ -39,7 +35,6 @@ const SUFFIXES: Record<ContentSlot, string> = {
   [ContentSlot.CHAPTER_MINDMAP]: 'chapter-mindmap',
   [ContentSlot.CHAPTER_NOTES]: 'chapter-notes',
   [ContentSlot.CHAPTER_PRACTICAL]: 'chapter-practical',
-  [ContentSlot.CONCEPT_MINDMAP]: 'mindmap',
   [ContentSlot.CONCEPT_EXPLANATION]: 'explanation',
   [ContentSlot.CONCEPT_EXTRA]: 'extra',
 };
@@ -56,9 +51,6 @@ const SUFFIX_ALIASES: Record<string, ContentSlot> = {
   'chapter-practical': ContentSlot.CHAPTER_PRACTICAL,
   practical: ContentSlot.CHAPTER_PRACTICAL,
   practicals: ContentSlot.CHAPTER_PRACTICAL,
-  mindmap: ContentSlot.CONCEPT_MINDMAP,
-  'mind-map': ContentSlot.CONCEPT_MINDMAP,
-  map: ContentSlot.CONCEPT_MINDMAP,
   explanation: ContentSlot.CONCEPT_EXPLANATION,
   explain: ContentSlot.CONCEPT_EXPLANATION,
   notes_concept: ContentSlot.CONCEPT_EXPLANATION,
