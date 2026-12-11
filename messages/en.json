@@ -104,6 +104,7 @@
   },
   "nav": {
     "student": {
+      "roadmap": "Roadmaps",
       "home": "Home",
       "syllabus": "Syllabus",
       "practice": "Practice",
@@ -1669,5 +1670,27 @@
     "restoreTitle": "Restoring",
     "restoreBody": "A restore is run on the server with the services stopped — it is not a button in a browser, and pretending otherwise would be the most expensive lie in this application.",
     "restoreWhere": "The procedure is in README.md under “Restoring a backup”."
+  },
+  "roadmap": {
+    "title": "Roadmaps",
+    "subtitle": "The whole subject on one map, and one map for every chapter.",
+    "overview": "Overview",
+    "branches": "{count, plural, one {# branch} other {# branches}}",
+    "noneTitle": "No roadmaps yet",
+    "noneBody": "Your teacher has not put up a roadmap for this subject yet.",
+    "allRoadmaps": "← All roadmaps",
+    "otherRoadmaps": "Other roadmaps",
+    "panel": "Panel",
+    "map": "Map",
+    "list": "List",
+    "search": "Search this roadmap",
+    "searchPlaceholder": "Search this roadmap (Ctrl K)",
+    "noHits": "Nothing on this roadmap matches that.",
+    "inTheList": "In the list",
+    "onThePoster": "On the roadmap",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit",
+    "fitWidth": "Width"
   }
 }

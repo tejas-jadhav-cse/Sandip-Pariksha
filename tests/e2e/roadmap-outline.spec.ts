@@ -253,7 +253,7 @@ test.describe('rendering an upload', () => {
     }
   });
 
-  test('prints onto A4 without cutting a card, and credits every page', async ({}, testInfo) => {
+  test('prints the whole poster onto A4 landscape, cutting no card', async ({}, testInfo) => {
     test.slow();
     const browser = await chromium.launch();
     try {
@@ -285,17 +285,22 @@ test.describe('rendering an upload', () => {
       // the real poster, not a hand-built fixture.
       expect(boxes.length).toBeGreaterThan(100);
       expect(splitCards(boxes, printPlan).map((card) => `${card.y}+${card.h}`)).toEqual([]);
-      expect(
-        printPlan.some((page) => page.forced),
-        'no Ch1 card is page-sized',
-      ).toBe(false);
+      // One page of Chapter 1 *is* forced on a landscape sheet: its two
+      // columns overlap continuously for longer than the sheet is tall, so
+      // there is no row where nothing crosses. That is allowed — what is not
+      // allowed is a card ending up in halves, and the assertion above says
+      // none does, because a crossed card starts the next page whole.
+      expect(printPlan.filter((page) => page.forced).length).toBeLessThanOrEqual(2);
 
       const pdf = await PDFDocument.load(printPdf!);
       expect(pdf.getPageCount()).toBe(printPlan.length);
 
-      // Every page is A4 portrait and carries two images: its own slice of
-      // the poster, and the creators' credits (R-1). The credits are embedded
-      // once, so the shared reference is the one that appears on every page.
+      // Every page is A4 **landscape** and carries two images: its own slice
+      // of the poster, and the creators' credits (R-1). Landscape because
+      // portrait reduces a 1,700px poster to about 3.9pt, which is on the
+      // page and not readable; the wider sheet gets it to 5.7pt (D-90).
+      // The credits are embedded once, so the shared reference is the one
+      // that appears on every page.
       //
       // What the crop *is* matters as much as that it is there: counting
       // images alone passed happily while the "credits" were three quarters
@@ -305,8 +310,8 @@ test.describe('rendering an upload', () => {
       expect(outcome.rendered.height - (creditsBox!.y + creditsBox!.h)).toBeLessThan(150);
       const perPage = pdf.getPages().map((page) => {
         const size = page.getSize();
-        expect(Math.round(size.width)).toBe(595);
-        expect(Math.round(size.height)).toBe(842);
+        expect(Math.round(size.width)).toBe(842);
+        expect(Math.round(size.height)).toBe(595);
         const xObjects = page.node.Resources()?.lookup(PDFName.of('XObject'), PDFDict);
         return (xObjects?.entries() ?? []).map(([, ref]) => String(ref));
       });

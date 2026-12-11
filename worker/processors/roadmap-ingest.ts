@@ -210,6 +210,7 @@ export async function processRoadmapIngest(job: Job<RoadmapIngestJob>): Promise<
       await putObject(bundleFileKey(assetId, revision, path), bytes, mimeFor(path));
     }
     await putObject(keys.thumb, rendered.thumbnail, 'image/webp');
+    await putObject(keys.raster, rendered.raster, 'image/png');
     if (rendered.pdf) await putObject(keys.pdf, rendered.pdf, 'application/pdf');
     if (rendered.printPdf) await putObject(keys.printPdf, rendered.printPdf, 'application/pdf');
 

@@ -38,7 +38,8 @@
     "worker:dev": "tsx watch worker/index.ts",
     "worker:start": "tsx worker/index.ts",
     "astryx:docs": "astryx docs",
-    "astryx:component": "astryx component"
+    "astryx:component": "astryx component",
+    "roadmaps:fixtures": "tsx scripts/roadmaps/ingest-fixtures.mts"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.0",

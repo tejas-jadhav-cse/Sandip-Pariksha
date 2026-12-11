@@ -1,0 +1,254 @@
+@layer app {
+  /*
+   * The whiteboard (M10A §5).
+   *
+   * Two columns: the poster, and a panel beside it. The poster area is the
+   * page — it fills what is left of the window and never scrolls, because
+   * panning is a transform and a scrollbar would fight it.
+   */
+  .viewer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: var(--spacing-4);
+    height: calc(100vh - 140px);
+    min-height: 520px;
+  }
+
+  .stageWrap {
+    position: relative;
+    min-width: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-container);
+    background: var(--color-background-card);
+    overflow: hidden;
+  }
+
+  .stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    /* The grid says "this is a canvas, it moves" before anything is dragged. */
+    background-image: radial-gradient(var(--color-border-emphasized) 1px, transparent 1px);
+    background-size: 24px 24px;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .stage:active {
+    cursor: grabbing;
+  }
+
+  .canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    /* Moving a 2,400x7,900 frame every pointer move is the one thing here
+       that can drop frames; this hands it to the compositor. */
+    will-change: transform;
+  }
+
+  .frame {
+    display: block;
+    border: 0;
+    background: var(--color-background-card);
+    /* The poster is read, not operated. Blocking selection stops a drag from
+       turning into a text selection across the whole page. */
+    user-select: none;
+  }
+
+  .sheet {
+    position: absolute;
+    inset: 0;
+    /* Transparent, and the only thing that hears the pointer: an iframe
+       swallows every event, so without this the poster cannot be dragged. */
+    background: transparent;
+  }
+
+  .highlight {
+    position: absolute;
+    border: 3px solid var(--color-accent);
+    border-radius: var(--radius-element);
+    pointer-events: none;
+    box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.04);
+  }
+
+  .controls {
+    position: absolute;
+    right: var(--spacing-3);
+    bottom: var(--spacing-3);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2);
+    padding: var(--spacing-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    background: var(--color-background-card);
+    box-shadow: var(--shadow-low);
+  }
+
+  .zoomLabel {
+    min-width: 48px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-3);
+    min-height: 0;
+    padding: var(--spacing-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-container);
+    background: var(--color-background-card);
+  }
+
+  .listPane {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-3);
+    min-height: 0;
+    flex: 1;
+  }
+
+  .outline,
+  .outline ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .outline {
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .node {
+    display: block;
+    width: 100%;
+    padding: var(--spacing-1) var(--spacing-2);
+    border: 0;
+    border-radius: var(--radius-inner);
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: var(--font-size-body);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .node:hover {
+    background: var(--color-neutral);
+  }
+
+  .node[data-focused='true'] {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  /* Depth by indent and weight: the poster's own hierarchy, read back. */
+  .node[data-level='0'] {
+    font-weight: 600;
+  }
+
+  .node[data-level='1'] {
+    margin-left: var(--spacing-3);
+  }
+
+  .node[data-level='2'] {
+    margin-left: var(--spacing-6);
+    color: var(--color-text-secondary);
+  }
+
+  .hits {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .hit {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    padding: var(--spacing-2);
+    border: 0;
+    border-radius: var(--radius-inner);
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .hit:hover {
+    background: var(--color-neutral);
+  }
+
+  .hitText {
+    color: var(--color-text-primary);
+    font-size: var(--font-size-body);
+  }
+
+  .hitWhere {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-supporting);
+  }
+
+  .empty {
+    padding: var(--spacing-3);
+  }
+
+  .minimap {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-element);
+    background: var(--color-background-body);
+    cursor: crosshair;
+  }
+
+  .mapPaper {
+    fill: var(--color-background-card);
+  }
+
+  .mapNode {
+    fill: var(--color-border-emphasized);
+  }
+
+  .mapNode[data-level='0'] {
+    fill: var(--color-text-secondary);
+  }
+
+  .mapViewport {
+    fill: rgb(0 0 0 / 0.06);
+    stroke: var(--color-accent);
+    stroke-width: 2;
+  }
+
+  /*
+   * On a narrow screen the panel goes under the poster rather than beside it.
+   * The learning pages stay usable on a phone (spec §1); only the exam screen
+   * is desktop-only.
+   */
+  @media (max-width: 900px) {
+    .viewer {
+      grid-template-columns: minmax(0, 1fr);
+      height: auto;
+    }
+
+    .stageWrap {
+      height: 60vh;
+      min-height: 360px;
+    }
+
+    .panel {
+      height: 50vh;
+    }
+  }
+}

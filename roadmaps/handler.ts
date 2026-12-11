@@ -41,18 +41,68 @@ export const CONTENT_TYPES: Record<string, string> = {
   pdf: 'application/pdf',
 };
 
-/** What a roadmap page may do. Deliberately almost nothing. */
+/**
+ * Who may frame a roadmap.
+ *
+ * `frame-ancestors` matches origins by **exact string**, and on a developer's
+ * machine the app answers to two spellings of the same thing. Configure
+ * `http://localhost:3000`, open `http://127.0.0.1:3000`, and the poster is a
+ * blank white rectangle with no error on the page and nothing in the server
+ * log — it cost an afternoon once. So a loopback origin brings its sibling
+ * spelling with it.
+ *
+ * Only loopback. A real hostname gets exactly the one origin it was given,
+ * which is the whole point of the directive.
+ */
+export function frameAncestors(appOrigin: string): string[] {
+  const origins = [appOrigin];
+  try {
+    const url = new URL(appOrigin);
+    const sibling =
+      url.hostname === 'localhost'
+        ? '127.0.0.1'
+        : url.hostname === '127.0.0.1'
+          ? 'localhost'
+          : null;
+    if (sibling) {
+      url.hostname = sibling;
+      origins.push(url.origin);
+    }
+  } catch {
+    // A malformed APP_URL is the operator's problem; one origin is the safe
+    // thing to answer with.
+  }
+  return origins;
+}
+
+/**
+ * What a roadmap page may do. Deliberately almost nothing.
+ *
+ * On `'unsafe-eval'`, which looks alarming and is not: the design tool's
+ * export builds the page by evaluating strings, so without it the poster
+ * renders under a red error banner across its own title — the one thing R-2
+ * says must never happen to a teacher's work.
+ *
+ * It costs nothing here because the containment is not this directive. The
+ * frame is sandboxed with `allow-scripts` and **not** `allow-same-origin`
+ * (§6), so the document sits in an opaque origin: it cannot read this app,
+ * cannot touch any cookie or storage, and `connect-src 'self'` in an opaque
+ * origin resolves to nothing, so it cannot call anywhere either. Arbitrary
+ * script execution is already granted by `'unsafe-inline'` — which the export
+ * also needs — and `eval` is only another way to write the same thing. The
+ * wall is the origin, not the ban on one syntax.
+ */
 export function contentSecurityPolicy(appOrigin: string): string {
   return [
     // The export bundles its own fonts and images as data: and blob: URLs.
     "default-src 'self' 'unsafe-inline' data: blob:",
-    "script-src 'self' 'unsafe-inline' blob:",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
     "style-src 'self' 'unsafe-inline' data:",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
     // It has nothing to call and nowhere to send anything.
     "connect-src 'self'",
-    `frame-ancestors ${appOrigin}`,
+    `frame-ancestors ${frameAncestors(appOrigin).join(' ')}`,
     "form-action 'none'",
     "base-uri 'self'",
     "object-src 'none'",

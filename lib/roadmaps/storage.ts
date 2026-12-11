@@ -26,6 +26,16 @@ export const DERIVED_FOLDER = '_lms';
 export interface RoadmapKeys {
   prefix: string;
   thumb: string;
+  /**
+   * The whole poster as one PNG, cropped per request by "Print this view".
+   *
+   * Derived from the id and the revision rather than stored in a column, the
+   * same way H3 turns a request path into a storage key: the prefix is
+   * `<assetId>/<revision>` by construction, so there is nothing a column
+   * could say that the row does not already imply — and one less thing that
+   * can disagree with where the file actually is.
+   */
+  raster: string;
   /** The poster on one tall page — "Download PDF". */
   pdf: string;
   /** The poster across A4 pages — "Print". */
@@ -38,6 +48,7 @@ export function roadmapKeys(assetId: string, revision: number): RoadmapKeys {
   return {
     prefix,
     thumb: `${derived}thumb.webp`,
+    raster: `${derived}poster.png`,
     pdf: `${derived}roadmap.pdf`,
     printPdf: `${derived}roadmap-print.pdf`,
   };

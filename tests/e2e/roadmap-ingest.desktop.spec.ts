@@ -109,7 +109,18 @@ test('a first upload renders, stores its files and goes live', async () => {
   // generated sits in the reserved folder beside them.
   expect(keys).toContain(`roadmaps/${accepted.assetId}/1/index.html`);
   expect(keys).toContain(`roadmaps/${accepted.assetId}/1/assets/page.css`);
-  expect(keys.filter((key) => key.includes('/_lms/')).length).toBe(4);
+  // Five generated files beside the poster's own: the upload as it arrived,
+  // the thumbnail, the full raster "Print this view" crops from, and the two
+  // PDFs. All inside the reserved folder, all under the revision prefix.
+  expect(keys.filter((key) => key.includes('/_lms/')).sort()).toEqual(
+    [
+      `roadmaps/${accepted.assetId}/1/_lms/poster.png`,
+      `roadmaps/${accepted.assetId}/1/_lms/roadmap-print.pdf`,
+      `roadmaps/${accepted.assetId}/1/_lms/roadmap.pdf`,
+      `roadmaps/${accepted.assetId}/1/_lms/source.zip`,
+      `roadmaps/${accepted.assetId}/1/_lms/thumb.webp`,
+    ].sort(),
+  );
   for (const key of keys) expect(key.startsWith(row.storagePrefix), key).toBe(true);
 
   // The gauge is cleared once the row itself can answer the question.
@@ -132,7 +143,7 @@ test('a replacement goes live before the old revision is swept', async () => {
   // so there was no moment when the row pointed at files that were gone.
   const counts = byRevision(keys);
   expect(counts.get(String(before.revision)) ?? 0).toBe(0);
-  expect(counts.get(String(row.revision))).toBe(8);
+  expect(counts.get(String(row.revision))).toBe(9);
 });
 
 test('a replacement that cannot render leaves the live one alone', async () => {
@@ -157,7 +168,7 @@ test('a replacement that cannot render leaves the live one alone', async () => {
   expect(row.width).toBe(before.width);
 
   const counts = byRevision(keys);
-  expect(counts.get(String(before.revision)), 'the live revision is untouched').toBe(8);
+  expect(counts.get(String(before.revision)), 'the live revision is untouched').toBe(9);
   // And the dead one leaves nothing behind, so five bad tries do not leave
   // five copies of a zip nobody will read.
   expect(counts.get(String(before.revision + 1)) ?? 0).toBe(0);

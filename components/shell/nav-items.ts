@@ -1,4 +1,5 @@
 import {
+  Map,
   Bookmark,
   BookOpen,
   CalendarDays,
@@ -46,6 +47,7 @@ export interface NavItem {
 export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
   student: [
     {labelKey: 'home', href: '/s', icon: House},
+    {labelKey: 'roadmap', href: '/s/roadmap', icon: Map},
     {labelKey: 'syllabus', href: '/s/syllabus', icon: BookOpen},
     {labelKey: 'practice', href: '/s/practice', icon: PencilLine},
     {labelKey: 'mocks', href: '/s/practice/mocks', icon: FileText},

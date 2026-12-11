@@ -1,0 +1,179 @@
+import {getEnv} from '../env';
+import {prisma} from '../prisma';
+import {subjectForCourse} from '../structure/subject';
+import type {OutlineItem, SearchLine} from './outline';
+import {mintToken} from './token';
+
+/**
+ * What a student is given to read a roadmap (M10A §5).
+ *
+ * Nothing is recorded here. No progress, no "last opened", no marking — the
+ * roadmap is a poster on a wall, and reading it leaves no trace. The only
+ * state in the viewer is where the student has panned to, and that lives in
+ * their browser.
+ *
+ * The poster itself is served from a different origin behind a short-lived
+ * ticket (§6), so the HTML a teacher uploaded — which runs its own scripts —
+ * can never reach our cookies or our DOM. This mints that ticket.
+ */
+
+export interface RoadmapCard {
+  id: string;
+  title: string;
+  /** Null for the subject's complete-syllabus map, which sorts first. */
+  chapterNumber: number | null;
+  width: number;
+  height: number;
+  concepts: number;
+  status: string;
+}
+
+export interface RoadmapView extends RoadmapCard {
+  /** The sandboxed frame's address, ticket included. */
+  frameUrl: string;
+  outline: OutlineItem[];
+  searchText: SearchLine[];
+  /** Other roadmaps in the same subject, for the switcher. */
+  siblings: RoadmapCard[];
+}
+
+function titleOf(chapterNumber: number | null, chapterName: string | null): string {
+  if (chapterNumber === null || chapterName === null) return 'Complete syllabus';
+  return `Chapter ${chapterNumber} · ${chapterName}`;
+}
+
+interface Row {
+  id: string;
+  status: string;
+  width: number;
+  height: number;
+  outline: unknown;
+  chapterId: string | null;
+}
+
+type Chapters = Map<string, {number: number; name: string}>;
+
+/**
+ * The chapter each roadmap belongs to, looked up separately.
+ *
+ * `RoadmapAsset.chapterId` is a plain column with no Prisma relation behind
+ * it, so there is no `include` to use. Seven rows and one extra query beats
+ * declaring a relation the database does not actually have a constraint for.
+ */
+async function chaptersFor(subjectId: string): Promise<Chapters> {
+  const rows = await prisma.chapter.findMany({
+    where: {subjectId},
+    select: {id: true, number: true, name: true},
+  });
+  return new Map(rows.map((row) => [row.id, {number: row.number, name: row.name}]));
+}
+
+function toCard(row: Row, chapters: Chapters): RoadmapCard {
+  const chapter = row.chapterId ? (chapters.get(row.chapterId) ?? null) : null;
+  return {
+    id: row.id,
+    title: titleOf(chapter?.number ?? null, chapter?.name ?? null),
+    chapterNumber: chapter?.number ?? null,
+    width: row.width,
+    height: row.height,
+    concepts: Array.isArray(row.outline) ? row.outline.length : 0,
+    status: row.status,
+  };
+}
+
+/**
+ * The complete-syllabus map first, then chapters in their syllabus order.
+ *
+ * Not alphabetical and not by upload date: a student looking for chapter 4
+ * expects it fourth, and the overview belongs at the top because that is how
+ * the syllabus is shaped.
+ */
+function inSyllabusOrder(cards: RoadmapCard[]): RoadmapCard[] {
+  return [...cards].sort((a, b) => {
+    if (a.chapterNumber === null) return -1;
+    if (b.chapterNumber === null) return 1;
+    return a.chapterNumber - b.chapterNumber;
+  });
+}
+
+/**
+ * The subject a student's course teaches.
+ *
+ * Keyed on the course **code** because that is what a signed-in user carries
+ * (`CurrentUser.student.streamCode`), the same way `studentContextFor`
+ * resolves it. Until a student can pick a subject it is the course's first
+ * one — the one place that assumption lives is `subjectForCourse`.
+ */
+async function subjectForStudent(courseCode: string) {
+  const course = await prisma.stream.findUnique({where: {code: courseCode}, select: {id: true}});
+  return course ? subjectForCourse(course.id) : null;
+}
+
+/** Every roadmap a student of this course can read. */
+export async function roadmapsForCourse(courseCode: string): Promise<RoadmapCard[]> {
+  const subject = await subjectForStudent(courseCode);
+  if (!subject) return [];
+
+  const rows = await prisma.roadmapAsset.findMany({
+    where: {subjectId: subject.id, status: 'LIVE'},
+    select: {
+      id: true,
+      status: true,
+      width: true,
+      height: true,
+      outline: true,
+      chapterId: true,
+    },
+  });
+
+  const chapters = await chaptersFor(subject.id);
+  return inSyllabusOrder(rows.map((row) => toCard(row, chapters)));
+}
+
+/**
+ * One roadmap, ready to show.
+ *
+ * Scoped by course rather than looked up by id alone: an id is guessable, and
+ * a student of Commerce has no business reading a Science poster even though
+ * nothing about it is secret. The rule is the same one every other content
+ * query follows (D-89).
+ */
+export async function roadmapForStudent(
+  courseCode: string,
+  assetId: string,
+): Promise<RoadmapView | null> {
+  const subject = await subjectForStudent(courseCode);
+  if (!subject) return null;
+
+  const row = await prisma.roadmapAsset.findFirst({
+    where: {id: assetId, subjectId: subject.id, status: 'LIVE'},
+    select: {
+      id: true,
+      status: true,
+      revision: true,
+      width: true,
+      height: true,
+      outline: true,
+      searchText: true,
+      entryFile: true,
+      chapterId: true,
+    },
+  });
+  if (!row) return null;
+
+  const env = getEnv();
+  const token = mintToken(env.SESSION_SECRET, row.id, row.revision);
+
+  const chapters = await chaptersFor(subject.id);
+  const siblings = (await roadmapsForCourse(courseCode)).filter((card) => card.id !== row.id);
+
+  return {
+    ...toCard(row, chapters),
+    // The ticket is a path segment so every relative image and font inside
+    // the poster inherits it (§6).
+    frameUrl: `${env.ROADMAP_ORIGIN}/r/${row.id}/${row.revision}/${token}/${row.entryFile}`,
+    outline: Array.isArray(row.outline) ? (row.outline as unknown as OutlineItem[]) : [],
+    searchText: Array.isArray(row.searchText) ? (row.searchText as unknown as SearchLine[]) : [],
+    siblings,
+  };
+}

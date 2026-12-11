@@ -35,6 +35,14 @@ export interface RenderedRoadmap {
   outline: OutlineItem[];
   searchText: SearchLine[];
   thumbnail: Uint8Array;
+  /**
+   * The whole poster as one PNG, at its own size.
+   *
+   * Kept because "Print this view" crops an arbitrary rectangle out of it on
+   * request (§10). Re-rendering the page per print would mean a browser in
+   * the request path, for something a crop answers in milliseconds.
+   */
+  raster: Uint8Array;
   /** The poster as one tall page — "Download PDF". Null when faculty sent one. */
   pdf: Uint8Array | null;
   /** The same poster across A4 pages — "Print". */
@@ -262,6 +270,7 @@ export async function renderRoadmap(
         outline: sortByCode(read.outline),
         searchText: read.searchText,
         thumbnail,
+        raster: new Uint8Array(raster),
         pdf,
         printPdf,
         printPlan,

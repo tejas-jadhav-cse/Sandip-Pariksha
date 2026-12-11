@@ -1,5 +1,11 @@
 import {describe, expect, it} from 'vitest';
-import {CONTENT_TYPES, handleRoadmapRequest, type OriginDeps} from '../../roadmaps/handler';
+import {
+  CONTENT_TYPES,
+  contentSecurityPolicy,
+  frameAncestors,
+  handleRoadmapRequest,
+  type OriginDeps,
+} from '../../roadmaps/handler';
 import {mintToken} from '../../lib/roadmaps/token';
 
 /**
@@ -221,6 +227,21 @@ describe('the content security policy', () => {
     const result = await get(`/r/${ASSET}/1/${ticket()}/index.html`);
     expect(result.headers['referrer-policy']).toBe('no-referrer');
   });
+
+  it('allows eval, because the sandbox is what contains the page', () => {
+    // The export builds the poster by evaluating strings; without this it
+    // renders under a red error banner across its own title (R-2).
+    //
+    // It gives the page nothing new. With allow-scripts and no
+    // allow-same-origin the document is in an opaque origin, so it cannot
+    // read this app, reach any cookie, or call anywhere — and 'unsafe-inline'
+    // already lets it run whatever script it likes. The wall is the origin.
+    const policy = contentSecurityPolicy('https://lms.example.edu');
+    expect(policy).toContain("script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:");
+    expect(policy).toContain("connect-src 'self'");
+    expect(policy).toContain("object-src 'none'");
+    expect(policy).toContain("form-action 'none'");
+  });
 });
 
 describe('a revision whose files are gone', () => {
@@ -233,5 +254,34 @@ describe('a revision whose files are gone', () => {
     );
     expect(result.status).toBe(404);
     expect(result.body).toBe('Not found');
+  });
+});
+
+describe('frameAncestors', () => {
+  it('lets a loopback origin be reached by either spelling', () => {
+    // frame-ancestors matches by exact string, and in development the app
+    // answers to both. Configure one, open the other, and the poster is a
+    // blank rectangle with nothing anywhere saying why.
+    expect(frameAncestors('http://localhost:3000')).toEqual([
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+    ]);
+    expect(frameAncestors('http://127.0.0.1:3000')).toEqual([
+      'http://127.0.0.1:3000',
+      'http://localhost:3000',
+    ]);
+  });
+
+  it('gives a real host exactly the origin it was given', () => {
+    // The looseness above is a property of loopback addresses, not a setting,
+    // so production cannot accidentally inherit it.
+    expect(frameAncestors('https://lms.example.edu')).toEqual(['https://lms.example.edu']);
+    expect(frameAncestors('https://lms.example.edu:8443')).toEqual([
+      'https://lms.example.edu:8443',
+    ]);
+  });
+
+  it('answers with one origin when APP_URL is not a URL', () => {
+    expect(frameAncestors('nonsense')).toEqual(['nonsense']);
   });
 });

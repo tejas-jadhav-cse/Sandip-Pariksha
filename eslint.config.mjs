@@ -37,8 +37,15 @@ const config = [
     },
   },
   {
-    // Server-side processes legitimately log to stdout.
-    files: ['realtime/**/*.ts', 'worker/**/*.ts', 'scripts/**/*.ts', 'prisma/**/*.ts'],
+    // Server-side processes legitimately log to stdout. `.mts` as well as
+    // `.ts`: a script with top-level await has to carry that extension, and
+    // printing what it did is the whole point of a script you run by hand.
+    files: [
+      'realtime/**/*.{ts,mts}',
+      'worker/**/*.{ts,mts}',
+      'scripts/**/*.{ts,mts}',
+      'prisma/**/*.{ts,mts}',
+    ],
     rules: {'no-console': 'off'},
   },
 ];

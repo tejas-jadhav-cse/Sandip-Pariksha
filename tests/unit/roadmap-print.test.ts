@@ -23,7 +23,16 @@ describe('planPages', () => {
     const boxes = [box(0, 90), box(100, 90), box(200, 90), box(300, 90)];
     const pages = planPages(boxes, 390, {sliceHeight: 250, overlap: 20});
 
-    expect(pages[0]).toEqual({startY: 0, endY: 190, forced: false});
+    // The first page ends inside the air between the second card and the
+    // third — not at 250, which would slice the third in half.
+    //
+    // Which row in that gap is a detail, so this asserts the rule rather than
+    // the number: the cut is in the gap, it is as full as the gap allows, and
+    // nothing is cut.
+    expect(pages[0]!.startY).toBe(0);
+    expect(pages[0]!.endY).toBeGreaterThanOrEqual(190);
+    expect(pages[0]!.endY).toBeLessThanOrEqual(200);
+    expect(pages[0]!.forced).toBe(false);
     expect(split(boxes, pages)).toEqual([]);
   });
 
@@ -47,6 +56,23 @@ describe('planPages', () => {
         pages[i - 1]!.endY,
       );
     }
+  });
+
+  it('repeats a crossed card whole on the next page', () => {
+    // Two columns overlapping all the way down, so there is no row free of
+    // cards anywhere: the cut has to cross one. The card it crosses must
+    // then appear whole on the following page rather than in two halves.
+    const boxes = [
+      box(0, 400, 0),
+      box(350, 400, 0),
+      box(200, 400, 500),
+      box(550, 400, 500),
+      box(700, 400, 0),
+    ];
+    const pages = planPages(boxes, 1100, {sliceHeight: 500, overlap: 30});
+
+    expect(pages.some((page) => page.forced)).toBe(true);
+    expect(split(boxes, pages)).toEqual([]);
   });
 
   it('cuts inside a card that is taller than a page, and repeats a strip', () => {
