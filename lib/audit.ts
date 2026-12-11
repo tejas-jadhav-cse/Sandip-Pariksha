@@ -153,6 +153,12 @@ export const AUDIT = {
   contentDownloadChanged: 'content.download.changed',
   contentTextExtracted: 'content.text.extracted',
 
+  // M10A — roadmaps
+  roadmapUploaded: 'roadmap.uploaded',
+  roadmapPublished: 'roadmap.published',
+  roadmapUnpublished: 'roadmap.unpublished',
+  roadmapCorrected: 'roadmap.corrected',
+
   // M5 — question bank
   questionsPreviewed: 'questions.import.previewed',
   questionsImported: 'questions.import.committed',

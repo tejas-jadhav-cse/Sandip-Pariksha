@@ -125,7 +125,8 @@
       "checking": "Q7/Q8 checking",
       "analytics": "Student analytics",
       "flags": "Integrity flags",
-      "announcements": "Announcements"
+      "announcements": "Announcements",
+      "roadmaps": "Roadmaps"
     },
     "superAdmin": {
       "overview": "Overview",
@@ -1635,5 +1636,76 @@
     "restoreTitle": "Restoring",
     "restoreBody": "A restore is run on the server with the services stopped — it is not a button in a browser, and pretending otherwise would be the most expensive lie in this application.",
     "restoreWhere": "The procedure is in README.md under “Restoring a backup”."
+  },
+  "roadmaps": {
+    "title": "Roadmaps",
+    "subtitle": "The college’s own posters, one per chapter plus the whole syllabus.",
+    "stream": "Stream",
+    "upload": "Upload posters",
+    "howTitle": "Drop a poster’s PDF and its HTML together",
+    "howBody": "Both files, with the same name. The PDF is what students download; the HTML is where the structure is read from. Files are matched to chapters by their names, so all fourteen can go at once.",
+    "uploading": "Uploading",
+    "noSlot": "Could not tell which chapter this belongs to",
+    "needsBoth": "Needs its PDF and its HTML",
+    "uploadFailed": "That upload did not go through",
+    "state": {
+      "waiting": "Waiting",
+      "sending": "Sending",
+      "done": "Processing",
+      "failed": "Failed"
+    },
+    "col": {
+      "slot": "Poster",
+      "structure": "Structure found",
+      "check": "Check",
+      "status": "Status"
+    },
+    "status": {
+      "EMPTY": "Not uploaded",
+      "PROCESSING": "Reading it",
+      "NEEDS_REVIEW": "Needs review",
+      "LIVE": "Published",
+      "ARCHIVED": "Archived",
+      "FAILED": "Failed"
+    },
+    "open": "Open",
+    "review": "Review structure",
+    "notUploaded": "Nothing here yet",
+    "backToSlots": "← Roadmaps",
+    "reviewMeta": "Revision {revision} · {nodes} nodes found",
+    "originalPoster": "Original poster",
+    "publish": "Publish",
+    "published": "Published. Students can see it now.",
+    "publishFailed": "That could not be published.",
+    "unpublish": "Unpublish",
+    "countsOk": "Matches the poster’s own header: {found}.",
+    "countsOff": "This does not match the poster’s header",
+    "countsOffBody": "The poster says {declared}; we found {found}. Check the structure before publishing.",
+    "warnings": "Worth a look",
+    "poster": "The poster",
+    "fromConnector": "From a connector",
+    "fromGeometry": "From position",
+    "creditsProtected": "Credits — never covered",
+    "posterAlt": "{title}, with every extracted box drawn on it",
+    "structure": "Structure",
+    "toCheck": "{count} to check",
+    "guess": "Guessed",
+    "callouts": "Tips and tricks ({count})",
+    "noCallouts": "None on this poster.",
+    "regions": "Tables and diagrams ({count})",
+    "callout": {
+      "EXAM_TIP": "Exam tip",
+      "MEMORY_TRICK": "Memory trick",
+      "REAL_WORLD": "Real-world",
+      "FROM_BOOK": "From the book",
+      "ADVANTAGE": "Advantage",
+      "LIMITATION": "Limitation"
+    },
+    "region": {
+      "COMPARE_TABLE": "Comparison",
+      "DIAGRAM": "Diagram",
+      "HEADER": "Header",
+      "CREDITS": "Credits"
+    }
   }
 }

@@ -88,10 +88,15 @@ export async function buildTiles(
     const thumbAt = thumbKey(documentId, revision);
     await putObject(thumbAt, thumb, 'image/webp');
 
-    // The navigator in the corner of the viewer: the whole poster, tiny.
+    // The whole poster, small. It is the navigator in the corner of the
+    // viewer and the backdrop of the review screen, and those want different
+    // sizes: 140px is all the navigator draws, but a reviewer checking that
+    // a box sits on the right card cannot read 140px. 480 serves both — the
+    // navigator scales it down and the file is still a few tens of
+    // kilobytes.
     const minimap = await sharp(raster, {limitInputPixels: false})
-      .resize({width: 140})
-      .webp({quality: 70})
+      .resize({width: 480})
+      .webp({quality: 72})
       .toBuffer();
     const minimapAt = minimapKey(documentId, revision);
     await putObject(minimapAt, minimap, 'image/webp');

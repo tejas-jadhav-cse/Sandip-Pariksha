@@ -1328,3 +1328,49 @@ them. Failing to stem "hosting" to "host" costs less than failing to find
 Both were checked against real rows after ingesting both fixtures:
 full-text finds "datetime-local", and trigram answers the typo "datetim"
 with date/Date ranked by similarity.
+
+## D-81 — seven slots, not a list of documents
+
+`/f/roadmaps` is a table of the places a stream has to fill — the complete
+poster and one row per chapter — rather than a list of what has been
+uploaded. A teacher is not managing a library; they are filling in seven
+places, and six rows reading "Not uploaded" say what is missing far better
+than an empty list does.
+
+Each row carries the poster's own verdict on itself: "9 · 37 · 96" beside
+"Matches the poster", or "Header says 37 topics, found 36". That is the
+thing a teacher is actually checking, so it is a column rather than something
+to open a document to discover.
+
+Fourteen files can be dropped at once and are paired by name — the PDF and
+the HTML of a poster share a stem — then matched to slots by the chapter
+number in the name. Each poster is uploaded in its own request rather than
+all of them in one, so the table can say which file is on its way and which
+failed; a single bar for fourteen tells a teacher nothing when it stops.
+
+**The HTML is required, not optional.** It is where the structure comes from
+(D-75), and accepting a PDF alone would create a row that can never become a
+roadmap. It is refused at the door with a reason instead.
+
+## D-82 — publishing is always a click, and the old revision is archived
+
+Even when every count agrees and nothing is flagged, publishing is a
+teacher's click (§4 step 9). The point of the review screen is that somebody
+has looked; a roadmap that published itself because the numbers matched
+would be a roadmap nobody has read.
+
+The previous live revision is archived rather than deleted. Its tiles are
+still on disk under their own revision prefix (D-79), so a student with the
+old page open keeps working until they reload rather than having the images
+vanish underneath them.
+
+Keys that moved between revisions get an alias row, matched on the same
+label under the same parent — which is what a rename looks like. Without it
+a student's tick would be stranded on a path that no longer exists, and the
+work they did would appear to have been lost (R-4).
+
+The review screen has no way to write topic content and never will (R-3). It
+shows the poster with every extracted box on it, green where a connector
+gave the parent and amber where geometry did, and the tree beside it. The
+creators are named on the screen as text as well as in the image (R-1), so
+the credit survives someone reading the page with images off.
