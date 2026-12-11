@@ -6,6 +6,7 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {requireUser} from '@/lib/auth/current-user';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
 import {RoadmapViewer} from '@/components/roadmaps/RoadmapViewer';
+import {AllRoadmapsButton} from '@/components/roadmaps/AllRoadmapsButton';
 import {RoadmapJumpStrip} from '@/components/roadmaps/RoadmapJumpStrip';
 import {jumpTargets, roadmapForStudent} from '@/lib/roadmaps/viewer';
 import styles from './page.module.css';
@@ -69,12 +70,8 @@ export default async function RoadmapPage({
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <div className={styles.titles}>
-          <Link href="/s/roadmap" className={styles.back}>
-            {t('allRoadmaps')}
-          </Link>
-          <Heading level={1}>{roadmap.title}</Heading>
-        </div>
+        <AllRoadmapsButton />
+        <Heading level={1}>{roadmap.title}</Heading>
         {roadmap.chapterCode ? (
           // The roadmap is for reading; the chapter page is where the quick
           // tests are (D-85). Neither is a dead end.

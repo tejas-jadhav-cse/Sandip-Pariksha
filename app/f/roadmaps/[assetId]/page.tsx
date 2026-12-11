@@ -1,10 +1,10 @@
 import type {Viewport} from 'next';
-import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Heading} from '@astryxdesign/core/Heading';
 import {requireAction} from '@/lib/auth/current-user';
+import {AllRoadmapsButton} from '@/components/roadmaps/AllRoadmapsButton';
 import {RoadmapViewer} from '@/components/roadmaps/RoadmapViewer';
 import {roadmapForFaculty} from '@/lib/roadmaps/viewer';
 import styles from './page.module.css';
@@ -47,14 +47,10 @@ export default async function RoadmapPreview({params}: {params: Promise<{assetId
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <div className={styles.titles}>
-          <Link href="/f/roadmaps" className={styles.back}>
-            {t('backToBoard')}
-          </Link>
-          <div className={styles.headline}>
-            <Heading level={1}>{roadmap.title}</Heading>
-            <Badge label={t('previewBadge')} variant="info" />
-          </div>
+        <AllRoadmapsButton href="/f/roadmaps" />
+        <div className={styles.headline}>
+          <Heading level={1}>{roadmap.title}</Heading>
+          <Badge label={t('previewBadge')} variant="info" />
         </div>
       </header>
 

@@ -1676,7 +1676,7 @@
     "branches": "{count, plural, one {# branch} other {# branches}}",
     "noneTitle": "No roadmaps yet",
     "noneBody": "Your teacher has not put up a roadmap for this subject yet.",
-    "allRoadmaps": "← All roadmaps",
+    "allRoadmaps": "All roadmaps",
     "otherRoadmaps": "Other roadmaps",
     "panel": "Panel",
     "map": "Map",

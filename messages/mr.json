@@ -1676,7 +1676,7 @@
     "branches": "{count, plural, one {# शाखा} other {# शाखा}}",
     "noneTitle": "अद्याप रोडमॅप नाही",
     "noneBody": "तुमच्या शिक्षकांनी या विषयासाठी अद्याप रोडमॅप ठेवलेला नाही.",
-    "allRoadmaps": "← सर्व रोडमॅप",
+    "allRoadmaps": "सर्व रोडमॅप",
     "otherRoadmaps": "इतर रोडमॅप",
     "panel": "पॅनेल",
     "map": "नकाशा",
