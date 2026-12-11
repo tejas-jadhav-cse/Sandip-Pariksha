@@ -155,6 +155,8 @@ export const AUDIT = {
 
   // M10A — roadmaps
   roadmapUploaded: 'roadmap.uploaded',
+  roadmapRendered: 'roadmap.rendered',
+  roadmapFailed: 'roadmap.failed',
   roadmapRemoved: 'roadmap.removed',
 
   // M10A — School > Class > Course > Subject > Chapter

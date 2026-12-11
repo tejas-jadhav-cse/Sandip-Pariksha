@@ -551,7 +551,8 @@ components/    shared UI built on Astryx; components/exam is the board-style scr
 lib/           env, redis, s3, i18n, logger; lib/engine is the pure paper engine
                (generate, shuffle, score) and lib/attempts is its database side
 realtime/      Socket.IO server for live exams (M9)
-worker/        BullMQ workers: imports, PDF text, slips, auto-submit, analytics
+worker/        BullMQ workers: imports, PDF text, slips, auto-submit, analytics,
+               roadmap ingest (opens a real browser — see docker/Dockerfile.worker)
 prisma/        schema, migrations, seed (M1)
 messages/      en.json / mr.json — UI strings only, never content
 templates/     generated .xlsx upload templates (pnpm templates:build)
@@ -634,6 +635,12 @@ without them:
 ```powershell
 docker compose -f docker/compose.prod.yml up -d --build
 ```
+
+The first build pulls Microsoft's Playwright image for the `worker` service —
+roughly 2 GB, and only once. The worker opens a real browser to read an
+uploaded roadmap, which also means it wants a gigabyte of `/dev/shm` and a 2 GB
+ceiling; both are set in the compose file, and lowering them makes Chromium die
+part-way through a tall poster with no useful message (DECISIONS.md D-94).
 
 ```powershell
 docker compose -f docker/compose.prod.yml exec web node_modules/.bin/prisma migrate deploy

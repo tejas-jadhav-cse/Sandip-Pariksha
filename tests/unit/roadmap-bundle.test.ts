@@ -76,6 +76,17 @@ describe('an archive that must be refused', () => {
     expect(refusalMessage(result.refusal)).toContain('outside its own folder');
   });
 
+  it('refuses a folder named after the one our own files use', () => {
+    // The bundle and the thumbnail share a storage prefix, so an export
+    // carrying this folder would overwrite the generated files or be
+    // overwritten by them — and the poster would render with a hole in it.
+    const result = readZipBundle(zip('bad-reserved-folder.zip'));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.refusal).toMatchObject({reason: 'reserved', path: '_lms/roadmap.pdf'});
+    expect(refusalMessage(result.refusal)).toContain('Rename it');
+  });
+
   it('asks which page to open when there are two and no index', () => {
     const result = readZipBundle(zip('bad-two-pages.zip'));
     expect(result.ok).toBe(false);

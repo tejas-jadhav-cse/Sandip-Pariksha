@@ -824,8 +824,17 @@ model RoadmapAsset {
   width  Int @default(0)
   height Int @default(0)
 
-  thumbKey String?
-  pdfKey   String?
+  /// The upload exactly as it arrived, so a re-render needs no second upload.
+  sourceKey String?
+
+  thumbKey    String?
+  /// The poster on one tall page — "Download PDF".
+  pdfKey      String?
+  /// The poster across A4 pages — "Print".
+  printPdfKey String?
+
+  /// Things a teacher should know that are not failures (outside origins).
+  warnings String[]
 
   /// The concept list read out of the page (§4) — content, not student data.
   outline    Json?
@@ -838,6 +847,10 @@ model RoadmapAsset {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  /// Per-chapter uniqueness. The complete-syllabus row (chapterId NULL) is
+  /// held by a partial unique index instead — Postgres counts NULLs as
+  /// distinct, so this composite does not constrain it. See the
+  /// 20261211200000_roadmap_print migration.
   @@unique([subjectId, chapterId])
   @@index([subjectId])
 }

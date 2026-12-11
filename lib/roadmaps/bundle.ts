@@ -1,4 +1,5 @@
 import {unzipSync} from 'fflate';
+import {DERIVED_FOLDER, isReservedPath} from './storage';
 
 /**
  * Reading what a teacher uploaded (M10A §3).
@@ -51,6 +52,8 @@ export type BundleRefusal =
   /** An entry whose path climbs out of where it is extracted. */
   | {reason: 'zip-slip'; path: string}
   | {reason: 'disallowed'; path: string}
+  /** An entry in the folder our own thumbnail and PDFs live in. */
+  | {reason: 'reserved'; path: string}
   | {reason: 'no-html'}
   /** Several pages and no `index.html`: the uploader has to choose. */
   | {reason: 'choose-entry'; candidates: string[]};
@@ -111,6 +114,12 @@ export function readZipBundle(zip: Uint8Array): BundleResult {
     // Directory entries carry no bytes and no meaning here.
     if (path.endsWith('/')) continue;
     if (!isSafeEntryPath(path)) return {ok: false, refusal: {reason: 'zip-slip', path}};
+    // Checked before the extension, because the name is reserved whatever the
+    // file is. The bundle shares a storage prefix with the thumbnail and the
+    // PDFs we generate; an export carrying this folder would overwrite them,
+    // or be overwritten by them, and the poster would render with a hole in
+    // it. "Rename this folder" is also the more useful of the two sentences.
+    if (isReservedPath(path)) return {ok: false, refusal: {reason: 'reserved', path}};
     if (!ALLOWED_EXTENSIONS.has(extensionOf(path))) {
       return {ok: false, refusal: {reason: 'disallowed', path}};
     }
@@ -203,6 +212,8 @@ export function refusalMessage(refusal: BundleRefusal): string {
       return `That zip has an entry outside its own folder: ${refusal.path}`;
     case 'disallowed':
       return `A roadmap may not contain ${refusal.path}`;
+    case 'reserved':
+      return `A roadmap may not have a folder called "${DERIVED_FOLDER}" — that name is used for the thumbnail and the PDFs. Rename it and upload again: ${refusal.path}`;
     case 'no-html':
       return 'There is no HTML page in that upload.';
     case 'choose-entry':

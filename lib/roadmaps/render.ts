@@ -126,7 +126,14 @@ export async function renderRoadmap(
   const entry = await writeBundle(bundle, root);
   const entryUrl = pathToFileURL(entry).href;
 
-  const context = await browser.newContext({viewport: {width: 1700, height: 1200}});
+  // deviceScaleFactor 1 on purpose: the card boxes are read in CSS pixels and
+  // then used to crop the raster, so a scale factor of anything else would
+  // slice the printed pages in the wrong places. Saying it here means the
+  // render does not inherit it from whichever Playwright project is running.
+  const context = await browser.newContext({
+    viewport: {width: 1700, height: 1200},
+    deviceScaleFactor: 1,
+  });
   const page: Page = await context.newPage();
 
   const missingAtRender = new Set<string>();
@@ -190,16 +197,24 @@ export async function renderRoadmap(
     progress(65, 'photographing the poster');
     const raster = await page.screenshot({fullPage: true, type: 'png'});
 
+    // What the browser actually produced, which is not always what the
+    // document said: a poster wider than the viewport, a scrollbar, a
+    // rounding. Cropping to a width the image does not have throws, so the
+    // image's own size is the one everything downstream is cut against.
+    const shot = await sharp(raster, {limitInputPixels: false}).metadata();
+    const width = Math.min(read.width, shot.width ?? read.width);
+    const height = Math.min(read.height, shot.height ?? read.height);
+
     progress(72, 'making the thumbnail');
     const thumbnail = new Uint8Array(
       await sharp(raster, {limitInputPixels: false})
         .extract({
           left: 0,
           top: 0,
-          width: read.width,
-          height: Math.min(read.height, THUMBNAIL_MAX_HEIGHT),
+          width,
+          height: Math.min(height, THUMBNAIL_MAX_HEIGHT),
         })
-        .resize({width: THUMBNAIL_WIDTH})
+        .resize({width: Math.min(THUMBNAIL_WIDTH, width)})
         .webp({quality: 82})
         .toBuffer(),
     );
@@ -224,8 +239,8 @@ export async function renderRoadmap(
       // the line — because 7,900 pixels on one sheet is a grey blur.
       const printed = await buildPrintPdf({
         raster: new Uint8Array(raster),
-        width: read.width,
-        height: read.height,
+        width,
+        height,
         boxes: read.boxes,
         creditsBox: read.creditsBox,
         title: options.title ?? 'Roadmap',

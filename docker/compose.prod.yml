@@ -110,14 +110,22 @@ services:
   worker:
     build:
       context: ..
-      dockerfile: docker/Dockerfile.node
+      dockerfile: docker/Dockerfile.worker
     command: ['node_modules/.bin/tsx', 'worker/index.ts']
     restart: unless-stopped
     environment: *app-env
+    # A browser needs somewhere to put its shared memory, and the 64 MB a
+    # container gets by default is not enough for a page several thousand
+    # pixels tall: Chromium dies mid-render with no useful message.
+    shm_size: 1gb
     deploy:
       resources:
         limits:
-          memory: 1g
+          # Raised from 1g with roadmap ingest: one browser on a 1700x7900
+          # page, plus the full-page raster both PDFs are cut from. Ingest
+          # runs one at a time (worker/index.ts) so this is the ceiling for
+          # one, not for four.
+          memory: 2g
     depends_on:
       postgres:
         condition: service_healthy

@@ -1,0 +1,43 @@
+# syntax=docker/dockerfile:1
+# The BullMQ worker (spec §4, M10A §3).
+#
+# Its own image, and not the Alpine one the realtime server uses, for one
+# reason: roadmap ingest opens a real browser. Playwright does not publish
+# browser builds for musl, and the fonts a headless Chromium falls back to
+# decide where every card on a poster lands — the concept list is read from
+# how the page is *drawn*, so a different font stack is a different list.
+# Microsoft's image is the one Playwright is tested against, pinned to the
+# same version as the package, so the render here matches the render the
+# extractor's tests pin.
+#
+# The realtime server stays on Dockerfile.node: it needs no browser and the
+# Alpine image is a tenth of the size.
+FROM mcr.microsoft.com/playwright:v1.65.2-noble AS base
+WORKDIR /app
+RUN corepack enable
+
+FROM base AS deps
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+RUN pnpm install --frozen-lockfile
+COPY prisma ./prisma
+RUN pnpm exec prisma generate
+
+FROM base AS runner
+ENV NODE_ENV=production
+# Playwright's image ships its browsers under this path, owned by root and
+# readable by all. Saying so stops the launcher looking in $HOME, which the
+# unprivileged user cannot write.
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+
+COPY --from=deps --chown=pwuser:pwuser /app/node_modules ./node_modules
+COPY --chown=pwuser:pwuser package.json ./
+COPY --chown=pwuser:pwuser lib ./lib
+COPY --chown=pwuser:pwuser worker ./worker
+COPY --chown=pwuser:pwuser prisma ./prisma
+COPY --chown=pwuser:pwuser scripts ./scripts
+
+# pwuser comes with the image and is not root. A browser rendering somebody
+# else's HTML is exactly the process not to run privileged.
+USER pwuser
+
+CMD ["node_modules/.bin/tsx", "worker/index.ts"]

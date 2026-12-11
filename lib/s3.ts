@@ -2,6 +2,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   ListBucketsCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
@@ -72,6 +73,30 @@ export async function getObject(key: string): Promise<Uint8Array> {
   const body = response.Body;
   if (!body) throw new Error(`${key} is empty`);
   return new Uint8Array(await body.transformToByteArray());
+}
+
+/**
+ * Every key under a prefix.
+ *
+ * Paginated, because the caller that needs it sweeps a retired roadmap
+ * revision — a poster's exported folder can hold a few hundred files, and a
+ * single page of results would silently leave the rest behind as orphans.
+ */
+export async function listKeys(prefix: string): Promise<string[]> {
+  const keys: string[] = [];
+  let token: string | undefined;
+
+  do {
+    const response = await getS3().send(
+      new ListObjectsV2Command({Bucket: getBucket(), Prefix: prefix, ContinuationToken: token}),
+    );
+    for (const item of response.Contents ?? []) {
+      if (item.Key) keys.push(item.Key);
+    }
+    token = response.IsTruncated ? response.NextContinuationToken : undefined;
+  } while (token);
+
+  return keys;
 }
 
 /**

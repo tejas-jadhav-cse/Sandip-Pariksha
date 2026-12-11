@@ -3,7 +3,7 @@ import {dirname, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {type Page, chromium, expect, test} from '@playwright/test';
 import {PDFDict, PDFDocument, PDFName} from 'pdf-lib';
-import {missingReferences, readZipBundle} from '../../lib/roadmaps/bundle';
+import {missingReferences, readZipBundle, singleFileBundle} from '../../lib/roadmaps/bundle';
 import {type OutlineItem, readOutline, waitForPoster} from '../../lib/roadmaps/outline';
 import {splitCards} from '../../lib/roadmaps/print';
 import {renderRoadmap} from '../../lib/roadmaps/render';
@@ -316,6 +316,36 @@ test.describe('rendering an upload', () => {
       }
       const onEveryPage = perPage[0]!.filter((ref) => perPage.every((page) => page.includes(ref)));
       expect(onEveryPage, 'one image is repeated on every page: the credits').toHaveLength(1);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test('prints a poster wider than the window it was rendered in', async ({}, testInfo) => {
+    test.slow();
+    const browser = await chromium.launch();
+    try {
+      // Chapter 5 is 2,388 px wide against a 1,700 px window. Everything
+      // downstream crops the screenshot, so a poster wider than the viewport
+      // is the case where cropping to the *document's* width rather than the
+      // image's would throw — or silently cut the right-hand column off.
+      const bytes = new Uint8Array(await readFile('fixtures/roadmaps/html/XII-Sci-Ch5.html'));
+      const parsed = singleFileBundle('XII-Sci-Ch5.html', bytes);
+      expect(parsed.ok).toBe(true);
+      if (!parsed.ok) return;
+
+      const outcome = await renderRoadmap(browser, parsed.bundle, testInfo.outputPath('wide'), {
+        title: 'Chapter 5 · Server-Side Scripting (PHP)',
+      });
+      expect(outcome.ok, outcome.ok ? '' : outcome.reason).toBe(true);
+      if (!outcome.ok) return;
+
+      const {width, height, boxes, printPlan, printPdf, creditsBox} = outcome.rendered;
+      expect([width, height]).toEqual([2388, 7076]);
+      expect(splitCards(boxes, printPlan)).toEqual([]);
+      expect(printPlan.at(-1)!.endY).toBe(height);
+      expect(creditsBox!.h).toBeLessThan(150);
+      expect((await PDFDocument.load(printPdf!)).getPageCount()).toBe(printPlan.length);
     } finally {
       await browser.close();
     }

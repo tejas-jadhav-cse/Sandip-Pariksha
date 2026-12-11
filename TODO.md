@@ -264,6 +264,16 @@ A checklist, not a backlog: these are run each time, not finished once.
       pending through the revalidation. Nothing is lost and the message is up,
       but it reads as if the page is stuck. Worth a look when that screen is
       next touched.
+- [ ] **No faculty screen for roadmaps yet** — H4 built the whole pipeline
+      behind `POST /api/roadmaps/upload`: it refuses a bad bundle in the
+      request, renders in the worker, and reports progress on a Redis key.
+      Nothing in the interface calls it until `/f/roadmaps` arrives in H6, so
+      today it is reachable only from a test. The upload route already
+      revalidates `/f/roadmaps` in readiness.
+- [ ] **A failed first upload leaves the row FAILED with no live revision** —
+      correct, but the faculty screen will need to say so differently from a
+      failed _replacement_, where the old roadmap is still readable. One is
+      "nothing is published yet"; the other is "students still see yesterday's".
 - [ ] **"Skill Oriented Practicals" becomes its own syllabus unit in H6** —
       the complete-syllabus poster has a seventh band the six-chapter
       blueprint does not cover. The owner wants it kept in the student List

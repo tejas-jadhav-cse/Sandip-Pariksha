@@ -51,3 +51,9 @@ Thumbs.db
 .rt.log
 .e2e.log
 .worker.log
+.prod-server.log
+# Scratch files from running a suite by hand. A catch-all, because every
+# "just this once" name otherwise ends up staged by `git add -A`.
+.e2e-full.txt
+*.tmp.txt
+.rm.txt

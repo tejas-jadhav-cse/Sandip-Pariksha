@@ -29,6 +29,19 @@ import {decompressSync, zipSync} from 'fflate';
  */
 
 const SOURCE = 'fixtures/roadmaps/html/XII-Sci-Ch1.html';
+/**
+ * Fixed options for every archive here.
+ *
+ * The mtime matters: fflate stamps the current time by default, so rebuilding
+ * the fixtures rewrote all six files and a one-file change arrived as a wall
+ * of unreadable binary diff. A constant makes the output reproducible — the
+ * same inputs give the same bytes, and git shows only what really changed.
+ *
+ * It has to be a real date in range: a zip stores the year as an offset from
+ * 1980, so the obvious choice of 0 is rejected outright.
+ */
+const ZIP = {level: 6, mtime: new Date('2020-01-01T00:00:00Z')};
+
 const OUT = 'fixtures/roadmaps/zips';
 
 const write = (line = '') => process.stdout.write(`${line}\n`);
@@ -126,7 +139,7 @@ async function main(): Promise<void> {
   await rm(OUT, {recursive: true, force: true});
   await mkdir(OUT, {recursive: true});
 
-  const good = zipSync(files, {level: 6});
+  const good = zipSync(files, ZIP);
   await writeFile(join(OUT, 'ch1-folder.zip'), good);
   write(`ch1-folder.zip: ${Object.keys(files).length} entries, ${good.byteLength} bytes`);
 
@@ -143,7 +156,7 @@ async function main(): Promise<void> {
   if (!(missingKey in files)) throw new Error('No stylesheet to leave out');
   const withoutOne = {...files};
   delete withoutOne[missingKey];
-  await writeFile(join(OUT, 'bad-missing-asset.zip'), zipSync(withoutOne, {level: 6}));
+  await writeFile(join(OUT, 'bad-missing-asset.zip'), zipSync(withoutOne, ZIP));
   write(`bad-missing-asset.zip: left out ${missingKey}`);
 
   // A font the page asks for only from inside its own script data. The
@@ -153,7 +166,7 @@ async function main(): Promise<void> {
   if (!fontKey) throw new Error('No font asset to leave out');
   const withoutFont = {...files};
   delete withoutFont[fontKey];
-  await writeFile(join(OUT, 'bad-missing-font.zip'), zipSync(withoutFont, {level: 6}));
+  await writeFile(join(OUT, 'bad-missing-font.zip'), zipSync(withoutFont, ZIP));
   write(`bad-missing-font.zip: left out ${fontKey}`);
 
   // A real poster that happens to reach outside itself. Not a refusal — it
@@ -167,7 +180,7 @@ async function main(): Promise<void> {
         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree">',
     ),
   );
-  await writeFile(join(OUT, 'warn-outside-origin.zip'), zipSync(reaching, {level: 6}));
+  await writeFile(join(OUT, 'warn-outside-origin.zip'), zipSync(reaching, ZIP));
   write('warn-outside-origin.zip: the real poster plus a Google Fonts link');
 
   // An entry that climbs out of the folder it is extracted into.
@@ -178,7 +191,7 @@ async function main(): Promise<void> {
         'index.html': new TextEncoder().encode('<html><body>ok</body></html>'),
         '../escaped.html': new TextEncoder().encode('<html><body>nope</body></html>'),
       },
-      {level: 6},
+      ZIP,
     ),
   );
   write('bad-zip-slip.zip: contains ../escaped.html');
@@ -191,10 +204,24 @@ async function main(): Promise<void> {
         'first.html': new TextEncoder().encode('<html><body>one</body></html>'),
         'second.html': new TextEncoder().encode('<html><body>two</body></html>'),
       },
-      {level: 6},
+      ZIP,
     ),
   );
   write('bad-two-pages.zip: first.html and second.html, no index.html');
+
+  // The folder our own thumbnail and PDFs live in, inside the revision
+  // prefix. Letting it through would mean one overwriting the other.
+  await writeFile(
+    join(OUT, 'bad-reserved-folder.zip'),
+    zipSync(
+      {
+        'index.html': new TextEncoder().encode('<html><body>ok</body></html>'),
+        '_lms/roadmap.pdf': new TextEncoder().encode('%PDF-1.4 not really'),
+      },
+      ZIP,
+    ),
+  );
+  write('bad-reserved-folder.zip: contains _lms/roadmap.pdf');
 }
 
 await main();

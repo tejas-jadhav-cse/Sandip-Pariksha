@@ -1558,3 +1558,98 @@ with students, a subject with chapters, a chapter with questions: those offer
 Archive, which hides them from students and leaves every question, attempt and
 mark where it was. A delete that quietly took a year of work with it is not a
 convenience.
+
+## D-90 — two PDFs from one render, and the print one is cut only at gaps
+
+A roadmap poster is 1,700 px wide and nearly 8,000 px tall. One tall page is
+right on a screen and useless on paper, so "Print" is its own file: the same
+poster across A4 portrait sheets, fitted to the content's width.
+
+Where the sheets are cut is the whole of it. The card boxes read out of the
+page (§4) say which rows no card occupies, and a break goes to the **last such
+row before the sheet fills** — so a page ends early rather than slicing a
+definition in half. A card taller than a whole page has nowhere to go: it is
+cut with a 10 mm repeat and the plan records `forced: true`, which is also how
+the tests tell a legitimate cut from a bug.
+
+Both PDFs and the thumbnail come from **one** full-page raster taken in one
+render pass. Two screenshots of the same page can disagree — a font that
+arrived late, an image that loaded lazily — and a thumbnail that does not match
+the sheets printed from the same upload is the kind of difference nobody can
+explain afterwards.
+
+Fitting 1,700 px to A4's width is a 33% reduction, and 93% of Chapter 1's text
+is 16 px, so it prints at about 3.9 pt. That is what "fit to content width"
+means for a poster this wide, and it is a product decision rather than a bug;
+TODO.md carries the measurement and the readable alternatives (landscape, or
+half-width columns).
+
+## D-91 — generated files live in a reserved folder inside the revision prefix
+
+Everything belonging to one revision of a roadmap sits under
+`roadmaps/<assetId>/<revision>/`, so retiring it is one listing and one loop.
+The uploaded bundle keeps its own relative paths there, because the page
+fetches them by those paths and rewriting them would be altering the poster
+(R-2).
+
+Which leaves the thumbnail, the two PDFs and the stored upload needing a place
+that cannot collide with a file the teacher uploaded. They go in `_lms/`, and a
+bundle containing that folder is **refused** rather than merged — an export
+carrying its own `_lms/thumb.webp` would otherwise silently overwrite ours, or
+be overwritten by it, and the poster would render with a hole in it. The
+refusal is checked before the file-type one, because the name is reserved
+whatever the file is, and "rename this folder" is the more useful sentence.
+
+Keeping them inside the prefix rather than beside it is deliberate: a derived
+file outside it would survive the sweep for ever as an orphan nobody looks for.
+
+## D-92 — refusals happen in the request, rendering happens in the worker
+
+An upload is opened, its entry page chosen, and every file its markup asks for
+checked, **while the teacher is still looking at the screen**. Those are the
+refusals with an answer — fix the zip, pick a page, include the stylesheet —
+and finding them out two minutes later in a status column would be useless.
+
+The render goes to the worker, because it is the slow part (five seconds for
+Chapter 1) and because the other kind of missing file, one named only inside
+the page's own script data, cannot be found without running the page.
+
+Unlike PDF text extraction (D-35), **a failure to enqueue is not swallowed**.
+Extraction is a nicety; a roadmap that is never rendered is a row stuck on
+PROCESSING for ever with nothing a teacher can do about it. So the upload is
+marked failed and says so.
+
+The job id carries the revision, not just the asset. BullMQ treats a repeated
+id as the same job and drops the newer one, so a teacher who uploads the wrong
+file and immediately uploads the right one would otherwise never get a second
+render.
+
+## D-93 — a failed render sweeps its own revision and touches nothing live
+
+A replacement that renders goes live first and sweeps the old revision second
+(D-33, `revisions.ts`). A replacement that does **not** render is the other
+half of the same rule: the row keeps pointing at the revision students are
+reading, with its size, its list and both its PDFs exactly as they were, and
+only `status` and `failReason` change.
+
+The half-written revision is then swept, guarded on it not being the live one —
+a chapter somebody uploads to five times before getting the zip right should
+not keep five dead copies, and sweeping the live revision by mistake would take
+the working roadmap away from every student reading it.
+
+## D-94 — the worker gets its own image, with a real browser in it
+
+The realtime server and the worker shared one Alpine image (D-05). Roadmap
+ingest splits them: Playwright publishes no browser builds for musl, and the
+fonts a headless Chromium falls back to decide where every card on a poster
+lands — the concept list is read from how the page is _drawn_, so a different
+font stack is a different list.
+
+The worker now builds from `mcr.microsoft.com/playwright`, pinned to the same
+version as the package, so the render in production matches the render the
+extractor's tests pin. It runs as the image's own unprivileged user: a browser
+rendering somebody else's HTML is exactly the process not to run as root. It
+gets 1 GB of `/dev/shm` (Chromium dies mid-render on the default 64 MB for a
+page this tall) and a 2 GB ceiling, which is for one ingest because ingest runs
+one at a time. The realtime server stays on Alpine, which needs no browser and
+is a tenth of the size.
