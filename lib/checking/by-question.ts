@@ -1,16 +1,15 @@
 import {AttemptStatus, type PaperKind} from '@prisma/client';
 import type {CurrentUser} from '../auth/current-user';
 import type {SectionCode} from '../engine/blueprint';
-import {manualTotal} from '../engine/score';
+import {type ManualResponse, manualTotal} from '../engine/score';
 import {prisma} from '../prisma';
 import {scoringRules} from '../scoring';
 import {type LockHolder, heldLocks, takeLock} from './locks';
 import {
+  DEFAULT_SHORT_ATTEMPT,
   type AnswerToCheck,
   type CheckingQuestion,
   keywordHints,
-  manualResponsesFor,
-  shortAttemptFor,
 } from './service';
 
 /**
@@ -319,24 +318,99 @@ export async function filterOptions(): Promise<FilterOptions> {
 }
 
 /** `${attemptId}:${questionId}` for every answer somebody still has to read. */
+/**
+ * Which answers across these attempts still owe a mark, and which count.
+ *
+ * Batched on purpose. The obvious shape — load one attempt's manual
+ * responses, work out its total, repeat — is two queries per attempt, and
+ * this list is every pending paper in the college. At ninety attempts that
+ * was 295 ms and the only thing on these screens over 40; at a real intake
+ * it is thousands of round trips and seconds of staring at a spinner.
+ *
+ * So it is three queries regardless of how many attempts there are, and
+ * `manualTotal` — which is pure — runs over the rows in memory.
+ */
 async function needsMarkFor(attemptIds: readonly string[]): Promise<Set<string>> {
   const out = new Set<string>();
-  if (attemptIds.length === 0) return out;
+  const ids = [...new Set(attemptIds)];
+  if (ids.length === 0) return out;
 
   const rules = await scoringRules();
+
   const attempts = await prisma.attempt.findMany({
-    where: {id: {in: [...new Set(attemptIds)]}},
-    select: {id: true, paperId: true},
+    where: {id: {in: ids}},
+    select: {
+      id: true,
+      paperId: true,
+      paper: {
+        select: {
+          streamId: true,
+          items: {select: {section: true, position: true, questionId: true}},
+        },
+      },
+    },
+  });
+  if (attempts.length === 0) return out;
+
+  const responses = await prisma.response.findMany({
+    where: {attemptId: {in: ids}},
+    select: {
+      attemptId: true,
+      questionId: true,
+      answer: true,
+      marksAwarded: true,
+      checkedAt: true,
+    },
   });
 
-  const shortAttempts = new Map<string, number>();
-  for (const paperId of new Set(attempts.map((attempt) => attempt.paperId))) {
-    shortAttempts.set(paperId, await shortAttemptFor(paperId));
+  const byAttempt = new Map<string, Map<string, (typeof responses)[number]>>();
+  for (const response of responses) {
+    const map = byAttempt.get(response.attemptId) ?? new Map();
+    map.set(response.questionId, response);
+    byAttempt.set(response.attemptId, map);
+  }
+
+  // How many of Q7's eight count, per stream rather than per paper: the
+  // blueprint is the stream's, so papers of one stream share the answer.
+  const streamIds = [...new Set(attempts.map((attempt) => attempt.paper.streamId))];
+  const blueprints = await prisma.blueprint.findMany({
+    where: {streamId: {in: streamIds}, version: {status: 'ACTIVE'}},
+    select: {streamId: true, data: true},
+  });
+
+  const shortByStream = new Map<string, number>();
+  for (const blueprint of blueprints) {
+    const sections = (blueprint.data as {sections?: {code: string; attempt?: number}[]} | null)
+      ?.sections;
+    const short = sections?.find((section) => section.code === 'Q7');
+    shortByStream.set(blueprint.streamId, short?.attempt ?? DEFAULT_SHORT_ATTEMPT);
   }
 
   for (const attempt of attempts) {
-    const responses = await manualResponsesFor(attempt.id);
-    const total = manualTotal(responses, shortAttempts.get(attempt.paperId) ?? 5, rules);
+    const manualItems = attempt.paper.items.filter(
+      (item) => item.section === 'Q7' || item.section.startsWith('Q8'),
+    );
+    if (manualItems.length === 0) continue;
+
+    const answers = byAttempt.get(attempt.id);
+    const manual: ManualResponse[] = manualItems.map((item) => {
+      const response = answers?.get(item.questionId);
+      const answer = response?.answer;
+      return {
+        questionId: item.questionId,
+        section: item.section,
+        position: item.position,
+        attempted: typeof answer === 'string' && answer.trim().length > 0,
+        checked: response?.checkedAt != null,
+        marksAwarded: response?.marksAwarded ?? null,
+      };
+    });
+
+    const total = manualTotal(
+      manual,
+      shortByStream.get(attempt.paper.streamId) ?? DEFAULT_SHORT_ATTEMPT,
+      rules,
+    );
     for (const id of [...total.needsMark, ...total.counted]) {
       out.add(`${attempt.id}:${id}`);
     }

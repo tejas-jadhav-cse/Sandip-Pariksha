@@ -110,7 +110,9 @@ test('three mocks sharing a Q7 question show it once, with three answers', async
 
   // One question, three answers behind it — not three cards.
   await expect(page.getByText(/^ANSWER \d+ OF 3/)).toBeVisible();
-  await expect(page.getByText('Checked')).toBeVisible();
+  // Exact: the sidebar lists other questions as "N checked" and "All\n  // checked", so a loose match here depends on no other question in the
+  // database having been marked — which is not something this spec controls.
+  await expect(page.getByText('Checked', {exact: true})).toBeVisible();
   await expect(page.getByText('0 of 3')).toBeVisible();
 });
 

@@ -27,7 +27,8 @@ import {type LockHolder, heldLocks, releaseLock, takeLock} from './locks';
  */
 
 /** How many Q7 answers count, when the paper's blueprint does not say. */
-const DEFAULT_SHORT_ATTEMPT = 5;
+/** Q7 offers eight and counts five, unless the blueprint says otherwise. */
+export const DEFAULT_SHORT_ATTEMPT = 5;
 
 const MANUAL_TYPES: readonly QuestionTypeCode[] = ['SHORT', 'CODE'];
 
