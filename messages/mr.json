@@ -1247,7 +1247,9 @@
     "avgMockNone": "अजून एकही पूर्ण मॉक नाही",
     "testsTaken": "दिलेल्या परीक्षा",
     "testsNote": "{mocks, plural, =0 {अजून एकही पूर्ण मॉक नाही} one {1 पूर्ण मॉक} other {# पूर्ण मॉक}}",
-    "readinessNoHistory": "तुलना करण्यासाठी आठवडाभर जुनी नोंद अजून नाही"
+    "readinessNoHistory": "तुलना करण्यासाठी आठवडाभर जुनी नोंद अजून नाही",
+    "seriesNoneOpen": "सध्या काहीही सुरू नाही",
+    "seriesDone": "{total} पैकी {done} पूर्ण"
   },
   "search": {
     "title": "शोध",

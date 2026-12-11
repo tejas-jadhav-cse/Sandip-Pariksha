@@ -126,6 +126,8 @@ export interface SeriesCard {
   done: number;
   total: number;
   nextPaperId: string | null;
+  /** Where the next open paper sits in the series, 1-based. */
+  nextPosition: number | null;
   closesAt: Date | null;
   averageScore: number | null;
 }
@@ -142,7 +144,10 @@ export async function seriesCard(context: StudentContext): Promise<SeriesCard | 
     where: {streamId: context.streamId, batchIds: {hasSome: batchIds}},
     select: {
       name: true,
-      items: {orderBy: {position: 'asc'}, select: {paperId: true, closesAt: true}},
+      items: {
+        orderBy: {position: 'asc'},
+        select: {paperId: true, position: true, opensAt: true, closesAt: true},
+      },
     },
   });
   if (!series || series.items.length === 0) return null;
@@ -154,7 +159,16 @@ export async function seriesCard(context: StudentContext): Promise<SeriesCard | 
   });
 
   const takenIds = new Set(taken.map((row) => row.paperId));
-  const next = series.items.find((item) => !takenIds.has(item.paperId));
+
+  // The next paper they can actually sit — not simply the next one they have
+  // not sat. A series paper has a window, and offering "Start paper" on one
+  // that closed last week sends a student to a refusal and makes the card a
+  // liar. With nothing open the card still shows how far through they are.
+  const now = new Date();
+  const next = series.items.find(
+    (item) => !takenIds.has(item.paperId) && item.opensAt <= now && item.closesAt >= now,
+  );
+
   const scored = taken.filter((row) => row.scoreTotal !== null);
 
   return {
@@ -162,6 +176,7 @@ export async function seriesCard(context: StudentContext): Promise<SeriesCard | 
     done: takenIds.size,
     total: series.items.length,
     nextPaperId: next?.paperId ?? null,
+    nextPosition: next?.position ?? null,
     closesAt: next?.closesAt ?? null,
     averageScore:
       scored.length > 0

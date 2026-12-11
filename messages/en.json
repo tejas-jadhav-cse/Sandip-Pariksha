@@ -1247,7 +1247,9 @@
     "avgMockNone": "No full mock yet",
     "testsTaken": "Tests taken",
     "testsNote": "{mocks, plural, =0 {no full mocks yet} one {1 full mock} other {# full mocks}}",
-    "readinessNoHistory": "Nothing a week old to compare with yet"
+    "readinessNoHistory": "Nothing a week old to compare with yet",
+    "seriesNoneOpen": "Nothing open right now",
+    "seriesDone": "{done} of {total} done"
   },
   "search": {
     "title": "Search",

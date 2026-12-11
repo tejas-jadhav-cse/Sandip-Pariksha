@@ -194,7 +194,13 @@ export async function StudentHomeScreen({view}: {view: StudentHomeView}) {
                     ? t('seriesAverage', {done: series.done, average: series.average})
                     : t('seriesNone')}
                 </Text>
-                <AstryxLink href="/s/practice?tab=series">{t('startPaper')}</AstryxLink>
+                {series.nextPaperId ? (
+                  <AstryxLink href="/s/practice?tab=series">{t('startPaper')}</AstryxLink>
+                ) : (
+                  <Text type="supporting" color="secondary">
+                    {t('seriesNoneOpen')}
+                  </Text>
+                )}
               </div>
             </Stack>
           </Card>

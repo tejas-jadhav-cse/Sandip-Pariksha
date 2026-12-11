@@ -90,6 +90,7 @@ export interface StudentHomeView {
     closesAt: string | null;
     average: string | null;
     nextPaperId: string | null;
+    nextPosition: number | null;
   } | null;
   weak: WeakConceptView[];
   chapters: ChapterBarView[];

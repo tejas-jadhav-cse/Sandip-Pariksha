@@ -81,6 +81,7 @@ export default async function StudentHomePage() {
               ? null
               : format.number(series.averageScore, {maximumFractionDigits: 0}),
           nextPaperId: series.nextPaperId,
+          nextPosition: series.nextPosition,
         }
       : null,
     weak: analytics.weak.map((concept) => ({
