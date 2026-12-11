@@ -1,5 +1,5 @@
 import {userForAction} from '@/lib/http';
-import {prisma} from '@/lib/prisma';
+import {documentForViewer} from '@/lib/roadmaps/access';
 import {getObject} from '@/lib/s3';
 
 /**
@@ -17,17 +17,11 @@ export async function GET(
   if (refusal || !user) return refusal ?? new Response(null, {status: 403});
 
   const {docId} = await params;
-  const document = await prisma.roadmapDocument.findUnique({
-    where: {id: docId},
-    select: {sourceKey: true, status: true, title: true},
-  });
+  // A student may only read a published one from their own stream; faculty
+  // see their drafts too (`lib/roadmaps/access.ts`).
+  const document = await documentForViewer(user, docId);
   if (!document?.sourceKey) {
     return Response.json({ok: false, message: 'No such poster'}, {status: 404});
-  }
-
-  // A student may only read a published one; faculty see their drafts too.
-  if (document.status !== 'LIVE' && user.role === 'STUDENT') {
-    return Response.json({ok: false, message: 'Not published yet'}, {status: 404});
   }
 
   const bytes = await getObject(document.sourceKey);

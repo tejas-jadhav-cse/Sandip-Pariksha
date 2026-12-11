@@ -111,8 +111,9 @@
       "live": "थेट परीक्षा",
       "progress": "माझी प्रगती",
       "bookmarks": "बुकमार्क व चुका",
-      "learn": "शिका",
-      "progressTab": "प्रगती"
+      "learn": "रोडमॅप",
+      "progressTab": "प्रगती",
+      "roadmap": "अभ्यासक्रम रोडमॅप"
     },
     "faculty": {
       "dashboard": "डॅशबोर्ड",
@@ -1211,6 +1212,7 @@
     "resume": "पुन्हा सुरू करा",
     "series": "टेस्ट सिरीज · बोर्ड तयारी",
     "seriesPaper": "{total} पैकी पेपर {n}",
+    "seriesDone": "{total} पैकी {done} पूर्ण",
     "seriesCloses": "{date} रोजी बंद",
     "seriesAverage": "{done, plural, one {1 पूर्ण} other {# पूर्ण}} · सरासरी {average}",
     "seriesNone": "अजून काहीही दिलेले नाही",
@@ -1249,8 +1251,7 @@
     "testsTaken": "दिलेल्या परीक्षा",
     "testsNote": "{mocks, plural, =0 {अजून एकही पूर्ण मॉक नाही} one {1 पूर्ण मॉक} other {# पूर्ण मॉक}}",
     "readinessNoHistory": "तुलना करण्यासाठी आठवडाभर जुनी नोंद अजून नाही",
-    "seriesNoneOpen": "सध्या काहीही सुरू नाही",
-    "seriesDone": "{total} पैकी {done} पूर्ण"
+    "seriesNoneOpen": "सध्या काहीही सुरू नाही"
   },
   "search": {
     "title": "शोध",
@@ -1636,6 +1637,46 @@
     "restoreTitle": "पुनर्संचयित करणे",
     "restoreBody": "सेवा थांबवून सर्व्हरवर रिस्टोअर चालवले जाते — ते ब्राउझरमधले बटण नाही, आणि तसे भासवणे हा या अनुप्रयोगातील सर्वात महागडा खोटेपणा ठरेल.",
     "restoreWhere": "ही प्रक्रिया README.md मध्ये “Restoring a backup” खाली आहे."
+  },
+  "roadmap": {
+    "title": "अभ्यासक्रम रोडमॅप",
+    "help": "मंडळ विचारते ती प्रत्येक प्रकरण, विभाग आणि घटक. जे शिकून झाले ते खूण करा.",
+    "roadmapWord": "रोडमॅप",
+    "originalPdf": "मूळ पोस्टर (PDF)",
+    "viewPicker": "दृश्य",
+    "mapView": "नकाशा",
+    "listView": "यादी",
+    "posterView": "मूळ पोस्टर",
+    "headline": "{percent}% पूर्ण · {total} पैकी {done} घटक",
+    "barLabel": "{total} घटकांपैकी {done} पूर्ण, {learning} शिकत आहे, {skipped} वगळले",
+    "legendDone": "पूर्ण {count}",
+    "legendLearning": "शिकत आहे {count}",
+    "legendSkipped": "वगळले {count}",
+    "legendTodo": "सुरू नाही {count}",
+    "saveFailed": "ही खूण सेव्ह झाली नाही. कनेक्शन तपासून पुन्हा प्रयत्न करा.",
+    "chapterNumber": "प्रकरण {number}",
+    "marks": "{marks} गुण",
+    "chapterProgress": "{percent}% · {total} पैकी {done}",
+    "statusLabel": "माझी स्थिती",
+    "status": {
+      "DONE": "पूर्ण",
+      "LEARNING": "शिकत आहे",
+      "SKIPPED": "वगळले",
+      "NONE": "सुरू नाही"
+    },
+    "doneOf": "{total} पैकी {done}",
+    "subtreeProgress": "यातील {percent}% · {total} पैकी {done} घटक",
+    "inside": "यामध्ये ({count})",
+    "fromTeacher": "शिक्षकांकडून",
+    "previous": "मागील",
+    "next": "पुढील",
+    "close": "बंद करा",
+    "outline": "अभ्यासक्रम रूपरेषा",
+    "fit": "बसवा",
+    "shortcuts": "D पूर्ण · L शिकत आहे · S वगळा · R रीसेट · ← → हलवा · Esc बंद",
+    "posterAlt": "{title}, मूळ पोस्टर",
+    "notPublished": "तुमच्या शिक्षकांनी अद्याप रोडमॅप प्रकाशित केलेला नाही.",
+    "goPractice": "सरावाकडे जा"
   },
   "roadmaps": {
     "title": "रोडमॅप",

@@ -1,5 +1,5 @@
 import {userForAction} from '@/lib/http';
-import {prisma} from '@/lib/prisma';
+import {documentForViewer} from '@/lib/roadmaps/access';
 import {getObject} from '@/lib/s3';
 
 /**
@@ -18,15 +18,9 @@ export async function GET(
   if (refusal || !user) return refusal ?? new Response(null, {status: 403});
 
   const {docId} = await params;
-  const document = await prisma.roadmapDocument.findUnique({
-    where: {id: docId},
-    select: {minimapKey: true, status: true, revision: true},
-  });
+  const document = await documentForViewer(user, docId);
   if (!document?.minimapKey) {
     return Response.json({ok: false, message: 'Not ready yet'}, {status: 404});
-  }
-  if (document.status !== 'LIVE' && user.role === 'STUDENT') {
-    return Response.json({ok: false, message: 'Not published yet'}, {status: 404});
   }
 
   const bytes = await getObject(document.minimapKey);

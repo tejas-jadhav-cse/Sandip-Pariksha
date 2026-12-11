@@ -32,6 +32,74 @@ export interface RoadmapsScreenView {
   slots: SlotView[];
 }
 
+/* --- Student (§7.1) ------------------------------------------------------ */
+
+/** The absence of a status is "not started"; there is no code for it. */
+export type NodeStatusCode = 'DONE' | 'LEARNING' | 'SKIPPED';
+
+export interface TotalsView {
+  leaves: number;
+  done: number;
+  learning: number;
+  skipped: number;
+  percent: number;
+}
+
+export interface MapNodeView {
+  key: string;
+  parentKey: string | null;
+  level: 'CHAPTER' | 'SECTION' | 'GROUP' | 'LEAF';
+  label: string;
+  sectionCode: string | null;
+  summary: string | null;
+  body: string[];
+  chapterNumber: number | null;
+  totals: TotalsView;
+  /** Where the native map draws it, and the label already wrapped. */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  depth: number;
+  lines: string[];
+}
+
+export interface MapEdgeView {
+  from: string;
+  to: string;
+  path: string;
+}
+
+export interface ChapterStripView {
+  key: string;
+  number: number;
+  name: string;
+  boardMarks: number;
+  totals: TotalsView;
+  hasPoster: boolean;
+}
+
+export interface RoadmapScreenView {
+  streamName: string;
+  documentId: string;
+  revision: number;
+  title: string;
+  /** The poster's own coordinate space, for the "Original poster" viewer. */
+  posterWidth: number;
+  posterHeight: number;
+  creditsText: string | null;
+  overall: TotalsView;
+  /** In reading order, which is also the order Prev/Next walks. */
+  nodes: MapNodeView[];
+  edges: MapEdgeView[];
+  mapWidth: number;
+  mapHeight: number;
+  spineX: number;
+  chapters: ChapterStripView[];
+  statuses: Record<string, NodeStatusCode>;
+  teacherFiles: {number: number; name: string; items: {id: string; title: string}[]}[];
+}
+
 export interface ReviewNodeView {
   id: string;
   key: string;

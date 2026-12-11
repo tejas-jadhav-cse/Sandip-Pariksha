@@ -111,8 +111,9 @@
       "live": "Live exams",
       "progress": "My progress",
       "bookmarks": "Bookmarks and mistakes",
-      "learn": "Learn",
-      "progressTab": "Progress"
+      "learn": "Roadmap",
+      "progressTab": "Progress",
+      "roadmap": "Syllabus Roadmap"
     },
     "faculty": {
       "dashboard": "Dashboard",
@@ -1211,6 +1212,7 @@
     "resume": "Resume",
     "series": "Test series · board prep",
     "seriesPaper": "Paper {n} of {total}",
+    "seriesDone": "{done} of {total} done",
     "seriesCloses": "Closes {date}",
     "seriesAverage": "{done, plural, one {1 done} other {# done}} · average {average}",
     "seriesNone": "Nothing attempted yet",
@@ -1249,8 +1251,7 @@
     "testsTaken": "Tests taken",
     "testsNote": "{mocks, plural, =0 {no full mocks yet} one {1 full mock} other {# full mocks}}",
     "readinessNoHistory": "Nothing a week old to compare with yet",
-    "seriesNoneOpen": "Nothing open right now",
-    "seriesDone": "{done} of {total} done"
+    "seriesNoneOpen": "Nothing open right now"
   },
   "search": {
     "title": "Search",
@@ -1636,6 +1637,46 @@
     "restoreTitle": "Restoring",
     "restoreBody": "A restore is run on the server with the services stopped — it is not a button in a browser, and pretending otherwise would be the most expensive lie in this application.",
     "restoreWhere": "The procedure is in README.md under “Restoring a backup”."
+  },
+  "roadmap": {
+    "title": "Syllabus Roadmap",
+    "help": "Every chapter, section and topic the board asks about. Tick what you have learnt.",
+    "roadmapWord": "Roadmap",
+    "originalPdf": "Original poster (PDF)",
+    "viewPicker": "View",
+    "mapView": "Map",
+    "listView": "List",
+    "posterView": "Original poster",
+    "headline": "{percent}% done · {done} of {total} topics",
+    "barLabel": "{done} done, {learning} learning, {skipped} skipped, of {total} topics",
+    "legendDone": "Done {count}",
+    "legendLearning": "Learning {count}",
+    "legendSkipped": "Skipped {count}",
+    "legendTodo": "Not started {count}",
+    "saveFailed": "That tick did not save. Check your connection and try again.",
+    "chapterNumber": "Chapter {number}",
+    "marks": "{marks} marks",
+    "chapterProgress": "{percent}% · {done} of {total}",
+    "statusLabel": "I have",
+    "status": {
+      "DONE": "Done",
+      "LEARNING": "Learning",
+      "SKIPPED": "Skipped",
+      "NONE": "Not started"
+    },
+    "doneOf": "{done} of {total}",
+    "subtreeProgress": "{percent}% of this · {done} of {total} topics",
+    "inside": "Inside this ({count})",
+    "fromTeacher": "From your teacher",
+    "previous": "Previous",
+    "next": "Next",
+    "close": "Close",
+    "outline": "Syllabus outline",
+    "fit": "Fit",
+    "shortcuts": "D done · L learning · S skip · R reset · ← → move · Esc close",
+    "posterAlt": "{title}, the original poster",
+    "notPublished": "Your faculty has not published the roadmap yet.",
+    "goPractice": "Go to practice"
   },
   "roadmaps": {
     "title": "Roadmaps",

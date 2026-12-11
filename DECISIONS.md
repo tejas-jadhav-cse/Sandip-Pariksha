@@ -1374,3 +1374,71 @@ shows the poster with every extracted box on it, green where a connector
 gave the parent and amber where geometry did, and the tree beside it. The
 creators are named on the screen as text as well as in the image (R-1), so
 the credit survives someone reading the page with images off.
+
+## D-83 — the complete map is drawn natively, not shown as an image
+
+The poster is a picture, and a picture cannot be tabbed through, read aloud,
+ticked off or found with Ctrl+F. So the Syllabus Roadmap draws the extracted
+tree itself: every node is a real `<button>` with an accessible name that
+says both the topic and its status. The poster is still one click away on the
+"Original poster" tab, deep-zoomable, for anyone who wants the artwork — and
+it remains the thing the structure came from, so the two can never disagree.
+
+The layout is ours (`lib/roadmaps/layout.ts`), computed on the server and
+unit-tested. It keeps the two things the poster decides — which side of the
+spine a branch is on, and what comes above what — and packs everything else,
+because the poster's own spacing is set by how much text each card happens to
+hold, and two cards that print fine collide the moment a label wraps
+differently on a 1366px laptop.
+
+It opens fitted to the **width**, not to the whole map. Six chapters of four
+hundred topics is twelve thousand pixels tall; fitting all of it gives a wall
+of unreadable specks. A student opens this to read a chapter, so a chapter is
+what they get, at a size they can read.
+
+Reading order is recomputed as a depth-first walk sorted by where each card
+sits on the poster. The rows come back in the order the extractor met the
+cards, which on a design-canvas export is the order they were drawn in — so
+1.2 can precede 1.1. Fine for a database, wrong for an outline, a Prev/Next
+walk, and the order branches stack in on the map.
+
+## D-84 — progress is counted over leaves, and skipping removes rather than fails
+
+A percentage over every node would score a chapter with four big sections the
+same as one with twelve small ones. So the denominator is leaves — the things
+actually learnt — and a branch's percentage is its own leaves.
+
+Skipped leaves leave the denominator. A student whose teacher told the class
+to skip two topics can still reach 100%, and a bar that can never fill is a
+bar nobody trusts. The skipped count is shown beside the bar so nothing is
+hidden by being left out of it.
+
+Clicking the status a node already has clears it, the way a toggle does, so a
+wrong tick is one click to fix. "Not started" is the absence of a row, not a
+status: reset deletes.
+
+## D-85 — the old syllabus pages stay reachable until the roadmap replaces what they do
+
+The M10A spec asks for `/s/syllabus` to 308-redirect to `/s/roadmap` in this
+step. It does not yet, and the sidebar item is gone instead.
+
+The reason is that those pages still carry two things the roadmap cannot do
+until later steps: the **quick test** on a concept (R8 gives every node its
+own Practise button) and the **chapter PDFs** a teacher uploaded in M4 (R6
+puts them on the chapter roadmap). Redirecting now would send a student from
+a working quick test to a page that does not have one, which is a regression
+dressed up as progress.
+
+So: the roadmap is the study destination in the sidebar and on the mobile tab
+bar, `/s/syllabus` is no longer a place anyone navigates to, and the deep
+links that still point into it — search results, the home page's "Continue
+learning" card — keep working. The chapter nodes' drawer already links to the
+M4 PDFs for that chapter, so nothing has been lost in the meantime. The
+redirects go in at R8, when the destination can do the job.
+
+No M4 table, file or upload path is touched (§2).
+
+There is also no single "official syllabus PDF" to carry over: M4 only ever
+produced per-chapter and per-concept files. The header button offers the
+**original poster** instead, which is the one document that covers the whole
+syllabus, and the per-chapter files appear where they belong.

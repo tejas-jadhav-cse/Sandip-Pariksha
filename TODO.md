@@ -231,3 +231,14 @@ A checklist, not a backlog: these are run each time, not finished once.
       `releaseQuestionsAction` are built and audited (D-62); the control room
       that offers the choice is M9 step 4. Until then a live paper's
       questions stay reserved, which is the safe default.
+- [ ] **`/s/syllabus` still answers** — the M10A spec asks for a 308 redirect
+      to `/s/roadmap` at R5. It is deferred to R8 because those pages still
+      hold the concept quick test and the M4 chapter PDFs, which the roadmap
+      only takes over at R6 and R8 (D-85). The sidebar and the mobile tab bar
+      already point at the roadmap; only deep links still reach the old pages.
+- [ ] **No roadmap design files** — `design-roadmaps.zip` (`design/roadmaps/`)
+      was never supplied, so the student roadmap screens are built from the
+      spec's own descriptions (§7.1) rather than matched to a design. Worth a
+      look before go-live.
+- [ ] **Pinch-to-zoom on the map** — wheel, drag and the + − Fit buttons work;
+      two-finger pinch is R10 with the rest of the mobile pass.

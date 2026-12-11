@@ -169,7 +169,12 @@ export async function StudentHomeScreen({view}: {view: StudentHomeView}) {
             <Stack gap={3}>
               <span className={styles.kpiLabel}>{t('series')}</span>
               <Heading level={3}>
-                {t('seriesPaper', {n: series.done + 1, total: series.total})}
+                {/* The paper they can sit now, by its own number in the series
+                    — never "done + 1", which reads "Paper 9 of 8" once a
+                    student has finished. */}
+                {series.nextPosition
+                  ? t('seriesPaper', {n: series.nextPosition, total: series.total})
+                  : t('seriesDone', {done: series.done, total: series.total})}
               </Heading>
               <Text color="secondary">
                 {series.closesAt ? t('seriesCloses', {date: series.closesAt}) : series.name}
