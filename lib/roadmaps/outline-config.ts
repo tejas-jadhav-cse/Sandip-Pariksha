@@ -73,6 +73,42 @@ export const CREDIT_PATTERNS: readonly RegExp[] = [
 ];
 
 /**
+ * Headings whose children are an argument, not a syllabus.
+ *
+ * "Advantages", "Pros and cons" and the rest are real cards on a poster and
+ * stay in the List. What hangs under them — "Saves time", "High cost",
+ * "Jobs" — is the bullet points of that argument, and is not a thing anybody
+ * is examined on. Left in, it is what a student's syllabus fills up with
+ * (owner's review of EXTRACTED-LISTS.md).
+ *
+ * Matched after the section code and trailing punctuation are stripped, so
+ * "2.3 Advantages:" counts.
+ */
+export const BENEFIT_HEADINGS: readonly string[] = [
+  'advantage',
+  'advantages',
+  'benefit',
+  'benefits',
+  'disadvantage',
+  'disadvantages',
+  'drawback',
+  'drawbacks',
+  'limitation',
+  'limitations',
+  'merit',
+  'merits',
+  'demerit',
+  'demerits',
+  'pros',
+  'cons',
+  'pros and cons',
+  'pros & cons',
+  'advantages and disadvantages',
+  'advantages and limitations',
+  'benefits and limitations',
+];
+
+/**
  * How tall the credits strip can be, in poster pixels.
  *
  * The strip is one or two lines at the foot of the poster. The same words

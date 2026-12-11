@@ -7,6 +7,7 @@ import type {Bundle} from './bundle';
 import {missingReferences} from './bundle';
 import {type Box, type OutlineItem, type SearchLine, readOutline, waitForPoster} from './outline';
 import {type PagePlan, buildPrintPdf} from './print';
+import {pruneBenefitChildren} from './outline-clean';
 import {sortByCode} from './outline-order';
 
 /**
@@ -266,8 +267,11 @@ export async function renderRoadmap(
       rendered: {
         width: read.width,
         height: read.height,
-        // The List reads in syllabus order; the map is never reordered.
-        outline: sortByCode(read.outline),
+        // The List reads in syllabus order, without the bullet points of an
+        // "Advantages" argument. The map is never reordered or pruned — the
+        // diagnostics above still count everything the poster contains, which
+        // is what the counts are checked against.
+        outline: sortByCode(pruneBenefitChildren(read.outline)),
         searchText: read.searchText,
         thumbnail,
         raster: new Uint8Array(raster),

@@ -2,6 +2,8 @@ import {getEnv} from '../env';
 import {prisma} from '../prisma';
 import {subjectForCourse} from '../structure/subject';
 import type {OutlineItem, SearchLine} from './outline';
+import {borrowSectionCodes} from './outline-clean';
+import {sortByCode} from './outline-order';
 import {mintToken} from './token';
 
 /**
@@ -109,6 +111,21 @@ async function subjectForStudent(courseCode: string) {
   return course ? subjectForCourse(course.id) : null;
 }
 
+/**
+ * The subject's complete-syllabus outline, for borrowing section codes.
+ *
+ * Empty when there is no complete map yet, which is the ordinary state of a
+ * subject whose teacher has only uploaded chapters — nothing borrows, and the
+ * chapter lists read exactly as their posters do.
+ */
+async function completeMapOutline(subjectId: string): Promise<OutlineItem[]> {
+  const row = await prisma.roadmapAsset.findFirst({
+    where: {subjectId, chapterId: null, status: 'LIVE'},
+    select: {outline: true},
+  });
+  return Array.isArray(row?.outline) ? (row.outline as unknown as OutlineItem[]) : [];
+}
+
 /** Every roadmap a student of this course can read. */
 export async function roadmapsForCourse(courseCode: string): Promise<RoadmapCard[]> {
   const subject = await subjectForStudent(courseCode);
@@ -167,12 +184,20 @@ export async function roadmapForStudent(
   const chapters = await chaptersFor(subject.id);
   const siblings = (await roadmapsForCourse(courseCode)).filter((card) => card.id !== row.id);
 
+  // The numbering is the syllabus's, and only the complete-syllabus poster
+  // carries it: Chapter 1 says "Web designing" where the complete map says
+  // "1.1 Web designing". A chapter's list borrows it, then sorts by it.
+  const stored = Array.isArray(row.outline) ? (row.outline as unknown as OutlineItem[]) : [];
+  const outline = row.chapterId
+    ? sortByCode(borrowSectionCodes(stored, await completeMapOutline(subject.id)))
+    : stored;
+
   return {
     ...toCard(row, chapters),
     // The ticket is a path segment so every relative image and font inside
     // the poster inherits it (§6).
     frameUrl: `${env.ROADMAP_ORIGIN}/r/${row.id}/${row.revision}/${token}/${row.entryFile}`,
-    outline: Array.isArray(row.outline) ? (row.outline as unknown as OutlineItem[]) : [],
+    outline,
     searchText: Array.isArray(row.searchText) ? (row.searchText as unknown as SearchLine[]) : [],
     siblings,
   };

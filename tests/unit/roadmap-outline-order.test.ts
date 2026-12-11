@@ -82,3 +82,77 @@ describe('sortByCode', () => {
     expect(sortByCode([])).toEqual([]);
   });
 });
+
+describe('unnumbered siblings', () => {
+  const branch = (label: string): OutlineItem => ({
+    id: label,
+    label,
+    level: 0,
+    x: 0,
+    y: 0,
+    w: 10,
+    h: 10,
+    children: [],
+  });
+
+  it('keeps an unnumbered branch behind the one it was drawn after', () => {
+    // Chapter 5 of the complete map, in the order the poster emits it. Six
+    // of the nine carry codes; the other three are the author's own headings
+    // and belong where they were put, not swept to one end.
+    const drawn = [
+      '5.1–5.3 PHP basics',
+      'Control structures',
+      '5.4 First code',
+      '5.4.1–5.4.2 Variables and types',
+      'Database connectivity',
+      '5.5 String functions',
+      '5.6–5.7 Arrays and functions',
+      'Cookies and sessions',
+      '5.8 Form handling',
+    ].map(branch);
+
+    expect(sortByCode(drawn).map((item) => item.label)).toEqual([
+      '5.1–5.3 PHP basics',
+      'Control structures',
+      '5.4 First code',
+      '5.4.1–5.4.2 Variables and types',
+      'Database connectivity',
+      '5.5 String functions',
+      '5.6–5.7 Arrays and functions',
+      'Cookies and sessions',
+      '5.8 Form handling',
+    ]);
+  });
+
+  it('sorts the numbered ones even when unnumbered branches sit between', () => {
+    const drawn = [
+      '5.8 Form handling',
+      'Database connectivity',
+      '5.1–5.3 PHP basics',
+      '5.4 First code',
+      'Control structures',
+      '5.5 String functions',
+    ].map(branch);
+
+    // The old comparator returned 0 for any pair involving an unnumbered
+    // branch, which is not an ordering: sort was free to do anything, and
+    // left 5.8 in front of 5.4.
+    expect(sortByCode(drawn).map((item) => item.label)).toEqual([
+      '5.1–5.3 PHP basics',
+      '5.4 First code',
+      'Control structures',
+      '5.5 String functions',
+      '5.8 Form handling',
+      'Database connectivity',
+    ]);
+  });
+
+  it('leaves anything drawn before the first number at the top', () => {
+    const drawn = ['What is this about?', '2.4 Optimizing', '2.2 Types of SEO'].map(branch);
+    expect(sortByCode(drawn).map((item) => item.label)).toEqual([
+      'What is this about?',
+      '2.2 Types of SEO',
+      '2.4 Optimizing',
+    ]);
+  });
+});
