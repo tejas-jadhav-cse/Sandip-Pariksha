@@ -1,5 +1,8 @@
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {dirname, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {type Page, expect, test} from '@playwright/test';
+import {missingReferences, readZipBundle} from '../../lib/roadmaps/bundle';
 import {type OutlineItem, readOutline, waitForPoster} from '../../lib/roadmaps/outline';
 
 /**
@@ -153,4 +156,40 @@ test('the complete-syllabus map nests the same way', async ({page}) => {
   // The seventh band is the practicals, which the six-chapter blueprint does
   // not cover and which the owner wants kept (H6 files it as its own unit).
   expect(flat.some((item) => /Skill Oriented Practicals/i.test(item.label))).toBe(true);
+});
+
+test('the zipped folder reads exactly like the single file', async ({page}, testInfo) => {
+  test.slow();
+
+  // The same poster twice: packed into one file, and as an exported folder
+  // whose fonts and stylesheet are fetched by relative path. If the two ever
+  // read differently, it is the bundle handling that changed, not the poster.
+  const zip = new Uint8Array(await readFile('fixtures/roadmaps/zips/ch1-folder.zip'));
+  const result = readZipBundle(zip);
+  expect(result.ok, 'the fixture zip opens').toBe(true);
+  if (!result.ok) return;
+  expect(missingReferences(result.bundle), 'nothing the page asks for is absent').toEqual([]);
+
+  const root = testInfo.outputPath('bundle');
+  for (const [path, bytes] of Object.entries(result.bundle.files)) {
+    const target = join(root, path);
+    await mkdir(dirname(target), {recursive: true});
+    await writeFile(target, bytes);
+  }
+
+  const single = await outlineOf(page, 'XII-Sci-Ch1.html');
+  await page.goto(pathToFileURL(join(root, result.bundle.entryFile)).href, {
+    waitUntil: 'networkidle',
+  });
+  await waitForPoster(page);
+  const unpacked = await readOutline(page);
+
+  expect([unpacked.width, unpacked.height]).toEqual([single.width, single.height]);
+  expect(flatten(unpacked.outline).map((item) => item.label)).toEqual(
+    flatten(single.outline).map((item) => item.label),
+  );
+  expect(unpacked.searchText.map((line) => line.text)).toEqual(
+    single.searchText.map((line) => line.text),
+  );
+  expect(unpacked.diagnostics.declared).toEqual({branches: 9, topics: 37, subNodes: 96});
 });
