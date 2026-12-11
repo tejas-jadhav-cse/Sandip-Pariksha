@@ -72,6 +72,15 @@ export const CREDIT_PATTERNS: readonly RegExp[] = [
   /first edition/i,
 ];
 
+/**
+ * How tall the credits strip can be, in poster pixels.
+ *
+ * The strip is one or two lines at the foot of the poster. The same words
+ * appear in the body — Chapter 1 cites ebalbharati.in halfway down — so the
+ * crop is anchored to the bottom and reaches no further up than this.
+ */
+export const CREDITS_BAND = 140;
+
 /** The poster's own self-description: "9 branches · 37 topics · 96 sub-nodes". */
 export const HEADER_PATTERNS: readonly RegExp[] = [
   /\d+\s*branch(es)?\s*[·•|,]/i,

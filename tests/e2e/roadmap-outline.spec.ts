@@ -2,8 +2,10 @@ import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {type Page, chromium, expect, test} from '@playwright/test';
+import {PDFDict, PDFDocument, PDFName} from 'pdf-lib';
 import {missingReferences, readZipBundle} from '../../lib/roadmaps/bundle';
 import {type OutlineItem, readOutline, waitForPoster} from '../../lib/roadmaps/outline';
+import {splitCards} from '../../lib/roadmaps/print';
 import {renderRoadmap} from '../../lib/roadmaps/render';
 
 /**
@@ -121,6 +123,19 @@ for (const poster of POSTERS) {
       'only furniture is unlevelled',
     ).toBeLessThanOrEqual(5);
 
+    // The credits strip, which every printed page carries (R-1). It is a
+    // thin band at the very foot of the poster — and it has to be found as
+    // one, because the words also appear in the body. Chapter 1 cites
+    // ebalbharati.in a sixth of the way down, and taking that as part of the
+    // credits crops three quarters of the map onto every sheet.
+    const credits = result.creditsBox;
+    expect(credits, `${poster.file} has credits`).not.toBeNull();
+    expect(credits!.h, 'the credits are a strip, not a slab').toBeLessThan(150);
+    expect(
+      result.height - (credits!.y + credits!.h),
+      'the credits sit at the foot of the poster',
+    ).toBeLessThan(150);
+
     // And the parenting, which is the part that would fail quietly.
     for (const [parentLabel, childLabels] of poster.pairs) {
       const parent = flat.find((item) => item.label === parentLabel);
@@ -233,6 +248,74 @@ test.describe('rendering an upload', () => {
       // The faculty table is fed as the job goes, not at the end.
       expect(steps[0]).toBeLessThan(50);
       expect(steps.at(-1)).toBe(100);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test('prints onto A4 without cutting a card, and credits every page', async ({}, testInfo) => {
+    test.slow();
+    const browser = await chromium.launch();
+    try {
+      const {bundle, root} = await unpack('ch1-folder.zip', testInfo.outputPath('print'));
+      const outcome = await renderRoadmap(browser, bundle, root, {
+        title: 'Chapter 1 · Advanced Web Designing',
+      });
+      expect(outcome.ok, outcome.ok ? '' : outcome.reason).toBe(true);
+      if (!outcome.ok) return;
+
+      const {printPdf, printPlan, boxes, creditsBox} = outcome.rendered;
+      expect(Buffer.from(printPdf!.slice(0, 5)).toString('latin1')).toBe('%PDF-');
+
+      // 7,900px of poster does not fit one sheet, and the pages between the
+      // first and the last cover every row in between.
+      expect(printPlan.length).toBeGreaterThan(1);
+      expect(printPlan[0]!.startY).toBe(0);
+      expect(printPlan.at(-1)!.endY).toBe(outcome.rendered.height);
+
+      // At least one page stops short of a full sheet — that is the plan
+      // backing off to a gap rather than cutting where the paper ran out.
+      const tallest = Math.max(...printPlan.map((page) => page.endY - page.startY));
+      expect(
+        printPlan.slice(0, -1).some((page) => page.endY - page.startY < tallest - 1),
+        'a page ends early at a gap',
+      ).toBe(true);
+
+      // The rule: no page break passes through a card. 142 real cards from
+      // the real poster, not a hand-built fixture.
+      expect(boxes.length).toBeGreaterThan(100);
+      expect(splitCards(boxes, printPlan).map((card) => `${card.y}+${card.h}`)).toEqual([]);
+      expect(
+        printPlan.some((page) => page.forced),
+        'no Ch1 card is page-sized',
+      ).toBe(false);
+
+      const pdf = await PDFDocument.load(printPdf!);
+      expect(pdf.getPageCount()).toBe(printPlan.length);
+
+      // Every page is A4 portrait and carries two images: its own slice of
+      // the poster, and the creators' credits (R-1). The credits are embedded
+      // once, so the shared reference is the one that appears on every page.
+      //
+      // What the crop *is* matters as much as that it is there: counting
+      // images alone passed happily while the "credits" were three quarters
+      // of the map, reprinted on all four sheets.
+      expect(creditsBox).not.toBeNull();
+      expect(creditsBox!.h).toBeLessThan(150);
+      expect(outcome.rendered.height - (creditsBox!.y + creditsBox!.h)).toBeLessThan(150);
+      const perPage = pdf.getPages().map((page) => {
+        const size = page.getSize();
+        expect(Math.round(size.width)).toBe(595);
+        expect(Math.round(size.height)).toBe(842);
+        const xObjects = page.node.Resources()?.lookup(PDFName.of('XObject'), PDFDict);
+        return (xObjects?.entries() ?? []).map(([, ref]) => String(ref));
+      });
+
+      for (const [index, refs] of perPage.entries()) {
+        expect(refs, `page ${index + 1} draws its slice and the credits`).toHaveLength(2);
+      }
+      const onEveryPage = perPage[0]!.filter((ref) => perPage.every((page) => page.includes(ref)));
+      expect(onEveryPage, 'one image is repeated on every page: the credits').toHaveLength(1);
     } finally {
       await browser.close();
     }

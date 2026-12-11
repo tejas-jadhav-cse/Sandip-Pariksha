@@ -2,6 +2,7 @@ import type {Page} from 'playwright';
 import {
   CALLOUT_LABELS,
   CONCEPT_SHAPE,
+  CREDITS_BAND,
   CREDIT_PATTERNS,
   EXCLUDED_REGIONS,
   HEADER_PATTERNS,
@@ -51,11 +52,31 @@ export interface SearchLine {
   outlineId: string | null;
 }
 
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface OutlineResult {
   width: number;
   height: number;
   outline: OutlineItem[];
   searchText: SearchLine[];
+  /**
+   * Every card the poster draws, concept or not.
+   *
+   * Printing needs these: a page may only be cut where no card crosses the
+   * line, and a callout or a comparison table counts for that just as much as
+   * a topic does.
+   */
+  boxes: Box[];
+  /**
+   * The creators' footer. Nothing may ever cover it, and every printed page
+   * carries it (R-1).
+   */
+  creditsBox: Box | null;
   diagnostics: {
     method: 'declared-counts' | 'card-signatures';
     /** What the poster claims about itself, if it says. */
@@ -82,6 +103,7 @@ interface PageConfig {
   excludedRegions: string[];
   tailRegions: string[];
   creditPatterns: string[];
+  creditsBand: number;
   headerPatterns: string[];
   maxWords: number;
   maxChars: number;
@@ -94,6 +116,7 @@ function pageConfig(): PageConfig {
     excludedRegions: [...EXCLUDED_REGIONS],
     tailRegions: [...TAIL_REGIONS],
     creditPatterns: CREDIT_PATTERNS.map((pattern) => pattern.source),
+    creditsBand: CREDITS_BAND,
     headerPatterns: HEADER_PATTERNS.map((pattern) => pattern.source),
     maxWords: CONCEPT_SHAPE.maxWords,
     maxChars: CONCEPT_SHAPE.maxChars,
@@ -454,11 +477,32 @@ function inPage(config: PageConfig): OutlineResult {
     line.outlineId = best ? best.id : null;
   }
 
+  // The credits are a strip across the foot of the poster: the source line on
+  // the left, "Crafted with … by …" on the right (R-1).
+  //
+  // Found by what they say, but anchored to the **bottom**, not unioned over
+  // the whole page. The words also appear in the body — Chapter 1 cites
+  // ebalbharati.in halfway down — and a union of those matches crops three
+  // quarters of the map, which would then be stamped onto every printed page.
+  const creditLines = allLines.filter((line) => isCredit(line.text));
+  let creditsBox: Box | null = null;
+  if (creditLines.length > 0) {
+    const foot = Math.max(...creditLines.map((line) => line.y + line.h));
+    // The strip is one or two lines tall; anything further up is body text.
+    const band = creditLines.filter((line) => line.y + line.h >= foot - config.creditsBand);
+    const left = Math.min(...band.map((line) => line.x));
+    const top = Math.min(...band.map((line) => line.y));
+    const right = Math.max(...band.map((line) => line.x + line.w));
+    creditsBox = {x: left, y: top, w: right - left, h: foot - top};
+  }
+
   return {
     width: document.documentElement.scrollWidth,
     height: document.documentElement.scrollHeight,
     outline: roots,
     searchText: allLines,
+    boxes: cards.map((card) => ({x: card.x, y: card.y, w: card.w, h: card.h})),
+    creditsBox,
     diagnostics: {
       method,
       declared,

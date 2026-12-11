@@ -239,6 +239,13 @@ A checklist, not a backlog: these are run each time, not finished once.
 - [ ] **No roadmap design files** — `design-roadmaps.zip` was never supplied,
       so the roadmap screens are built from the spec's own descriptions.
       Worth a look before go-live.
+- [ ] **The printed roadmap is small** — "Print" fits the poster to A4 portrait
+      width as asked. Chapter 1 is 1,700px wide, so it comes down to 33% and
+      the 16px text that is 93% of the poster lands at **3.9pt** on paper, a
+      bit over half the size of normal fine print. Four sheets, nothing cut.
+      Readable options, each a constant in `lib/roadmaps/print.ts`: landscape
+      (5.7pt, ~10 sheets) or half-width columns (7.9pt, ~14 sheets, and the
+      page planner would need vertical gaps as well). Owner's call.
 - [ ] **The faculty context bar is only on the roadmap screens** — M10A §2.1
       asks for the School › Class › Course › Subject picker at the top of
       Syllabus, Question bank and Papers too. Those screens already pick the

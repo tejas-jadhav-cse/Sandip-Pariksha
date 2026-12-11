@@ -1,10 +1,12 @@
 import {mkdir, writeFile} from 'node:fs/promises';
 import {dirname, join, relative, resolve, sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import sharp from 'sharp';
 import type {Browser, Page} from 'playwright';
 import type {Bundle} from './bundle';
 import {missingReferences} from './bundle';
-import {type OutlineItem, type SearchLine, readOutline, waitForPoster} from './outline';
+import {type Box, type OutlineItem, type SearchLine, readOutline, waitForPoster} from './outline';
+import {type PagePlan, buildPrintPdf} from './print';
 import {sortByCode} from './outline-order';
 
 /**
@@ -33,8 +35,13 @@ export interface RenderedRoadmap {
   outline: OutlineItem[];
   searchText: SearchLine[];
   thumbnail: Uint8Array;
-  /** Null when faculty uploaded their own. */
+  /** The poster as one tall page — "Download PDF". Null when faculty sent one. */
   pdf: Uint8Array | null;
+  /** The same poster across A4 pages — "Print". */
+  printPdf: Uint8Array | null;
+  printPlan: PagePlan[];
+  boxes: Box[];
+  creditsBox: Box | null;
   warnings: string[];
   diagnostics: {
     method: string;
@@ -53,8 +60,10 @@ const THUMBNAIL_WIDTH = 640;
 const THUMBNAIL_MAX_HEIGHT = 520;
 
 export interface RenderOptions {
-  /** Skip the print PDF when faculty supplied one. */
+  /** Skip both PDFs when faculty supplied their own. */
   makePdf?: boolean;
+  /** "Chapter 1 · Advanced Web Designing", for the printed footer. */
+  title?: string;
   /** Called with 0–100 as the job goes, for the faculty table. */
   onProgress?: (percent: number, step: string) => void;
 }
@@ -175,31 +184,57 @@ export async function renderRoadmap(
       return {ok: false, reason: 'No topics could be read from that page.', warnings};
     }
 
-    progress(70, 'making the thumbnail');
-    const thumbnail = await page.screenshot({
-      type: 'webp',
-      quality: 82,
-      clip: {
-        x: 0,
-        y: 0,
-        width: Math.min(read.width, 1700),
-        height: Math.min(read.height, THUMBNAIL_MAX_HEIGHT),
-      },
-      scale: 'css',
-    });
+    // One raster for everything that follows. Two screenshots of the same
+    // page can differ — a late font, a lazy image — and then the thumbnail
+    // would not match the pages printed from it.
+    progress(65, 'photographing the poster');
+    const raster = await page.screenshot({fullPage: true, type: 'png'});
+
+    progress(72, 'making the thumbnail');
+    const thumbnail = new Uint8Array(
+      await sharp(raster, {limitInputPixels: false})
+        .extract({
+          left: 0,
+          top: 0,
+          width: read.width,
+          height: Math.min(read.height, THUMBNAIL_MAX_HEIGHT),
+        })
+        .resize({width: THUMBNAIL_WIDTH})
+        .webp({quality: 82})
+        .toBuffer(),
+    );
 
     let pdf: Uint8Array | null = null;
+    let printPdf: Uint8Array | null = null;
+    let printPlan: PagePlan[] = [];
+
     if (options.makePdf !== false) {
-      progress(85, 'making the print file');
-      // One tall page at the content's own width, backgrounds included: the
-      // roadmap is a poster, not a document, and paginating it would cut
-      // cards in half.
+      progress(82, 'making the file to download');
+      // One tall page at the content's own width, backgrounds included: on a
+      // screen a roadmap is a poster, not a document.
       pdf = await page.pdf({
         width: `${read.width}px`,
         height: `${read.height}px`,
         printBackground: true,
         pageRanges: '1',
       });
+
+      progress(92, 'making the file to print');
+      // And the same poster across A4 pages, cut only where no card crosses
+      // the line — because 7,900 pixels on one sheet is a grey blur.
+      const printed = await buildPrintPdf({
+        raster: new Uint8Array(raster),
+        width: read.width,
+        height: read.height,
+        boxes: read.boxes,
+        creditsBox: read.creditsBox,
+        title: options.title ?? 'Roadmap',
+      });
+      printPdf = printed.bytes;
+      printPlan = printed.plan;
+      if (!printed.hasCredits) {
+        warnings.push('No credits line was found on this poster, so printed pages carry none.');
+      }
     }
 
     progress(100, 'done');
@@ -213,6 +248,10 @@ export async function renderRoadmap(
         searchText: read.searchText,
         thumbnail,
         pdf,
+        printPdf,
+        printPlan,
+        boxes: read.boxes,
+        creditsBox: read.creditsBox,
         warnings,
         diagnostics: {
           method: read.diagnostics.method,
