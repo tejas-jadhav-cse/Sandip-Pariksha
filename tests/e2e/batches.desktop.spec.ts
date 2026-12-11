@@ -65,10 +65,13 @@ test('the super admin adds a faculty member who then signs in from the slip', as
     await page
       .getByRole('textbox', {name: /^Password/})
       .fill(process.env.SUPER_ADMIN_INITIAL_PASSWORD ?? 'SuperAdmin@123');
-    await submit(page, page.getByRole('button', {name: /Sign in/}));
+    await submit(page, page.getByRole('button', {name: /Sign in/}), {
+      visible: page.getByRole('textbox', {name: 'Digit 1'}),
+    });
     await fillCode(page, await totpFresh(secret));
-    await submit(page, page.getByRole('button', {name: /Sign in|Confirm/}));
-    await expect(page).toHaveURL(/\/sa$/);
+    await submit(page, page.getByRole('button', {name: /Sign in|Confirm/}), {
+      url: (url) => url.pathname === '/sa',
+    });
 
     await page.goto('/sa/faculty');
     await page.getByRole('button', {name: 'Add faculty member'}).click();

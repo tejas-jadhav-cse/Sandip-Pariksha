@@ -85,14 +85,12 @@ for (const format of ['csv', 'xlsx'] as const) {
 
       // Step 3 — nothing has been created until this is pressed. Eighteen
       // Argon2id hashes is a minute's work by design, not a stall.
-      // Waited on by its outcome rather than by the button settling. Creating
-      // eighteen accounts hashes eighteen passwords with Argon2id — slow on
-      // purpose, and slower again when a second import follows the first —
-      // and then revalidates a student list that has just grown. The button
-      // can stay disabled well past that; what matters is that the students
-      // exist, which is what the next lines check.
-      await page.getByRole('button', {name: 'Skip 2 rows and import 18'}).click();
-      await expect(page.getByText('18 students created')).toBeVisible({timeout: 180_000});
+      // Eighteen Argon2id hashes is slow on purpose, so this one call asks
+      // for a longer budget than a form would need.
+      await submit(page, page.getByRole('button', {name: 'Skip 2 rows and import 18'}), {
+        visible: page.getByText('18 students created'),
+        timeout: 180_000,
+      });
 
       const created = await db().studentProfile.count({where: {prn: {startsWith: prefix}}});
       expect(created).toBe(18);

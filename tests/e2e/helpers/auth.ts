@@ -46,52 +46,66 @@ export async function signIn(page: Page, loginId: string, password: string): Pro
   await page.goto('/login');
   await page.getByRole('textbox', {name: /PRN or faculty ID/}).fill(loginId);
   await page.getByRole('textbox', {name: /^Password/}).fill(password);
+  // No outcome given on purpose. Signing in has two of them — a redirect
+  // away, or the same page with a banner — and the specs that exercise each
+  // assert the one they expect. Waiting for the POST is what matters here:
+  // it means the cookie jar is settled before anything navigates.
   await submit(page, page.getByRole('button', {name: 'Sign in', exact: true}));
+}
+
+/** What finishing looks like for this particular button. */
+export interface SubmitOutcome {
+  /** Somewhere else. Given a predicate so a role-dependent landing works. */
+  url?: (url: URL) => boolean;
+  /** Something that appears once the action has landed. */
+  visible?: Locator;
+  /** Something that goes away once it has. */
+  gone?: Locator;
+  timeout?: number;
 }
 
 /**
  * Clicks a server-action button and waits for the action to finish.
  *
- * This matters more than it looks, in two ways.
+ * Waiting for the POST matters: a test that navigates straight after the click
+ * cancels the action mid-flight, so the session cookie is never set and the
+ * next page looks like a refused sign-in. The response settles the cookie jar
+ * either way — a redirect away, or the same page with an error banner.
  *
- * A test that navigates straight after the click cancels the action mid-flight,
- * so the session cookie is never set and the next page looks like a refused
- * sign-in. Waiting for the POST covers both outcomes — a redirect away, or the
- * same page with an error banner — because either way the cookie jar is settled
- * by the time the response lands.
+ * It used to then poll until the button stopped being pending, and that was
+ * wrong. React keeps a form pending for the whole transition the action
+ * started, including the router refresh it asks for, and there is no budget
+ * that is both long enough for a slow refresh and short enough to be a test.
+ * Every intermittent failure in these specs was that poll, in a different file
+ * each run.
  *
- * But the POST answering is not the end of it. React keeps the form pending
- * until the whole transition the action started has finished, and that includes
- * the router refresh it asks for. On a dev server that refresh can queue behind
- * a route compile, or behind another spec's Argon2 hashes, so the button can
- * still read "Signing in…" seconds after the response arrived — long enough for
- * an assertion on the error banner to time out against a form that had not
- * re-rendered yet. So wait for the form to come back to life, or for the page to
- * leave it behind.
+ * So the wait is now on **what the action was for**. Each call says how it
+ * knows the work landed — a URL, something that appears, something that goes —
+ * and where the next line already asserts that, it says nothing and the
+ * assertion does the waiting. Nothing here watches the button.
  */
 export async function submit(
   page: Page,
   button: Locator,
+  outcome: SubmitOutcome = {},
+): Promise<void> {
   /**
    * Thirty seconds suits a form. It does not suit work that is slow **on
    * purpose**: importing a class hashes eighteen passwords with Argon2id,
-   * which is designed to take time, so that one step asks for longer rather
-   * than the helper being loosened for everything.
+   * which is designed to take time, so that one call asks for longer rather
+   * than the helper being loosened for every other.
    */
-  timeout = 30_000,
-): Promise<void> {
+  const timeout = outcome.timeout ?? 30_000;
+
   const action = page.waitForResponse((response) => response.request().method() === 'POST', {
     timeout,
   });
   await button.click();
   await action;
 
-  await expect
-    .poll(async () => (await button.count()) === 0 || (await button.isEnabled()), {
-      timeout,
-      message: 'the server action never settled: the button is still pending',
-    })
-    .toBe(true);
+  if (outcome.url) await page.waitForURL(outcome.url, {timeout});
+  if (outcome.visible) await expect(outcome.visible).toBeVisible({timeout});
+  if (outcome.gone) await expect(outcome.gone).toHaveCount(0, {timeout});
 }
 
 export async function signOut(page: Page): Promise<void> {
@@ -145,13 +159,17 @@ export async function signInSuperAdmin(page: Page): Promise<void> {
   await page
     .getByRole('textbox', {name: /^Password/})
     .fill(process.env.SUPER_ADMIN_INITIAL_PASSWORD ?? 'SuperAdmin@123');
-  await submit(page, page.getByRole('button', {name: /Sign in/}));
+  // The password step's outcome is the code boxes appearing.
+  await submit(page, page.getByRole('button', {name: /Sign in/}), {
+    visible: page.getByRole('textbox', {name: 'Digit 1'}),
+  });
 
   // Generated here, immediately before it is typed, and never in the last
   // few seconds of its window.
   await fillCode(page, await totpFresh(secret));
-  await submit(page, page.getByRole('button', {name: /Sign in|Confirm/}));
-  await expect(page).toHaveURL(/\/sa$/);
+  await submit(page, page.getByRole('button', {name: /Sign in|Confirm/}), {
+    url: (url) => url.pathname === '/sa',
+  });
 }
 
 /**
@@ -175,9 +193,9 @@ export async function ensureSuperAdminEnrolled(
   await page.goto('/sa/login');
   await page.getByRole('textbox', {name: /Email/}).fill(email);
   await page.getByRole('textbox', {name: /^Password/}).fill(password);
-  await submit(page, page.getByRole('button', {name: /Sign in/}));
-
-  await expect(page.getByText('Set up your authenticator app')).toBeVisible();
+  await submit(page, page.getByRole('button', {name: /Sign in/}), {
+    visible: page.getByText('Set up your authenticator app'),
+  });
 
   const stored = await db().user.findUnique({where: {loginId: email}});
   // Nothing is written until a code confirms it, so read the key off the page.
@@ -186,8 +204,9 @@ export async function ensureSuperAdminEnrolled(
   expect(stored?.totpSecret ?? null).toBeNull();
 
   await fillCode(page, await totpFresh(secret));
-  await submit(page, page.getByRole('button', {name: /Confirm and sign in/}));
-  await expect(page).toHaveURL(/\/sa$/);
+  await submit(page, page.getByRole('button', {name: /Confirm and sign in/}), {
+    url: (url) => url.pathname === '/sa',
+  });
 
   await signOut(page);
   return {email, secret};
