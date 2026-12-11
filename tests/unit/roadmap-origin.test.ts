@@ -1,0 +1,237 @@
+import {describe, expect, it} from 'vitest';
+import {CONTENT_TYPES, handleRoadmapRequest, type OriginDeps} from '../../roadmaps/handler';
+import {mintToken} from '../../lib/roadmaps/token';
+
+/**
+ * The roadmap origin's refusals (M10A §6).
+ *
+ * This process hands back HTML that a teacher wrote and that runs its own
+ * scripts, from a host with no session and no database. Everything standing
+ * between a stranger and somebody else's files is in these rules, so each one
+ * is pinned here — including the ones that look obvious, because those are
+ * the ones a later refactor quietly drops.
+ */
+
+const SECRET = 'a-secret-long-enough-to-pass-the-env-check';
+const APP_ORIGIN = 'https://lms.example.edu';
+const ASSET = 'cmxip6zdy0004zk2c50m3lugk';
+const OTHER_ASSET = 'cmxip6z7k0001zk2cmcqbcgg0';
+const NOW = 1_700_000_000_000;
+
+const INDEX_KEY = `roadmaps/${ASSET}/1/index.html`;
+
+function deps(files: Record<string, string> = {[INDEX_KEY]: '<h1>hi'}) {
+  const read = async (key: string): Promise<Uint8Array> => {
+    const found = files[key];
+    if (found === undefined) throw new Error('no such object');
+    return new TextEncoder().encode(found);
+  };
+  return {
+    secret: SECRET,
+    appOrigin: APP_ORIGIN,
+    readObject: read,
+    now: () => NOW,
+  } satisfies OriginDeps;
+}
+
+function ticket(assetId = ASSET, revision = 1): string {
+  return mintToken(SECRET, assetId, revision, NOW);
+}
+
+const get = (path: string, method = 'GET') => handleRoadmapRequest({method, path}, deps());
+
+describe('the happy path', () => {
+  it('serves a file of the asset the ticket is for', async () => {
+    const result = await get(`/r/${ASSET}/1/${ticket()}/index.html`);
+    expect(result.status).toBe(200);
+    expect(new TextDecoder().decode(result.body as Uint8Array)).toBe('<h1>hi');
+  });
+
+  it('answers /health without a ticket', async () => {
+    expect((await get('/health')).status).toBe(200);
+  });
+});
+
+describe('the address', () => {
+  it('404s an asset id that is not one', async () => {
+    for (const id of ['..', 'x', 'ADMIN', 'c!!!', 'c', '12345678901234567890', '']) {
+      const result = await handleRoadmapRequest(
+        {method: 'GET', path: `/r/${id}/1/${ticket()}/index.html`},
+        deps(),
+      );
+      expect(result.status, id).toBe(404);
+    }
+  });
+
+  it('404s a revision that is not a positive integer', async () => {
+    for (const revision of ['0', '-1', '1.5', 'one', '01x', '']) {
+      const result = await handleRoadmapRequest(
+        {method: 'GET', path: `/r/${ASSET}/${revision}/${ticket()}/index.html`},
+        deps(),
+      );
+      expect(result.status, revision).toBe(404);
+    }
+  });
+
+  it('404s anything that is not an asset path at all', async () => {
+    for (const path of ['/', '/r', `/r/${ASSET}`, `/r/${ASSET}/1`, '/admin', '/.env']) {
+      expect((await get(path)).status, path).toBe(404);
+    }
+  });
+});
+
+describe('the ticket', () => {
+  it('403s when it is missing, rubbish or tampered with', async () => {
+    for (const token of ['x', '0-0', `${NOW}-forged`]) {
+      const result = await handleRoadmapRequest(
+        {method: 'GET', path: `/r/${ASSET}/1/${token}/index.html`},
+        deps(),
+      );
+      expect(result.status, token).toBe(403);
+    }
+  });
+
+  it('cannot open a different asset', async () => {
+    const result = await handleRoadmapRequest(
+      {method: 'GET', path: `/r/${OTHER_ASSET}/1/${ticket(ASSET)}/index.html`},
+      deps(),
+    );
+    expect(result.status).toBe(403);
+  });
+
+  it('cannot open a different revision of the same asset', async () => {
+    const result = await handleRoadmapRequest(
+      {method: 'GET', path: `/r/${ASSET}/2/${ticket(ASSET, 1)}/index.html`},
+      deps(),
+    );
+    expect(result.status).toBe(403);
+  });
+
+  it('never says which kind of refusal it was', async () => {
+    const result = await handleRoadmapRequest(
+      {method: 'GET', path: `/r/${ASSET}/1/${NOW}-forged/index.html`},
+      deps(),
+    );
+    expect(result.body).toBe('Forbidden');
+    expect(JSON.stringify(result.headers)).not.toContain('bad');
+  });
+});
+
+describe('the file path', () => {
+  it('refuses traversal, backslashes, encoded slashes and NULs', async () => {
+    const token = ticket();
+    for (const tail of [
+      '../../../etc/passwd',
+      '..%2f..%2findex.html',
+      'assets%2f..%2findex.html',
+      'assets%5c..%5cindex.html',
+      'index.html%00.png',
+      'a%2Fb.png',
+      './index.html',
+    ]) {
+      const result = await handleRoadmapRequest(
+        {method: 'GET', path: `/r/${ASSET}/1/${token}/${tail}`},
+        deps(),
+      );
+      expect([403, 404], tail).toContain(result.status);
+      expect(result.status, tail).not.toBe(200);
+    }
+  });
+
+  it('decodes exactly once, so a double-encoded traversal stays text', async () => {
+    // `%252e%252e` decodes to the literal "%2e%2e", which is not "..".
+    const result = await handleRoadmapRequest(
+      {method: 'GET', path: `/r/${ASSET}/1/${ticket()}/%252e%252e/index.html`},
+      deps(),
+    );
+    expect(result.status).toBe(404);
+  });
+});
+
+describe('the content type', () => {
+  it('comes from the allow-list, with nosniff', async () => {
+    const result = await get(`/r/${ASSET}/1/${ticket()}/index.html`);
+    expect(result.headers['content-type']).toBe(CONTENT_TYPES.html);
+    expect(result.headers['x-content-type-options']).toBe('nosniff');
+  });
+
+  it('404s an extension that is not on it', async () => {
+    const token = ticket();
+    for (const name of ['payload.exe', 'notes.txt', 'archive.zip', 'script.sh', 'README']) {
+      const result = await handleRoadmapRequest(
+        {method: 'GET', path: `/r/${ASSET}/1/${token}/${name}`},
+        deps({[`roadmaps/${ASSET}/1/${name}`]: 'anything'}),
+      );
+      expect(result.status, name).toBe(404);
+    }
+  });
+
+  it('has no directory listing: a folder is just a path with no extension', async () => {
+    const result = await handleRoadmapRequest(
+      {method: 'GET', path: `/r/${ASSET}/1/${ticket()}/assets/`},
+      deps(),
+    );
+    expect(result.status).toBe(404);
+  });
+});
+
+describe('the method', () => {
+  it('allows GET and HEAD, and HEAD sends no body', async () => {
+    expect((await get(`/r/${ASSET}/1/${ticket()}/index.html`)).status).toBe(200);
+    const head = await get(`/r/${ASSET}/1/${ticket()}/index.html`, 'HEAD');
+    expect(head.status).toBe(200);
+    expect(head.body).toBeNull();
+    expect(head.headers['content-length']).toBe('6');
+  });
+
+  it('405s a POST to /health too, which is still not a write', async () => {
+    const result = await get('/health', 'POST');
+    expect(result.status).toBe(405);
+  });
+
+  it('405s everything else, and says what is allowed', async () => {
+    for (const method of ['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'TRACE']) {
+      const result = await get(`/r/${ASSET}/1/${ticket()}/index.html`, method);
+      expect(result.status, method).toBe(405);
+      expect(result.headers.allow).toBe('GET, HEAD');
+    }
+  });
+});
+
+describe('the content security policy', () => {
+  it('frames the page in our app and nowhere else', async () => {
+    const result = await get(`/r/${ASSET}/1/${ticket()}/index.html`);
+    const policy = result.headers['content-security-policy'] ?? '';
+    expect(policy).toContain(`frame-ancestors ${APP_ORIGIN}`);
+    // Exactly our origin: no wildcard, no 'self', no second host.
+    expect(policy).toMatch(/frame-ancestors [^;]+;/);
+    expect(policy.match(/frame-ancestors ([^;]+)/)?.[1]).toBe(APP_ORIGIN);
+  });
+
+  it('leaves the page nothing to call and nowhere to post', async () => {
+    const policy = (await get(`/r/${ASSET}/1/${ticket()}/index.html`)).headers[
+      'content-security-policy'
+    ]!;
+    expect(policy).toContain("connect-src 'self'");
+    expect(policy).toContain("form-action 'none'");
+    expect(policy).toContain("object-src 'none'");
+  });
+
+  it('never carries the ticket onward', async () => {
+    const result = await get(`/r/${ASSET}/1/${ticket()}/index.html`);
+    expect(result.headers['referrer-policy']).toBe('no-referrer');
+  });
+});
+
+describe('a revision whose files are gone', () => {
+  it('404s cleanly rather than erroring', async () => {
+    // What a ticket for the previous revision meets once a replacement has
+    // gone live and the old files have been swept away.
+    const result = await handleRoadmapRequest(
+      {method: 'GET', path: `/r/${ASSET}/1/${ticket()}/index.html`},
+      deps({}),
+    );
+    expect(result.status).toBe(404);
+    expect(result.body).toBe('Not found');
+  });
+});

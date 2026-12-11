@@ -35,6 +35,13 @@ const schema = z.object({
   // the production domain is confirmed (TODO.md).
   APP_URL: z.string().min(1),
   REALTIME_URL: z.string().min(1),
+  /**
+   * Where uploaded roadmaps are served from (M10A §6).
+   *
+   * A SEPARATE ORIGIN from APP_URL — that separation is the sandbox. The
+   * default is the dev port; production gives it a host of its own.
+   */
+  ROADMAP_ORIGIN: z.string().min(1).default('http://localhost:3101'),
   REALTIME_PORT: z.coerce.number().int().positive().default(4000),
 
   SUPER_ADMIN_EMAIL: z.email(),

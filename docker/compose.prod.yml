@@ -35,6 +35,9 @@ services:
     restart: unless-stopped
     environment:
       APP_DOMAIN: ${APP_DOMAIN}
+      # Its own host name, not a path under APP_DOMAIN: the separation IS the
+      # sandbox (M10A §6).
+      ROADMAP_DOMAIN: ${ROADMAP_DOMAIN}
       TRUSTED_PROXY_SECRET: ${TRUSTED_PROXY_SECRET}
     ports:
       - '80:80'
@@ -46,6 +49,7 @@ services:
     depends_on:
       - web
       - realtime
+      - roadmaps
 
   web:
     build:
@@ -85,6 +89,23 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+
+  # Uploaded roadmaps, on an origin of their own (M10A §6). It holds no
+  # session and touches no database — a signed ticket in the path says which
+  # asset the caller may read, and the files come straight from storage.
+  roadmaps:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.node
+    command: ['node_modules/.bin/tsx', 'roadmaps/server.ts']
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      ROADMAP_PORT: '3101'
+    deploy:
+      resources:
+        limits:
+          memory: 512m
 
   worker:
     build:

@@ -39,3 +39,40 @@
 		}
 	}
 }
+
+# The roadmap origin (M10A §6).
+#
+# Uploaded roadmaps are somebody else's HTML and run their own scripts, so
+# they are served from a host of their own. Nothing of ours lives here: no
+# session cookie is ever sent to it, and the app frames it with
+# `sandbox="allow-scripts"` and nothing more.
+#
+# The access ticket is a path segment (`/r/<asset>/<rev>/<token>/…`), which is
+# the only way a page's relative asset URLs can carry it. That also means it
+# would otherwise be written into every log line, so it is masked here before
+# anything is written down. Needs Caddy 2.6+ for the regexp filter.
+{$ROADMAP_DOMAIN} {
+	encode zstd gzip
+
+	log {
+		format filter {
+			wrap console
+			fields {
+				request>uri regexp "(/r/[^/]+/[0-9]+/)[^/]+" "${1}<token>"
+			}
+		}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		# The ticket is in the URL; nothing may hand it onward.
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		-Server
+	}
+
+	# No `edge_headers` import: this origin has no session, no user and no
+	# reason to be told who is calling.
+	reverse_proxy roadmaps:3101
+}
