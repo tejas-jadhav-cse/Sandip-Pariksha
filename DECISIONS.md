@@ -1864,10 +1864,15 @@ each concept. Removed rather than hidden — the slot, the upload option, the
 viewer, the phone tab it had, its strings and its tests are gone, and the
 `ContentSlot` enum no longer has the value.
 
-**The chapter mind map is untouched.** It is a different slot, a different
-file and a different thing, and nobody asked for it to go. The request said
-"per-concept" throughout, so that is what went. It does mean the `rg` the
-owner gave as a proof still matches — on `CHAPTER_MINDMAP`, deliberately.
+**The chapter mind map stays** — read from the request, which said
+"per-concept" throughout, and confirmed by the owner on 12 December 2026 when
+asked directly. It is a different slot, a different file and a different
+thing.
+
+That is why the `rg` the owner gave as a proof does not return empty: it
+matches `CHAPTER_MINDMAP`, deliberately. Outside that feature, the only
+`CONCEPT_MINDMAP` left in the tree is the line in CLAUDE.md recording that it
+was removed.
 
 Two things the removal turned up:
 
