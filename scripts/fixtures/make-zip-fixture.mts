@@ -146,6 +146,30 @@ async function main(): Promise<void> {
   await writeFile(join(OUT, 'bad-missing-asset.zip'), zipSync(withoutOne, {level: 6}));
   write(`bad-missing-asset.zip: left out ${missingKey}`);
 
+  // A font the page asks for only from inside its own script data. The
+  // markup scan cannot see that reference, so this one is caught only by
+  // watching the page load — which is the point of having it.
+  const fontKey = Object.keys(files).find((name) => name.endsWith('.woff2'));
+  if (!fontKey) throw new Error('No font asset to leave out');
+  const withoutFont = {...files};
+  delete withoutFont[fontKey];
+  await writeFile(join(OUT, 'bad-missing-font.zip'), zipSync(withoutFont, {level: 6}));
+  write(`bad-missing-font.zip: left out ${fontKey}`);
+
+  // A real poster that happens to reach outside itself. Not a refusal — it
+  // renders — but the viewer's CSP will not let a student's browser fetch it,
+  // so the teacher has to be told before they think it is fine.
+  const reaching = {...files};
+  reaching['index.html'] = new TextEncoder().encode(
+    page.replace(
+      '<meta charset="utf-8">',
+      '<meta charset="utf-8">' +
+        '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree">',
+    ),
+  );
+  await writeFile(join(OUT, 'warn-outside-origin.zip'), zipSync(reaching, {level: 6}));
+  write('warn-outside-origin.zip: the real poster plus a Google Fonts link');
+
   // An entry that climbs out of the folder it is extracted into.
   await writeFile(
     join(OUT, 'bad-zip-slip.zip'),

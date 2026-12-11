@@ -1,0 +1,231 @@
+import {mkdir, writeFile} from 'node:fs/promises';
+import {dirname, join, relative, resolve, sep} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import type {Browser, Page} from 'playwright';
+import type {Bundle} from './bundle';
+import {missingReferences} from './bundle';
+import {type OutlineItem, type SearchLine, readOutline, waitForPoster} from './outline';
+import {sortByCode} from './outline-order';
+
+/**
+ * Rendering an uploaded roadmap, once (M10A §3).
+ *
+ * Everything we keep about a poster comes from this one page load: how big it
+ * is, the concept list, the search text, a thumbnail and a print PDF. Opening
+ * it repeatedly would be slower and, worse, could disagree with itself.
+ *
+ * The page is watched while it loads. A roadmap whose script or font is
+ * missing does not fail — it renders a blank canvas and would ingest as an
+ * empty roadmap, which is the worst kind of failure because it looks like it
+ * worked. So every request the page makes **to its own files** is recorded,
+ * and a single one that fails ends the ingest with the name of the file.
+ *
+ * Requests to anywhere else are a different matter. The viewer serves these
+ * pages under a Content-Security-Policy that blocks outside calls (§6), so a
+ * page reaching for Google Fonts will lose them in front of students whatever
+ * happens here. That is worth telling a teacher and is not worth refusing the
+ * upload over, so it is a warning.
+ */
+
+export interface RenderedRoadmap {
+  width: number;
+  height: number;
+  outline: OutlineItem[];
+  searchText: SearchLine[];
+  thumbnail: Uint8Array;
+  /** Null when faculty uploaded their own. */
+  pdf: Uint8Array | null;
+  warnings: string[];
+  diagnostics: {
+    method: string;
+    declared: {branches: number; topics: number; subNodes: number} | null;
+    levels: {signature: string; count: number}[];
+    cards: number;
+    kept: number;
+  };
+}
+
+export type RenderOutcome =
+  {ok: true; rendered: RenderedRoadmap} | {ok: false; reason: string; warnings: string[]};
+
+/** 640px wide, cropped to the top — where a poster puts its title. */
+const THUMBNAIL_WIDTH = 640;
+const THUMBNAIL_MAX_HEIGHT = 520;
+
+export interface RenderOptions {
+  /** Skip the print PDF when faculty supplied one. */
+  makePdf?: boolean;
+  /** Called with 0–100 as the job goes, for the faculty table. */
+  onProgress?: (percent: number, step: string) => void;
+}
+
+/** Writes a bundle to disk so a browser can open it the way a student will. */
+export async function writeBundle(bundle: Bundle, root: string): Promise<string> {
+  for (const [path, bytes] of Object.entries(bundle.files)) {
+    const target = join(root, path);
+    await mkdir(dirname(target), {recursive: true});
+    await writeFile(target, bytes);
+  }
+  return join(root, bundle.entryFile);
+}
+
+/** Whether a request is for one of the roadmap's own files. */
+export function isOwnResource(pageUrl: string, requestUrl: string, root: string): boolean {
+  if (requestUrl.startsWith('file:')) {
+    try {
+      const path = resolve(decodeURIComponent(new URL(requestUrl).pathname.replace(/^\//, '')));
+      const inside = relative(resolve(root), path);
+      return inside !== '' && !inside.startsWith('..') && !inside.startsWith(`..${sep}`);
+    } catch {
+      return false;
+    }
+  }
+  try {
+    return new URL(requestUrl).origin === new URL(pageUrl).origin;
+  } catch {
+    return false;
+  }
+}
+
+/** The name to show a teacher for a file the page could not load. */
+export function relativeName(requestUrl: string, root: string): string {
+  try {
+    if (requestUrl.startsWith('file:')) {
+      const path = decodeURIComponent(new URL(requestUrl).pathname.replace(/^\//, ''));
+      return relative(resolve(root), resolve(path)).split(sep).join('/');
+    }
+    return new URL(requestUrl).pathname.replace(/^\/+/, '');
+  } catch {
+    return requestUrl;
+  }
+}
+
+export async function renderRoadmap(
+  browser: Browser,
+  bundle: Bundle,
+  root: string,
+  options: RenderOptions = {},
+): Promise<RenderOutcome> {
+  const progress = options.onProgress ?? (() => undefined);
+  const warnings: string[] = [];
+
+  // Read before rendering: a reference the markup names and the bundle does
+  // not have is already an answer, and a cheaper one.
+  const missingInMarkup = missingReferences(bundle);
+
+  progress(10, 'writing the files out');
+  const entry = await writeBundle(bundle, root);
+  const entryUrl = pathToFileURL(entry).href;
+
+  const context = await browser.newContext({viewport: {width: 1700, height: 1200}});
+  const page: Page = await context.newPage();
+
+  const missingAtRender = new Set<string>();
+  const outside = new Set<string>();
+
+  const missed = (url: string) => {
+    if (isOwnResource(entryUrl, url, root)) missingAtRender.add(relativeName(url, root));
+  };
+
+  // Every request to somewhere else is noted, not only the ones that fail.
+  // A fetch that **succeeds** here is the dangerous case: it works on the
+  // teacher's machine and is blocked by the viewer's CSP in front of the
+  // class, which is the hardest kind of problem to be told about later.
+  page.on('request', (request) => {
+    const url = request.url();
+    if (isOwnResource(entryUrl, url, root)) return;
+    if (!/^https?:/i.test(url)) return;
+    try {
+      outside.add(new URL(url).host || url);
+    } catch {
+      outside.add(url);
+    }
+  });
+
+  page.on('requestfailed', (request) => missed(request.url()));
+  page.on('response', (response) => {
+    if (response.status() >= 400) missed(response.url());
+  });
+
+  try {
+    progress(25, 'opening the page');
+    await page.goto(entryUrl, {waitUntil: 'networkidle', timeout: 60_000});
+    await waitForPoster(page);
+
+    const missing = [...new Set([...missingInMarkup, ...missingAtRender])].sort();
+    if (missing.length > 0) {
+      return {
+        ok: false,
+        reason: `The page needs a file that is not in the upload: ${missing.join(', ')}`,
+        warnings,
+      };
+    }
+
+    if (outside.size > 0) {
+      // Not a refusal: the page works, but it will look different to a
+      // student, because the viewer's CSP will not let it reach these.
+      warnings.push(
+        `This page tries to load files from ${[...outside].sort().join(', ')}. Students' browsers will not be allowed to fetch them, so those fonts or images will not appear. Save the roadmap with its files included.`,
+      );
+    }
+
+    progress(45, 'reading the concept list');
+    const read = await readOutline(page);
+    if (read.outline.length === 0) {
+      return {ok: false, reason: 'No topics could be read from that page.', warnings};
+    }
+
+    progress(70, 'making the thumbnail');
+    const thumbnail = await page.screenshot({
+      type: 'webp',
+      quality: 82,
+      clip: {
+        x: 0,
+        y: 0,
+        width: Math.min(read.width, 1700),
+        height: Math.min(read.height, THUMBNAIL_MAX_HEIGHT),
+      },
+      scale: 'css',
+    });
+
+    let pdf: Uint8Array | null = null;
+    if (options.makePdf !== false) {
+      progress(85, 'making the print file');
+      // One tall page at the content's own width, backgrounds included: the
+      // roadmap is a poster, not a document, and paginating it would cut
+      // cards in half.
+      pdf = await page.pdf({
+        width: `${read.width}px`,
+        height: `${read.height}px`,
+        printBackground: true,
+        pageRanges: '1',
+      });
+    }
+
+    progress(100, 'done');
+    return {
+      ok: true,
+      rendered: {
+        width: read.width,
+        height: read.height,
+        // The List reads in syllabus order; the map is never reordered.
+        outline: sortByCode(read.outline),
+        searchText: read.searchText,
+        thumbnail,
+        pdf,
+        warnings,
+        diagnostics: {
+          method: read.diagnostics.method,
+          declared: read.diagnostics.declared,
+          levels: read.diagnostics.levels.map(({signature, count}) => ({signature, count})),
+          cards: read.diagnostics.cards,
+          kept: read.diagnostics.kept,
+        },
+      },
+    };
+  } finally {
+    await context.close();
+  }
+}
+
+export {THUMBNAIL_WIDTH};

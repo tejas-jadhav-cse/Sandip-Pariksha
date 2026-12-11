@@ -1,9 +1,10 @@
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {type Page, expect, test} from '@playwright/test';
+import {type Page, chromium, expect, test} from '@playwright/test';
 import {missingReferences, readZipBundle} from '../../lib/roadmaps/bundle';
 import {type OutlineItem, readOutline, waitForPoster} from '../../lib/roadmaps/outline';
+import {renderRoadmap} from '../../lib/roadmaps/render';
 
 /**
  * The concept list, read out of the real posters (M10A §4).
@@ -192,4 +193,107 @@ test('the zipped folder reads exactly like the single file', async ({page}, test
     single.searchText.map((line) => line.text),
   );
   expect(unpacked.diagnostics.declared).toEqual({branches: 9, topics: 37, subNodes: 96});
+});
+
+test.describe('rendering an upload', () => {
+  const unpack = async (name: string, root: string) => {
+    const result = readZipBundle(new Uint8Array(await readFile(`fixtures/roadmaps/zips/${name}`)));
+    expect(result.ok, `${name} opens`).toBe(true);
+    if (!result.ok) throw new Error('unreadable fixture');
+    return {bundle: result.bundle, root};
+  };
+
+  test('produces the size, the list, a thumbnail and a print file', async ({}, testInfo) => {
+    test.slow();
+    const browser = await chromium.launch();
+    try {
+      const {bundle, root} = await unpack('ch1-folder.zip', testInfo.outputPath('good'));
+      const steps: number[] = [];
+      const outcome = await renderRoadmap(browser, bundle, root, {
+        onProgress: (percent) => steps.push(percent),
+      });
+
+      expect(outcome.ok, outcome.ok ? '' : outcome.reason).toBe(true);
+      if (!outcome.ok) return;
+
+      expect(outcome.rendered.width).toBe(1700);
+      expect(outcome.rendered.height).toBe(7900);
+      expect(flatten(outcome.rendered.outline)).toHaveLength(142);
+      expect(outcome.rendered.diagnostics.declared).toEqual({
+        branches: 9,
+        topics: 37,
+        subNodes: 96,
+      });
+
+      // Real files, not empty buffers.
+      expect(outcome.rendered.thumbnail.byteLength).toBeGreaterThan(2_000);
+      expect(outcome.rendered.pdf?.byteLength ?? 0).toBeGreaterThan(10_000);
+      expect(Buffer.from(outcome.rendered.pdf!.slice(0, 5)).toString('latin1')).toBe('%PDF-');
+
+      // The faculty table is fed as the job goes, not at the end.
+      expect(steps[0]).toBeLessThan(50);
+      expect(steps.at(-1)).toBe(100);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test('fails readably on a font only its own script asks for', async ({}, testInfo) => {
+    test.slow();
+    const browser = await chromium.launch();
+    try {
+      const {bundle, root} = await unpack('bad-missing-font.zip', testInfo.outputPath('font'));
+
+      // The markup never mentions it — the reference lives inside the page's
+      // own script data — so this is caught only by watching the page load.
+      expect(missingReferences(bundle)).toEqual([]);
+
+      const outcome = await renderRoadmap(browser, bundle, root, {makePdf: false});
+      expect(outcome.ok).toBe(false);
+      if (outcome.ok) return;
+      expect(outcome.reason).toContain('needs a file that is not in the upload');
+      expect(outcome.reason).toContain('.woff2');
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test('fails readably on a stylesheet the markup names', async ({}, testInfo) => {
+    test.slow();
+    const browser = await chromium.launch();
+    try {
+      const {bundle, root} = await unpack('bad-missing-asset.zip', testInfo.outputPath('css'));
+      const outcome = await renderRoadmap(browser, bundle, root, {makePdf: false});
+      expect(outcome.ok).toBe(false);
+      if (outcome.ok) return;
+      expect(outcome.reason).toContain('assets/page.css');
+    } finally {
+      await browser.close();
+    }
+  });
+});
+
+test('warns, but does not refuse, when a page reaches another origin', async ({}, testInfo) => {
+  test.slow();
+  const browser = await chromium.launch();
+  try {
+    const result = readZipBundle(
+      new Uint8Array(await readFile('fixtures/roadmaps/zips/warn-outside-origin.zip')),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    const outcome = await renderRoadmap(browser, result.bundle, testInfo.outputPath('outside'), {
+      makePdf: false,
+    });
+
+    // It renders, so it goes live — but the viewer's CSP will block that
+    // stylesheet in front of students, and the teacher is told so.
+    expect(outcome.ok, outcome.ok ? '' : outcome.reason).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.rendered.warnings.join(' ')).toContain('fonts.googleapis.com');
+    expect(outcome.rendered.warnings.join(' ')).toContain('will not appear');
+  } finally {
+    await browser.close();
+  }
 });
