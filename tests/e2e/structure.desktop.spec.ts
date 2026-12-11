@@ -65,6 +65,16 @@ test('a second subject in a course does not leak into the first one', async ({pa
     where: {standardId: science.standardId, status: 'ACTIVE'},
   });
 
+  // Clear any probe a previous run left behind before making this one.
+  //
+  // The cleanup below is in a `finally`, which covers a failing test and not
+  // an interrupted one — and a run stopped half way then left a subject whose
+  // name is unique per course, so every later run failed on the constraint
+  // rather than on anything it was testing. Starting from a known state is
+  // the test's own job.
+  await db().chapter.deleteMany({where: {subject: {courseId: science.id, code: 'PROBE'}}});
+  await db().subject.deleteMany({where: {courseId: science.id, code: 'PROBE'}});
+
   const intruder = await db().subject.create({
     data: {courseId: science.id, name: 'Probe second subject', code: 'PROBE', order: 99},
   });
