@@ -40,29 +40,4 @@
     font-size: var(--font-size-body);
     text-decoration: none;
   }
-
-  .switcher {
-    display: flex;
-    gap: var(--spacing-2);
-    flex-wrap: wrap;
-  }
-
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: var(--size-element-md);
-    height: var(--size-element-md);
-    padding: 0 var(--spacing-3);
-    border: 1px solid var(--color-border-emphasized);
-    border-radius: var(--radius-full);
-    background: var(--color-background-card);
-    color: var(--color-text-primary);
-    font-size: var(--font-size-body);
-    text-decoration: none;
-  }
-
-  .chip:hover {
-    background: var(--color-neutral);
-  }
 }

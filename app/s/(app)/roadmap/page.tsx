@@ -49,7 +49,7 @@ export default async function RoadmapIndex() {
                   <div className={styles.cardHead}>
                     <Heading level={3}>{roadmap.title}</Heading>
                     {roadmap.chapterNumber === null ? (
-                      <Badge label={t('overview')} variant="info" />
+                      <Badge label={t('completeSyllabus')} variant="info" />
                     ) : null}
                   </div>
                   <Text type="supporting">

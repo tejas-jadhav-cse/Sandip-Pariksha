@@ -3,6 +3,7 @@ import {READABLE} from './readable';
 import {prisma} from '../prisma';
 import {subjectForCourse} from '../structure/subject';
 import type {OutlineItem, SearchLine} from './outline';
+import type {JumpTarget} from '../../components/roadmaps/RoadmapJumpStrip';
 import {borrowSectionCodes} from './outline-clean';
 import {sortByCode} from './outline-order';
 import {mintToken} from './token';
@@ -233,4 +234,44 @@ export async function roadmapForFaculty(assetId: string): Promise<RoadmapView | 
     select: {code: true},
   });
   return course ? roadmapForStudent(course.code, assetId) : null;
+}
+
+/**
+ * Every roadmap of a subject, for the jump strip (M10A polish, item 2).
+ *
+ * A slot per chapter, not a list of what exists: a chapter with no roadmap
+ * appears disabled rather than missing, because the gap is information. A
+ * strip that silently skipped chapter 4 would read as a subject with five
+ * chapters.
+ */
+export async function jumpTargets(courseCode: string): Promise<JumpTarget[]> {
+  const subject = await subjectForStudent(courseCode);
+  if (!subject) return [];
+
+  const [chapters, assets] = await Promise.all([
+    prisma.chapter.findMany({
+      where: {subjectId: subject.id},
+      orderBy: {number: 'asc'},
+      select: {id: true, number: true, name: true},
+    }),
+    prisma.roadmapAsset.findMany({
+      where: {subjectId: subject.id, ...READABLE},
+      select: {id: true, chapterId: true},
+    }),
+  ]);
+
+  const assetFor = new Map(assets.map((asset) => [asset.chapterId ?? '', asset.id]));
+  const hrefFor = (chapterId: string | null) => {
+    const id = assetFor.get(chapterId ?? '');
+    return id ? `/s/roadmap/${id}` : null;
+  };
+
+  return [
+    {chapterNumber: null, title: 'Complete syllabus', href: hrefFor(null)},
+    ...chapters.map((chapter) => ({
+      chapterNumber: chapter.number,
+      title: `Chapter ${chapter.number} · ${chapter.name}`,
+      href: hrefFor(chapter.id),
+    })),
+  ];
 }

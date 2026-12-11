@@ -6,7 +6,8 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {requireUser} from '@/lib/auth/current-user';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
 import {RoadmapViewer} from '@/components/roadmaps/RoadmapViewer';
-import {roadmapForStudent} from '@/lib/roadmaps/viewer';
+import {RoadmapJumpStrip} from '@/components/roadmaps/RoadmapJumpStrip';
+import {jumpTargets, roadmapForStudent} from '@/lib/roadmaps/viewer';
 import styles from './page.module.css';
 
 /** Where a search result asked the viewer to open, if it did. */
@@ -63,6 +64,8 @@ export default async function RoadmapPage({
   const roadmap = await roadmapForStudent(student.streamCode, assetId);
   if (!roadmap) notFound();
 
+  const targets = await jumpTargets(student.streamCode);
+
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -80,13 +83,7 @@ export default async function RoadmapPage({
           </Link>
         ) : null}
 
-        <nav className={styles.switcher} aria-label={t('otherRoadmaps')}>
-          {roadmap.siblings.map((sibling) => (
-            <Link key={sibling.id} href={`/s/roadmap/${sibling.id}`} className={styles.chip}>
-              {sibling.chapterNumber === null ? t('overview') : sibling.chapterNumber}
-            </Link>
-          ))}
-        </nav>
+        <RoadmapJumpStrip targets={targets} currentChapter={roadmap.chapterNumber} />
       </header>
 
       <RoadmapViewer roadmap={roadmap} lookAt={regionFrom(where)} />

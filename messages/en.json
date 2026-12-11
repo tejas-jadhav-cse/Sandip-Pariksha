@@ -1673,7 +1673,6 @@
   "roadmap": {
     "title": "Roadmaps",
     "subtitle": "The whole subject on one map, and one map for every chapter.",
-    "overview": "Overview",
     "branches": "{count, plural, one {# branch} other {# branches}}",
     "noneTitle": "No roadmaps yet",
     "noneBody": "Your teacher has not put up a roadmap for this subject yet.",
@@ -1695,7 +1694,11 @@
     "printWhole": "Print all",
     "download": "Download PDF",
     "practiseChapter": "Practise this chapter",
-    "canvas": "Roadmap canvas"
+    "canvas": "Roadmap canvas",
+    "jumpTo": "Jump to",
+    "jumpNav": "Roadmaps in this subject",
+    "comingSoon": "Coming soon",
+    "completeSyllabus": "Complete syllabus"
   },
   "roadmapBoard": {
     "title": "Roadmaps",

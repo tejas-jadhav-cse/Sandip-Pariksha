@@ -269,3 +269,37 @@ test('every other page keeps the browser’s own zoom', async ({page}) => {
   });
   expect(prevented).toBe(false);
 });
+
+test('the jump strip says where you are, and moves you', async ({page}) => {
+  test.slow();
+  await signIn(page, DEMO.science.loginId, DEMO.science.password);
+  await page.goto('/s/roadmap');
+  await page.getByRole('heading', {name: 'Chapter 1 · Advanced Web Designing'}).click();
+  await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
+
+  const strip = page.getByRole('navigation', {name: 'Roadmaps in this subject'});
+  await expect(strip).toBeVisible();
+  await expect(page.getByText('Jump to')).toBeVisible();
+
+  // The open one is spelled out. A strip of identical circles is a
+  // pagination control; naming the current chapter makes it a place.
+  const current = strip.locator('[aria-current="page"]');
+  await expect(current).toHaveCount(1);
+  await expect(current).toContainText('Chapter 1');
+  await expect(current).toHaveAttribute('aria-label', 'Chapter 1 · Advanced Web Designing');
+
+  // The rest are numbers, and the complete map is an icon — but each one
+  // still says its full name to a screen reader and on hover.
+  const three = strip.getByRole('link', {name: 'Chapter 3 · Advanced JavaScript'});
+  await expect(three).toHaveText('3');
+  await expect(strip.getByRole('link', {name: 'Complete syllabus'})).toBeVisible();
+
+  await three.click();
+  await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
+
+  const movedTo = page
+    .getByRole('navigation', {name: 'Roadmaps in this subject'})
+    .locator('[aria-current="page"]');
+  await expect(movedTo).toContainText('Chapter 3');
+  await expect(page.getByRole('heading', {level: 1})).toContainText('Chapter 3');
+});
