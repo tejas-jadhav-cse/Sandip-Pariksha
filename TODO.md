@@ -252,3 +252,14 @@ A checklist, not a backlog: these are run each time, not finished once.
       should be **per subject** when it arrives (M10A §2.1), listing the
       subject's model papers, PYQ papers and test series; announcements are
       Phase 2 in the build spec.
+- [ ] **`submit()` in the e2e helpers is racy under load** — it waits for the
+      button to stop being pending after a server action, which races React's
+      transition. Every intermittent failure in the M10A runs was this, in a
+      different spec each time; each passes alone. The student-import step now
+      waits on its outcome instead. The helper should do the same everywhere,
+      but changing it touches M2–M9 specs and was left out of H2.
+- [ ] **The import button stays disabled after the work is done** — the
+      students screen shows "18 students created" while the button is still
+      pending through the revalidation. Nothing is lost and the message is up,
+      but it reads as if the page is stuck. Worth a look when that screen is
+      next touched.
