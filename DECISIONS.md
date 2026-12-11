@@ -1191,3 +1191,91 @@ and produced a box 6,575 px tall — the posters cite Balbharati mid-page as
 well as in the footer — which would have "protected" most of the poster and
 looked like the rule working. `tests/unit/roadmap-snapshot.test.ts` asserts
 the box is in the last 150 px and under 5% of the page.
+
+## D-76 — parentage comes from the connectors, and the span rule is the fallback
+
+Both posters draw every parent-child relationship as an elbow: one stub out
+of the parent into a vertical bus, then one stub out of the bus into each
+child. Chapter 1 on the complete poster is a stub at x=1181, a bus at x=1206
+running y=646→1954, and four stubs landing on the exact centres of sections
+1.2, 1.3, 1.9 and 1.11.
+
+So the tree is reconstructed from stated geometry — known segment endpoints
+touching known card edges within six pixels — rather than from the brief's
+nearest-parent-by-vertical-span. On the fixtures 566 of 585 complete-poster
+parents come from a connector; the span rule picks up 18 and one node is left
+an orphan for review.
+
+The span rule stays, because a future poster may draw a relationship some
+other way, and an extractor that can only read one idiom is one bad export
+away from producing nothing.
+
+**The bus must be matched on its span as well as its x.** Every chapter's
+right-hand bus sits at the same x, so without the y check each one claims all
+the others' children: the first run put all 44 sections and all 140 groups
+under chapter 1 and reported zero orphans, which looked like success. The
+counts were right the whole time — it was only the shape that was wrong,
+which is the kind of bug a count check cannot see.
+
+Both of the brief's hand-picked assertions pass, and they are the two that
+nearest-by-y gets wrong: Helpers belongs to 1.2 Forms in HTML5 and not 1.3,
+and Chrome belongs to Browsers and not HTML5.
+
+## D-77 — levels are read off how a card is drawn
+
+The posters give each level its own radius, border and width, and are
+consistent about it, so the level is read rather than inferred from which
+column a card happens to sit in.
+
+| complete | radius | border | width |
+| -------- | ------ | ------ | ----- |
+| title    | 20     | 0      | 308   |
+| chapter  | 16     | 2      | 272   |
+| section  | 12     | 1      | 245   |
+| group    | 9      | 1      | 236   |
+| leaf     | 8      | 1      | 218   |
+
+| chapter poster | radius | border | width | found |
+| -------------- | ------ | ------ | ----- | ----- |
+| section        | 14     | 2      | 220   | 9     |
+| topic          | 12     | 1–2    | 276   | 37    |
+| sub-node       | 10     | 1      | 227   | 96    |
+
+Chapter 1's header prints "9 branches · 37 topics · 96 sub-nodes" and that is
+exactly what comes out, which is the poster marking our work. The complete
+poster gives 7 chapters, 44 sections, 140 groups and 401 leaves — the brief
+estimated 140 ± 6 groups from the PDFs and was exactly right, and estimated
+428 ± 10 leaves where the poster actually has 401.
+
+Two things the styling settles that geometry would have argued about. A
+comparison table is drawn like a section but twice as wide with a 4px border,
+so width keeps it out of the tree. And a callout pill is fully rounded and
+carries only its own word, so it is never a node.
+
+Advantages and limitations are the awkward case: the poster counts them among
+its 96 sub-nodes, so they stay nodes, but each one opens with its own pill
+word — `["+ Advantage", "Built-in validation", "required, pattern…"]`. Taking
+line 0 as the label would have left a dozen nodes all called "+ Advantage"
+and lost every real title, so the pill word is consumed and re-emitted as a
+callout on that node.
+
+## D-78 — one key scheme for both posters, and the overlap is measured
+
+Progress is keyed by a slug path (R-4), the same scheme on both kinds:
+
+    sci/ch1/1-2-forms-in-html5/picker-input-types/datetime-local
+
+Because both are built from what is printed, a leaf on the complete map and a
+sub-node on the chapter poster arrive at the same path when they are the same
+topic — which is the whole mechanism behind ticking one and having the other
+tick too. Nothing links them explicitly.
+
+Measured on the fixtures: **106 of 157** complete-map keys for chapter 1 land
+on a chapter-poster key exactly, a **67.5%** overlap with no fuzzy matching.
+The brief asked for the real rate and for the test to fail only below half.
+
+The misses are real differences between the two posters rather than slug
+bugs — the complete map lists Browsers → Chrome/Firefox/Edge/Safari/Opera
+where the chapter poster's "Browsers" topic is the one node no connector
+reaches. They are enumerated so the review screen can offer them as fuzzy
+matches, which is where the rate goes up.
