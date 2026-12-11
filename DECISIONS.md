@@ -1130,3 +1130,64 @@ So there is one page. `/sa` renders the tiles, the services and the counts,
 the sidebar calls it Overview, and the duplicate nav entry is gone. Two
 screens showing the same four numbers under different names is how one of
 them stops being maintained.
+
+## D-75 — roadmap structure is read from the posters' HTML, not OCR'd from the PDF
+
+The M10A brief designs the ingest around the PDFs: rasterise with poppler,
+pull a text layer with `pdftotext -bbox-layout`, cluster x-coordinates into
+columns, assign parents by vertical span, sample the raster for purple
+connector pixels to break ties, score every node's confidence, and give
+faculty a screen to correct what OCR got wrong.
+
+Every poster also ships as HTML. Rendering one shows why that matters:
+
+|                    | complete | chapter 1 |
+| ------------------ | -------- | --------- |
+| elements           | —        | 2,281     |
+| embedded images    | —        | **0**     |
+| card elements      | 620      | 238       |
+| connector segments | 994      | 227       |
+| text runs          | 634      | 653       |
+
+Nothing is painted. Every node is a styled element with an exact box, and
+each level has its own signature — a chapter topic is white with a 2px accent
+border and 12px radius, a sub-node is lilac with 1px and 10px. The connectors
+are axis-aligned SVG segments whose stroke carries the chapter's accent
+colour, so an edge has known endpoints and parentage is READ rather than
+inferred. The complete poster's columns land at 60/330/610/890, spine 1045,
+then 1230/1530/1810.
+
+The counts agree with the brief's own fixture expectations, which were
+derived from the PDFs: it predicted ~140 groups and ~428 leaves, and the DOM
+has exactly 140 group cards and 401 leaf cards.
+
+So the pipeline renders the HTML with Playwright and reads the DOM. What that
+removes: poppler, tesseract, the column histogram, the span-and-retry parent
+assignment, the connector-pixel sampling, per-node confidence scores, and the
+OCR-correction half of the faculty review screen. §5.3 of the brief already
+anticipated this — "if a poster's source exists… it replaces steps 3–8" — and
+the source exists for all seven.
+
+Three consequences worth stating:
+
+**The tiles come from the same render**, not from the PDF. One coordinate
+space for structure, image and hotspots, so they cannot drift apart. The
+uploaded PDF is kept byte-for-byte and served as "Original poster" (R-2); it
+is not used to derive anything.
+
+**The render width is pinned to the size the poster declares** in its own
+design props (1645×7900 and 2089×7899). These posters are fluid — open one in
+a wider window and every box moves — so a hotspot would otherwise land
+somewhere else next revision.
+
+**A PDF-only poster would still need the OCR path.** None of the seven is,
+and building a pipeline for a case that does not exist would be the more
+expensive mistake. The extractors take a `PosterSnapshot`, so a PDF-derived
+snapshot could feed the same code later.
+
+The credits box (R-1) is found by its words and then by taking the
+bottom-most cluster of them. The first version took the union of every match
+and produced a box 6,575 px tall — the posters cite Balbharati mid-page as
+well as in the footer — which would have "protected" most of the poster and
+looked like the rule working. `tests/unit/roadmap-snapshot.test.ts` asserts
+the box is in the last 150 px and under 5% of the page.
