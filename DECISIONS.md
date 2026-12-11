@@ -1701,16 +1701,20 @@ test that could not fail. It now excuses only a card taller than any sheet.
 Across all seven posters: zero cards split, and only Chapter 1 needs a forced
 cut.
 
-## D-97 — a loopback APP_URL brings its sibling spelling
+## D-97 — a loopback APP_URL authorises any loopback origin
 
-`frame-ancestors` matches origins by exact string. Configure
-`http://localhost:3000`, open `http://127.0.0.1:3000`, and the roadmap is a
-blank white rectangle: no error on the page, nothing in the server log, and
-headers that look right when you curl them.
+`frame-ancestors` matches an origin by exact string, **port included**.
+Configure `http://localhost:3000`, open `http://127.0.0.1:3002`, and the
+roadmap is a blank white rectangle: no error on the page, nothing in the server
+log, and headers that look right when you curl them. It cost an afternoon
+twice — once on the spelling, once on the port.
 
-So a loopback origin now authorises both spellings. Only loopback — a real
-hostname gets exactly the one origin it was given, which is the point of the
-directive, and the looseness is a property of the address rather than a setting
+So when APP_URL is a loopback address, both spellings are authorised on any
+port. Nothing is given away: a loopback origin is by definition the same
+machine, and the directive exists to stop a **remote** site framing the poster.
+
+Only loopback. A real hostname gets exactly the one origin it was given, port
+and all, and the looseness is a property of the address rather than a setting
 production could inherit by accident.
 
 ## D-98 — 'unsafe-eval' inside the sandbox, because the wall is the origin

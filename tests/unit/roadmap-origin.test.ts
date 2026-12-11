@@ -258,18 +258,15 @@ describe('a revision whose files are gone', () => {
 });
 
 describe('frameAncestors', () => {
-  it('lets a loopback origin be reached by either spelling', () => {
-    // frame-ancestors matches by exact string, and in development the app
-    // answers to both. Configure one, open the other, and the poster is a
-    // blank rectangle with nothing anywhere saying why.
-    expect(frameAncestors('http://localhost:3000')).toEqual([
-      'http://localhost:3000',
-      'http://127.0.0.1:3000',
-    ]);
-    expect(frameAncestors('http://127.0.0.1:3000')).toEqual([
-      'http://127.0.0.1:3000',
-      'http://localhost:3000',
-    ]);
+  it('lets a loopback origin be reached by either spelling, on any port', () => {
+    // frame-ancestors matches by exact string, port included. In development
+    // the app answers to both spellings and runs on whatever port is free —
+    // configure one, open the other, and the poster is a blank rectangle with
+    // nothing anywhere saying why. A loopback origin is the same machine, so
+    // there is nothing to give away.
+    const both = ['http://localhost:*', 'http://127.0.0.1:*'];
+    expect(frameAncestors('http://localhost:3000')).toEqual(both);
+    expect(frameAncestors('http://127.0.0.1:3002')).toEqual(both);
   });
 
   it('gives a real host exactly the origin it was given', () => {

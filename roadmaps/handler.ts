@@ -44,35 +44,37 @@ export const CONTENT_TYPES: Record<string, string> = {
 /**
  * Who may frame a roadmap.
  *
- * `frame-ancestors` matches origins by **exact string**, and on a developer's
- * machine the app answers to two spellings of the same thing. Configure
- * `http://localhost:3000`, open `http://127.0.0.1:3000`, and the poster is a
- * blank white rectangle with no error on the page and nothing in the server
- * log — it cost an afternoon once. So a loopback origin brings its sibling
- * spelling with it.
+ * `frame-ancestors` matches an origin by **exact string**, port included,
+ * and that is a trap on a developer's machine. The app answers to two
+ * spellings of the same host, and it gets run on whatever port is free:
+ * configure `http://localhost:3000`, open `http://127.0.0.1:3002`, and the
+ * poster is a blank white rectangle — no error on the page, nothing in the
+ * server log, and headers that look perfectly right when you curl them. It
+ * cost an afternoon, twice.
  *
- * Only loopback. A real hostname gets exactly the one origin it was given,
- * which is the whole point of the directive.
+ * So when APP_URL is a loopback address, both spellings are allowed on any
+ * port. Nothing is given away: a loopback origin is by definition the same
+ * machine, and the directive exists to stop a **remote** site framing the
+ * poster.
+ *
+ * A real hostname gets exactly the one origin it was given, port and all,
+ * which is the whole point of the directive. The looseness is a property of
+ * the address, not a setting, so production cannot inherit it by accident.
  */
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+
 export function frameAncestors(appOrigin: string): string[] {
-  const origins = [appOrigin];
+  let url: URL;
   try {
-    const url = new URL(appOrigin);
-    const sibling =
-      url.hostname === 'localhost'
-        ? '127.0.0.1'
-        : url.hostname === '127.0.0.1'
-          ? 'localhost'
-          : null;
-    if (sibling) {
-      url.hostname = sibling;
-      origins.push(url.origin);
-    }
+    url = new URL(appOrigin);
   } catch {
     // A malformed APP_URL is the operator's problem; one origin is the safe
     // thing to answer with.
+    return [appOrigin];
   }
-  return origins;
+
+  if (!LOOPBACK.has(url.hostname)) return [url.origin];
+  return [`${url.protocol}//localhost:*`, `${url.protocol}//127.0.0.1:*`];
 }
 
 /**
