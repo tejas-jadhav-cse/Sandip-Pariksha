@@ -47,8 +47,10 @@ export interface NavItem {
 export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
   student: [
     {labelKey: 'home', href: '/s', icon: House},
+    // No separate "Syllabus" item: its index 308s to the roadmaps (D-103),
+    // so the two led to one page. A student reaches a chapter's quick tests
+    // from that chapter's roadmap.
     {labelKey: 'roadmap', href: '/s/roadmap', icon: Map},
-    {labelKey: 'syllabus', href: '/s/syllabus', icon: BookOpen},
     {labelKey: 'practice', href: '/s/practice', icon: PencilLine},
     {labelKey: 'mocks', href: '/s/practice/mocks', icon: FileText},
     {labelKey: 'live', href: '/s/live', icon: RadioTower},
@@ -87,7 +89,7 @@ export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
 /** Mobile bottom tabs for students (spec §12.2). */
 export const STUDENT_MOBILE_TABS: readonly NavItem[] = [
   {labelKey: 'home', href: '/s', icon: House},
-  {labelKey: 'learn', href: '/s/syllabus', icon: BookOpen},
+  {labelKey: 'learn', href: '/s/roadmap', icon: Map},
   {labelKey: 'practice', href: '/s/practice', icon: PencilLine},
   // 'progressTab', not 'progress': a tab is four thumb-widths wide and the
   // sidebar's 'My progress' does not fit in one.

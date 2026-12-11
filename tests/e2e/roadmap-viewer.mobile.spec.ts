@@ -16,16 +16,23 @@ import {DEMO, signIn} from './helpers/auth';
  */
 
 /**
- * Nothing this viewer draws may sit over the poster (R-1).
+ * Nothing the **viewer** draws may sit over the poster (R-1).
  *
- * Checked as a blanket rule over **every** control rather than a list of the
- * ones that worried us: the credits are at the very foot of a poster, so any
- * floating thing becomes a violation the moment a student pans to the bottom,
- * and the next control somebody adds would not be in a list.
+ * Scoped to the viewer's own region, not the whole page. The app shell's
+ * sticky header is chrome: on a phone the page scrolls and the poster passes
+ * under it, the same as any page content, and a student scrolls back. What
+ * R-1 is about is something that is over the poster *whatever* you do — a
+ * floating toolbar, which is what the zoom controls used to be, parked in
+ * the corner where every poster keeps its credits.
+ *
+ * Still a blanket check over every control inside that region rather than a
+ * list of the ones we worried about: the next control somebody adds would
+ * not be in a list.
  */
 async function nothingOverThePoster(page: Page) {
+  const viewer = page.getByTestId('roadmap-viewer');
   const stage = (await page.getByTestId('roadmap-stage').boundingBox())!;
-  const controls = await page.getByRole('button').all();
+  const controls = await viewer.getByRole('button').all();
 
   for (const control of controls) {
     const box = await control.boundingBox();
@@ -35,7 +42,14 @@ async function nothingOverThePoster(page: Page) {
       box.x + box.width > stage.x &&
       box.y < stage.y + stage.height &&
       box.y + box.height > stage.y;
-    expect(overlaps, `"${(await control.textContent())?.trim()}" is over the poster`).toBe(false);
+    // Named by whatever it has: an icon-only control's text is empty, and
+    // "" is over the poster tells nobody which control to go and look at.
+    const name =
+      (await control.textContent())?.trim() ||
+      (await control.getAttribute('aria-label')) ||
+      (await control.getAttribute('class')) ||
+      '(unnamed)';
+    expect(overlaps, `"${name}" is over the poster`).toBe(false);
   }
 }
 

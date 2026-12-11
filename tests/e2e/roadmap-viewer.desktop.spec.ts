@@ -51,11 +51,14 @@ test('a student opens a chapter roadmap and the poster loads', async ({page}) =>
     timeout: 30_000,
   });
 
-  // R-1: nothing we draw sits over the poster. The credits are at its very
-  // foot, so a floating control is a violation as soon as a student pans to
-  // the bottom — the zoom toolbar used to be exactly that.
+  // R-1: nothing the viewer draws sits over the poster. The credits are at
+  // its very foot, so a floating control is a violation as soon as a student
+  // pans to the bottom — the zoom toolbar used to be exactly that.
+  //
+  // The viewer's own region, not the page: the app shell's sticky header is
+  // chrome that content scrolls under, which is a different thing.
   const stage = (await page.getByTestId('roadmap-stage').boundingBox())!;
-  for (const control of await page.getByRole('button').all()) {
+  for (const control of await page.getByTestId('roadmap-viewer').getByRole('button').all()) {
     const box = await control.boundingBox();
     if (!box) continue;
     const overlaps =

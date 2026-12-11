@@ -482,7 +482,7 @@ export function RoadmapViewer({roadmap, lookAt: opensAt = null}: Props) {
   };
 
   return (
-    <section className={styles.viewer} aria-label={roadmap.title}>
+    <section className={styles.viewer} aria-label={roadmap.title} data-testid="roadmap-viewer">
       <div className={styles.stageWrap}>
         <div
           ref={stage}
