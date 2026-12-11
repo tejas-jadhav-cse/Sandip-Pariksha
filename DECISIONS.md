@@ -1888,3 +1888,40 @@ always been **three** chapter slots, so the denominator was short by one and
 every chapter's content coverage read higher than it was. It is now counted
 from `CHAPTER_SLOTS` and `CONCEPT_SLOTS`: a number that has to be kept in step
 with a list is a number that will not be.
+
+## D-107 — on a roadmap page, a zoom gesture zooms the roadmap
+
+A poster is the content of this screen. Enlarging the window around it —
+header, sidebar, toolbar and all — is never what somebody pressing Ctrl+
+wants, and on a phone the browser's own pinch leaves a student looking at a
+magnified toolbar with the map still too small to read.
+
+So on viewer routes every zoom gesture is caught and routed to the
+whiteboard: Ctrl/Cmd + wheel, a trackpad pinch (which Chrome and Edge report
+as a wheel with `ctrlKey`), Safari's `gesturestart`/`gesturechange`,
+Ctrl/Cmd with `+` `=` `-` `0`, and a two-finger pinch. A plain wheel over the
+whiteboard pans it; everywhere else it scrolls as usual. Ctrl+0 is **fit
+width**, not 100%.
+
+**Only these routes.** Browser zoom is an accessibility feature and every
+other screen keeps it, which a test asserts by checking a Ctrl+wheel on
+`/s/progress` is not `defaultPrevented`.
+
+Three things this needed that are not obvious:
+
+- The listeners are on `window` with `passive: false`. The poster is a
+  cross-origin sandboxed iframe, so a wheel or touch over it belongs to the
+  iframe and never reaches a handler on our side — which is why the page
+  still zoomed with the overlay catching pointers. A listener that cannot
+  call `preventDefault` cannot stop it.
+- The overlay now catches **everything**, not only drags. This replaces
+  "let clicks through when not dragging" from the earlier spec: the posters
+  are static, there is nothing inside to click, and anything that reaches the
+  frame is gone.
+- The overlay holds keyboard focus (`tabIndex=0`, `role="application"`,
+  labelled "Roadmap canvas") and the iframe is taken out of the tab order.
+  Focus inside the frame makes Ctrl+ the frame's key press, and the browser
+  zooms the page.
+
+Zoom chosen from the browser's own menu cannot be intercepted by any page,
+by design. That case is left alone.

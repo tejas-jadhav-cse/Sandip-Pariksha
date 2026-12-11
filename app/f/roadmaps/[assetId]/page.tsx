@@ -1,3 +1,4 @@
+import type {Viewport} from 'next';
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
@@ -16,6 +17,24 @@ import styles from './page.module.css';
  * so, and that a teacher may open any subject's.
  */
 export const dynamic = 'force-dynamic';
+
+/**
+ * No page zoom on a roadmap page (M10A polish, D-107).
+ *
+ * The pinch gesture here zooms the poster, so the browser must not also
+ * zoom the window around it. iOS ignores `userScalable`, which is why the
+ * viewer also calls `preventDefault` on Safari's gesture events — this
+ * covers Android and desktop Chrome, those cover the rest.
+ *
+ * Only this route segment. Page zoom is an accessibility feature and every
+ * other screen in the app keeps it.
+ */
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+};
 
 export default async function RoadmapPreview({params}: {params: Promise<{assetId: string}>}) {
   const {assetId} = await params;

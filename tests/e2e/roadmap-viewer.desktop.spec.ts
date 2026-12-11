@@ -191,3 +191,81 @@ test('another course cannot fetch this roadmap’s files', async ({page}) => {
     (await page.request.get(`/api/roadmaps/${assetId}/print?x=0&y=0&w=400&h=400`)).status(),
   ).toBe(404);
 });
+
+test('a zoom gesture zooms the roadmap and never the page', async ({page}) => {
+  test.slow();
+  await signIn(page, DEMO.science.loginId, DEMO.science.password);
+  await page.goto('/s/roadmap');
+  await page.getByRole('heading', {name: 'Chapter 1 · Advanced Web Designing'}).click();
+  await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
+
+  const stage = page.getByTestId('roadmap-stage');
+  await expect(stage).toBeVisible();
+
+  // The header is the control: if the browser zoomed the page instead, every
+  // one of these would have moved too.
+  const header = page.getByRole('heading', {level: 1});
+  const before = (await header.boundingBox())!;
+  const zoomBefore = Number(await stage.getAttribute('data-zoom'));
+
+  const box = (await stage.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, -200);
+  await page.keyboard.up('Control');
+
+  await expect
+    .poll(async () => Number(await stage.getAttribute('data-zoom')))
+    .toBeGreaterThan(zoomBefore);
+  const afterWheel = (await header.boundingBox())!;
+  expect(Math.round(afterWheel.width), 'the page did not zoom').toBe(Math.round(before.width));
+
+  // Ctrl+plus, Ctrl+minus, Ctrl+0.
+  const zoomed = Number(await stage.getAttribute('data-zoom'));
+  await page.keyboard.press('Control+Equal');
+  await expect
+    .poll(async () => Number(await stage.getAttribute('data-zoom')))
+    .toBeGreaterThan(zoomed);
+
+  const higher = Number(await stage.getAttribute('data-zoom'));
+  await page.keyboard.press('Control+Minus');
+  await expect.poll(async () => Number(await stage.getAttribute('data-zoom'))).toBeLessThan(higher);
+
+  // Ctrl+0 is Fit width, not 100%. Measured by pressing the Width button
+  // first and checking the key returns to exactly that.
+  await page.getByRole('button', {name: 'Width', exact: true}).click();
+  const fitWidth = Number(await stage.getAttribute('data-zoom'));
+  expect(fitWidth).toBeGreaterThan(0);
+
+  await page.keyboard.press('Control+Equal');
+  await expect
+    .poll(async () => Number(await stage.getAttribute('data-zoom')))
+    .toBeGreaterThan(fitWidth);
+
+  await page.keyboard.press('Control+Digit0');
+  await expect.poll(async () => Number(await stage.getAttribute('data-zoom'))).toBe(fitWidth);
+
+  const afterKeys = (await header.boundingBox())!;
+  expect(Math.round(afterKeys.width), 'still no page zoom').toBe(Math.round(before.width));
+});
+
+test('every other page keeps the browser’s own zoom', async ({page}) => {
+  test.slow();
+  await signIn(page, DEMO.science.loginId, DEMO.science.password);
+  await page.goto('/s/progress');
+  await expect(page.getByRole('heading', {name: 'My progress'})).toBeVisible();
+
+  // Page zoom is an accessibility feature. The roadmap is the one screen
+  // where the gesture means something else, and nothing may leak off it.
+  const prevented = await page.evaluate(() => {
+    const event = new WheelEvent('wheel', {
+      deltaY: -200,
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(prevented).toBe(false);
+});

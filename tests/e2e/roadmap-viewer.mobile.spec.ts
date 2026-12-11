@@ -143,6 +143,24 @@ test('one finger pans and two fingers pinch', async ({page}) => {
   await touch('touchEnd', []);
 
   expect(await zoomOf(page), 'pinching together zooms out').toBeLessThan(zoomedIn);
+
+  // And the page itself never zoomed. A browser pinch here would leave a
+  // student looking at a magnified toolbar with the map still too small.
+  const pageScale = await page.evaluate(() => window.visualViewport?.scale ?? 1);
+  expect(pageScale, 'the page did not zoom').toBe(1);
+});
+
+test('the whiteboard holds focus, and the frame is out of the tab order', async ({page}) => {
+  test.slow();
+  await openChapterOne(page);
+
+  // Ctrl+ goes wherever focus is. If that is inside the cross-origin frame
+  // it is the frame's key press and the browser zooms the page, which is
+  // the one thing this screen must not do.
+  const canvas = page.getByRole('application', {name: 'Roadmap canvas'});
+  await expect(canvas).toBeVisible();
+  await expect(canvas).toBeFocused();
+  await expect(page.locator('iframe')).toHaveAttribute('tabindex', '-1');
 });
 
 test('the poster still loads, and the credits are never covered', async ({page}) => {

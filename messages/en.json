@@ -1694,7 +1694,8 @@
     "printThisView": "Print this view",
     "printWhole": "Print all",
     "download": "Download PDF",
-    "practiseChapter": "Practise this chapter"
+    "practiseChapter": "Practise this chapter",
+    "canvas": "Roadmap canvas"
   },
   "roadmapBoard": {
     "title": "Roadmaps",

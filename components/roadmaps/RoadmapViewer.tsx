@@ -56,7 +56,7 @@ interface Camera {
   zoom: number;
 }
 
-const MIN_ZOOM = 0.05;
+const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 4;
 
 /**
@@ -89,6 +89,7 @@ function flatten(items: readonly OutlineItem[], into: OutlineItem[] = []): Outli
 export function RoadmapViewer({roadmap, lookAt: opensAt = null}: Props) {
   const t = useTranslations('roadmap');
   const stage = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
   const [camera, setCamera] = useState<Camera>({x: 0, y: 0, zoom: 0.4});
   const [panel, setPanel] = useState<'map' | 'list'>('map');
   const [isNarrow, setIsNarrow] = useState(false);
@@ -251,36 +252,148 @@ export function RoadmapViewer({roadmap, lookAt: opensAt = null}: Props) {
     }
   };
 
-  /** Zoom about the pointer, so the thing under the cursor stays put. */
-  const onWheel = (event: React.WheelEvent) => {
+  /**
+   * Scales the poster about a point, holding that point still.
+   *
+   * The one place zoom happens. Ctrl+wheel, a trackpad pinch, a Safari
+   * gesture, the keyboard and the toolbar buttons all arrive here, so there
+   * is one definition of what a zoom does and one clamp.
+   *
+   * A point outside the whiteboard — the keyboard, a wheel over the panel —
+   * falls back to the middle of it, which is where somebody not pointing at
+   * anything is looking.
+   */
+  const zoomAbout = useCallback((factor: number, clientX?: number, clientY?: number) => {
     const box = stage.current?.getBoundingClientRect();
     if (!box) return;
-    const pointerX = event.clientX - box.left;
-    const pointerY = event.clientY - box.top;
+
+    const inside =
+      clientX !== undefined &&
+      clientY !== undefined &&
+      clientX >= box.left &&
+      clientX <= box.right &&
+      clientY >= box.top &&
+      clientY <= box.bottom;
+
+    const anchorX = inside ? clientX - box.left : box.width / 2;
+    const anchorY = inside ? clientY - box.top : box.height / 2;
 
     setCamera((was) => {
-      const factor = Math.exp(-event.deltaY * 0.0015);
       const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, was.zoom * factor));
       const ratio = zoom / was.zoom;
       return {
         zoom,
-        x: pointerX - (pointerX - was.x) * ratio,
-        y: pointerY - (pointerY - was.y) * ratio,
+        x: anchorX - (anchorX - was.x) * ratio,
+        y: anchorY - (anchorY - was.y) * ratio,
       };
     });
-  };
+  }, []);
 
-  const zoomBy = (factor: number) => {
-    const box = stage.current?.getBoundingClientRect();
-    setCamera((was) => {
-      const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, was.zoom * factor));
-      if (!box) return {...was, zoom};
-      const ratio = zoom / was.zoom;
-      const cx = box.width / 2;
-      const cy = box.height / 2;
-      return {zoom, x: cx - (cx - was.x) * ratio, y: cy - (cy - was.y) * ratio};
-    });
-  };
+  /** Moves the poster under a plain scroll. */
+  const panBy = useCallback((dx: number, dy: number) => {
+    setCamera((was) => ({...was, x: was.x - dx, y: was.y - dy}));
+  }, []);
+
+  const zoomBy = (factor: number) => zoomAbout(factor);
+
+  /**
+   * Put focus on the whiteboard when the viewer opens.
+   *
+   * Without it the first Ctrl+ of a visit can land on the document with the
+   * iframe focused, and the browser zooms the page instead. `preventScroll`
+   * because focusing must not move the page under the poster.
+   */
+  useEffect(() => {
+    sheet.current?.focus({preventScroll: true});
+  }, []);
+
+  /**
+   * On a roadmap page, a zoom gesture zooms the **roadmap**, not the page.
+   *
+   * A poster is the content here. Enlarging the window around it — header,
+   * sidebar, toolbar and all — is never what somebody pressing Ctrl+ wants,
+   * and on a phone the browser's own pinch leaves a student looking at a
+   * magnified toolbar with the map still too small to read.
+   *
+   * On `window` and only while a viewer is mounted. Browser zoom is an
+   * accessibility feature and every other page in the app keeps it; this is
+   * the one screen where the gesture means something else.
+   *
+   * It has to be `window`, and it has to be `passive: false`. The poster is
+   * a cross-origin sandboxed iframe, so a wheel or a touch over it is the
+   * iframe's event and never reaches a handler on our side of the frame —
+   * which is why browser zoom happened there even with the overlay catching
+   * pointers. A listener that cannot call `preventDefault` cannot stop it.
+   */
+  useEffect(() => {
+    const onWheel = (event: WheelEvent) => {
+      // Ctrl is the wheel-zoom convention; a trackpad pinch arrives as a
+      // wheel with ctrlKey set, which is how Chrome and Edge report it.
+      if (event.ctrlKey || event.metaKey) {
+        event.preventDefault();
+        zoomAbout(Math.exp(-event.deltaY * 0.01), event.clientX, event.clientY);
+        return;
+      }
+
+      // A plain scroll over the whiteboard moves the poster. Elsewhere on
+      // the page — the concept list — it scrolls as usual.
+      const box = stage.current?.getBoundingClientRect();
+      if (!box) return;
+      const over =
+        event.clientX >= box.left &&
+        event.clientX <= box.right &&
+        event.clientY >= box.top &&
+        event.clientY <= box.bottom;
+      if (!over) return;
+
+      event.preventDefault();
+      panBy(event.deltaX, event.deltaY);
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+
+      if (event.key === '+' || event.key === '=') {
+        event.preventDefault();
+        zoomAbout(1.3);
+      } else if (event.key === '-' || event.key === '_') {
+        event.preventDefault();
+        zoomAbout(1 / 1.3);
+      } else if (event.key === '0') {
+        event.preventDefault();
+        fitWidth();
+      }
+    };
+
+    /**
+     * Safari's own pinch, which it reports as gesture events rather than as
+     * a wheel. Without this the page zooms on a Mac trackpad and on iPad.
+     */
+    let gestureScale = 1;
+    const onGestureStart = (event: Event) => {
+      event.preventDefault();
+      gestureScale = 1;
+    };
+    const onGestureChange = (event: Event) => {
+      event.preventDefault();
+      const {scale} = event as Event & {scale?: number};
+      if (typeof scale !== 'number' || scale <= 0) return;
+      zoomAbout(scale / gestureScale);
+      gestureScale = scale;
+    };
+
+    window.addEventListener('wheel', onWheel, {passive: false});
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('gesturestart', onGestureStart as EventListener, {passive: false});
+    window.addEventListener('gesturechange', onGestureChange as EventListener, {passive: false});
+
+    return () => {
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('gesturestart', onGestureStart as EventListener);
+      window.removeEventListener('gesturechange', onGestureChange as EventListener);
+    };
+  }, [zoomAbout, panBy, fitWidth]);
 
   const flat = useMemo(() => flatten(roadmap.outline), [roadmap.outline]);
 
@@ -374,7 +487,6 @@ export function RoadmapViewer({roadmap, lookAt: opensAt = null}: Props) {
         <div
           ref={stage}
           className={styles.stage}
-          onWheel={onWheel}
           data-testid="roadmap-stage"
           data-zoom={zoomPercent}
           data-camera={`${Math.round(camera.x)},${Math.round(camera.y)}`}
@@ -399,15 +511,33 @@ export function RoadmapViewer({roadmap, lookAt: opensAt = null}: Props) {
               sandbox="allow-scripts"
               referrerPolicy="no-referrer"
               loading="eager"
+              // Out of the tab order: focus landing inside the frame would
+              // send Ctrl+ to the frame, where we cannot stop it zooming.
+              tabIndex={-1}
             />
-            {/* Catches drags the frame would otherwise swallow. */}
+            {/*
+             * The sheet over the poster.
+             *
+             * It catches **everything**, not only drags, and that is the
+             * change from the first design: the frame is cross-origin, so
+             * any event that reaches it is gone, and "let clicks through
+             * when not dragging" meant wheel and touch reached the frame and
+             * zoomed the page (D-107). The posters are static — there is
+             * nothing inside to click.
+             *
+             * It is also what holds keyboard focus, so Ctrl+ and Ctrl+0
+             * arrive on our side.
+             */}
             <div
+              ref={sheet}
               className={styles.sheet}
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={endDrag}
               onPointerCancel={endDrag}
-              role="presentation"
+              tabIndex={0}
+              role="application"
+              aria-label={t('canvas')}
             />
             {focusedBox(flat, focused) ? (
               <div
