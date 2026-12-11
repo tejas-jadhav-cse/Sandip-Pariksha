@@ -1442,3 +1442,46 @@ There is also no single "official syllabus PDF" to carry over: M4 only ever
 produced per-chapter and per-concept files. The header button offers the
 **original poster** instead, which is the one document that covers the whole
 syllabus, and the per-chapter files appear where they belong.
+
+## D-86 — a chapter poster is shown, not redrawn
+
+The complete map is drawn natively (D-83) because it is a tree of labels and
+nothing else. A chapter poster is the opposite: every card carries a
+definition, an example, a diagram, a colour and sometimes a whole comparison
+table, all of it the creators' work. Redrawing that would be re-typing
+somebody else's poster into a database and rendering it back worse — and the
+portal does not author content (R-3).
+
+So the poster is the page, deep-zoomed through its tiles, with a hotspot laid
+over each card. The hotspots are real `<button>`s with accessible names, so
+the chapter can be worked through on a keyboard, and the **outline** beside
+them holds every word the poster prints — label, summary, body and callouts —
+so a screen reader, a phone and Ctrl+F all reach the same material. The
+outline is not a lesser view; below 768px it is the default.
+
+**Nothing may cover the credits.** `clipFromCredits` cuts a hotspot short
+where a card runs into the footer, and drops it entirely when there is
+nothing left to show: a hotspot nobody can click is a smaller loss than a
+credit nobody can read (R-1). It is a pure function with its own test,
+including a sweep across the whole footer band, because this is a rule rather
+than a thing to leave to a careful component.
+
+## D-87 — a node's card is cut from a stored copy of the poster, on request
+
+The drawer shows the card as printed. Cutting that out of the tile pyramid
+would mean working out which tiles it spans, stitching them and trimming the
+one-pixel overlap — more code, and wrong in more ways, than keeping the
+original raster.
+
+So the ingest job stores the whole poster once per revision (a few megabytes,
+never downloaded by anyone) and the crop route cuts from it with `sharp` on
+first request, keeping the result. A chapter poster has 141 nodes and most are
+never opened; cutting them all up front would be minutes of work for images
+nobody looks at.
+
+webp cannot hold an edge longer than 16,383px and these posters are 15,800, so
+a taller one is stored smaller rather than refused. The crop route reads the
+stored width off the file instead of assuming `tileScale`, so either case
+lands on the right pixels. A poster ingested before this existed has no stored
+raster: the route answers 404 and the drawer simply has no picture, rather
+than a broken one.

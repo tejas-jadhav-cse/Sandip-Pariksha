@@ -6,7 +6,7 @@ import type {Browser} from 'playwright';
 import {pathToFileURL} from 'node:url';
 import {logger} from '../logger';
 import {putObject} from '../s3';
-import {dziManifestKey, dziPrefix, minimapKey, thumbKey} from './storage';
+import {dziManifestKey, dziPrefix, minimapKey, rasterKey, thumbKey} from './storage';
 import {readDesignSize} from './render';
 
 /**
@@ -29,6 +29,8 @@ const TILE_QUALITY = 80;
 
 /** Chrome refuses a screenshot taller than this, so very tall posters are cut. */
 const MAX_SHOT_HEIGHT = 32000;
+/** webp cannot hold an edge longer than this. */
+const MAX_WEBP_EDGE = 16383;
 
 export interface TileResult {
   imageWidth: number;
@@ -100,6 +102,19 @@ export async function buildTiles(
       .toBuffer();
     const minimapAt = minimapKey(documentId, revision);
     await putObject(minimapAt, minimap, 'image/webp');
+
+    // The whole poster, kept so a node's card can be cut out of it on first
+    // request (§7.3). webp cannot hold an edge longer than 16,383px and our
+    // posters are 15,800, so a taller one is stored smaller rather than
+    // refused; the crop route reads the stored width and scales to it.
+    const posterRaster = await sharp(raster, {limitInputPixels: false})
+      .resize({
+        height: Math.min(meta.height ?? 1, MAX_WEBP_EDGE),
+        withoutEnlargement: true,
+      })
+      .webp({quality: 86})
+      .toBuffer();
+    await putObject(rasterKey(documentId, revision), posterRaster, 'image/webp');
 
     logger.info('roadmap.tiles_built', {
       documentId,

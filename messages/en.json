@@ -113,7 +113,8 @@
       "bookmarks": "Bookmarks and mistakes",
       "learn": "Roadmap",
       "progressTab": "Progress",
-      "roadmap": "Syllabus Roadmap"
+      "roadmap": "Syllabus Roadmap",
+      "chapterRoadmaps": "Chapter Roadmaps"
     },
     "faculty": {
       "dashboard": "Dashboard",
@@ -1676,7 +1677,38 @@
     "shortcuts": "D done · L learning · S skip · R reset · ← → move · Esc close",
     "posterAlt": "{title}, the original poster",
     "notPublished": "Your faculty has not published the roadmap yet.",
-    "goPractice": "Go to practice"
+    "goPractice": "Go to practice",
+    "chaptersTitle": "Chapter Roadmaps",
+    "chaptersHelp": "One poster per chapter, with the definitions, examples and exam tips printed on it.",
+    "openWholeMap": "Open the whole map",
+    "planEyebrow": "PLAN MY REVISION",
+    "planWhy": "Worth {marks} marks in the paper and {percent}% done — the most marks you can still pick up.",
+    "planStart": "Start this chapter",
+    "planStartAt": "Start at {label}",
+    "counts": "{branches} branches · {topics} topics · {subNodes} sub-nodes",
+    "continue": "Continue",
+    "start": "Start",
+    "comingSoon": "Coming soon",
+    "backToChapters": "All chapter roadmaps",
+    "tips": "Tips and tricks ({count})",
+    "compare": "Compare ({count} tables)",
+    "chapterTest": "Chapter test",
+    "contents": "Contents",
+    "confusedConcepts": "Frequently confused concepts",
+    "bookDiagrams": "Diagrams from the book",
+    "comparison": "Comparison",
+    "topicOf": "Topic {index} of {total}",
+    "calloutsHere": "On this card",
+    "cropAlt": "{label}, as printed on the poster",
+    "callout": {
+      "EXAM_TIP": "Exam tip",
+      "MEMORY_TRICK": "Memory trick",
+      "REAL_WORLD": "Real-world example",
+      "FROM_BOOK": "From the book",
+      "ADVANTAGE": "Advantage",
+      "LIMITATION": "Limitation"
+    },
+    "chapterPosterView": "Poster"
   },
   "roadmaps": {
     "title": "Roadmaps",

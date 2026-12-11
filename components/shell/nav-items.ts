@@ -53,6 +53,7 @@ export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
     // quick test and the chapter PDFs — but it is no longer a destination of
     // its own, and it goes away once the roadmap can do both (D-85).
     {labelKey: 'roadmap', href: '/s/roadmap', icon: Map},
+    {labelKey: 'chapterRoadmaps', href: '/s/roadmaps', icon: BookOpen},
     {labelKey: 'practice', href: '/s/practice', icon: PencilLine},
     {labelKey: 'mocks', href: '/s/practice/mocks', icon: FileText},
     {labelKey: 'live', href: '/s/live', icon: RadioTower},

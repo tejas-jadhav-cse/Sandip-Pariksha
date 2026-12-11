@@ -113,7 +113,8 @@
       "bookmarks": "बुकमार्क व चुका",
       "learn": "रोडमॅप",
       "progressTab": "प्रगती",
-      "roadmap": "अभ्यासक्रम रोडमॅप"
+      "roadmap": "अभ्यासक्रम रोडमॅप",
+      "chapterRoadmaps": "प्रकरण रोडमॅप"
     },
     "faculty": {
       "dashboard": "डॅशबोर्ड",
@@ -1676,7 +1677,38 @@
     "shortcuts": "D पूर्ण · L शिकत आहे · S वगळा · R रीसेट · ← → हलवा · Esc बंद",
     "posterAlt": "{title}, मूळ पोस्टर",
     "notPublished": "तुमच्या शिक्षकांनी अद्याप रोडमॅप प्रकाशित केलेला नाही.",
-    "goPractice": "सरावाकडे जा"
+    "goPractice": "सरावाकडे जा",
+    "chaptersTitle": "प्रकरण रोडमॅप",
+    "chaptersHelp": "प्रत्येक प्रकरणासाठी एक पोस्टर — व्याख्या, उदाहरणे आणि परीक्षेच्या टिपांसह.",
+    "openWholeMap": "संपूर्ण नकाशा उघडा",
+    "planEyebrow": "माझी उजळणी योजना",
+    "planWhy": "पेपरमध्ये {marks} गुण आणि {percent}% पूर्ण — इथे सर्वाधिक गुण मिळवता येतील.",
+    "planStart": "हे प्रकरण सुरू करा",
+    "planStartAt": "{label} पासून सुरू करा",
+    "counts": "{branches} शाखा · {topics} घटक · {subNodes} उपघटक",
+    "continue": "पुढे चालू ठेवा",
+    "start": "सुरू करा",
+    "comingSoon": "लवकरच",
+    "backToChapters": "सर्व प्रकरण रोडमॅप",
+    "tips": "टिपा आणि युक्त्या ({count})",
+    "compare": "तुलना ({count} तक्ते)",
+    "chapterTest": "प्रकरण चाचणी",
+    "contents": "अनुक्रमणिका",
+    "confusedConcepts": "नेहमी गोंधळणाऱ्या संकल्पना",
+    "bookDiagrams": "पुस्तकातील आकृत्या",
+    "comparison": "तुलना",
+    "topicOf": "{total} पैकी घटक {index}",
+    "calloutsHere": "या कार्डवर",
+    "cropAlt": "{label}, पोस्टरवर छापल्याप्रमाणे",
+    "callout": {
+      "EXAM_TIP": "परीक्षा टीप",
+      "MEMORY_TRICK": "लक्षात ठेवण्याची युक्ती",
+      "REAL_WORLD": "प्रत्यक्ष उदाहरण",
+      "FROM_BOOK": "पुस्तकातून",
+      "ADVANTAGE": "फायदा",
+      "LIMITATION": "मर्यादा"
+    },
+    "chapterPosterView": "पोस्टर"
   },
   "roadmaps": {
     "title": "रोडमॅप",

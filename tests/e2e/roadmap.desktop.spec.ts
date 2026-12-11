@@ -20,6 +20,7 @@ const PREFIX = 'sci/ch1/e2e-roadmap';
 const LEAVES = ['Alpha leaf', 'Beta leaf', 'Gamma leaf'];
 
 let documentId = '';
+let chapterDocumentId = '';
 
 /**
  * Waits for the screen to be alive, not merely drawn.
@@ -107,12 +108,91 @@ test.beforeAll(async () => {
     });
   }
 
+  // A chapter poster whose sub-nodes carry the SAME keys as the complete
+  // map's leaves. That is what makes a tick on one show on the other (R-4),
+  // and it is the thing worth proving in a browser.
+  const chapterRow = await prisma.chapter.findFirstOrThrow({
+    where: {streamId: stream.id, number: 1, version: {status: 'ACTIVE'}},
+    select: {id: true},
+  });
+  const highestChapter = await prisma.roadmapDocument.findFirst({
+    where: {streamId: stream.id, kind: 'CHAPTER', chapterId: chapterRow.id},
+    orderBy: {revision: 'desc'},
+    select: {revision: true},
+  });
+
+  const poster = await prisma.roadmapDocument.create({
+    data: {
+      streamId: stream.id,
+      kind: 'CHAPTER',
+      chapterId: chapterRow.id,
+      revision: (highestChapter?.revision ?? 0) + 1,
+      status: 'LIVE',
+      title: 'E2E chapter poster',
+      sourceKey: 'roadmaps/e2e-chapter/source.pdf',
+      sourceSha256: 'e2e-chapter',
+      width: 1000,
+      height: 4000,
+      imageWidth: 2000,
+      imageHeight: 8000,
+      dziPrefix: 'roadmaps/e2e-chapter/tiles',
+      creditsBox: {x: 0, y: 3900, w: 1000, h: 60},
+      creditsText: 'Tejas Jadhav · Sai Kannadkar',
+      declaredCounts: {branches: 1, topics: 1, subNodes: 3},
+      foundCounts: {branches: 1, topics: 1, subNodes: 3},
+      uploadedById: faculty.id,
+      publishedAt: new Date(),
+    },
+  });
+  chapterDocumentId = poster.id;
+
+  const posterSection = await prisma.roadmapNode.create({
+    data: {
+      documentId: chapterDocumentId,
+      key: PREFIX,
+      level: 'SECTION',
+      sectionCode: '1.1',
+      label: 'Roadmap under test',
+      summary: 'The branch this test works through.',
+      box: {x: 300, y: 200, w: 220, h: 80},
+      order: 0,
+    },
+  });
+
+  for (const [index, label] of LEAVES.entries()) {
+    await prisma.roadmapNode.create({
+      data: {
+        documentId: chapterDocumentId,
+        key: `${PREFIX}/${label.toLowerCase().replace(/\s+/g, '-')}`,
+        parentId: posterSection.id,
+        level: 'SUBNODE',
+        label,
+        summary: `What ${label} is for.`,
+        box: {x: 600, y: 200 + index * 120, w: 240, h: 100},
+        order: 1 + index,
+      },
+    });
+  }
+
+  await prisma.roadmapCallout.create({
+    data: {
+      documentId: chapterDocumentId,
+      nodeId: posterSection.id,
+      kind: 'EXAM_TIP',
+      text: 'Asked as fill-in-the-blanks every year.',
+      box: {x: 300, y: 300, w: 220, h: 40},
+    },
+  });
+
   await prisma.nodeProgress.deleteMany({where: {key: {startsWith: PREFIX}}});
 });
 
 test.afterAll(async () => {
   const prisma = db();
   await prisma.nodeProgress.deleteMany({where: {key: {startsWith: PREFIX}}});
+  if (chapterDocumentId) {
+    await prisma.roadmapDocument.delete({where: {id: chapterDocumentId}});
+  }
   if (documentId) await prisma.roadmapDocument.delete({where: {id: documentId}});
 });
 
@@ -220,5 +300,61 @@ test.describe('a Std 11 student', () => {
     await page.goto('/s/roadmap');
 
     await expect(page.getByText(/Coming soon/i).first()).toBeVisible();
+  });
+});
+
+test.describe('the chapter roadmaps', () => {
+  test('lists every chapter and says which one to revise next', async ({page}) => {
+    await signIn(page, DEMO.science.loginId, DEMO.science.password);
+    await page.goto('/s/roadmaps');
+
+    await expect(page.getByRole('heading', {name: 'Chapter Roadmaps'})).toBeVisible();
+    await expect(page.getByRole('heading', {name: /Chapter 1 · /})).toBeVisible();
+    await expect(page.getByText('PLAN MY REVISION')).toBeVisible();
+    // R-1: named on the card as well as on the poster.
+    await expect(page.getByText('Tejas Jadhav · Sai Kannadkar').first()).toBeVisible();
+    // A chapter with no poster yet says so rather than disappearing.
+    await expect(page.getByText('Coming soon').first()).toBeVisible();
+  });
+
+  test('a tick on the chapter poster shows on the syllabus roadmap', async ({page}) => {
+    // From a clean slate: the tests above leave ticks behind on purpose.
+    await db().nodeProgress.deleteMany({where: {key: {startsWith: PREFIX}}});
+
+    await signIn(page, DEMO.science.loginId, DEMO.science.password);
+    await open(page, '/s/roadmaps/1');
+
+    await expect(page.getByRole('heading', {name: /Chapter 1 · /})).toBeVisible();
+    await expect(page.getByText('1 branches · 1 topics · 3 sub-nodes')).toBeVisible();
+
+    // The outline rather than the poster: this database has no tiles for a
+    // fixture document, and the outline is a first-class view (§7.3).
+    await page.getByRole('radio', {name: 'List', exact: true}).click();
+    await page.getByRole('treeitem', {name: /Gamma leaf/}).click();
+
+    await expect(page.getByRole('heading', {name: 'Gamma leaf'})).toBeVisible();
+    await page.getByRole('radio', {name: /Done/}).check();
+    await expect(page.getByText('33% done · 1 of 3 topics')).toBeVisible();
+
+    // The same key on the complete map, so the tick is already there.
+    await open(page);
+    await expect(page.getByRole('button', {name: 'Gamma leaf, Done'})).toBeVisible();
+
+    expect(
+      await db().nodeProgress.count({where: {key: `${PREFIX}/gamma-leaf`, status: 'DONE'}}),
+    ).toBe(1);
+  });
+
+  test('shows the poster\u2019s own exam tips', async ({page}) => {
+    await signIn(page, DEMO.science.loginId, DEMO.science.password);
+    await open(page, '/s/roadmaps/1');
+
+    await page.getByRole('button', {name: 'Tips and tricks (1)'}).click();
+    await expect(page.getByText('Asked as fill-in-the-blanks every year.')).toBeVisible();
+  });
+
+  test('a commerce student cannot open a science chapter', async ({page}) => {
+    await signIn(page, DEMO.commerce.loginId, DEMO.commerce.password);
+    expect((await page.request.get('/s/roadmaps/1')).status()).toBe(404);
   });
 });

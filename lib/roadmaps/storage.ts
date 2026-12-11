@@ -48,6 +48,18 @@ export function minimapKey(documentId: string, revision: number): string {
 }
 
 /**
+ * The whole poster as one image, kept only so node crops can be cut from it.
+ *
+ * The tiles cannot serve this: cutting one card out of a pyramid means
+ * finding which tiles it spans, stitching them and trimming the overlap,
+ * which is more code and more wrong than keeping the original around. It is
+ * a few megabytes per revision and nothing ever downloads it.
+ */
+export function rasterKey(documentId: string, revision: number): string {
+  return `${ROADMAP_PREFIX}/${documentId}/r${revision}/poster.webp`;
+}
+
+/**
  * A single node's card, cut out of the raster.
  *
  * Made on first request rather than at ingest: a chapter poster has 142
