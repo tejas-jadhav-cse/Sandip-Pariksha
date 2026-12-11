@@ -1691,6 +1691,9 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "fit": "Fit",
-    "fitWidth": "Width"
+    "fitWidth": "Width",
+    "printThisView": "Print this view",
+    "printWhole": "Print all",
+    "download": "Download PDF"
   }
 }

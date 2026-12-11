@@ -1653,3 +1653,76 @@ gets 1 GB of `/dev/shm` (Chromium dies mid-render on the default 64 MB for a
 page this tall) and a 2 GB ceiling, which is for one ingest because ingest runs
 one at a time. The realtime server stays on Alpine, which needs no browser and
 is a tenth of the size.
+
+## D-95 — printing is three things, and the one that matters is the view
+
+"Print this view" is the main action: the rectangle a student has on the
+whiteboard, on one sheet of A4, turned portrait or landscape to suit its shape.
+That is the print a student has a use for — the branch they are revising, as
+large as a sheet allows. The orientation follows the selection because a wide
+region on a portrait page is reduced to fit the narrow dimension and wastes
+half the paper.
+
+It is built on the server, from the full-size raster the ingest stored, for two
+reasons. The poster is in a cross-origin sandboxed frame, so nothing on our
+side can read its pixels; and the browser's own print dialog would paginate a
+7,900px frame however it liked. Cropping a stored image answers it in
+milliseconds and gives back pixel-for-pixel what was on screen.
+
+"Print all" is the whole poster across A4 **landscape** sheets. Portrait
+reduces a 1,700px poster to about 3.9pt, which is on the page and not readable;
+landscape gets it to 5.7pt (D-90). The A4-portrait whole-poster version is
+gone. "Download PDF" stays the one tall page, which is right on a screen.
+
+Every sheet of all three carries the creators' credits and says which chapter
+it is (R-1), drawn by one shared function — a rule enforced in one place cannot
+be forgotten in one of three copies.
+
+## D-96 — a cut that must cross a card repeats that card whole
+
+Landscape sheets are short enough that a run of cards in two overlapping
+columns can be taller than a page, so there is no row where nothing crosses.
+The rule — cut only at gaps — then has nowhere to go.
+
+What happens instead: the cut prefers the fullest page whose crossed cards can
+all be repeated, and the next page **starts at the top of the highest card the
+cut went through**. The card appears whole on the following sheet rather than
+in two halves, so a reader never has to join two pieces of a definition.
+
+Choosing by fewest-crossings alone was not enough, and the bug it caused is
+worth remembering: a cut that crosses one card looks better than one that
+crosses two, so the planner would happily orphan a card that _would_ have fitted
+on the page in order to cross fewer. The card then fitted on no page at all.
+
+`splitCards` is the rule stated once for both the unit and the browser tests.
+It used to excuse anything overlapping a page marked `forced`, which excused
+every ordinary card near a forced cut along with the one that caused it — a
+test that could not fail. It now excuses only a card taller than any sheet.
+Across all seven posters: zero cards split, and only Chapter 1 needs a forced
+cut.
+
+## D-97 — a loopback APP_URL brings its sibling spelling
+
+`frame-ancestors` matches origins by exact string. Configure
+`http://localhost:3000`, open `http://127.0.0.1:3000`, and the roadmap is a
+blank white rectangle: no error on the page, nothing in the server log, and
+headers that look right when you curl them.
+
+So a loopback origin now authorises both spellings. Only loopback — a real
+hostname gets exactly the one origin it was given, which is the point of the
+directive, and the looseness is a property of the address rather than a setting
+production could inherit by accident.
+
+## D-98 — 'unsafe-eval' inside the sandbox, because the wall is the origin
+
+The design tool's export builds its page by evaluating strings. Without
+`'unsafe-eval'` the poster renders under a red CSP error banner across its own
+title — exactly what R-2 says must never happen to a teacher's work.
+
+It costs nothing. The frame is sandboxed with `allow-scripts` and **not**
+`allow-same-origin` (§6), so the document is in an opaque origin: it cannot
+read the app, cannot touch any cookie or storage, and `connect-src 'self'` in an
+opaque origin resolves to nothing. Arbitrary script execution is already
+granted by `'unsafe-inline'`, which the export also needs, and `eval` is only
+another way to write the same thing. The containment is the origin, not the ban
+on one syntax.

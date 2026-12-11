@@ -109,3 +109,70 @@ test('a student of another course cannot open this roadmap', async ({page}) => {
   const response = await page.goto(scienceUrl);
   expect(response?.status()).toBe(404);
 });
+
+test('the three print actions each hand back a PDF', async ({page}) => {
+  test.slow();
+  await signIn(page, DEMO.science.loginId, DEMO.science.password);
+  await page.goto('/s/roadmap');
+  await page.getByRole('heading', {name: 'Chapter 1 · Advanced Web Designing'}).click();
+  await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
+  const assetId = page.url().split('/').pop()!;
+
+  const isPdf = async (url: string) => {
+    const response = await page.request.get(url);
+    expect(response.status(), url).toBe(200);
+    expect(response.headers()['content-type']).toContain('application/pdf');
+    return Buffer.from(await response.body());
+  };
+
+  // The whole poster, both ways.
+  expect((await isPdf(`/api/roadmaps/${assetId}/file?as=download`)).subarray(0, 5).toString()).toBe(
+    '%PDF-',
+  );
+  expect((await isPdf(`/api/roadmaps/${assetId}/file?as=print`)).subarray(0, 5).toString()).toBe(
+    '%PDF-',
+  );
+
+  // And the region a student has on screen — the main action. The sheet
+  // turns to suit the shape asked for, so a wide selection is landscape and
+  // a tall one is portrait; otherwise half the paper is wasted.
+  const wide = await isPdf(`/api/roadmaps/${assetId}/print?x=250&y=250&w=1200&h=600`);
+  const tall = await isPdf(`/api/roadmaps/${assetId}/print?x=250&y=400&w=500&h=1400`);
+
+  const {PDFDocument} = await import('pdf-lib');
+  const sizeOf = async (bytes: Buffer) => {
+    const pdf = await PDFDocument.load(bytes);
+    expect(pdf.getPageCount(), 'one sheet, always').toBe(1);
+    const {width, height} = pdf.getPage(0).getSize();
+    return width > height ? 'landscape' : 'portrait';
+  };
+  expect(await sizeOf(wide)).toBe('landscape');
+  expect(await sizeOf(tall)).toBe('portrait');
+
+  // A rectangle that runs off the poster is clamped, not an error: a student
+  // can pan past the edge, and whatever their window covered is what arrives.
+  const past = await page.request.get(`/api/roadmaps/${assetId}/print?x=1600&y=7700&w=9000&h=9000`);
+  expect(past.status()).toBe(200);
+
+  // Nonsense is refused rather than guessed at.
+  expect((await page.request.get(`/api/roadmaps/${assetId}/print?x=0&y=0`)).status()).toBe(400);
+});
+
+test('another course cannot fetch this roadmap’s files', async ({page}) => {
+  test.slow();
+  await signIn(page, DEMO.science.loginId, DEMO.science.password);
+  await page.goto('/s/roadmap');
+  await page.getByRole('heading', {name: 'Chapter 1 · Advanced Web Designing'}).click();
+  await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
+  const assetId = page.url().split('/').pop()!;
+
+  await signOut(page);
+  await signIn(page, DEMO.commerce.loginId, DEMO.commerce.password);
+
+  // Scoped the same way the page is: the PDFs are not secret, but "anyone
+  // with the link" is not a rule anybody chose (D-33, D-89).
+  expect((await page.request.get(`/api/roadmaps/${assetId}/file?as=print`)).status()).toBe(404);
+  expect(
+    (await page.request.get(`/api/roadmaps/${assetId}/print?x=0&y=0&w=400&h=400`)).status(),
+  ).toBe(404);
+});

@@ -1691,6 +1691,9 @@
     "zoomIn": "मोठे करा",
     "zoomOut": "लहान करा",
     "fit": "बसवा",
-    "fitWidth": "रुंदी"
+    "fitWidth": "रुंदी",
+    "printThisView": "हे दृश्य छापा",
+    "printWhole": "संपूर्ण छापा",
+    "download": "PDF उतरवा"
   }
 }

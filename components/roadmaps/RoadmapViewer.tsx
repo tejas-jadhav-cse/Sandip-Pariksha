@@ -2,7 +2,7 @@
 
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Button} from '@astryxdesign/core/Button';
-import {Maximize, Minus, Plus} from 'lucide-react';
+import {Download, Maximize, Minus, Plus, Printer} from 'lucide-react';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
@@ -245,6 +245,31 @@ export function RoadmapViewer({roadmap}: Props) {
 
   const zoomPercent = Math.round(camera.zoom * 100);
 
+  /**
+   * Prints exactly what is on the whiteboard.
+   *
+   * The rectangle is worked out here, because only the client knows where
+   * the student has panned to; the sheet is made on the server, because the
+   * frame is cross-origin and nothing on this side can read its pixels.
+   */
+  const printThisView = () => {
+    const box = stage.current?.getBoundingClientRect();
+    if (!box) return;
+    const region = {
+      x: Math.max(0, -camera.x / camera.zoom),
+      y: Math.max(0, -camera.y / camera.zoom),
+      w: Math.min(box.width / camera.zoom, roadmap.width),
+      h: Math.min(box.height / camera.zoom, roadmap.height),
+    };
+    const query = new URLSearchParams({
+      x: String(Math.round(region.x)),
+      y: String(Math.round(region.y)),
+      w: String(Math.round(region.w)),
+      h: String(Math.round(region.h)),
+    });
+    window.open(`/api/roadmaps/${roadmap.id}/print?${query}`, '_blank', 'noopener');
+  };
+
   return (
     <section className={styles.viewer} aria-label={roadmap.title}>
       <div className={styles.stageWrap}>
@@ -328,6 +353,34 @@ export function RoadmapViewer({roadmap}: Props) {
       </div>
 
       <aside className={styles.panel}>
+        <div className={styles.actions}>
+          <Button
+            variant="primary"
+            size="sm"
+            icon={<Printer size={14} />}
+            label={t('printThisView')}
+            onClick={printThisView}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            label={t('printWhole')}
+            onClick={() =>
+              window.open(`/api/roadmaps/${roadmap.id}/file?as=print`, '_blank', 'noopener')
+            }
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            isIconOnly
+            icon={<Download size={14} />}
+            label={t('download')}
+            onClick={() => {
+              window.location.href = `/api/roadmaps/${roadmap.id}/file?as=download`;
+            }}
+          />
+        </div>
+
         <SegmentedControl
           value={panel}
           onChange={(value) => setPanel(value as 'map' | 'list')}
