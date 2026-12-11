@@ -1279,3 +1279,52 @@ bugs — the complete map lists Browsers → Chrome/Firefox/Edge/Safari/Opera
 where the chapter poster's "Browsers" topic is the one node no connector
 reaches. They are enumerated so the review screen can offer them as fuzzy
 matches, which is where the rate goes up.
+
+## D-79 — the tiles are cut from the render, and the revision is in the key
+
+The raster a poster is tiled from comes from the same page its structure
+came from (D-75), not from the uploaded PDF. That is what makes a hotspot's
+box and the pixels under it one measurement rather than two that have to be
+kept in step: there is no PDF-points-to-pixels conversion anywhere, because
+there is no PDF in the path.
+
+Chapter 1 cuts to 1,119 tiles and 2.5 MB at 2×, from a 3290×15800 raster, in
+ten seconds; the complete poster to 1,457. A whole ingest — render, extract,
+tile, persist — is about fifteen seconds against the brief's sixty.
+
+Every derived key carries the document id **and the revision**:
+`roadmaps/<doc>/r3/tiles_files/12/3_4.webp`. Tiles are served `immutable`
+with a year's max-age, which is only safe because publishing a new revision
+writes to new keys rather than overwriting — otherwise a browser holding
+last term's tiles could be handed half of each, and the poster would render
+as two different posters stitched together.
+
+Node crops are cut on first request rather than at ingest. A chapter poster
+has 142 nodes and most are never opened; cutting them all up front would be
+minutes of work for images nobody looks at.
+
+The ingest worker runs **one job at a time**, unlike the other queues' four.
+Each one launches a browser and rasterises something 15,800 pixels tall, and
+four at once would spend several gigabytes doing in parallel what takes
+fifteen seconds in series.
+
+## D-80 — search is indexed twice, on 'simple'
+
+Students search two ways and one index does not serve both. A board term
+typed in full — "datetime-local", "image map" — wants a real full-text
+match; a half-remembered one — "datetim" — wants trigrams. So
+`RoadmapTextLine` carries a generated `tsvector` with a GIN index and a
+`gin_trgm_ops` index on the raw text, and `RoadmapNode` the same over its
+label and summary with the label weighted A.
+
+Generated columns rather than triggers: the vector cannot drift from the
+text, and there is no trigger to forget when a row is updated.
+
+**'simple', not 'english'.** These lines are full of tags and attributes —
+`<input>`, `http-equiv`, `datetime-local` — and the English stemmer mangles
+them. Failing to stem "hosting" to "host" costs less than failing to find
+"<iframe>" at all.
+
+Both were checked against real rows after ingesting both fixtures:
+full-text finds "datetime-local", and trigram answers the typo "datetim"
+with date/Date ranked by similarity.

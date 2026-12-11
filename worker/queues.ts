@@ -13,6 +13,8 @@ export const QUEUE = {
   ANALYTICS: 'analytics',
   /** Server-side auto-submit at an attempt's deadline (spec §10.2). */
   EXAM_DEADLINE: 'exam-deadline',
+  /** Render a roadmap poster and read its structure (M10A §4). */
+  ROADMAP_INGEST: 'roadmap-ingest',
 } as const;
 
 export type QueueName = (typeof QUEUE)[keyof typeof QUEUE];

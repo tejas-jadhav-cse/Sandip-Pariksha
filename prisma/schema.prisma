@@ -179,6 +179,9 @@ model User {
   typeStats         TypeStat[]
 
   @@index([role, status])
+  roadmapUploads   RoadmapDocument[] @relation("RoadmapUploads")
+  roadmapPublishes RoadmapDocument[] @relation("RoadmapPublishes")
+  nodeProgress     NodeProgress[]
 }
 
 model Session {
@@ -233,6 +236,7 @@ model Stream {
   students   StudentProfile[]
   batches    Batch[]
   papers     Paper[]
+  roadmaps   RoadmapDocument[]
 }
 
 model SyllabusVersion {
@@ -267,6 +271,7 @@ model Chapter {
 
   @@unique([versionId, code])
   @@index([versionId, streamId, number])
+  roadmaps RoadmapDocument[]
 }
 
 model Topic {
@@ -741,4 +746,222 @@ model TypeStat {
   possible Float
 
   @@id([userId, qtype])
+}
+
+// ---------------------------------------------------------------------------
+// Roadmaps (M10A)
+//
+// The study side is built from the college's own posters rather than from
+// topics typed into a form (R-3). One poster per chapter plus one for the
+// whole syllabus; the structure is read out of each poster's HTML (D-75) and
+// a teacher checks it and publishes.
+// ---------------------------------------------------------------------------
+
+enum RoadmapKind {
+  /// One mind map of the whole syllabus, chapters on a central spine.
+  COMPLETE
+  /// One "one-shot" poster for a single chapter.
+  CHAPTER
+}
+
+enum RoadmapStatus {
+  PROCESSING
+  NEEDS_REVIEW
+  LIVE
+  ARCHIVED
+  FAILED
+}
+
+enum NodeLevel {
+  /// COMPLETE: chapter, section, group, leaf.
+  CHAPTER
+  SECTION
+  GROUP
+  LEAF
+  /// CHAPTER posters: section, topic, sub-node.
+  TOPIC
+  SUBNODE
+}
+
+enum CalloutKind {
+  EXAM_TIP
+  MEMORY_TRICK
+  REAL_WORLD
+  FROM_BOOK
+  ADVANTAGE
+  LIMITATION
+}
+
+enum RegionKind {
+  COMPARE_TABLE
+  DIAGRAM
+  CREDITS
+  HEADER
+}
+
+enum NodeStatus {
+  DONE
+  LEARNING
+  SKIPPED
+}
+
+model RoadmapDocument {
+  id        String        @id @default(cuid())
+  streamId  String
+  stream    Stream        @relation(fields: [streamId], references: [id])
+  kind      RoadmapKind
+  chapterId String?
+  chapter   Chapter?      @relation(fields: [chapterId], references: [id])
+  /// 1, 2, 3… per (stream, kind, chapter). Published revisions archive the one before.
+  revision  Int
+  status    RoadmapStatus @default(PROCESSING)
+  title     String
+
+  /// The uploaded PDF, kept byte-for-byte and served as "Original poster" (R-2).
+  sourceKey    String
+  sourceSha256 String
+  /// The HTML the structure and the tiles are both read from (D-75).
+  htmlKey      String?
+
+  /// The size the poster declares for itself, in CSS pixels. Everything —
+  /// node boxes, hotspots, tiles — shares this one coordinate space.
+  width  Float
+  height Float
+  /// The raster the tiles were cut from, at `tileScale` times the above.
+  imageWidth  Int
+  imageHeight Int
+  tileScale   Int    @default(2)
+  dziPrefix   String
+  thumbKey    String?
+  minimapKey  String?
+
+  /// What the poster's own header claims, and what we found (§5.2 step 8).
+  declaredCounts Json?
+  foundCounts    Json?
+  /// The creators' footer. Nothing may ever cover it (R-1).
+  creditsBox  Json
+  creditsText String?
+  /// Warnings, timings, orphan list — what the review screen shows.
+  extractionLog Json?
+
+  uploadedById String
+  uploadedBy   User    @relation("RoadmapUploads", fields: [uploadedById], references: [id])
+  publishedById String?
+  publishedBy   User?   @relation("RoadmapPublishes", fields: [publishedById], references: [id])
+  publishedAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  nodes     RoadmapNode[]
+  callouts  RoadmapCallout[]
+  regions   RoadmapRegion[]
+  textLines RoadmapTextLine[]
+
+  @@unique([streamId, kind, chapterId, revision])
+  @@index([streamId, kind, status])
+}
+
+model RoadmapNode {
+  id         String          @id @default(cuid())
+  documentId String
+  document   RoadmapDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  /// The stable slug path progress is keyed by (R-4, D-78). Equal keys on the
+  /// two poster kinds are the same topic, which is how ticking one ticks both.
+  key      String
+  parentId String?
+  parent   RoadmapNode?  @relation("RoadmapNodeTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children RoadmapNode[] @relation("RoadmapNodeTree")
+
+  level       NodeLevel
+  /// As printed on the poster. Never written by us (R-3).
+  label       String
+  sectionCode String?
+  /// The explanatory line the poster prints under the title.
+  summary     String?
+  /// Examples, code and values from the rest of the card.
+  body        String[]
+
+  /// Where the card sits, in the document's coordinate space.
+  box      Json
+  order    Int
+  /// "L" or "R" of the spine, for the complete map's native layout.
+  side     String?
+  /// 1 when a connector gave the parent, lower when geometry did (D-76).
+  confidence Float  @default(1)
+  reviewed   Boolean @default(false)
+
+  /// Question-bank concepts, for the exam badges and Practise (§9).
+  conceptIds String[]
+
+  @@unique([documentId, key])
+  @@index([key])
+  @@index([documentId, level])
+  @@index([parentId])
+}
+
+model RoadmapCallout {
+  id         String          @id @default(cuid())
+  documentId String
+  document   RoadmapDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  nodeId     String?
+  kind       CalloutKind
+  text       String
+  box        Json
+
+  @@index([documentId, kind])
+  @@index([nodeId])
+}
+
+model RoadmapRegion {
+  id         String          @id @default(cuid())
+  documentId String
+  document   RoadmapDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  kind       RegionKind
+  label      String?
+  nodeId     String?
+  box        Json
+
+  @@index([documentId, kind])
+}
+
+/// One row per printed line, so search can land on the exact spot (§8).
+/// The tsvector column and its indexes are added by a raw SQL migration.
+model RoadmapTextLine {
+  id         String          @id @default(cuid())
+  documentId String
+  document   RoadmapDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  nodeId     String?
+  text       String
+  box        Json
+
+  @@index([documentId])
+  @@index([nodeId])
+}
+
+/// A key that moved between revisions, so progress follows it (R-4).
+model RoadmapKeyAlias {
+  oldKey    String   @id
+  newKey    String
+  streamId  String
+  createdAt DateTime @default(now())
+
+  @@index([newKey])
+}
+
+/// A student's own progress through the roadmaps.
+///
+/// Keyed by the slug path, never by a node id, so it survives a re-upload.
+/// "Not started" is the absence of a row and Reset deletes it.
+model NodeProgress {
+  studentId String
+  student   User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  streamId  String
+  key       String
+  status    NodeStatus
+  updatedAt DateTime   @updatedAt
+
+  @@id([studentId, key])
+  @@index([streamId, key])
+  @@index([studentId, status])
 }
