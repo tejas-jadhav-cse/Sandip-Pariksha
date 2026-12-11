@@ -39,15 +39,39 @@ silently skipped — each line says who or what unblocks it.
 
 ## Deferred work
 
-- [ ] **Marathi review** — every string in `messages/mr.json` is a machine draft
-      written during M0. A native speaker must review before go-live
-      (spec §16 i18n). See `messages/README.md`.
+- [ ] **Marathi review** — all 1440 strings in `messages/mr.json` are machine
+      drafts: the M0 ones written then, the M10 analytics, admin and deploy
+      ones as those screens were built. A native speaker must review before
+      go-live (spec §16 i18n). Start with the analytics screens — they carry
+      sentences rather than labels, which is where a machine draft reads
+      wrong. See `messages/README.md`.
+- [ ] **The dev server runs out of memory during the full e2e suite** — it
+      reaches 4–5 GB over fifteen minutes and can be killed partway, which
+      reads as ERR_CONNECTION_REFUSED in whatever spec was running. Not an
+      application fault and not worth chasing while `next dev` is what the
+      suite runs against; CI should run it against a production build.
+- [ ] **Search does not highlight matches** — `/s/search` finds concepts by
+      name and summary (spec §3.1 Phase 1) but does not mark the matched words
+      the way design/SearchMobile.dc.html does. Marking them safely means
+      building the string from pieces rather than interpolating HTML; it waits
+      for the Phase 2 full-text search, which has snippets worth marking.
+- [ ] **No readiness history** — "+6 since last week" recomputes from the
+      mocks that existed then (DECISIONS.md D-71). A real trend line needs a
+      row per student per week; add it when somebody asks for the chart.
+- [ ] **Question health and content-usage correlation** — spec §14.3's Phase 2
+      half. `/f/analytics` has the distribution, the ends of the class, the
+      inactive list and the per-paper report; "too easy / too hard / negative
+      discrimination" and "did opening the notes help" are not there, and are
+      deliberately absent rather than approximated.
+- [ ] **Backup volume is invisible in development** — `/sa/backups` reads
+      `BACKUP_DIR` (`/backups` in production, nothing on a laptop) and says so
+      rather than erroring. Nothing to fix; noted so the empty list is not
+      mistaken for a broken page.
 - [ ] **Domain icons beyond navigation** — the sidebars now use lucide-react
       (DECISIONS.md D-13). Chapter, question-type and status icons still need
       picking as those screens are built.
-- [ ] **Mobile bottom tab bar** — `STUDENT_MOBILE_TABS` is defined in
-      `components/shell/nav-items.ts` but not rendered yet; it arrives with the
-      student home screen (M10).
+- [x] **Mobile bottom tab bar** — rendered in M10 (`components/shell/MobileTabs.tsx`),
+      students only, below 768px.
 - [ ] **`docker/compose.prod.yml`** — Caddy, HTTPS and the service graph are in
       place; the nightly `pg_dump` + object-store mirror backup container, resource
       limits and the restore runbook are M10.

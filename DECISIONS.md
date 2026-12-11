@@ -1019,3 +1019,114 @@ A sleep in an e2e is a bet on a machine. Two full-suite runs failed in the
 same place before this was read as a test bug rather than a product one, so
 it is worth stating: when a spec passes alone and fails in the suite, suspect
 its clock before its subject.
+
+## D-69 — Q7 and Q8 roll up when a teacher marks them, not on submit
+
+The auto-scored sections roll into `ConceptStat` and `TypeStat` inside
+`finishAttempt`. Q7 and Q8 cannot: they have no mark until a teacher gives
+one, days later. Left there, the question-type chart would show six bars and
+two gaps — and those two are twenty of the eighty marks, the exact pair a
+student most needs to see.
+
+So `saveMark` and `recheck` roll up too. Re-marking moves the totals by the
+difference rather than adding the whole mark again; the first mark is the
+only one that adds an attempt and the question's marks to what was offered.
+
+**"Correct" for a written answer is half marks or better.** `ConceptStat`
+counts right-or-wrong, which a five-mark program does not divide into neatly.
+Half is the line between a student who knew the concept and one who did not.
+It feeds the weak-concept list and the heat-map only, never a mark on a
+paper — nothing a student is told out of eighty depends on this threshold.
+
+## D-70 — one analytics source for the student and the teacher
+
+`studentAnalytics` is read by three screens: the student's home, their
+progress page, and a teacher's profile of them. One function, shaped
+differently at each end.
+
+The alternative — a student-facing calculation and a faculty-facing one —
+drifts, and the failure is quiet and awful: a student told 68 and a teacher
+told 71 about the same week makes both of them stop believing the number.
+
+Which meant `studentContext` had to work for a student who is not the one
+signed in. It takes ids now (`studentContextFor`) rather than a `CurrentUser`,
+because the obvious shortcut — build a half-filled user object for the
+student being viewed — is how a permission check eventually gets made against
+the wrong person. The teacher's own authorisation is checked at the page, on
+their own session, before any of this runs.
+
+The private faculty note is the one thing on that screen the student's own
+pages cannot reach: it is selected only by `studentProfile`, never by
+`studentAnalytics`, and it is left out of the student's exported report.
+
+## D-71 — "+6 since last week" moves with mock scores, not with everything
+
+The roll-ups hold one number per concept, not a history of it, so there is no
+honest way to say what a student's concept accuracy was last Tuesday.
+
+Rather than invent one — or quietly drop the line the design asks for — the
+comparison recomputes the readiness score from the mocks that existed a week
+ago and leaves the other two terms as they are. So the delta moves with mock
+scores, which is the term a student actually changes by sitting a paper, and
+it is a true statement about the formula rather than a guess about the past.
+
+With nothing a week old it says so ("Nothing a week old to compare with yet")
+rather than showing +0, which would read as "you have not improved".
+
+Keeping real history would mean a row per student per week. Worth doing when
+somebody asks for a trend line; not worth it for one line of text.
+
+## D-72 — a white button on the dark card, through the tokens
+
+The dark hero cards (a live exam on the student's home, today's exam on the
+faculty dashboard) need a white button, which Astryx has no variant for. A
+secondary button there is a near-black fill on near-black and vanishes — it
+did, in the first screenshots of both screens.
+
+Reaching past the component with a class would have worked and would have
+been the wrong shape: the next Astryx upgrade renames something and the
+button goes dark again with nobody watching.
+
+Instead `--color-accent` and `--color-on-accent` are swapped inside the
+button's wrapper, so Astryx's own primary-button styles resolve to white with
+dark text. No raw colours, no class on a component that does not take one,
+and a theme change still reaches it.
+
+The same trick does not work on the card itself — custom properties resolve
+at use time, so an element that redefines `--color-accent` cannot also draw
+its own background from it. Hence the wrapper.
+
+## D-73 — the backup button asks; it does not back up
+
+`/sa/backups` has a "Back up now" button, and it does not run `pg_dump`.
+
+It writes a request into `Setting`, and the backup container picks it up
+within a minute. The web process would otherwise need the Postgres client in
+its image, write access to a volume it touches for nothing else, and the
+database password in a second place — all so a button could do what a program
+already does every night.
+
+One program is responsible for every backup this system has, which is also
+what makes the retention rule true: the same loop that writes a dump is the
+one that deletes the old ones.
+
+There is no restore button, deliberately. A restore is run on the server with
+the services stopped. A button claiming to do it from a browser would be the
+most expensive lie in the application, and the screen says so and points at
+the README.
+
+## D-74 — /sa is the overview and the health page, not two of them
+
+Spec §12.4's sidebar lists both "Overview" and "System health"; its route
+table lists one page, `/sa`, and describes it as the health tiles.
+
+The first attempt had `/sa` redirect to `/sa/health`. That broke an M2 test
+helper which asserts the super admin lands on `/sa` after signing in — a
+useful thing to have been told, because a redirect also means clicking
+"Overview" lands you on a page whose heading and highlighted nav item both
+say something else.
+
+So there is one page. `/sa` renders the tiles, the services and the counts,
+the sidebar calls it Overview, and the duplicate nav entry is gone. Two
+screens showing the same four numbers under different names is how one of
+them stops being maintained.

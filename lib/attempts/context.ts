@@ -38,9 +38,25 @@ export interface StudentContext {
 export async function studentContext(user: CurrentUser): Promise<StudentContext | null> {
   const student = user.student;
   if (!student) return null;
+  return studentContextFor(user.id, student.streamCode, student.standardIsLive);
+}
 
+/**
+ * The same context for a student who is not the one signed in.
+ *
+ * A teacher reading `/f/students/<id>` has to see exactly what that student
+ * sees, and the way to guarantee that is to run the same code rather than a
+ * second copy of it that drifts. It takes ids, not a fabricated
+ * `CurrentUser` — a half-built user object is how a permission check
+ * eventually gets made against the wrong person.
+ */
+export async function studentContextFor(
+  userId: string,
+  streamCode: string,
+  standardIsLive: boolean,
+): Promise<StudentContext | null> {
   const stream = await prisma.stream.findUnique({
-    where: {code: student.streamCode},
+    where: {code: streamCode},
     select: {id: true, code: true, name: true, standardId: true},
   });
   if (!stream) return null;
@@ -66,12 +82,12 @@ export async function studentContext(user: CurrentUser): Promise<StudentContext 
   if (!blueprint) return null;
 
   return {
-    userId: user.id,
+    userId,
     streamId: stream.id,
     streamCode: stream.code,
     streamName: stream.name,
     versionId: version.id,
-    standardIsLive: student.standardIsLive,
+    standardIsLive,
     blueprint,
     chapters: chapters.map((chapter) => ({
       ...chapter,

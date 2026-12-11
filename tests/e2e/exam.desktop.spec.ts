@@ -127,20 +127,39 @@ test.describe('a full board-pattern paper', () => {
 
     // --- Reload: the answers are the server's, not the page's -------------
     //
-    // Waiting for the save to land, not for a guessed interval. The save is
-    // debounced 800 ms and then has to cross the wire, and on a dev server
-    // busy with another worker that round trip can take longer than any
-    // number written here — which made this fail at the assertion below and
-    // read like lost answers rather than a race in the test.
+    // Waiting for the saves to land, not for a guessed interval. Each is
+    // debounced 800 ms and then has to cross the wire, and on a busy dev
+    // server that round trip takes longer than any number written here —
+    // which made this fail at the assertions below and read like lost
+    // answers rather than a race in the test.
+    //
+    // The CLEARED one is waited for by name. A count of answers is satisfied
+    // by the four that were typed while the clear is still in flight, and
+    // then the reload brings the old value back and the test blames the app.
+    const cleared = await firstQuestionOf(attemptId, 'Q1');
+
     await expect
       .poll(
         async () =>
           db().response.count({
             where: {attemptId, answer: {not: Prisma.DbNull}},
           }),
-        {timeout: 30_000, message: 'the debounced saves must reach the server before the reload'},
+        {timeout: 30_000, message: 'the typed answers must reach the server before the reload'},
       )
-      .toBeGreaterThanOrEqual(5);
+      .toBeGreaterThanOrEqual(4);
+
+    await expect
+      .poll(
+        async () => {
+          const row = await db().response.findUnique({
+            where: {attemptId_questionId: {attemptId, questionId: cleared}},
+            select: {answer: true},
+          });
+          return row === null || row.answer === null;
+        },
+        {timeout: 30_000, message: 'the cleared answer must reach the server before the reload'},
+      )
+      .toBe(true);
 
     await page.reload();
     // A paper under way does not ask for the instructions again.
@@ -373,3 +392,17 @@ test.describe('a paper that ends without the student', () => {
     expect(status).toBe(409);
   });
 });
+
+/** The question id at position 1 of a section, as the paper was built. */
+async function firstQuestionOf(attemptId: string, section: string): Promise<string> {
+  const attempt = await db().attempt.findUniqueOrThrow({
+    where: {id: attemptId},
+    select: {paperId: true},
+  });
+  const item = await db().paperItem.findFirstOrThrow({
+    where: {paperId: attempt.paperId, section},
+    orderBy: {position: 'asc'},
+    select: {questionId: true},
+  });
+  return item.questionId;
+}

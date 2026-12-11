@@ -1,0 +1,451 @@
+/* The analytics screens — design/StudentHome.dc.html, StudentProgress.dc.html,
+ * FacultyDashboard.dc.html, FacultyStudentProfile.dc.html and their mobile
+ * pairs. Astryx tokens only. */
+
+.page {
+  max-width: 1360px;
+}
+
+/* --- Grids the designs use ---------------------------------------------- */
+
+.grid2,
+.grid3,
+.grid4,
+.grid5 {
+  display: grid;
+  gap: var(--spacing-4);
+  align-items: start;
+}
+
+.grid2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* auto-fit, not a fixed three: a student with no live exam and no test
+ * series has two cards in this row, and three fixed columns would leave a
+ * third of the page empty beside them. */
+.grid3 {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.grid4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.grid5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--spacing-3);
+}
+
+/* Two cards wide inside a three-column grid (the live-exam card, the
+ * heat-map, the tests table). */
+.wide {
+  grid-column: span 2;
+}
+
+@media (max-width: 1100px) {
+  .grid5,
+  .grid4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .grid2,
+  .grid3,
+  .grid4,
+  .grid5 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-3);
+  }
+
+  .wide {
+    grid-column: auto;
+  }
+}
+
+/* --- The dark hero card (live exam today) -------------------------------- */
+
+.hero {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-radius: var(--radius-container);
+  padding: var(--spacing-6);
+}
+
+/* The design's muted line on the dark card. --color-text-secondary is tuned
+ * for the light surface and disappears here. */
+.heroMuted {
+  color: var(--color-border-emphasized);
+}
+
+/*
+ * A primary button on the dark card.
+ *
+ * Astryx has no white-on-dark variant, and a secondary button here is a
+ * near-black fill on near-black and vanishes. Rather than reach past the
+ * component with a class, the two tokens it draws itself from are swapped
+ * for this subtree, so Astryx's own primary styles come out white with dark
+ * text — which is exactly what the design asks for.
+ */
+.heroTrack {
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-text-secondary);
+  overflow: hidden;
+}
+
+.heroFill {
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-success);
+}
+
+.onDark {
+  --color-accent: var(--color-background-card);
+  --color-on-accent: var(--color-text-primary);
+}
+
+@media (max-width: 760px) {
+  .hero {
+    padding: var(--spacing-4);
+  }
+}
+
+/* --- KPI tile ------------------------------------------------------------ */
+
+.kpiLabel {
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+}
+
+.kpiValue {
+  font-size: var(--font-size-3xl);
+  line-height: 36px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.kpiValueSm {
+  font-size: var(--font-size-2xl);
+  line-height: 32px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.kpiUnit {
+  font-size: var(--font-size-base);
+  line-height: 20px;
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-regular);
+}
+
+.good {
+  color: var(--color-text-success);
+}
+
+.warn {
+  color: var(--color-text-warning);
+}
+
+.bad {
+  color: var(--color-text-error);
+}
+
+/* --- Bars ---------------------------------------------------------------- */
+
+.barRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--spacing-1) var(--spacing-3);
+  align-items: center;
+}
+
+.barHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+  min-width: 0;
+}
+
+.barCaption {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+}
+
+.barTrack {
+  grid-column: 1;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-background-gray);
+  overflow: hidden;
+}
+
+.barFill {
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}
+
+.barTrailing {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  text-align: right;
+  font-weight: var(--font-weight-semibold);
+  min-width: 44px;
+}
+
+/* --- Accuracy bands (spec §14.2) ----------------------------------------- */
+
+.bandHigh {
+  background: var(--color-success);
+}
+
+.bandMid {
+  background: var(--color-warning);
+}
+
+.bandLow {
+  background: var(--color-error);
+}
+
+.bandNone {
+  background: var(--color-background-gray);
+}
+
+/* --- Column chart -------------------------------------------------------- */
+
+.chart {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.columns {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--spacing-4);
+  padding: 0 var(--spacing-2);
+  border-bottom: 1px solid var(--color-border-emphasized);
+}
+
+/* Their own row under the baseline, so a short chart with small values does
+ * not run its labels through the bars. */
+.columnLabels {
+  display: flex;
+  gap: var(--spacing-4);
+  padding: 0 var(--spacing-2);
+}
+
+.column {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.columnValue {
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.columnBar {
+  width: 100%;
+  max-width: 48px;
+  min-height: 2px;
+  border-radius: var(--radius-inner) var(--radius-inner) 0 0;
+  background: var(--color-neutral);
+}
+
+.columnBarOn {
+  background: var(--color-accent);
+}
+
+.columnLabel {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+/* --- Heat map ------------------------------------------------------------ */
+
+.heatRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1);
+}
+
+.heatCell {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  display: inline-block;
+  flex: none;
+}
+
+.heatLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+  align-items: center;
+}
+
+.heatKey {
+  display: inline-flex;
+  gap: var(--spacing-1);
+  align-items: center;
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+  color: var(--color-text-secondary);
+}
+
+.heatSwatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.heatLine {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr) 48px;
+  gap: var(--spacing-3);
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .heatLine {
+    grid-template-columns: minmax(0, 1fr) 48px;
+  }
+
+  .heatLine > :nth-child(2) {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
+
+/* --- Tables -------------------------------------------------------------- */
+
+.tableScroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-base);
+  line-height: 20px;
+}
+
+.table th {
+  text-align: left;
+  padding: var(--spacing-2) var(--spacing-2) var(--spacing-2) 0;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 10px var(--spacing-2) 10px 0;
+  border-top: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.mono {
+  font-family: var(--font-family-code);
+}
+
+.muted {
+  color: var(--color-text-secondary);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* --- Segmented progress (the test-series card) --------------------------- */
+
+.segments {
+  display: flex;
+  gap: var(--spacing-1);
+}
+
+.segment {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-background-gray);
+}
+
+.segmentDone {
+  background: var(--color-success);
+}
+
+.segmentNow {
+  background: var(--color-accent);
+}
+
+/* --- Small lists --------------------------------------------------------- */
+
+.listRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+  align-items: center;
+}
+
+.alertDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  margin-top: 6px;
+  flex: none;
+  display: inline-block;
+}
+
+.note {
+  padding: var(--spacing-3);
+  border-radius: var(--radius-element);
+  background: var(--color-background-body);
+}
+
+/* --- Phone --------------------------------------------------------------- */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Astryx's TextInput has no date type, so the two audit-log date fields are
+ * native inputs styled to match its controls. */
+.dateInput {
+  height: var(--size-element-lg);
+  padding: 0 var(--spacing-3);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-element);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-base);
+  background: var(--color-background-card);
+  color: var(--color-text-primary);
+}

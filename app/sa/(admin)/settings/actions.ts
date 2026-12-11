@@ -1,0 +1,105 @@
+'use server';
+
+import {revalidatePath} from 'next/cache';
+import {audit} from '@/lib/audit';
+import {requireAction} from '@/lib/auth/current-user';
+import {prisma} from '@/lib/prisma';
+import {invalidateSettings} from '@/lib/settings';
+import type {SettingsView} from '@/components/admin/SettingsScreen';
+
+/**
+ * Saving the global settings (spec §12.4).
+ *
+ * Every value is checked here rather than trusted from the form: these rows
+ * feed the login lockout and the readiness score, and a session timeout of
+ * zero or a negative lock would be a security change made by a typo.
+ */
+
+const KEYS = {
+  collegeName: 'branding.collegeName',
+  appName: 'branding.appName',
+  examDate: 'board.examDate',
+  defaultLanguage: 'i18n.defaultLanguage',
+  showRank: 'analytics.showRank',
+  forcePasswordChange: 'security.forcePasswordChangeOnFirstLogin',
+  sessionTimeoutHours: 'security.sessionTimeoutHours',
+  loginAttempts: 'security.loginAttemptsBeforeLock',
+  loginLockMinutes: 'security.loginLockMinutes',
+  weightConcepts: 'readiness.weightConcepts',
+  weightMocks: 'readiness.weightMocks',
+  weightSyllabus: 'readiness.weightSyllabus',
+} as const;
+
+export async function saveSettingsAction(
+  values: SettingsView,
+): Promise<{ok: boolean; message?: string}> {
+  const user = await requireAction('settings.manage');
+
+  const collegeName = values.collegeName.trim();
+  const appName = values.appName.trim();
+  if (!collegeName || !appName) return {ok: false, message: 'A name cannot be empty.'};
+
+  const examDate = values.examDate.trim();
+  if (examDate && Number.isNaN(new Date(examDate).getTime())) {
+    return {ok: false, message: 'That exam date could not be read.'};
+  }
+
+  const language = values.defaultLanguage === 'mr' ? 'mr' : 'en';
+
+  // Clamped rather than refused: a super admin typing 0 means "as short as
+  // it goes", not "sign everybody out mid-exam".
+  const sessionTimeoutHours = clamp(values.sessionTimeoutHours, 1, 24 * 30);
+  const loginAttempts = clamp(values.loginAttempts, 3, 50);
+  const loginLockMinutes = clamp(values.loginLockMinutes, 1, 24 * 60);
+
+  const weights = {
+    weightConcepts: clamp(values.weightConcepts, 0, 1),
+    weightMocks: clamp(values.weightMocks, 0, 1),
+    weightSyllabus: clamp(values.weightSyllabus, 0, 1),
+  };
+  if (weights.weightConcepts + weights.weightMocks + weights.weightSyllabus === 0) {
+    return {ok: false, message: 'At least one readiness weight must be above zero.'};
+  }
+
+  const next: Record<string, unknown> = {
+    [KEYS.collegeName]: collegeName,
+    [KEYS.appName]: appName,
+    [KEYS.examDate]: examDate,
+    [KEYS.defaultLanguage]: language,
+    [KEYS.showRank]: values.showRank,
+    [KEYS.forcePasswordChange]: values.forcePasswordChange,
+    [KEYS.sessionTimeoutHours]: sessionTimeoutHours,
+    [KEYS.loginAttempts]: loginAttempts,
+    [KEYS.loginLockMinutes]: loginLockMinutes,
+    [KEYS.weightConcepts]: weights.weightConcepts,
+    [KEYS.weightMocks]: weights.weightMocks,
+    [KEYS.weightSyllabus]: weights.weightSyllabus,
+  };
+
+  const before = await prisma.setting.findMany({where: {key: {in: Object.keys(next)}}});
+
+  for (const [key, value] of Object.entries(next)) {
+    await prisma.setting.upsert({
+      where: {key},
+      create: {key, value: value as never},
+      update: {value: value as never},
+    });
+    invalidateSettings(key);
+  }
+
+  await audit({
+    actorId: user.id,
+    action: 'settings.save',
+    entity: 'Setting',
+    before: Object.fromEntries(before.map((row) => [row.key, row.value])) as never,
+    after: next as never,
+  });
+
+  revalidatePath('/sa/settings');
+  return {ok: true};
+}
+
+function clamp(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min;
+  return Math.min(max, Math.max(min, value));
+}

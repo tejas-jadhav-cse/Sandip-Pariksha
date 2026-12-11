@@ -11,7 +11,9 @@ import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {LanguageSwitcher} from '@/components/LanguageSwitcher';
 import {signOut} from '@/lib/auth/actions';
+import {MobileTabs} from './MobileTabs';
 import {NAV_ITEMS, selectedHref, type NavRole} from './nav-items';
+import styles from './RoleShell.module.css';
 
 /**
  * Sidebar + content frame shared by the student, faculty and super-admin
@@ -95,7 +97,14 @@ export function RoleShell({
         </SideNav>
       }
     >
-      {children}
+      {role === 'student' ? (
+        <>
+          <div className={styles.withTabs}>{children}</div>
+          <MobileTabs />
+        </>
+      ) : (
+        children
+      )}
     </AppShell>
   );
 }

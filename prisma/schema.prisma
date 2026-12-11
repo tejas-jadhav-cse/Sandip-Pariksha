@@ -362,6 +362,13 @@ model StudentProfile {
   /// Any extra column the department's export carried (spec §13.5).
   extra          Json?
 
+  /// A teacher's private note on this student (spec §14.2).
+  ///
+  /// Never shown to the student and never exported with their report. It is
+  /// the one field here a student must not be able to read, so nothing that
+  /// builds a student-facing view selects it.
+  facultyNote    String?
+
   batches BatchStudent[]
 
   @@index([streamId, division])

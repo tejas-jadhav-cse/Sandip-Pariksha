@@ -1,5 +1,4 @@
 import {
-  Activity,
   Bookmark,
   BookOpen,
   CalendarDays,
@@ -77,7 +76,6 @@ export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
     {labelKey: 'integrity', href: '/sa/integrity', icon: ShieldCheck},
     {labelKey: 'settings', href: '/sa/settings', icon: Settings},
     {labelKey: 'audit', href: '/sa/audit', icon: ScrollText},
-    {labelKey: 'health', href: '/sa/health', icon: Activity},
     {labelKey: 'backups', href: '/sa/backups', icon: DatabaseBackup},
   ],
 };
@@ -87,7 +85,9 @@ export const STUDENT_MOBILE_TABS: readonly NavItem[] = [
   {labelKey: 'home', href: '/s', icon: House},
   {labelKey: 'learn', href: '/s/syllabus', icon: BookOpen},
   {labelKey: 'practice', href: '/s/practice', icon: PencilLine},
-  {labelKey: 'progress', href: '/s/progress', icon: ChartLine},
+  // 'progressTab', not 'progress': a tab is four thumb-widths wide and the
+  // sidebar's 'My progress' does not fit in one.
+  {labelKey: 'progressTab', href: '/s/progress', icon: ChartLine},
 ];
 
 /**

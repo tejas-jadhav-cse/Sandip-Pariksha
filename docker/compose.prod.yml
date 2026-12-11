@@ -3,8 +3,8 @@
 #   cp .env.example .env     # fill in real secrets and APP_DOMAIN
 #   docker compose -f docker/compose.prod.yml up -d --build
 #
-# Completed in M10: the backup cron service, resource limits and the restore
-# runbook in README.md. Nothing but Caddy publishes a port.
+# Nothing but Caddy publishes a port. The backup service writes nightly into
+# the backups volume; see README.md "Restoring a backup".
 
 name: hsc-it-lms-prod
 
@@ -26,6 +26,8 @@ x-app-env: &app-env
   SUPER_ADMIN_INITIAL_PASSWORD: ${SUPER_ADMIN_INITIAL_PASSWORD}
   NODE_ENV: production
   TZ: Asia/Kolkata
+  # Where /sa/backups looks for the dumps the backup service writes.
+  BACKUP_DIR: /backups
 
 services:
   caddy:
@@ -51,6 +53,15 @@ services:
       dockerfile: docker/Dockerfile.web
     restart: unless-stopped
     environment: *app-env
+    # Read-only: /sa/backups lists what is there and never writes. Taking a
+    # backup is a request the backup service picks up, not something the web
+    # process does itself.
+    volumes:
+      - backups:/backups:ro
+    deploy:
+      resources:
+        limits:
+          memory: 2g
     depends_on:
       postgres:
         condition: service_healthy
@@ -66,6 +77,11 @@ services:
     environment:
       <<: *app-env
       REALTIME_PORT: '4000'
+    # 300 sockets per exam, two concurrent exams (spec §15 Capacity).
+    deploy:
+      resources:
+        limits:
+          memory: 1g
     depends_on:
       redis:
         condition: service_healthy
@@ -77,6 +93,10 @@ services:
     command: ['node_modules/.bin/tsx', 'worker/index.ts']
     restart: unless-stopped
     environment: *app-env
+    deploy:
+      resources:
+        limits:
+          memory: 1g
     depends_on:
       postgres:
         condition: service_healthy
@@ -93,6 +113,21 @@ services:
       TZ: Asia/Kolkata
     volumes:
       - postgres-data:/var/lib/postgresql/data
+    # 600 concurrent exam takers saving every ten seconds (spec §16). The
+    # default 100 connections is enough for the pool sizes here; the shared
+    # buffers are not, on a 16 GB VM.
+    command:
+      - postgres
+      - '-c'
+      - 'shared_buffers=2GB'
+      - '-c'
+      - 'effective_cache_size=6GB'
+      - '-c'
+      - 'max_connections=200'
+    deploy:
+      resources:
+        limits:
+          memory: 6g
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-lms} -d ${POSTGRES_DB:-lms}']
       interval: 10s
@@ -139,8 +174,37 @@ services:
       timeout: 5s
       retries: 10
 
+  # Nightly pg_dump and a tar of the uploads, kept 30 days (spec §16, §19).
+  #
+  # A container on a loop rather than the host's cron: a VM that is rebuilt
+  # should not quietly lose its backups along with its crontab. It also takes
+  # the on-demand backups /sa/backups asks for, so one program is responsible
+  # for every backup this system has.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-lms}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-lms}
+      BACKUP_DIR: /backups
+      UPLOADS_DIR: /uploads
+      RETENTION_DAYS: '30'
+      BACKUP_AT: ${BACKUP_AT:-02:00}
+      TZ: Asia/Kolkata
+    entrypoint: ['/bin/sh', '/backup.sh']
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - backups:/backups
+      - storage-data:/uploads:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   postgres-data:
+  backups:
   redis-data:
   storage-data:
   caddy-data:

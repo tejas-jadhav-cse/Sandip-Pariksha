@@ -1,58 +1,79 @@
-import Link from 'next/link';
-import {getTranslations} from 'next-intl/server';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Button} from '@astryxdesign/core/Button';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
-import {Text} from '@astryxdesign/core/Text';
-import {Placeholder} from '@/components/Placeholder';
-import {checkingQueue} from '@/lib/checking/service';
+import {getFormatter, getTranslations} from 'next-intl/server';
+import {prisma} from '@/lib/prisma';
+import {requireUser} from '@/lib/auth/current-user';
+import {facultyDashboard} from '@/lib/analytics/faculty';
+import {
+  FacultyDashboardScreen,
+  type FacultyDashboardView,
+} from '@/components/analytics/FacultyDashboardScreen';
 
 /**
- * The faculty dashboard is M10's. Until then it carries the one thing that
- * cannot wait for it: the checking queue, because a paper sitting unchecked
- * is a student without a total out of eighty (spec §12.3).
+ * The faculty dashboard (spec §12.3, design/FacultyDashboard.dc.html).
+ *
+ * Everything here is a count over the whole college: a faculty member manages
+ * every student by default (spec §1), and the batch-scope field on their
+ * profile is off at launch.
  */
 
 export const dynamic = 'force-dynamic';
 
 export default async function FacultyDashboardPage() {
-  const t = await getTranslations('checking');
-  const papers = await checkingQueue();
-  const pending = papers.reduce((sum, paper) => sum + paper.pending, 0);
+  const user = await requireUser('/f');
+  const t = await getTranslations('faculty');
+  const format = await getFormatter();
 
-  return (
-    <Stack gap={5}>
-      {pending > 0 ? (
-        <Card padding={5}>
-          <Stack gap={3}>
-            <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
-              <Stack gap={1}>
-                <Heading level={2}>{t('queueTitle')}</Heading>
-                <Text color="secondary">{t('queueSubtitle', {count: pending})}</Text>
-              </Stack>
-              <HStack gap={2} vAlign="center">
-                <Badge variant="warning" label={t('pendingCount', {count: pending})} />
-                <Button as={Link} href="/f/checking" variant="primary" label={t('openQueue')} />
-              </HStack>
-            </HStack>
+  const [data, year] = await Promise.all([
+    facultyDashboard(),
+    prisma.academicYear.findFirst({where: {status: 'OPEN'}, select: {label: true}}),
+  ]);
 
-            <Stack gap={1}>
-              {papers.slice(0, 4).map((paper) => (
-                <HStack key={paper.paperId} gap={3} hAlign="between" vAlign="center">
-                  <Text type="supporting">{paper.title}</Text>
-                  <Text type="supporting" color="secondary">
-                    {t('leftCount', {count: paper.pending})}
-                  </Text>
-                </HStack>
-              ))}
-            </Stack>
-          </Stack>
-        </Card>
-      ) : null}
+  const view: FacultyDashboardView = {
+    name: user.faculty?.name ?? user.loginId,
+    today: format.dateTime(new Date(), {weekday: 'long', day: 'numeric', month: 'long'}),
+    yearLabel: year?.label ?? '',
+    students: data.students,
+    streamSplit:
+      data.byStream.length > 0
+        ? data.byStream.map((stream) => `${stream.name} ${stream.count}`).join(' · ')
+        : t('kpi.noStudents'),
+    activeThisWeek: data.activeThisWeek,
+    activePercent: data.students > 0 ? Math.round((data.activeThisWeek / data.students) * 100) : 0,
+    pendingChecks: data.pendingChecks,
+    pendingPapers: data.pendingPapers,
+    coveragePercent: data.coveragePercent,
+    liveToday: data.liveToday
+      ? {
+          id: data.liveToday.id,
+          title: data.liveToday.title,
+          stateKey: data.liveToday.state,
+          meta: t('liveMeta', {
+            batches: data.liveToday.batchNames.join(', ') || '—',
+            marks: data.liveToday.totalMarks,
+            minutes: data.liveToday.durationMin ?? 0,
+            at: format.dateTime(data.liveToday.scheduledAt, {
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+          }),
+          present: data.liveToday.present,
+          allowed: data.liveToday.allowed,
+        }
+      : null,
+    alerts: data.alerts.map((alert) => ({
+      key: alert.key,
+      tone: alert.tone,
+      text: t(`alert.${alert.messageKey}`, alert.values),
+      href: alert.href,
+    })),
+    queue: data.queue,
+    coverage: data.coverage.map((chapter) => ({
+      code: `${chapter.streamCode}-${chapter.code}`,
+      name: `${chapter.streamName} · ${chapter.name}`,
+      slots: chapter.slots,
+      questions: chapter.approvedQuestions,
+      thin: chapter.approvedQuestions < 60,
+    })),
+  };
 
-      <Placeholder title="Faculty dashboard" milestone="M10" />
-    </Stack>
-  );
+  return <FacultyDashboardScreen view={view} />;
 }

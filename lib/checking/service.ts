@@ -2,6 +2,7 @@ import {AttemptStatus, type PaperKind} from '@prisma/client';
 import {audit} from '../audit';
 import type {CurrentUser} from '../auth/current-user';
 import {type SectionCode} from '../engine/blueprint';
+import {rollUpManualMark} from '../analytics/rollup';
 import {type ManualResponse, manualTotal} from '../engine/score';
 import {prisma} from '../prisma';
 import type {QuestionTypeCode} from '../questions/definition';
@@ -575,7 +576,7 @@ export async function saveMark(
       marksAwarded: true,
       remark: true,
       attempt: {select: {id: true, userId: true, paperId: true, status: true}},
-      question: {select: {marks: true, type: true}},
+      question: {select: {marks: true, type: true, conceptId: true}},
     },
   });
   if (!response || response.attempt.status !== AttemptStatus.SUBMITTED) {
@@ -611,6 +612,17 @@ export async function saveMark(
     entityId: `${input.attemptId}:${input.questionId}`,
     before,
     after: {marksAwarded: marks, remark: input.remark?.trim() || null},
+  });
+
+  // Q7 and Q8 reach the question-type chart only here: nothing else knows
+  // their marks until a teacher gives them (D-69).
+  await rollUpManualMark({
+    userId: response.attempt.userId,
+    conceptId: response.question.conceptId,
+    type: response.question.type,
+    questionMarks: response.question.marks,
+    previousMarks: response.marksAwarded,
+    marks,
   });
 
   const finished = await refreshAttemptTotal(response.attempt.id, response.attempt.userId);
@@ -689,7 +701,7 @@ export async function recheck(
       marksAwarded: true,
       checkedAt: true,
       attempt: {select: {id: true, userId: true}},
-      question: {select: {marks: true}},
+      question: {select: {marks: true, type: true, conceptId: true}},
     },
   });
   if (!response || !response.checkedAt) return {ok: false, reason: 'gone'};
@@ -713,6 +725,17 @@ export async function recheck(
     // The reason lives in the audit row, which is the only place it cannot
     // be edited away later.
     after: {marksAwarded: marks, reason},
+  });
+
+  // A changed mark moves the roll-up by the difference, never by the whole
+  // mark again (D-69).
+  await rollUpManualMark({
+    userId: response.attempt.userId,
+    conceptId: response.question.conceptId,
+    type: response.question.type,
+    questionMarks: response.question.marks,
+    previousMarks: response.marksAwarded,
+    marks,
   });
 
   const after = await refreshAttemptTotal(response.attempt.id, response.attempt.userId);

@@ -1,0 +1,241 @@
+import {AttemptStatus, type PaperKind} from '@prisma/client';
+import {prisma} from '../prisma';
+
+/**
+ * Batch analytics (spec §14.3).
+ *
+ * Four questions a teacher asks about a class rather than a student: how the
+ * marks are spread, who is at each end, who has stopped turning up, and what
+ * one paper did to everybody.
+ *
+ * Question health and content-usage correlation are Phase 2 (spec §3.2) and
+ * are deliberately absent rather than approximated.
+ */
+
+export interface BatchOption {
+  id: string;
+  name: string;
+  students: number;
+}
+
+export interface DistributionBucket {
+  /** "0–9", "10–19"… as a percentage of the paper. */
+  label: string;
+  count: number;
+}
+
+export interface BatchStudentRow {
+  userId: string;
+  prn: string;
+  fullName: string;
+  division: string;
+  attempts: number;
+  average: number | null;
+  lastActiveAt: Date | null;
+  flags: number;
+}
+
+export interface PaperReport {
+  paperId: string;
+  title: string;
+  kind: PaperKind;
+  totalMarks: number;
+  sat: number;
+  average: number | null;
+  distribution: DistributionBucket[];
+}
+
+export interface BatchAnalytics {
+  batch: BatchOption | null;
+  students: BatchStudentRow[];
+  distribution: DistributionBucket[];
+  average: number | null;
+  top: BatchStudentRow[];
+  bottom: BatchStudentRow[];
+  inactive: BatchStudentRow[];
+  papers: PaperReport[];
+}
+
+const BUCKETS = 10;
+const WEEK_MS = 7 * 24 * 3600 * 1000;
+
+export async function batchOptions(): Promise<BatchOption[]> {
+  const batches = await prisma.batch.findMany({
+    select: {id: true, name: true, _count: {select: {students: true}}},
+  });
+
+  // Biggest first, so the page's default is a class with students in it. By
+  // name, the 11th standard's one-student placeholder batch sorts to the top
+  // and a teacher opens an empty screen every morning.
+  return batches
+    .map((batch) => ({id: batch.id, name: batch.name, students: batch._count.students}))
+    .sort((a, b) => b.students - a.students || a.name.localeCompare(b.name));
+}
+
+export async function batchAnalytics(batchId: string): Promise<BatchAnalytics> {
+  const batch = await prisma.batch.findUnique({
+    where: {id: batchId},
+    select: {id: true, name: true, _count: {select: {students: true}}},
+  });
+
+  const empty: BatchAnalytics = {
+    batch: null,
+    students: [],
+    distribution: [],
+    average: null,
+    top: [],
+    bottom: [],
+    inactive: [],
+    papers: [],
+  };
+  if (!batch) return empty;
+
+  const members = await prisma.studentProfile.findMany({
+    where: {batches: {some: {batchId}}},
+    orderBy: {prn: 'asc'},
+    select: {
+      userId: true,
+      prn: true,
+      fullName: true,
+      division: true,
+      user: {select: {lastLoginAt: true}},
+    },
+  });
+  const ids = members.map((member) => member.userId);
+  if (ids.length === 0) return {...empty, batch: {...batch, students: 0}};
+
+  const [attempts, flagRows] = await Promise.all([
+    prisma.attempt.findMany({
+      where: {
+        userId: {in: ids},
+        status: AttemptStatus.SUBMITTED,
+        isPreview: false,
+        scoreTotal: {not: null},
+      },
+      select: {
+        userId: true,
+        paperId: true,
+        scoreTotal: true,
+        paper: {select: {title: true, kind: true, totalMarks: true}},
+      },
+    }),
+    prisma.integrityEvent.groupBy({
+      by: ['attemptId'],
+      where: {attempt: {userId: {in: ids}}, countsAsWarning: true},
+      _count: {_all: true},
+    }),
+  ]);
+
+  // Flags are counted per attempt; roll them up to the student.
+  const attemptOwners = await prisma.attempt.findMany({
+    where: {id: {in: flagRows.map((row) => row.attemptId)}},
+    select: {id: true, userId: true},
+  });
+  const ownerByAttempt = new Map(attemptOwners.map((row) => [row.id, row.userId]));
+  const flagsByUser = new Map<string, number>();
+  for (const row of flagRows) {
+    const userId = ownerByAttempt.get(row.attemptId);
+    if (!userId) continue;
+    flagsByUser.set(userId, (flagsByUser.get(userId) ?? 0) + row._count._all);
+  }
+
+  // --- Per student --------------------------------------------------------
+  const byUser = new Map<string, {marks: number[]; fractions: number[]}>();
+  for (const attempt of attempts) {
+    const entry = byUser.get(attempt.userId) ?? {marks: [], fractions: []};
+    entry.marks.push(attempt.scoreTotal!);
+    if (attempt.paper.totalMarks > 0) {
+      entry.fractions.push(attempt.scoreTotal! / attempt.paper.totalMarks);
+    }
+    byUser.set(attempt.userId, entry);
+  }
+
+  const students: BatchStudentRow[] = members.map((member) => {
+    const entry = byUser.get(member.userId);
+    return {
+      userId: member.userId,
+      prn: member.prn,
+      fullName: member.fullName,
+      division: member.division,
+      attempts: entry?.marks.length ?? 0,
+      // A percentage, not raw marks: a class sits papers of different sizes
+      // and averaging 61/80 with 14/20 would be meaningless.
+      average:
+        entry && entry.fractions.length > 0
+          ? entry.fractions.reduce((sum, value) => sum + value, 0) / entry.fractions.length
+          : null,
+      lastActiveAt: member.user.lastLoginAt,
+      flags: flagsByUser.get(member.userId) ?? 0,
+    };
+  });
+
+  const scored = students.filter((student) => student.average !== null);
+  const ranked = [...scored].sort((a, b) => b.average! - a.average!);
+
+  const since = Date.now() - WEEK_MS;
+
+  // --- Per paper ----------------------------------------------------------
+  const paperGroups = new Map<
+    string,
+    {title: string; kind: PaperKind; total: number; scores: number[]}
+  >();
+  for (const attempt of attempts) {
+    const group = paperGroups.get(attempt.paperId) ?? {
+      title: attempt.paper.title,
+      kind: attempt.paper.kind,
+      total: attempt.paper.totalMarks,
+      scores: [],
+    };
+    group.scores.push(attempt.scoreTotal!);
+    paperGroups.set(attempt.paperId, group);
+  }
+
+  const papers: PaperReport[] = [...paperGroups.entries()]
+    .map(([paperId, group]) => ({
+      paperId,
+      title: group.title,
+      kind: group.kind,
+      totalMarks: group.total,
+      sat: group.scores.length,
+      average:
+        group.scores.length > 0
+          ? group.scores.reduce((sum, score) => sum + score, 0) / group.scores.length
+          : null,
+      distribution: bucket(
+        group.scores.map((score) => (group.total > 0 ? score / group.total : 0)),
+      ),
+    }))
+    // The papers a whole class sat, biggest first: that is what a report is
+    // about, not one student's custom mock.
+    .sort((a, b) => b.sat - a.sat)
+    .slice(0, 8);
+
+  return {
+    batch: {id: batch.id, name: batch.name, students: batch._count.students},
+    students,
+    distribution: bucket(scored.map((student) => student.average!)),
+    average:
+      scored.length > 0
+        ? scored.reduce((sum, student) => sum + student.average!, 0) / scored.length
+        : null,
+    top: ranked.slice(0, 10),
+    bottom: ranked.slice(-10).reverse(),
+    inactive: students.filter(
+      (student) => !student.lastActiveAt || student.lastActiveAt.getTime() < since,
+    ),
+    papers,
+  };
+}
+
+/** Ten buckets of ten percent, which is how a spread of marks is normally read. */
+function bucket(fractions: readonly number[]): DistributionBucket[] {
+  const counts = new Array<number>(BUCKETS).fill(0);
+  for (const fraction of fractions) {
+    const index = Math.min(BUCKETS - 1, Math.max(0, Math.floor(fraction * BUCKETS)));
+    counts[index] = (counts[index] ?? 0) + 1;
+  }
+  return counts.map((count, index) => ({
+    label: `${index * 10}`,
+    count,
+  }));
+}

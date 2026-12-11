@@ -1,0 +1,13 @@
+/* Room under the student's content for the phone tab bar, which is fixed to
+ * the bottom of the viewport and would otherwise cover the last card. */
+
+.withTabs {
+  display: contents;
+}
+
+@media (max-width: 768px) {
+  .withTabs {
+    display: block;
+    padding-bottom: 72px;
+  }
+}

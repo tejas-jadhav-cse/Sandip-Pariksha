@@ -47,6 +47,26 @@ export const SETTING_DEFAULTS = {
   'scoring.q7Counted': 'FIRST_ATTEMPTED' as 'FIRST_ATTEMPTED' | 'BEST',
   /** Strip a trailing full stop from a Q1 answer; never from `.jpg`. */
   'normalisation.ignoreTrailingPunctuation': true,
+
+  /**
+   * The readiness score's three weights (spec §9.4). They are settings
+   * because the formula is a judgement, not a board rule: a college that
+   * cares more about mock scores than coverage can say so without a release.
+   * They do not have to add up to one, and nothing here assumes they do.
+   */
+  'readiness.weightConcepts': 0.6,
+  'readiness.weightMocks': 0.3,
+  'readiness.weightSyllabus': 0.1,
+
+  /**
+   * The HSC IT exam date, shown on the student's home as a countdown
+   * (spec §20 [EXAM DATE]). Empty until the board announces it; the line is
+   * left out rather than guessed.
+   */
+  'board.examDate': '',
+  /** Show a student their rank in the batch (spec §12.4). */
+  'analytics.showRank': false,
+  'branding.logoKey': '',
 } as const;
 
 type SettingKey = keyof typeof SETTING_DEFAULTS;

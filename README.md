@@ -26,7 +26,7 @@ open are recorded in [`DECISIONS.md`](DECISIONS.md); anything deferred is in
 | M7        | Board-style exam screen, integrity, submit, result, review             | **done** |
 | M8        | Q7/Q8 checking: queue, one answer at a time, locks, re-check           | **done** |
 | M9        | Live exams: lobby, control room, realtime, integrity feed, reports     | **done** |
-| M10       | Analytics and dashboards                                               | planned  |
+| M10       | Analytics, dashboards, super-admin, deploy runbook                     | **done** |
 
 Real UI so far: the sign-in screens, `/f/students`, `/f/batches`,
 `/sa/faculty`, `/sa/syllabus`, `/f/content`, `/f/questions` and the student's
@@ -406,7 +406,7 @@ gone wrong.
       this is the whole protocol; a reverse proxy that strips the upgrade
       header fails silently and looks like students not turning up.
 - [ ] **Load-tested on staging at the real class size.**
-      `VUS=350 MINUTES=10 node tests/load/live-exam.mjs` — see below.
+      `node tests/load/staging-check.mjs https://staging.example.edu` — see below.
 - [ ] **A dry run with one class (about 40) on the actual lab PCs.** Browser
       versions and screen sizes in a lab are not what anybody assumes.
 - [ ] Paper built and published, questions reserved if the paper was uploaded
@@ -466,8 +466,12 @@ NEXT_DIST_DIR=.next-build APP_URL=http://127.0.0.1:3100 pnpm start --port 3100
 ```
 
 ```powershell
-VUS=350 MINUTES=10 LOAD_APP_URL=http://127.0.0.1:3100 node tests/load/live-exam.mjs
+node tests/load/staging-check.mjs http://127.0.0.1:3100 350 10
 ```
+
+`staging-check.mjs` is the same test with the arguments the checklist wants:
+URL, students, minutes. It exits non-zero when a budget fails, so it can gate
+a deploy.
 
 ## Checking Q7 and Q8
 
@@ -531,6 +535,14 @@ NEXT_DIST_DIR=.next-build pnpm build
 The same applies to `pnpm test:e2e`, which starts its own dev server unless
 `E2E_BASE_URL` points it at one that is already running.
 
+**The dev server grows while the full suite runs**, to four or five gigabytes
+over about fifteen minutes, and on a machine with other things open it can be
+killed partway through. That shows up as `ERR_CONNECTION_REFUSED` or
+`ECONNRESET` in whichever spec was unlucky — not as a failed assertion. If a
+run fails that way, restart the server and re-run the named spec before
+believing it: it is the server, not the test. Running the suite against a
+production build avoids it entirely.
+
 ## Layout
 
 ```
@@ -587,7 +599,134 @@ then `messages/mr.json`; a unit test fails if the two drift apart.
 
 ## Deployment
 
-Production runs on one Linux VM with `docker/compose.prod.yml` (Caddy terminates
-HTTPS and proxies `/rt/*` to the realtime server). The backup container, the
-migration runbook for moving to the college's own servers, and the pre-exam load
-test are added in M10.
+One Linux VM runs everything: 8 vCPU, 16 GB RAM, 200 GB SSD serves about a
+thousand students including two 300-student live exams (spec §19). Caddy
+terminates HTTPS, proxies `/rt/*` to the realtime server with the websocket
+upgrade intact, and everything else to the web app. Nothing but Caddy
+publishes a port.
+
+### First deploy on a fresh VM
+
+Install Docker Engine and the compose plugin, point your DNS A record at the
+VM, then:
+
+```powershell
+git clone <repo> /opt/it-practice && cd /opt/it-practice
+```
+
+```powershell
+cp .env.example .env
+```
+
+Fill in `.env`. Six values have no safe default and the stack will not work
+without them:
+
+| Variable                                             | What it is                                                 |
+| ---------------------------------------------------- | ---------------------------------------------------------- |
+| `APP_DOMAIN`                                         | the hostname Caddy gets a certificate for                  |
+| `APP_URL` / `REALTIME_URL`                           | `https://<domain>` and `wss://<domain>/rt`                 |
+| `POSTGRES_PASSWORD`                                  | the database password                                      |
+| `SESSION_SECRET`                                     | 32+ random bytes; rotating it signs everybody out          |
+| `TRUSTED_PROXY_SECRET`                               | shared with Caddy so the app can believe `X-Forwarded-For` |
+| `S3_ACCESS_KEY` / `S3_SECRET_KEY`                    | the storage credentials                                    |
+| `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_INITIAL_PASSWORD` | the first account                                          |
+
+```powershell
+docker compose -f docker/compose.prod.yml up -d --build
+```
+
+```powershell
+docker compose -f docker/compose.prod.yml exec web node_modules/.bin/prisma migrate deploy
+```
+
+```powershell
+docker compose -f docker/compose.prod.yml exec web node_modules/.bin/tsx prisma/seed.ts
+```
+
+The seed creates the super admin from `.env` and the standards, streams and
+blueprints. It does **not** create demo students outside development. Sign in
+at `https://<domain>/sa/login`, set up the authenticator, then change
+`SUPER_ADMIN_INITIAL_PASSWORD` in `.env` to something you have not typed into
+a terminal.
+
+Last, check the stack agrees with you:
+
+```powershell
+curl -fsS https://<domain>/api/health && curl -fsS https://<domain>/rt/health
+```
+
+### Updating
+
+```powershell
+git pull && docker compose -f docker/compose.prod.yml up -d --build
+```
+
+```powershell
+docker compose -f docker/compose.prod.yml exec web node_modules/.bin/prisma migrate deploy
+```
+
+Migrations run forward only and are additive; none of them drops a column.
+Take a backup first anyway — `/sa/backups` → **Back up now**, then wait for
+the timestamp to move. **Never update during an exam.** A rebuild restarts the
+realtime server, and every student in the hall reconnects at once.
+
+### Backups
+
+The `backup` container takes a `pg_dump` and a tar of the uploads every night
+at 02:00 IST (`BACKUP_AT` in `.env`), keeps 30 days, and writes into the
+`backups` volume. `/sa/backups` lists what is there, shows when the last one
+finished, and turns red when nothing has been written for a day and a half.
+
+Copy them off the VM. A backup on the same disk as the database is not a
+backup:
+
+```powershell
+rsync -az --delete <vm>:/var/lib/docker/volumes/hsc-it-lms-prod_backups/_data/ /srv/it-practice-backups/
+```
+
+### Restoring a backup
+
+With the services stopped, so nothing writes while the database is being
+replaced. This is run on the server; there is deliberately no button for it.
+
+```powershell
+docker compose -f docker/compose.prod.yml stop web realtime worker backup
+```
+
+```powershell
+docker compose -f docker/compose.prod.yml exec -T postgres sh -c 'gunzip -c /backups/db-YYYYMMDD-HHMMSS.sql.gz | psql -U lms -d lms'
+```
+
+The dump is taken with `--clean --if-exists`, so it drops and recreates every
+object as it goes; the database does not need to be empty first.
+
+Then the uploads, if they are being restored too:
+
+```powershell
+docker compose -f docker/compose.prod.yml run --rm -v hsc-it-lms-prod_storage-data:/restore backup sh -c 'tar -xzf /backups/uploads-YYYYMMDD-HHMMSS.tar.gz -C /restore'
+```
+
+```powershell
+docker compose -f docker/compose.prod.yml start web realtime worker backup
+```
+
+Check `/sa/health` before telling anybody it is back: four services up, and
+the counts where you expect them.
+
+### Moving to the college's own servers
+
+The whole system is the database, the uploads and `.env`. Nothing else is
+state.
+
+1. Take a fresh backup on the old VM and copy both files to the new one.
+2. Bring up the new host through **First deploy** above, but **stop before the
+   seed** — the restore brings the accounts with it.
+3. Restore both files through **Restoring a backup**.
+4. Run `prisma migrate deploy` again: the dump carries the schema it was taken
+   with, which may be older than the code you just deployed.
+5. Sign in as the super admin and check `/sa/health`.
+6. Only now switch DNS. Lower the TTL to 300 seconds a day beforehand so the
+   change takes minutes rather than hours.
+7. Keep the old VM running, untouched, for a week.
+
+Do the move in a holiday week, never within a fortnight of a board exam.
