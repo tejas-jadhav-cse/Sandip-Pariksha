@@ -1,4 +1,5 @@
 import {getEnv} from '../env';
+import {READABLE} from './readable';
 import {prisma} from '../prisma';
 import {subjectForCourse} from '../structure/subject';
 import type {OutlineItem, SearchLine} from './outline';
@@ -22,6 +23,8 @@ import {mintToken} from './token';
 export interface RoadmapCard {
   id: string;
   title: string;
+  /** "SCI-3", for the link to this chapter's quick tests. Null for the map. */
+  chapterCode: string | null;
   /** Null for the subject's complete-syllabus map, which sorts first. */
   chapterNumber: number | null;
   width: number;
@@ -53,7 +56,7 @@ interface Row {
   chapterId: string | null;
 }
 
-type Chapters = Map<string, {number: number; name: string}>;
+type Chapters = Map<string, {number: number; name: string; code: string}>;
 
 /**
  * The chapter each roadmap belongs to, looked up separately.
@@ -65,9 +68,9 @@ type Chapters = Map<string, {number: number; name: string}>;
 async function chaptersFor(subjectId: string): Promise<Chapters> {
   const rows = await prisma.chapter.findMany({
     where: {subjectId},
-    select: {id: true, number: true, name: true},
+    select: {id: true, number: true, name: true, code: true},
   });
-  return new Map(rows.map((row) => [row.id, {number: row.number, name: row.name}]));
+  return new Map(rows.map((row) => [row.id, {number: row.number, name: row.name, code: row.code}]));
 }
 
 function toCard(row: Row, chapters: Chapters): RoadmapCard {
@@ -75,6 +78,7 @@ function toCard(row: Row, chapters: Chapters): RoadmapCard {
   return {
     id: row.id,
     title: titleOf(chapter?.number ?? null, chapter?.name ?? null),
+    chapterCode: chapter?.code ?? null,
     chapterNumber: chapter?.number ?? null,
     width: row.width,
     height: row.height,
@@ -120,7 +124,7 @@ async function subjectForStudent(courseCode: string) {
  */
 async function completeMapOutline(subjectId: string): Promise<OutlineItem[]> {
   const row = await prisma.roadmapAsset.findFirst({
-    where: {subjectId, chapterId: null, status: 'LIVE'},
+    where: {subjectId, chapterId: null, ...READABLE},
     select: {outline: true},
   });
   return Array.isArray(row?.outline) ? (row.outline as unknown as OutlineItem[]) : [];
@@ -132,7 +136,7 @@ export async function roadmapsForCourse(courseCode: string): Promise<RoadmapCard
   if (!subject) return [];
 
   const rows = await prisma.roadmapAsset.findMany({
-    where: {subjectId: subject.id, status: 'LIVE'},
+    where: {subjectId: subject.id, ...READABLE},
     select: {
       id: true,
       status: true,
@@ -163,7 +167,7 @@ export async function roadmapForStudent(
   if (!subject) return null;
 
   const row = await prisma.roadmapAsset.findFirst({
-    where: {id: assetId, subjectId: subject.id, status: 'LIVE'},
+    where: {id: assetId, subjectId: subject.id, ...READABLE},
     select: {
       id: true,
       status: true,
@@ -201,4 +205,32 @@ export async function roadmapForStudent(
     searchText: Array.isArray(row.searchText) ? (row.searchText as unknown as SearchLine[]) : [],
     siblings,
   };
+}
+
+/**
+ * The same roadmap, for a teacher checking it before the class sees it.
+ *
+ * Not scoped by course: a teacher may put up and check any subject's
+ * roadmaps (`roadmaps.manage`), and the caller has already proved they hold
+ * that. It is otherwise the student's view exactly — a preview showing
+ * something else is not a preview.
+ */
+export async function roadmapForFaculty(assetId: string): Promise<RoadmapView | null> {
+  const row = await prisma.roadmapAsset.findFirst({
+    where: {id: assetId, ...READABLE},
+    select: {subjectId: true},
+  });
+  if (!row) return null;
+
+  const subject = await prisma.subject.findUnique({
+    where: {id: row.subjectId},
+    select: {courseId: true},
+  });
+  if (!subject) return null;
+
+  const course = await prisma.stream.findUnique({
+    where: {id: subject.courseId},
+    select: {code: true},
+  });
+  return course ? roadmapForStudent(course.code, assetId) : null;
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import {useMemo, useState, useTransition} from 'react';
+import {ContextBar, type StructureContext} from '../structure/ContextBar';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
@@ -69,7 +70,7 @@ export function QuestionsScreen({
   selected,
   importJob,
   pageSize,
-  subjectName,
+  context,
 }: {
   questions: QuestionRowView[];
   coverage: CoverageRowView[];
@@ -78,7 +79,7 @@ export function QuestionsScreen({
   importJob: ImportView | null;
   pageSize: number;
   /** Which subject's bank this is (M10A §2.1). */
-  subjectName: string | null;
+  context: StructureContext | null;
 }) {
   const t = useTranslations('questions');
   const router = useRouter();
@@ -240,11 +241,7 @@ export function QuestionsScreen({
               : t('subtitle', {count: questions.length})}
           </Text>
           {/* The bank belongs to a subject, not to the course (M10A §2.1). */}
-          {subjectName ? (
-            <Text type="supporting" color="secondary">
-              {t('subjectLabel', {subject: subjectName})}
-            </Text>
-          ) : null}
+          {context ? <ContextBar context={context} /> : null}
         </Stack>
 
         <HStack gap={2} wrap="wrap">

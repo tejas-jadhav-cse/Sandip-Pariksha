@@ -4,6 +4,7 @@ import {prisma} from '../../lib/prisma';
 import {readProgress} from '../../lib/roadmaps/progress';
 import {acceptRoadmapUpload} from '../../lib/roadmaps/service';
 import {listKeys} from '../../lib/s3';
+import {roadmapForStudent, roadmapsForCourse} from '../../lib/roadmaps/viewer';
 import {processRoadmapIngest} from '../../worker/processors/roadmap-ingest';
 
 /**
@@ -42,9 +43,14 @@ interface Target {
 
 async function target(): Promise<Target> {
   const faculty = await prisma.user.findFirstOrThrow({where: {role: 'FACULTY'}});
-  // The last chapter, so this never collides with a roadmap another test or a
-  // demo put on chapter 1.
-  const chapter = await prisma.chapter.findFirstOrThrow({orderBy: {number: 'desc'}});
+
+  // Science's last chapter. Named, not "whichever sorts last": ordering
+  // across every subject put this test's roadmaps into Commerce, where the
+  // board spec then found a roadmap it had not uploaded.
+  const chapter = await prisma.chapter.findFirstOrThrow({
+    where: {stream: {code: 'SCI'}},
+    orderBy: {number: 'desc'},
+  });
   return {subjectId: chapter.subjectId, chapterId: chapter.id, facultyId: faculty.id};
 }
 
@@ -144,6 +150,28 @@ test('a replacement goes live before the old revision is swept', async () => {
   const counts = byRevision(keys);
   expect(counts.get(String(before.revision)) ?? 0).toBe(0);
   expect(counts.get(String(row.revision))).toBe(9);
+});
+
+test('a student still reads a roadmap whose replacement failed', async () => {
+  test.slow();
+  const where = await target();
+
+  // Put one up, then break it with a replacement that cannot render.
+  await ingest(where, 'ch1-folder.zip');
+  const {row} = await ingest(where, 'bad-missing-font.zip');
+  expect(row.status).toBe('FAILED');
+
+  // The row says the last attempt failed. The revision students read is
+  // untouched, so they must still read it — filtering on the status instead
+  // of the revision made the roadmap the class had that morning vanish
+  // because the teacher's second try was missing a font (D-93).
+  const course = await prisma.stream.findFirstOrThrow({where: {code: 'SCI'}});
+  const readable = await roadmapsForCourse(course.code);
+  expect(readable.map((card) => card.id)).toContain(row.id);
+
+  const view = await roadmapForStudent(course.code, row.id);
+  expect(view, 'the viewer still opens it').not.toBeNull();
+  expect(view!.outline.length).toBeGreaterThan(0);
 });
 
 test('a replacement that cannot render leaves the live one alone', async () => {

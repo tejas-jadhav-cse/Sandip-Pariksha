@@ -29,6 +29,18 @@
     text-decoration: underline;
   }
 
+  .practise {
+    display: inline-flex;
+    align-items: center;
+    height: var(--size-element-md);
+    padding: 0 var(--spacing-4);
+    border-radius: var(--radius-full);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-size: var(--font-size-body);
+    text-decoration: none;
+  }
+
   .switcher {
     display: flex;
     gap: var(--spacing-2);

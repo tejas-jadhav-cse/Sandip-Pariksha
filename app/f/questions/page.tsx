@@ -12,6 +12,7 @@ import type {
   StatusCode,
 } from '@/components/questions/types';
 import {requireAction} from '@/lib/auth/current-user';
+import {structureContext} from '@/lib/structure/context';
 import {subjectForCourse} from '@/lib/structure/subject';
 import {prisma} from '@/lib/prisma';
 import {chapterCoverage, listQuestions, readQuestionImport} from '@/lib/questions/service';
@@ -123,13 +124,14 @@ export default async function QuestionsPage({searchParams}: {searchParams: Promi
   );
 
   const coverage = streamId ? await chapterCoverage(streamId) : [];
+  const context = streamId ? await structureContext(streamId) : null;
   const job = query.import ? await readQuestionImport(query.import) : null;
 
   return (
     <QuestionsScreen
       questions={rows as QuestionRowView[]}
       coverage={coverage as CoverageRowView[]}
-      subjectName={subject?.name ?? null}
+      context={context}
       options={options}
       selected={{
         stream: streamId,

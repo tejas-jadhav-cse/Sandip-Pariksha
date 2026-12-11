@@ -247,13 +247,11 @@ A checklist, not a backlog: these are run each time, not finished once.
       alongside `pnpm dev`, or the poster frame is empty. In Docker the
       `roadmaps` service covers it; in development it is a second terminal
       somebody has to remember.
-- [ ] **The faculty context bar is only on the roadmap screens** — M10A §2.1
-      asks for the School › Class › Course › Subject picker at the top of
-      Syllabus, Question bank and Papers too. Those screens already pick the
-      same thing through their own course switchers, and every course has
-      exactly one subject today, so retrofitting them was left out of H2
-      rather than risking M4–M7 behaviour for no change in what a teacher can
-      reach. Worth doing when a course gets its second subject.
+- [ ] **The context bar is a label, not a picker** — M10A §2.1 asks for a
+      School › Class › Course › Subject picker. The bar now says where you
+      are on the question bank, syllabus content and roadmap screens, and
+      each keeps its own course switcher. Making the bar itself the picker
+      waits for a course to have a second subject, which none does.
 - [ ] **No `/f/papers` or `/f/announcements` screen** — both had a sidebar item
       pointing at a route that does not exist, which told a teacher the screen
       was there. The items are removed until the screens are built. Papers

@@ -1,52 +1,18 @@
-import {ComingSoon} from '@/components/syllabus/ComingSoon';
-import {SyllabusIndex} from '@/components/syllabus/SyllabusIndex';
-import type {ChapterCardView} from '@/components/syllabus/student-types';
-import {requireUser} from '@/lib/auth/current-user';
-import {studentSyllabus} from '@/lib/syllabus/student';
+import {redirect} from 'next/navigation';
 
 /**
- * The student's syllabus (spec §12.2).
+ * The syllabus index, which the roadmap index replaced (M10A §5, D-85).
  *
- * A Std 11 student sees "Coming soon" here and on every chapter below it: the
- * standard is built and seeded but not launched (spec §1, §2.5). The check is
- * on the standard rather than on whether there happen to be chapters, so a
- * half-loaded draft syllabus cannot leak out early.
+ * A 308 rather than a rewrite, so a bookmark and a link in somebody's notes
+ * both end up where the chapters actually are now.
+ *
+ * **Only the index.** `/s/syllabus/<chapter>` still answers, because it is
+ * where a concept's quick test lives and the simplified M10A deliberately
+ * gives the roadmap no practise button of its own (D-88): the roadmap is for
+ * reading, the chapter page is for practising, and each links to the other.
+ * Redirecting a student from a working quick test to a page that has none
+ * would be a regression dressed up as progress.
  */
-export default async function StudentSyllabusPage() {
-  const user = await requireUser('/s/syllabus');
-  const student = user.student;
-
-  if (!student || !student.standardIsLive) {
-    return <ComingSoon standardNumber={student?.standardNumber ?? 11} />;
-  }
-
-  const syllabus = await studentSyllabus(user);
-  if (!syllabus) return <ComingSoon standardNumber={student.standardNumber} />;
-
-  const chapters: ChapterCardView[] = syllabus.chapters.map((chapter) => {
-    const conceptSlots = chapter.topics.flatMap((topic) =>
-      topic.concepts.flatMap((concept) => [concept.mindMap, concept.explanation, concept.extra]),
-    );
-    const chapterSlots = [chapter.mindMap, chapter.notes, chapter.practical];
-    const every = [...chapterSlots, ...conceptSlots];
-
-    return {
-      code: chapter.code,
-      number: chapter.number,
-      name: chapter.name,
-      boardMarks: chapter.boardMarks,
-      conceptCount: chapter.conceptCount,
-      doneCount: chapter.doneCount,
-      contentReady: every.filter(Boolean).length,
-      contentTotal: every.length,
-    };
-  });
-
-  return (
-    <SyllabusIndex
-      chapters={chapters}
-      streamName={syllabus.streamName}
-      versionLabel={syllabus.versionLabel}
-    />
-  );
+export default function StudentSyllabusIndex(): never {
+  redirect('/s/roadmap');
 }

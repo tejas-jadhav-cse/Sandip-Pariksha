@@ -3,9 +3,18 @@ import {notFound} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {Heading} from '@astryxdesign/core/Heading';
 import {requireUser} from '@/lib/auth/current-user';
+import {ComingSoon} from '@/components/syllabus/ComingSoon';
 import {RoadmapViewer} from '@/components/roadmaps/RoadmapViewer';
 import {roadmapForStudent} from '@/lib/roadmaps/viewer';
 import styles from './page.module.css';
+
+/** Where a search result asked the viewer to open, if it did. */
+function regionFrom(query: {x?: string; y?: string; w?: string; h?: string}) {
+  const numbers = [query.x, query.y, query.w, query.h].map(Number);
+  if (numbers.some((value) => !Number.isFinite(value))) return null;
+  const [x, y, w, h] = numbers as [number, number, number, number];
+  return w > 0 && h > 0 ? {x, y, w, h} : null;
+}
 
 /**
  * One roadmap on the whiteboard (M10A §5).
@@ -15,12 +24,24 @@ import styles from './page.module.css';
  */
 export const dynamic = 'force-dynamic';
 
-export default async function RoadmapPage({params}: {params: Promise<{assetId: string}>}) {
+export default async function RoadmapPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{assetId: string}>;
+  searchParams: Promise<{x?: string; y?: string; w?: string; h?: string}>;
+}) {
   const {assetId} = await params;
+  const where = await searchParams;
   const user = await requireUser(`/s/roadmap/${assetId}`);
   const t = await getTranslations('roadmap');
 
-  const roadmap = user.student ? await roadmapForStudent(user.student.streamCode, assetId) : null;
+  const student = user.student;
+  if (!student || !student.standardIsLive) {
+    return <ComingSoon standardNumber={student?.standardNumber ?? 11} />;
+  }
+
+  const roadmap = await roadmapForStudent(student.streamCode, assetId);
   if (!roadmap) notFound();
 
   return (
@@ -32,6 +53,14 @@ export default async function RoadmapPage({params}: {params: Promise<{assetId: s
           </Link>
           <Heading level={1}>{roadmap.title}</Heading>
         </div>
+        {roadmap.chapterCode ? (
+          // The roadmap is for reading; the chapter page is where the quick
+          // tests are (D-85). Neither is a dead end.
+          <Link href={`/s/syllabus/${roadmap.chapterCode}`} className={styles.practise}>
+            {t('practiseChapter')}
+          </Link>
+        ) : null}
+
         <nav className={styles.switcher} aria-label={t('otherRoadmaps')}>
           {roadmap.siblings.map((sibling) => (
             <Link key={sibling.id} href={`/s/roadmap/${sibling.id}`} className={styles.chip}>
@@ -41,7 +70,7 @@ export default async function RoadmapPage({params}: {params: Promise<{assetId: s
         </nav>
       </header>
 
-      <RoadmapViewer roadmap={roadmap} />
+      <RoadmapViewer roadmap={roadmap} lookAt={regionFrom(where)} />
     </div>
   );
 }

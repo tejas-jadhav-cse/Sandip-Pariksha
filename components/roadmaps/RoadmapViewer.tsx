@@ -40,6 +40,13 @@ export interface ViewerRoadmap {
 
 interface Props {
   roadmap: ViewerRoadmap;
+  /**
+   * Where to open looking, from a search result's link.
+   *
+   * A student who searched from Home and picked a hit expects to arrive at
+   * it, not at the top of a poster with a search box to type into again.
+   */
+  lookAt?: {x: number; y: number; w: number; h: number} | null;
 }
 
 interface Camera {
@@ -79,7 +86,7 @@ function flatten(items: readonly OutlineItem[], into: OutlineItem[] = []): Outli
   return into;
 }
 
-export function RoadmapViewer({roadmap}: Props) {
+export function RoadmapViewer({roadmap, lookAt: opensAt = null}: Props) {
   const t = useTranslations('roadmap');
   const stage = useRef<HTMLDivElement>(null);
   const [camera, setCamera] = useState<Camera>({x: 0, y: 0, zoom: 0.4});
@@ -119,7 +126,12 @@ export function RoadmapViewer({roadmap}: Props) {
   }, [roadmap.width]);
 
   useEffect(() => {
-    fitWidth();
+    // A link from search wins over the default view; otherwise the whole
+    // width, from the top.
+    if (opensAt) lookAt({text: '', ...opensAt});
+    else fitWidth();
+    // Only on load: a student who then pans away keeps where they went.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitWidth]);
 
   /**

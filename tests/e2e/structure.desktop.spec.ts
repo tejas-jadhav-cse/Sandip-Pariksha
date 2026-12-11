@@ -92,15 +92,24 @@ test('a second subject in a course does not leak into the first one', async ({pa
   try {
     await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
 
-    // The question bank is Information Technology's, and says so.
+    // The question bank is Information Technology's, and the context bar
+    // says so: School › Class › Course › Subject (M10A §2.1).
+    const whereAmI = page.getByRole('navigation', {name: 'Where you are'});
+
     await page.goto('/f/questions?stream=SCI');
     await expect(page.getByRole('heading', {name: 'Question bank'})).toBeVisible();
-    await expect(page.getByText('Subject: Information Technology')).toBeVisible();
+    await expect(whereAmI).toContainText('Information Technology');
+    await expect(whereAmI).toContainText('Science');
     await expect(page.getByText(CHAPTER.name)).toHaveCount(0);
 
     // So is the syllabus content tree.
     await page.goto('/f/content?stream=SCI');
-    await expect(page.getByText('Subject: Information Technology')).toBeVisible();
+    await expect(whereAmI).toContainText('Information Technology');
+    await expect(page.getByText(CHAPTER.name)).toHaveCount(0);
+
+    // And the roadmap board, which is new in H6.
+    await page.goto('/f/roadmaps?course=' + science.id);
+    await expect(whereAmI).toContainText('Information Technology');
     await expect(page.getByText(CHAPTER.name)).toHaveCount(0);
 
     // And so is what a student of that course is given to practise. A

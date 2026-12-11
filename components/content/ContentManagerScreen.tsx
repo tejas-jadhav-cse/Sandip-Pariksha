@@ -1,6 +1,7 @@
 'use client';
 
 import {useState, useTransition} from 'react';
+import {ContextBar, type StructureContext} from '../structure/ContextBar';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
@@ -60,7 +61,9 @@ interface Target {
 export function ContentManagerScreen({
   streams,
   data,
+  context,
 }: {
+  context: StructureContext | null;
   streams: StreamOptionView[];
   data: ContentManagerData | null;
 }) {
@@ -114,11 +117,10 @@ export function ContentManagerScreen({
               total: totals.total,
             })}
           </Text>
-          {/* A course may hold more than one subject; these chapters are one
-              subject's, and until the picker arrives the screen says which. */}
-          <Text type="supporting" color="secondary">
-            {t('subjectLabel', {subject: data.subjectName})}
-          </Text>
+          {/* Where this tree sits: School › Class › Course › Subject (§2.1).
+              A course may hold more than one subject, and these chapters are
+              one subject's. */}
+          {context ? <ContextBar context={context} /> : null}
         </Stack>
         <HStack gap={2} wrap="wrap" vAlign="center">
           {streams.length > 1 ? (

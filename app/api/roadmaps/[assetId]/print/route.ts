@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {READABLE} from '@/lib/roadmaps/readable';
 import {requireUser} from '@/lib/auth/current-user';
 import {can} from '@/lib/rbac';
 import {prisma} from '@/lib/prisma';
@@ -61,7 +62,7 @@ export async function GET(
   const row = await prisma.roadmapAsset.findFirst({
     where: {
       id: assetId,
-      status: 'LIVE',
+      ...READABLE,
       // Faculty and the super admin may print any subject's; a student only
       // their own course's.
       ...(subject ? {subjectId: subject.id} : {}),

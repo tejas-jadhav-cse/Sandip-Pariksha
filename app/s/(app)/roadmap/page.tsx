@@ -6,6 +6,7 @@ import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Text} from '@astryxdesign/core/Text';
 import {requireUser} from '@/lib/auth/current-user';
+import {ComingSoon} from '@/components/syllabus/ComingSoon';
 import {roadmapsForCourse} from '@/lib/roadmaps/viewer';
 import styles from './page.module.css';
 
@@ -20,7 +21,15 @@ export const dynamic = 'force-dynamic';
 export default async function RoadmapIndex() {
   const user = await requireUser('/s/roadmap');
   const t = await getTranslations('roadmap');
-  const roadmaps = user.student ? await roadmapsForCourse(user.student.streamCode) : [];
+
+  // Std 11 is built and seeded but not launched, so every content area says
+  // so (spec §1, §2.5) — and this is now where /s/syllabus sends everybody.
+  const student = user.student;
+  if (!student || !student.standardIsLive) {
+    return <ComingSoon standardNumber={student?.standardNumber ?? 11} />;
+  }
+
+  const roadmaps = await roadmapsForCourse(student.streamCode);
 
   return (
     <div className={styles.page}>

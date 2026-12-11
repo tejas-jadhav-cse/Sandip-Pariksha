@@ -39,6 +39,24 @@ export interface SearchView {
     topicNumber: string;
   }[];
   notes: {id: string; title: string; chapterCode: string | null}[];
+  /**
+   * Hits on the roadmap posters.
+   *
+   * These come first in the results. The posters hold far more of what a
+   * chapter covers than the seeded syllabus does, so for most searches they
+   * are the answer — and a student who finds the thing on the map can see
+   * what it sits next to, which a list cannot show.
+   */
+  roadmaps: {
+    assetId: string;
+    roadmapTitle: string;
+    label: string;
+    trail: string[];
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  }[];
 }
 
 export function SearchScreen({view}: {view: SearchView}) {
@@ -74,18 +92,46 @@ export function SearchScreen({view}: {view: SearchView}) {
 
       {view.query.length < 2 ? (
         <EmptyState title={t('startTitle')} description={t('startBody')} />
-      ) : view.concepts.length + view.notes.length === 0 ? (
+      ) : view.concepts.length + view.notes.length + view.roadmaps.length === 0 ? (
         <EmptyState title={t('noneTitle', {query: view.query})} description={t('noneBody')} />
       ) : (
         <Stack gap={4}>
           <HStack gap={2} wrap="wrap">
             <Badge
               variant="neutral"
-              label={t('countAll', {count: view.concepts.length + view.notes.length})}
+              label={t('countAll', {
+                count: view.concepts.length + view.notes.length + view.roadmaps.length,
+              })}
             />
             <Badge variant="info" label={t('countConcepts', {count: view.concepts.length})} />
             <Badge variant="purple" label={t('countNotes', {count: view.notes.length})} />
+            <Badge variant="green" label={t('countRoadmaps', {count: view.roadmaps.length})} />
           </HStack>
+
+          {view.roadmaps.length > 0 ? (
+            <Stack gap={3}>
+              <span className={styles.kpiLabel}>{t('roadmaps')}</span>
+              {view.roadmaps.map((hit) => (
+                <Card key={`${hit.assetId}-${hit.x}-${hit.y}`} padding={4}>
+                  <Stack gap={2}>
+                    <Text type="supporting" color="secondary">
+                      {[hit.roadmapTitle, ...hit.trail].join(' · ')}
+                    </Text>
+                    <Heading level={3}>{hit.label}</Heading>
+                    <HStack gap={2} wrap="wrap">
+                      <Button
+                        as={Link}
+                        // The viewer reads these and opens looking at it.
+                        href={`/s/roadmap/${hit.assetId}?x=${Math.round(hit.x)}&y=${Math.round(hit.y)}&w=${Math.round(hit.w)}&h=${Math.round(hit.h)}`}
+                        label={t('openOnMap')}
+                        size="sm"
+                      />
+                    </HStack>
+                  </Stack>
+                </Card>
+              ))}
+            </Stack>
+          ) : null}
 
           {view.concepts.length > 0 ? (
             <Stack gap={3}>

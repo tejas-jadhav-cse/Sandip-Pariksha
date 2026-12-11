@@ -125,7 +125,8 @@
       "checking": "Q7/Q8 checking",
       "analytics": "Student analytics",
       "flags": "Integrity flags",
-      "structure": "Structure"
+      "structure": "Structure",
+      "roadmaps": "Roadmaps"
     },
     "superAdmin": {
       "overview": "Overview",
@@ -1302,7 +1303,10 @@
     "concepts": "Concepts",
     "notes": "In notes",
     "conceptWhere": "{chapter} · {topic}",
-    "open": "Open"
+    "open": "Open",
+    "roadmaps": "On the roadmaps",
+    "countRoadmaps": "{count} on roadmaps",
+    "openOnMap": "Show me on the map"
   },
   "progress": {
     "title": "My progress",
@@ -1694,6 +1698,42 @@
     "fitWidth": "Width",
     "printThisView": "Print this view",
     "printWhole": "Print all",
-    "download": "Download PDF"
+    "download": "Download PDF",
+    "practiseChapter": "Practise this chapter"
+  },
+  "roadmapBoard": {
+    "title": "Roadmaps",
+    "subject": "Subject: {name}",
+    "course": "Course",
+    "upload": "Upload",
+    "replace": "Replace",
+    "uploadMany": "Upload a folder of roadmaps",
+    "preview": "Preview",
+    "previewBadge": "Teacher preview",
+    "backToBoard": "← All roadmaps",
+    "live": "Live",
+    "processing": "Rendering",
+    "failed": "That upload could not be used",
+    "empty": "None yet",
+    "working": "Working…",
+    "queued": "{title} is rendering. It appears for students when it is done.",
+    "liveDetail": "{concepts} concepts · {width}×{height} · revision {revision}",
+    "bulkDone": "{count, plural, one {# roadmap} other {# roadmaps}} queued.",
+    "bulkPartly": "{done} queued. These were not: {left}",
+    "seed": "Seed syllabus",
+    "seedTitle": "Seed chapter {chapter} · {name} from its roadmap",
+    "seedConfirm": "Add these to the syllabus",
+    "cancel": "Cancel",
+    "seeded": "Added {topics} topics and {concepts} concepts.",
+    "seedNothing": "The syllabus already matches this roadmap.",
+    "seedSummary": "This adds {topics} topics and {concepts} concepts, and renames {renamed}.",
+    "seedNewTopics": "New topics",
+    "seedNewConcepts": "New concepts under existing topics",
+    "seedRenamed": "Renamed",
+    "seedConceptCount": "({count} concepts)",
+    "seedOrphans": "In the syllabus, not on this roadmap",
+    "seedOrphansWhy": "These are left exactly as they are. They may carry questions and student answers, so removing them is your decision, not the roadmap’s.",
+    "lastUploadFailed": "Last upload failed",
+    "replacementFailed": "Students still see the previous roadmap. The replacement failed: {reason}"
   }
 }

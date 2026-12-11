@@ -1,6 +1,7 @@
 import {requireUser} from '@/lib/auth/current-user';
 import {studentContext} from '@/lib/attempts/context';
 import {searchSyllabus} from '@/lib/analytics/search';
+import {searchRoadmaps} from '@/lib/roadmaps/search';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
 import {SearchScreen} from '@/components/analytics/SearchScreen';
 
@@ -21,7 +22,10 @@ export default async function SearchPage({searchParams}: {searchParams: Promise<
   }
 
   const {q} = await searchParams;
-  const results = await searchSyllabus(context, q ?? '');
+  const [results, roadmaps] = await Promise.all([
+    searchSyllabus(context, q ?? ''),
+    searchRoadmaps(user.student?.streamCode ?? '', q ?? ''),
+  ]);
 
   return (
     <SearchScreen
@@ -33,6 +37,7 @@ export default async function SearchPage({searchParams}: {searchParams: Promise<
           title: note.title,
           chapterCode: note.chapterCode,
         })),
+        roadmaps,
       }}
     />
   );

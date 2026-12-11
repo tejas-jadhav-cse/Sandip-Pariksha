@@ -5,6 +5,7 @@ import {
   dropSelfNamed,
   pruneBenefitChildren,
 } from '../../lib/roadmaps/outline-clean';
+import {targetFromFileName} from '../../lib/roadmaps/file-names';
 
 /**
  * Tidying the concept list (owner's review of EXTRACTED-LISTS.md).
@@ -130,5 +131,33 @@ describe('borrowSectionCodes', () => {
   it('does nothing when there is no complete map yet', () => {
     const chapter = [node('Web designing')];
     expect(labels(borrowSectionCodes(chapter, []))).toEqual(['Web designing']);
+  });
+});
+
+describe('targetFromFileName', () => {
+  it('reads the chapter a teacher’s export is named after', () => {
+    for (const [name, number] of [
+      ['XII-Sci-Ch3.html', 3],
+      ['chapter-5.zip', 5],
+      ['Ch 2 roadmap.html', 2],
+      ['sci_chap_11_final.html', 11],
+    ] as const) {
+      expect(targetFromFileName(name), name).toEqual({chapterNumber: number});
+    }
+  });
+
+  it('recognises the whole-subject map', () => {
+    for (const name of ['XII-Sci-Complete-Syllabus.html', 'full map.zip', 'overview.html']) {
+      expect(targetFromFileName(name), name).toEqual({complete: true});
+    }
+  });
+
+  it('refuses to guess', () => {
+    // A roadmap filed under the wrong chapter is worse than one not filed at
+    // all: nothing says it is wrong, and a student revising chapter 3 gets
+    // chapter 5. These come back for the teacher to place.
+    for (const name of ['roadmap.html', 'final-v2.zip', 'Untitled.html', '2026.html']) {
+      expect(targetFromFileName(name), name).toBeNull();
+    }
   });
 });

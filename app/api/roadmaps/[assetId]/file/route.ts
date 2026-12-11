@@ -1,4 +1,5 @@
 import {requireUser} from '@/lib/auth/current-user';
+import {READABLE} from '@/lib/roadmaps/readable';
 import {prisma} from '@/lib/prisma';
 import {can} from '@/lib/rbac';
 import {roadmapKeys} from '@/lib/roadmaps/storage';
@@ -35,7 +36,7 @@ export async function GET(
   const subject = course ? await subjectForCourse(course.id) : null;
 
   const row = await prisma.roadmapAsset.findFirst({
-    where: {id: assetId, status: 'LIVE', ...(subject ? {subjectId: subject.id} : {})},
+    where: {id: assetId, ...READABLE, ...(subject ? {subjectId: subject.id} : {})},
     select: {id: true, revision: true, pdfKey: true, printPdfKey: true, chapterId: true},
   });
   if (!row) return new Response('Not found', {status: 404});

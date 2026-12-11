@@ -11,6 +11,7 @@ import {requireAction} from '@/lib/auth/current-user';
 import {contentTree} from '@/lib/content/service';
 import {prisma} from '@/lib/prisma';
 import {chapterCoverage} from '@/lib/questions/service';
+import {structureContext} from '@/lib/structure/context';
 
 /**
  * Syllabus content (spec §12.3).
@@ -59,7 +60,8 @@ export default async function ContentPage({
     break;
   }
 
-  return <ContentManagerScreen streams={options} data={data} />;
+  const context = data ? await structureContext(data.streamId) : null;
+  return <ContentManagerScreen streams={options} data={data} context={context} />;
 }
 
 type Tree = NonNullable<Awaited<ReturnType<typeof contentTree>>>;
