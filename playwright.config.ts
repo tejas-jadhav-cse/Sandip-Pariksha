@@ -50,6 +50,9 @@ export default defineConfig({
       // Exam screens are desktop-only (spec §10): 1280x800 is the default surface.
       name: 'desktop-chromium',
       use: {...devices['Desktop Chrome'], viewport: {width: 1280, height: 800}},
+      // The mirror of the rule below. A spec that sets its own phone viewport
+      // learns nothing from a second run in a desktop window.
+      testIgnore: /.*\.mobile\.spec\.ts/,
     },
     {
       // Learning pages must stay usable on a phone (spec §1).

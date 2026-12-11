@@ -14,8 +14,20 @@
     min-height: 520px;
   }
 
+  /*
+   * The whiteboard and its controls, stacked — the controls **beside** the
+   * poster, never over it.
+   *
+   * They used to float in the bottom corner, which is the natural place for
+   * canvas controls and wrong here: the credits sit at the very foot of every
+   * poster, so a student who panned to the bottom had a toolbar across the
+   * creators' names. R-1 says no toolbar may cover them in any view, and a
+   * layout that cannot overlap is a stronger guarantee than geometry that
+   * moves the toolbar out of the way.
+   */
   .stageWrap {
-    position: relative;
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-container);
@@ -24,8 +36,9 @@
   }
 
   .stage {
-    position: absolute;
-    inset: 0;
+    position: relative;
+    flex: 1;
+    min-height: 0;
     overflow: hidden;
     /* The grid says "this is a canvas, it moves" before anything is dragged. */
     background-image: radial-gradient(var(--color-border-emphasized) 1px, transparent 1px);
@@ -70,21 +83,18 @@
     border: 3px solid var(--color-accent);
     border-radius: var(--radius-element);
     pointer-events: none;
-    box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.04);
+    /* An outline, and nothing more. A wash over the rest of the poster to
+       make the highlight stand out would also wash over the credits. */
   }
 
   .controls {
-    position: absolute;
-    right: var(--spacing-3);
-    bottom: var(--spacing-3);
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--spacing-2);
-    padding: var(--spacing-2);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-full);
+    padding: var(--spacing-2) var(--spacing-3);
+    border-top: 1px solid var(--color-border);
     background: var(--color-background-card);
-    box-shadow: var(--shadow-low);
   }
 
   .zoomLabel {
@@ -256,6 +266,60 @@
 
     .panel {
       height: 50vh;
+    }
+  }
+
+  /*
+   * Phone. Spec §5.4: a thumb needs 44px, which is more than Astryx's
+   * largest control (36px), so the height is set here rather than by asking
+   * for a bigger button.
+   *
+   * The poster comes first on the page and the List opens first in the panel
+   * (RoadmapViewer.tsx): at this width the whiteboard shows a postage stamp
+   * of a 1,700px poster, and the list is how a student finds the part worth
+   * zooming into.
+   */
+  @media (max-width: 767px) {
+    .viewer {
+      gap: var(--spacing-3);
+    }
+
+    .stageWrap {
+      height: 45vh;
+      min-height: 280px;
+    }
+
+    .panel {
+      height: auto;
+      max-height: none;
+      padding: var(--spacing-3);
+    }
+
+    .actions button,
+    .controls button {
+      min-height: 44px;
+      min-width: 44px;
+    }
+
+    .node,
+    .hit {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+    }
+
+    .hit {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .outline,
+    .hits {
+      /* The page scrolls, not a box inside it: a list inside its own
+         scroller on a phone is a trap for a thumb already panning. */
+      overflow-y: visible;
+      flex: none;
     }
   }
 }

@@ -52,6 +52,16 @@ interface Camera {
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 4;
 
+/**
+ * Below this, the List opens first.
+ *
+ * A poster is 1,700px wide at least. On a phone the whiteboard shows a
+ * postage stamp of it, and the useful thing on a small screen is the concept
+ * list — which is also how a student finds the part they want before zooming
+ * into it. Matches the CSS breakpoint in the stylesheet.
+ */
+const LIST_FIRST_WIDTH = 768;
+
 /** A hit, and where on the poster it is. */
 interface Hit {
   text: string;
@@ -74,6 +84,7 @@ export function RoadmapViewer({roadmap}: Props) {
   const stage = useRef<HTMLDivElement>(null);
   const [camera, setCamera] = useState<Camera>({x: 0, y: 0, zoom: 0.4});
   const [panel, setPanel] = useState<'map' | 'list'>('map');
+  const [isNarrow, setIsNarrow] = useState(false);
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState<string | null>(null);
   const searchBox = useRef<HTMLInputElement>(null);
@@ -111,6 +122,24 @@ export function RoadmapViewer({roadmap}: Props) {
     fitWidth();
   }, [fitWidth]);
 
+  /**
+   * On a phone, open on the List.
+   *
+   * Decided after mount rather than during render: the server has no window
+   * to measure, and guessing would make the first paint disagree with the
+   * second. It only moves the tab on load — a student who then chooses Map
+   * keeps it, including through a rotation.
+   */
+  useEffect(() => {
+    const narrow = window.matchMedia(`(max-width: ${LIST_FIRST_WIDTH - 1}px)`);
+    setIsNarrow(narrow.matches);
+    if (narrow.matches) setPanel('list');
+
+    const onChange = (event: MediaQueryListEvent) => setIsNarrow(event.matches);
+    narrow.addEventListener('change', onChange);
+    return () => narrow.removeEventListener('change', onChange);
+  }, []);
+
   /** Puts a point of the poster in the middle of the window, at a given zoom. */
   const lookAt = useCallback((box: Hit, zoom?: number) => {
     const stageBox = stage.current?.getBoundingClientRect();
@@ -126,31 +155,88 @@ export function RoadmapViewer({roadmap}: Props) {
     });
   }, []);
 
-  // Dragging. Pointer capture rather than window listeners: a pointer that
-  // leaves the window mid-drag still reports, and the drag ends where the
-  // student let go rather than wherever it was last seen.
-  const dragging = useRef<{id: number; x: number; y: number} | null>(null);
+  /**
+   * Pan and pinch.
+   *
+   * Every pointer currently down is tracked, because that is the only way to
+   * tell the two gestures apart: one finger drags the poster, two pinch it.
+   * Pointer capture rather than window listeners, so a finger that leaves the
+   * element mid-gesture still reports and the gesture ends where the student
+   * lifted rather than wherever it was last seen.
+   *
+   * The maths is the same for both, and it is the same as the wheel's: hold
+   * the midpoint of the pointers still on the poster while the scale changes.
+   * With one pointer the scale is 1, which is just a pan — so there is one
+   * code path and no gesture mode to get stuck in.
+   */
+  const pointers = useRef(new Map<number, {x: number; y: number}>());
+  const gesture = useRef<{x: number; y: number; spread: number} | null>(null);
+
+  /** Where the fingers are, together: their midpoint and how far apart. */
+  const centroid = () => {
+    const points = [...pointers.current.values()];
+    const x = points.reduce((sum, p) => sum + p.x, 0) / points.length;
+    const y = points.reduce((sum, p) => sum + p.y, 0) / points.length;
+    const spread =
+      points.length < 2 ? 0 : Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y);
+    return {x, y, spread};
+  };
 
   const onPointerDown = (event: React.PointerEvent) => {
-    if (event.button !== 0) return;
-    dragging.current = {id: event.pointerId, x: event.clientX, y: event.clientY};
-    event.currentTarget.setPointerCapture(event.pointerId);
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    pointers.current.set(event.pointerId, {x: event.clientX, y: event.clientY});
+    gesture.current = centroid();
+    // Capture keeps a finger that slides off the element reporting to it.
+    // It throws for a pointer the browser does not consider active, which is
+    // every synthetic one — and a gesture that works is worth more than a
+    // capture that does not.
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Nothing to do: the gesture still tracks through the usual bubbling.
+    }
   };
 
   const onPointerMove = (event: React.PointerEvent) => {
-    const drag = dragging.current;
-    if (!drag || drag.id !== event.pointerId) return;
-    const dx = event.clientX - drag.x;
-    const dy = event.clientY - drag.y;
-    drag.x = event.clientX;
-    drag.y = event.clientY;
-    setCamera((was) => ({...was, x: was.x + dx, y: was.y + dy}));
+    if (!pointers.current.has(event.pointerId)) return;
+    pointers.current.set(event.pointerId, {x: event.clientX, y: event.clientY});
+
+    const now = centroid();
+    const before = gesture.current;
+    gesture.current = now;
+    if (!before) return;
+
+    const box = stage.current?.getBoundingClientRect();
+    if (!box) return;
+
+    // Only a real two-finger pinch scales; a single pointer keeps the zoom.
+    const scale = before.spread > 0 && now.spread > 0 ? now.spread / before.spread : 1;
+
+    setCamera((was) => {
+      const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, was.zoom * scale));
+      const ratio = zoom / was.zoom;
+      // The point under the fingers before the move must stay under them
+      // after it: scale about the old midpoint, then follow its travel.
+      const anchorX = before.x - box.left;
+      const anchorY = before.y - box.top;
+      return {
+        zoom,
+        x: anchorX - (anchorX - was.x) * ratio + (now.x - before.x),
+        y: anchorY - (anchorY - was.y) * ratio + (now.y - before.y),
+      };
+    });
   };
 
   const endDrag = (event: React.PointerEvent) => {
-    if (dragging.current?.id !== event.pointerId) return;
-    dragging.current = null;
-    event.currentTarget.releasePointerCapture?.(event.pointerId);
+    if (!pointers.current.delete(event.pointerId)) return;
+    // Lifting one finger of two must not jump: the remaining finger becomes
+    // the new reference rather than carrying the old midpoint forward.
+    gesture.current = pointers.current.size > 0 ? centroid() : null;
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      // It was never captured.
+    }
   };
 
   /** Zoom about the pointer, so the thing under the cursor stays put. */
@@ -324,7 +410,7 @@ export function RoadmapViewer({roadmap}: Props) {
         <div className={styles.controls}>
           <Button
             variant="secondary"
-            size="sm"
+            size={isNarrow ? 'lg' : 'sm'}
             label={t('zoomOut')}
             isIconOnly
             icon={<Minus size={16} />}
@@ -335,7 +421,7 @@ export function RoadmapViewer({roadmap}: Props) {
           </Text>
           <Button
             variant="secondary"
-            size="sm"
+            size={isNarrow ? 'lg' : 'sm'}
             label={t('zoomIn')}
             isIconOnly
             icon={<Plus size={16} />}
@@ -344,7 +430,7 @@ export function RoadmapViewer({roadmap}: Props) {
           <Button variant="secondary" size="sm" label={t('fitWidth')} onClick={fitWidth} />
           <Button
             variant="secondary"
-            size="sm"
+            size={isNarrow ? 'lg' : 'sm'}
             icon={<Maximize size={14} />}
             label={t('fit')}
             onClick={fit}
@@ -356,14 +442,14 @@ export function RoadmapViewer({roadmap}: Props) {
         <div className={styles.actions}>
           <Button
             variant="primary"
-            size="sm"
+            size={isNarrow ? 'lg' : 'sm'}
             icon={<Printer size={14} />}
             label={t('printThisView')}
             onClick={printThisView}
           />
           <Button
             variant="secondary"
-            size="sm"
+            size={isNarrow ? 'lg' : 'sm'}
             label={t('printWhole')}
             onClick={() =>
               window.open(`/api/roadmaps/${roadmap.id}/file?as=print`, '_blank', 'noopener')
@@ -371,7 +457,7 @@ export function RoadmapViewer({roadmap}: Props) {
           />
           <Button
             variant="secondary"
-            size="sm"
+            size={isNarrow ? 'lg' : 'sm'}
             isIconOnly
             icon={<Download size={14} />}
             label={t('download')}

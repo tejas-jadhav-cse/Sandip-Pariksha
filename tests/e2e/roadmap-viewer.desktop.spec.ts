@@ -47,6 +47,21 @@ test('a student opens a chapter roadmap and the poster loads', async ({page}) =>
   await expect(poster.locator('body')).toContainText('Advanced Web Designing', {
     timeout: 30_000,
   });
+
+  // R-1: nothing we draw sits over the poster. The credits are at its very
+  // foot, so a floating control is a violation as soon as a student pans to
+  // the bottom — the zoom toolbar used to be exactly that.
+  const stage = (await page.getByTestId('roadmap-stage').boundingBox())!;
+  for (const control of await page.getByRole('button').all()) {
+    const box = await control.boundingBox();
+    if (!box) continue;
+    const overlaps =
+      box.x < stage.x + stage.width &&
+      box.x + box.width > stage.x &&
+      box.y < stage.y + stage.height &&
+      box.y + box.height > stage.y;
+    expect(overlaps, `"${(await control.textContent())?.trim()}" is over the poster`).toBe(false);
+  }
 });
 
 test('the concept list moves the map, and the poster is never redrawn', async ({page}) => {
