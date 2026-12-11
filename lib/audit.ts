@@ -155,9 +155,7 @@ export const AUDIT = {
 
   // M10A — roadmaps
   roadmapUploaded: 'roadmap.uploaded',
-  roadmapPublished: 'roadmap.published',
-  roadmapUnpublished: 'roadmap.unpublished',
-  roadmapCorrected: 'roadmap.corrected',
+  roadmapRemoved: 'roadmap.removed',
 
   // M5 — question bank
   questionsPreviewed: 'questions.import.previewed',

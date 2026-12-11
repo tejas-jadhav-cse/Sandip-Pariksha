@@ -4,14 +4,12 @@ import {getEnv} from '../lib/env';
 import {createQueueConnection} from '../lib/redis';
 import {logger} from '../lib/logger';
 import type {PdfTextJob} from '../lib/content/queue';
-import type {RoadmapIngestJob} from '../lib/roadmaps/queue';
 import type {ExamDeadlineJob} from '../lib/attempts/queue';
 import {SWEEP_EVERY_MS, sweepExpiredAttempts} from '../lib/attempts/sweep';
 import {HEARTBEAT_EVERY_MS, writeHeartbeat} from '../lib/worker-health';
 import {ALL_QUEUES, QUEUE, type QueueName} from './queues';
 import {processExamDeadline} from './processors/exam-deadline';
 import {processPdfText} from './processors/pdf-text';
-import {processRoadmapIngest} from './processors/roadmap-ingest';
 
 // Must run before getEnv(), which reads process.env lazily on first call.
 loadDotEnv();
@@ -33,16 +31,15 @@ type Processor = (job: Job) => Promise<void>;
 const PROCESSORS: Partial<Record<QueueName, Processor>> = {
   [QUEUE.PDF_TEXT]: (job) => processPdfText(job as Job<PdfTextJob>),
   [QUEUE.EXAM_DEADLINE]: (job) => processExamDeadline(job as Job<ExamDeadlineJob>),
-  [QUEUE.ROADMAP_INGEST]: (job) => processRoadmapIngest(job as Job<RoadmapIngestJob>),
 };
 
 /**
  * How many of each job may run at once.
  *
  * Four is right for the queues that mostly wait on the database. It is wrong
- * for a roadmap ingest: each one launches a browser and rasterises a poster
- * 15,800 pixels tall, and four of those at once would use several gigabytes
- * to do, in parallel, work that takes fifteen seconds in series.
+ * for a roadmap ingest: each one opens a browser on a page several thousand
+ * pixels tall, and four of those at once would use several gigabytes to do,
+ * in parallel, work that takes seconds in series.
  */
 const CONCURRENCY: Partial<Record<QueueName, number>> = {
   [QUEUE.ROADMAP_INGEST]: 1,

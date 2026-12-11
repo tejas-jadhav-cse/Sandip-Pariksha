@@ -1485,3 +1485,40 @@ stored width off the file instead of assuming `tileScale`, so either case
 lands on the right pixels. A poster ingested before this existed has no stored
 raster: the route answers 404 and the drawer simply has no picture, rather
 than a broken one.
+
+## D-88 — M10A simplified: the roadmap is the uploaded HTML, and nothing is tracked
+
+R1–R6 built a system that read a poster's structure out of its HTML, drew the
+complete map natively, let a teacher review and correct what was extracted,
+and recorded what each student had marked done, learning or skipped. The
+product owner has seen it and wants something smaller: show the original
+roadmap exactly as it was made, and keep no record of anybody.
+
+Everything that served the old shape is **deleted, not hidden** — the native
+layout and its 591-button map, the drawers and per-node crops, the tips and
+compare panels, both structure extractors with their confidence scoring and
+count validation, the node keys and aliases, the callout and region tables,
+the DZI tile pyramid and OpenSeadragon, the faculty review screen, and every
+trace of progress: the `NodeProgress` table, its API, its roll-up, its cache,
+its colours, its keyboard shortcuts and the home, progress and profile
+sections that read it.
+
+Three reasons this is the better system, not merely a smaller one:
+
+1. **Nothing can be wrong.** An extractor that reads a poster into a tree can
+   mis-parent a card, and the review screen existed because of that. A page
+   shown as it is cannot disagree with itself.
+2. **Nothing is stored about a student.** The roadmap is for self-study, and
+   a tool that quietly records what a sixteen-year-old has and has not
+   finished is a different, heavier thing than the one that was asked for.
+3. **The quality is the original's.** The HTML renders as vector text at every
+   zoom. A tiled raster never does.
+
+What survives is the part that was always right: files streamed behind an
+auth check, uploads as route handlers, heavy work in the worker, and the
+credits rule (R-1) — nothing we draw may ever cover the people who made the
+poster.
+
+Kept for later steps: `roadmaps.read` in the RBAC table, `withinRate`, and
+the `/s/syllabus` redirect plan (D-85), which lands in H6 once the concept
+quick test has a home in Practice.

@@ -13,7 +13,6 @@ import {
   House,
   Layers,
   LayoutDashboard,
-  Map,
   ListChecks,
   Megaphone,
   PencilLine,
@@ -48,12 +47,7 @@ export interface NavItem {
 export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
   student: [
     {labelKey: 'home', href: '/s', icon: House},
-    // The study side is the roadmap now (M10A §2). `/s/syllabus` still
-    // answers — search results and the home card deep-link into it for the
-    // quick test and the chapter PDFs — but it is no longer a destination of
-    // its own, and it goes away once the roadmap can do both (D-85).
-    {labelKey: 'roadmap', href: '/s/roadmap', icon: Map},
-    {labelKey: 'chapterRoadmaps', href: '/s/roadmaps', icon: BookOpen},
+    {labelKey: 'syllabus', href: '/s/syllabus', icon: BookOpen},
     {labelKey: 'practice', href: '/s/practice', icon: PencilLine},
     {labelKey: 'mocks', href: '/s/practice/mocks', icon: FileText},
     {labelKey: 'live', href: '/s/live', icon: RadioTower},
@@ -64,7 +58,6 @@ export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
     {labelKey: 'dashboard', href: '/f', icon: LayoutDashboard},
     {labelKey: 'students', href: '/f/students', icon: Users},
     {labelKey: 'batches', href: '/f/batches', icon: Layers},
-    {labelKey: 'roadmaps', href: '/f/roadmaps', icon: Map},
     {labelKey: 'content', href: '/f/content', icon: FolderOpen},
     {labelKey: 'questions', href: '/f/questions', icon: ListChecks},
     {labelKey: 'papers', href: '/f/papers', icon: Files},
@@ -90,7 +83,7 @@ export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
 /** Mobile bottom tabs for students (spec §12.2). */
 export const STUDENT_MOBILE_TABS: readonly NavItem[] = [
   {labelKey: 'home', href: '/s', icon: House},
-  {labelKey: 'learn', href: '/s/roadmap', icon: Map},
+  {labelKey: 'learn', href: '/s/syllabus', icon: BookOpen},
   {labelKey: 'practice', href: '/s/practice', icon: PencilLine},
   // 'progressTab', not 'progress': a tab is four thumb-widths wide and the
   // sidebar's 'My progress' does not fit in one.
@@ -99,7 +92,7 @@ export const STUDENT_MOBILE_TABS: readonly NavItem[] = [
 
 /**
  * The selected sidebar item is the longest `href` that the current path starts
- * with, so `/s/roadmaps/3` keeps "Chapter roadmaps" highlighted while `/s` only
+ * with, so `/s/syllabus/SCI-3` keeps "Syllabus" highlighted while `/s` only
  * matches exactly.
  */
 export function selectedHref(items: readonly NavItem[], pathname: string): string | undefined {

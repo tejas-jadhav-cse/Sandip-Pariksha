@@ -236,9 +236,6 @@ A checklist, not a backlog: these are run each time, not finished once.
       hold the concept quick test and the M4 chapter PDFs, which the roadmap
       only takes over at R6 and R8 (D-85). The sidebar and the mobile tab bar
       already point at the roadmap; only deep links still reach the old pages.
-- [ ] **No roadmap design files** — `design-roadmaps.zip` (`design/roadmaps/`)
-      was never supplied, so the student roadmap screens are built from the
-      spec's own descriptions (§7.1) rather than matched to a design. Worth a
-      look before go-live.
-- [ ] **Pinch-to-zoom on the map** — wheel, drag and the + − Fit buttons work;
-      two-finger pinch is R10 with the rest of the mobile pass.
+- [ ] **No roadmap design files** — `design-roadmaps.zip` was never supplied,
+      so the roadmap screens are built from the spec's own descriptions.
+      Worth a look before go-live.
