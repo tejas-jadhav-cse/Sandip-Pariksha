@@ -1,4 +1,5 @@
 import {PubStatus} from '@prisma/client';
+import {latestVerdicts} from '../practice/verdicts';
 import type {CurrentUser} from '../auth/current-user';
 import {prisma} from '../prisma';
 import type {QuestionTypeCode} from '../questions/definition';
@@ -78,20 +79,7 @@ export async function listBookmarks(user: CurrentUser): Promise<SavedQuestion[]>
  * the paper built from it always agree.
  */
 export async function listMistakes(user: CurrentUser, limit = 50): Promise<MistakeQuestion[]> {
-  const responses = await prisma.response.findMany({
-    where: {attempt: {userId: user.id}, isCorrect: {not: null}},
-    orderBy: {attempt: {startedAt: 'desc'}},
-    select: {questionId: true, isCorrect: true, attempt: {select: {startedAt: true}}},
-  });
-
-  const latest = new Map<string, {correct: boolean; at: Date}>();
-  for (const response of responses) {
-    if (latest.has(response.questionId)) continue;
-    latest.set(response.questionId, {
-      correct: response.isCorrect!,
-      at: response.attempt.startedAt,
-    });
-  }
+  const latest = await latestVerdicts(user.id);
 
   const wrong = [...latest.entries()]
     .filter(([, entry]) => !entry.correct)

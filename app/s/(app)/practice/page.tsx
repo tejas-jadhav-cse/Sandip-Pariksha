@@ -69,7 +69,12 @@ export default async function PracticePage({
         : card.accuracyPercent !== null
           ? t('accuracySoFar', {percent: card.accuracyPercent})
           : t('notStarted'),
-    href: null,
+    href:
+      card.id === 'mistakes'
+        ? '/s/practice/session?mode=mistakes'
+        : card.id.startsWith('chapter:')
+          ? `/s/practice/session?chapter=${encodeURIComponent(card.id.slice('chapter:'.length))}`
+          : null,
     examScreen: card.examScreen,
   });
 

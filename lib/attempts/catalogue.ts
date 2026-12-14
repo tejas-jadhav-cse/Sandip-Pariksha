@@ -3,6 +3,7 @@ import type {CurrentUser} from '../auth/current-user';
 import {CHAPTER_TEST_MATCH} from '../engine/paper';
 import {prisma} from '../prisma';
 import {type StudentContext} from './context';
+import {mistakeIds} from '../practice/verdicts';
 
 /**
  * What a student is offered on `/s/practice` (spec §12.2).
@@ -186,17 +187,7 @@ async function chapterOfConcept(context: StudentContext): Promise<Map<string, st
   return new Map(concepts.map((concept) => [concept.id, concept.topic.chapter.code]));
 }
 
-/** Questions whose latest answer was wrong — the same rule the paper uses. */
+/** Questions whose latest answer was wrong — the same rule the mistakes session uses. */
 async function countMistakes(userId: string): Promise<number> {
-  const responses = await prisma.response.findMany({
-    where: {attempt: {userId}, isCorrect: {not: null}},
-    orderBy: {attempt: {startedAt: 'desc'}},
-    select: {questionId: true, isCorrect: true},
-  });
-
-  const latest = new Map<string, boolean>();
-  for (const response of responses) {
-    if (!latest.has(response.questionId)) latest.set(response.questionId, response.isCorrect!);
-  }
-  return [...latest.values()].filter((correct) => !correct).length;
+  return (await mistakeIds(userId)).length;
 }

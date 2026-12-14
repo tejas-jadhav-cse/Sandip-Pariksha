@@ -1,0 +1,39 @@
+import {expect, test} from '@playwright/test';
+import {DEMO, db, signIn} from './helpers/auth';
+
+/**
+ * v2 §4 moved practice answers into the browser. Timed papers must not
+ * follow: the exam screen of a mock (and so of a paper, a series paper or a
+ * live exam, which render through the same view) carries no answer key, no
+ * accepted spelling and no explanation until the paper is submitted.
+ */
+test('a full mock in progress sends no answers to the browser', async ({page}) => {
+  test.slow();
+  await signIn(page, DEMO.science.loginId, DEMO.science.password);
+  await page.goto('/s/tests');
+  await page.getByRole('button', {name: 'Start', exact: true}).click();
+  await page.waitForURL(/\/s\/exam\/[a-z0-9]+$/, {timeout: 60_000});
+  const attemptId = page.url().split('/').pop()!;
+
+  const attempt = await db().attempt.findUniqueOrThrow({
+    where: {id: attemptId},
+    select: {paper: {select: {items: {select: {questionId: true}}}}},
+  });
+  const questions = await db().question.findMany({
+    where: {id: {in: attempt.paper.items.map((item) => item.questionId)}},
+    select: {type: true, answerKey: true, acceptedAnswers: true, explanation: true, modelAnswer: true},
+  });
+
+  const html = await (await page.request.get(`/s/exam/${attemptId}`)).text();
+  expect(html).not.toMatch(/answerKey|acceptedAnswers|modelAnswer|markingPoints/);
+
+  // The secrets themselves, wherever they are distinctive enough to search for.
+  const secrets = questions.flatMap((question) => [
+    ...(question.type === 'FIB' ? question.acceptedAnswers : []),
+    question.explanation ?? '',
+    question.modelAnswer ?? '',
+  ]);
+  for (const secret of secrets.filter((text) => text.length >= 12)) {
+    expect(html, secret).not.toContain(secret);
+  }
+});

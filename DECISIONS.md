@@ -2044,3 +2044,48 @@ LIVE imports keep it on.
 Not built here, and needed before Papers fills up: faculty have no screen to
 upload a MODEL or PYQ paper (the importer supports the kinds; only the live
 exam form calls it). See TODO.md.
+
+## D-113 — practice is checked in the browser, one summary per session
+
+Owner's decision (v2 §4): no database request per answered practice question.
+
+**Starting.** `/s/practice/session?chapter=… | concept=a,b | type=MATCH |
+mode=mistakes|bookmarks`. Rendering that page is the one request: it returns
+the batch with keys and explanations. Batches are 25 displayed questions where
+the pool allows (max 30): Q1–Q5 singles plus one Q6 of up to four pairs when at
+least two exist. Mistakes are the latest 20 wrong; bookmarks up to 30. The draw
+is random per session; "least seen first" (spec §8.1) is not applied to practice
+because seen-counts came from per-answer rows that practice no longer writes.
+
+**The bundle** per chapter (PUBLISHED Q1–Q6 only — RESERVED never) is cached in
+process memory for 10 minutes, keyed by subject, chapter and the bank version
+(newest `updatedAt` + row count over every status, so approving, archiving or
+reserving a question invalidates it at once). One aggregate query per start
+checks the version. Memory, not Redis: production is one web process.
+
+**Checking.** `lib/engine/check.ts` holds `toCanonicalAnswer`, `checkShown` and
+`correctAnswerView`. The exam screen's save path imports the same
+`toCanonicalAnswer` (via `lib/attempts/service`) and the same `scoreAuto`; the
+browser runner calls `checkShown`, built from those two. A unit test drives
+every type (right, wrong, partial, too many, blank; three rule sets; three
+seeds) through both paths and asserts equal marks, and that the answer shown
+as right scores full marks.
+
+**Finishing.** `POST /api/practice/sessions` (text/plain JSON, so
+`navigator.sendBeacon` can send it on `pagehide`/hidden). The summary is
+cumulative and keyed by a browser-made session id: a beacon when the tab was
+hidden and the post at the end make one `PracticeSession`, the second adding
+only answers not yet saved. The server keeps only ids in the student's own
+published bank, clamps marks, and rolls up `ConceptStat`/`TypeStat` as an exam
+does. Both right and wrong ids are stored so Mistakes keeps "latest word wins"
+across practice and submitted papers (`lib/practice/verdicts.ts`).
+
+**Integrity.** Practice keys are readable in dev tools; accepted for practice
+only. A spec asserts a full mock's exam page carries no key, accepted answer,
+model answer or explanation, and one asserts a RESERVED question never reaches
+a practice page.
+
+**Migration.** Existing practice attempts (QUICK/CONCEPT/CHAPTER/PRACTICE) are
+summarised into sessions in SQL (39 on the dev data) and then deleted with
+their responses, papers and items. The old run route redirects to Practice;
+the attempt-based practice starts and `answerPractice` are gone.

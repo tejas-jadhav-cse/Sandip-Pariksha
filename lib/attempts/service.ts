@@ -1,34 +1,28 @@
 import {AttemptStatus, PaperKind, PubStatus, SubmitReason} from '@prisma/client';
 import type {CurrentUser} from '../auth/current-user';
 import type {SectionCode} from '../engine/blueprint';
-import {
-  type BankQuestion,
-  type ShortCell,
-  generateChapterTest,
-  generateConceptTest,
-  generateCustomMock,
-  generateFullMock,
-  generateMistakesPractice,
-  generateQuickTest,
-} from '../engine/paper';
+import {type ShortCell, generateCustomMock, generateFullMock} from '../engine/paper';
 import {mulberry32, newShuffleSeed} from '../engine/random';
+import {type Score, isAutoChecked, scoreAuto} from '../engine/score';
 import {
-  type Score,
-  type ScoringRules,
-  acceptedSpellings,
-  isAutoChecked,
-  scoreAuto,
-} from '../engine/score';
+  type AnswerInput,
+  type CorrectAnswerView,
+  type DisplayAnswer,
+  correctAnswerView,
+  scorable,
+  toCanonicalAnswer,
+} from '../engine/check';
 import {
   type PaperItemRef,
   type ViewQuestion,
   type ViewableQuestion,
   buildPaperView,
-  matchRightColumn,
-  optionOrder,
-  toCanonicalIndex,
-  toCanonicalIndexes,
 } from '../engine/view';
+
+// The exam screen's save path maps answers through the same function the
+// browser's practice checker uses (v2 §4).
+export {toCanonicalAnswer};
+export type {AnswerInput, CorrectAnswerView, DisplayAnswer};
 import {prisma} from '../prisma';
 import type {QuestionTypeCode} from '../questions/definition';
 import {scoringRules} from '../scoring';
@@ -38,11 +32,10 @@ import {cancelAutoSubmit, scheduleAutoSubmit} from './queue';
 /**
  * Starting, taking and finishing a practice paper (spec §8, §9, §12.2).
  *
- * The rule that shapes this file: a student's browser is never told anything
- * it has not earned. `practiceView` sends the questions with no key attached;
- * `answerPractice` checks one question on the server and sends back the verdict
- * for that one question only. An instant-feedback test is instant because the
- * server answers quickly, not because the answers were sitting in the page.
+ * The rule that shapes this file: a timed paper's browser is never told
+ * anything it has not earned. `practiceView` sends the questions with no key
+ * attached until the paper is submitted and released. (Untimed practice is
+ * different by the owner's decision, v2 §4: see `lib/practice`.)
  *
  * Everything the student posts is in display space — "I picked the second
  * option" — and is mapped back through the attempt's seed before it is stored,
@@ -124,12 +117,12 @@ export function examSettings(value: unknown): ExamPaperSettings {
 // Starting
 // ---------------------------------------------------------------------------
 
+/**
+ * Timed papers only. Untimed practice (chapter, concept, mistakes,
+ * bookmarks) is a practice session checked in the browser (v2 §4,
+ * `lib/practice`) and never creates an attempt.
+ */
 export type StartRequest =
-  | {kind: 'QUICK'; conceptId: string}
-  | {kind: 'CONCEPT'; conceptIds: string[]}
-  | {kind: 'CHAPTER'; chapterCode: string}
-  | {kind: 'PRACTICE'}
-  | {kind: 'BOOKMARKS'}
   | {kind: 'CUSTOM'; chapterCodes: string[]; sections?: SectionCode[]}
   | {kind: 'FULL_MOCK'}
   /** A faculty-built model, previous-year or test-series paper (v2 §3). */
@@ -322,79 +315,6 @@ async function buildPaper(
   const seedRng = seededRng();
 
   switch (request.kind) {
-    case 'QUICK': {
-      const concept = await conceptIn(context, request.conceptId);
-      if (!concept) return {ok: false, reason: 'unavailable'};
-
-      const bank = await loadBank(context, {conceptIds: [concept.id]});
-      const made = generateQuickTest(bank, concept.id, seedRng);
-      return made.ok
-        ? {
-            ok: true,
-            kind: PaperKind.QUICK,
-            title: `Quick test · ${concept.name}`,
-            ...made.paper,
-          }
-        : {ok: false, reason: 'short', shortCells: made.shortCells};
-    }
-
-    case 'CONCEPT': {
-      const concepts = await conceptsIn(context, request.conceptIds);
-      if (concepts.length === 0) return {ok: false, reason: 'unavailable'};
-
-      const bank = await loadBank(context, {conceptIds: concepts.map((c) => c.id)});
-      const made = generateConceptTest(
-        bank,
-        concepts.map((concept) => concept.id),
-        seedRng,
-      );
-      return made.ok
-        ? {
-            ok: true,
-            kind: PaperKind.CONCEPT,
-            title:
-              concepts.length === 1
-                ? `Concept test · ${concepts[0]!.name}`
-                : `Concept test · ${concepts.length} concepts`,
-            ...made.paper,
-          }
-        : {ok: false, reason: 'short', shortCells: made.shortCells};
-    }
-
-    case 'CHAPTER': {
-      const chapter = context.chapters.find((entry) => entry.code === request.chapterCode);
-      if (!chapter) return {ok: false, reason: 'unavailable'};
-
-      const bank = await loadBank(context, {chapterCodes: [chapter.code]});
-      const made = generateChapterTest(context.blueprint, bank, chapter.code, seedRng);
-      return made.ok
-        ? {
-            ok: true,
-            kind: PaperKind.CHAPTER,
-            title: `Chapter test · ${chapter.number} ${chapter.name}`,
-            ...made.paper,
-          }
-        : {ok: false, reason: 'short', shortCells: made.shortCells};
-    }
-
-    case 'PRACTICE': {
-      const wrong = await mistakeQuestions(context);
-      const made = generateMistakesPractice(wrong, context.blueprint);
-      return made.ok
-        ? {ok: true, kind: PaperKind.PRACTICE, title: 'My mistakes', ...made.paper}
-        : {ok: false, reason: 'short', shortCells: made.shortCells};
-    }
-
-    case 'BOOKMARKS': {
-      // Same generator as the mistakes run: a list of questions the student
-      // chose, newest first, in whatever order they bookmarked them.
-      const saved = await bookmarkedQuestions(context);
-      const made = generateMistakesPractice(saved, context.blueprint);
-      return made.ok
-        ? {ok: true, kind: PaperKind.PRACTICE, title: 'My bookmarks', ...made.paper}
-        : {ok: false, reason: 'short', shortCells: made.shortCells};
-    }
-
     case 'CUSTOM': {
       const codes = context.chapters
         .filter((chapter) => request.chapterCodes.includes(chapter.code))
@@ -447,79 +367,6 @@ function seededRng() {
   return mulberry32(newShuffleSeed());
 }
 
-async function conceptIn(context: StudentContext, conceptId: string) {
-  return prisma.concept.findFirst({
-    where: {
-      id: conceptId,
-      versionId: context.versionId,
-      topic: {chapter: {subjectId: context.subjectId}},
-    },
-    select: {id: true, name: true, code: true},
-  });
-}
-
-async function conceptsIn(context: StudentContext, conceptIds: readonly string[]) {
-  return prisma.concept.findMany({
-    where: {
-      id: {in: [...conceptIds]},
-      versionId: context.versionId,
-      topic: {chapter: {subjectId: context.subjectId}},
-    },
-    select: {id: true, name: true, code: true},
-  });
-}
-
-/**
- * Questions this student has got wrong, most recently first (spec §8.1).
- *
- * "Wrong" is the latest word on it: a question answered wrongly in October and
- * right in November is not a mistake any more, and putting it back in front of
- * the student would be busywork.
- */
-/** The questions this student bookmarked, newest first. */
-async function bookmarkedQuestions(context: StudentContext): Promise<BankQuestion[]> {
-  const saved = await prisma.bookmark.findMany({
-    where: {userId: context.userId},
-    orderBy: {createdAt: 'desc'},
-    select: {questionId: true},
-  });
-  if (saved.length === 0) return [];
-
-  // `loadBank` is the scope check: a bookmark kept from last year's syllabus,
-  // or from a question since archived, simply is not in it.
-  const bank = await loadBank(context);
-  const byId = new Map(bank.map((question) => [question.id, question]));
-  return saved.flatMap((row) => {
-    const question = byId.get(row.questionId);
-    return question ? [question] : [];
-  });
-}
-
-async function mistakeQuestions(context: StudentContext): Promise<BankQuestion[]> {
-  const responses = await prisma.response.findMany({
-    where: {attempt: {userId: context.userId}, isCorrect: {not: null}},
-    orderBy: {attempt: {startedAt: 'desc'}},
-    select: {questionId: true, isCorrect: true},
-  });
-
-  const latest = new Map<string, boolean>();
-  for (const response of responses) {
-    if (!latest.has(response.questionId)) latest.set(response.questionId, response.isCorrect!);
-  }
-
-  const wrongIds = [...latest.entries()]
-    .filter(([, correct]) => !correct)
-    .map(([questionId]) => questionId);
-  if (wrongIds.length === 0) return [];
-
-  const bank = await loadBank(context);
-  const byId = new Map(bank.map((question) => [question.id, question]));
-  return wrongIds.flatMap((id) => {
-    const question = byId.get(id);
-    return question ? [question] : [];
-  });
-}
-
 // ---------------------------------------------------------------------------
 // Taking
 // ---------------------------------------------------------------------------
@@ -565,7 +412,6 @@ export async function practiceView(
   if (!loaded) return null;
 
   const {attempt, paper, items, questions, settings} = loaded;
-  const rules = await scoringRules();
 
   const released =
     attempt.status === AttemptStatus.SUBMITTED && examSettings(paper.settings).showAnswersAfter;
@@ -602,7 +448,7 @@ export async function practiceView(
         // know what went there more than anyone.
         result:
           released || (done && settings.instantFeedback)
-            ? verdictFor(ids, byId, answered, attempt.shuffleSeed, question, rules)
+            ? verdictFor(ids, byId, answered, attempt.shuffleSeed, question)
             : null,
       };
     }),
@@ -649,114 +495,13 @@ function givenAnswer(
 // Answering
 // ---------------------------------------------------------------------------
 
-export type DisplayAnswer =
-  | {kind: 'text'; value: string}
-  | {kind: 'bool'; value: boolean}
-  | {kind: 'choice'; indexes: number[]}
-  | {kind: 'match'; rightIndex: number}
-  | {kind: 'none'};
-
-export interface AnswerInput {
-  questionId: string;
-  answer: DisplayAnswer;
-}
-
-/** What the right answer was, in the space the screen is drawing in. */
-export interface CorrectAnswerView {
-  text?: string;
-  bool?: boolean;
-  /** Display indexes, so the screen can tick them without re-ordering. */
-  indexes?: number[];
-  pairs?: {questionId: string; rightIndex: number}[];
-}
-
+/** The verdict on one displayed question, as the review screen draws it. */
 export interface AnswerResult {
   isCorrect: boolean;
   marksAwarded: number;
   marksPossible: number;
   correct: CorrectAnswerView;
   explanation: string | null;
-}
-
-export type AnswerOutcome =
-  | {ok: true; result: AnswerResult | null}
-  | {ok: false; reason: 'gone' | 'closed' | 'unknown-question'};
-
-/**
- * Saves one displayed question's answer and, on a practice paper, says how it
- * went.
- *
- * It takes a list because Q6 is four bank questions behind one screen control
- * (D-16): the student fills in four selects and presses one button.
- */
-export async function answerPractice(
-  user: CurrentUser,
-  attemptId: string,
-  inputs: readonly AnswerInput[],
-): Promise<AnswerOutcome> {
-  const loaded = await loadAttemptFor(user, attemptId);
-  if (!loaded) return {ok: false, reason: 'gone'};
-
-  const {attempt, items, questions, settings} = loaded;
-  if (attempt.status !== AttemptStatus.IN_PROGRESS) return {ok: false, reason: 'closed'};
-
-  const byId = new Map(questions.map((question) => [question.id, question]));
-  if (inputs.some((input) => !byId.has(input.questionId))) {
-    return {ok: false, reason: 'unknown-question'};
-  }
-
-  const rules = await scoringRules();
-  const rightColumn = matchRightColumn(attempt.shuffleSeed, items, questions.map(toStoredQuestion));
-
-  for (const input of inputs) {
-    const question = byId.get(input.questionId)!;
-    const canonical = toCanonicalAnswer(input.answer, question, attempt.shuffleSeed, rightColumn);
-    const score = isAutoChecked(question.type)
-      ? scoreAuto(scorable(question), canonical, rules)
-      : null;
-
-    await prisma.response.upsert({
-      where: {attemptId_questionId: {attemptId: attempt.id, questionId: question.id}},
-      create: {
-        attemptId: attempt.id,
-        questionId: question.id,
-        answer: canonical as never,
-        visited: true,
-        isCorrect: score?.isCorrect ?? null,
-        marksAwarded: score?.marksAwarded ?? null,
-      },
-      update: {
-        answer: canonical as never,
-        visited: true,
-        isCorrect: score?.isCorrect ?? null,
-        marksAwarded: score?.marksAwarded ?? null,
-      },
-    });
-  }
-
-  if (!settings.instantFeedback) return {ok: true, result: null};
-
-  const answered = await prisma.response.findMany({
-    where: {attemptId: attempt.id, questionId: {in: inputs.map((input) => input.questionId)}},
-  });
-  const responses = new Map(answered.map((response) => [response.questionId, response]));
-
-  const view = buildPaperView(attempt.shuffleSeed, items, questions.map(toStoredQuestion));
-  const shown = view
-    .flatMap((section) => section.questions)
-    .find((question) =>
-      question.pairs
-        ? question.pairs.some((pair) => pair.questionId === inputs[0]?.questionId)
-        : question.questionId === inputs[0]?.questionId,
-    );
-  if (!shown) return {ok: false, reason: 'unknown-question'};
-
-  const ids = shown.pairs ? shown.pairs.map((pair) => pair.questionId) : [shown.questionId];
-
-  return {
-    ok: true,
-    result: verdictFor(ids, byId, responses, attempt.shuffleSeed, shown, rules),
-  };
 }
 
 /** A bank question as every path in this file reads it. */
@@ -779,7 +524,6 @@ function verdictFor(
   responses: Map<string, {isCorrect: boolean | null; marksAwarded: number | null}>,
   seed: number,
   shown: ViewQuestion,
-  rules: ScoringRules,
 ): AnswerResult {
   const marksAwarded = ids.reduce((total, id) => total + (responses.get(id)?.marksAwarded ?? 0), 0);
   const marksPossible = ids.reduce((total, id) => total + (byId.get(id)?.marks ?? 0), 0);
@@ -789,82 +533,11 @@ function verdictFor(
     isCorrect,
     marksAwarded,
     marksPossible,
-    correct: correctAnswerView(ids, byId, seed, shown, rules),
+    correct: correctAnswerView(ids, byId, seed, shown),
     explanation: byId.get(ids[0]!)?.explanation ?? null,
   };
 }
 
-function correctAnswerView(
-  ids: readonly string[],
-  byId: Map<string, StoredQuestionRow>,
-  seed: number,
-  shown: ViewQuestion,
-  rules: ScoringRules,
-): CorrectAnswerView {
-  const first = byId.get(ids[0]!);
-  if (!first) return {};
-
-  switch (first.type) {
-    case 'FIB':
-      return {text: acceptedSpellings(scorable(first))[0] ?? ''};
-    case 'TF':
-      return {bool: first.answerKey === true};
-    case 'MCQ1':
-    case 'MCQ2':
-    case 'MCQ3': {
-      const count = Array.isArray(first.options) ? first.options.length : 0;
-      const order = optionOrder(seed, first.id, count);
-      const canonical = Array.isArray(first.answerKey)
-        ? (first.answerKey as number[])
-        : typeof first.answerKey === 'number'
-          ? [first.answerKey]
-          : [];
-      // order[display] = canonical, so the screen's index is the position of
-      // the canonical one inside the order.
-      return {indexes: canonical.map((index) => order.indexOf(index)).filter((i) => i >= 0)};
-    }
-    case 'MATCH': {
-      const right = shown.rightColumn ?? [];
-      return {
-        pairs: ids.map((id) => {
-          const question = byId.get(id);
-          const key = typeof question?.answerKey === 'string' ? question.answerKey : '';
-          return {questionId: id, rightIndex: right.indexOf(key)};
-        }),
-      };
-    }
-    default:
-      void rules;
-      return {};
-  }
-}
-
-/** Maps what the screen sent into what the bank means (spec §8.2). */
-export function toCanonicalAnswer(
-  answer: DisplayAnswer,
-  question: {id: string; type: QuestionTypeCode; options: unknown},
-  seed: number,
-  rightColumn: readonly string[],
-): string | boolean | number | number[] | null {
-  switch (answer.kind) {
-    case 'none':
-      return null;
-    case 'text':
-      return answer.value;
-    case 'bool':
-      return answer.value;
-    case 'match':
-      return rightColumn[answer.rightIndex] ?? null;
-    case 'choice': {
-      const count = Array.isArray(question.options) ? question.options.length : 0;
-      const order = optionOrder(seed, question.id, count);
-      if (question.type === 'MCQ1') {
-        return toCanonicalIndex(order, answer.indexes[0] ?? -1);
-      }
-      return toCanonicalIndexes(order, answer.indexes);
-    }
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Finishing
@@ -1077,11 +750,3 @@ export function toStoredQuestion(question: StoredQuestionRow): ViewableQuestion 
   };
 }
 
-function scorable(question: StoredQuestionRow) {
-  return {
-    type: question.type,
-    answerKey: question.answerKey,
-    acceptedAnswers: question.acceptedAnswers,
-    marks: question.marks,
-  };
-}

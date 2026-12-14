@@ -94,7 +94,7 @@ export async function paletteSearch(
       group: 'questions',
       label: plainBody(question.body),
       detail: question.concept.name,
-      href: `/s/syllabus/${question.concept.topic.chapter.code}?concept=${question.concept.code}`,
+      href: `/s/practice/session?concept=${encodeURIComponent(question.concept.code)}`,
     });
   }
 

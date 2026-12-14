@@ -31,7 +31,7 @@ const ROUTES = [
   // redirect, which compiles them all the same — and that is the point: the
   // practice runner took twenty seconds to compile inside the test that first
   // pushed to it, which reads exactly like a button that did nothing.
-  '/s/practice/run/warm-up',
+  '/s/practice/session?chapter=SCI-1',
   '/s/exam/warm-up',
   '/s/result/warm-up',
   '/s/review/warm-up',

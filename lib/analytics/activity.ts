@@ -16,7 +16,8 @@ import {
  *
  * No heartbeat, no time tracking, no table of its own: a day counts what the
  * student finished on it — practice sessions, submitted mocks and papers,
- * submitted live exams. One grouped query per source, over indexed columns.
+ * submitted live exams. One grouped query per source (attempts, practice
+ * sessions), each over an index that starts with the student.
  */
 
 export interface StudentActivity {
@@ -37,12 +38,6 @@ const BUCKET_BY_KIND: Record<string, Bucket> = {
   PYQ: 'paper',
   SERIES: 'paper',
   LIVE: 'live',
-  // Practice attempts from before practice sessions (v2 §4) still count as
-  // practice for the days they happened on.
-  CHAPTER: 'practice',
-  CONCEPT: 'practice',
-  QUICK: 'practice',
-  PRACTICE: 'practice',
 };
 
 export async function studentActivity(
@@ -95,6 +90,15 @@ export async function activityCounts(
     const bucket = BUCKET_BY_KIND[row.kind];
     if (bucket) add(row.day, bucket, Number(row.n));
   }
+
+  const sessions = await prisma.$queryRaw<{day: string; n: number}[]>`
+    SELECT to_char((s."endedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${ACTIVITY_ZONE}, 'YYYY-MM-DD') AS day,
+           count(*)::int AS n
+    FROM "PracticeSession" s
+    WHERE s."userId" = ${userId}
+      AND s."endedAt" >= ${since}
+    GROUP BY 1`;
+  for (const row of sessions) add(row.day, 'practice', Number(row.n));
 
   return counts;
 }

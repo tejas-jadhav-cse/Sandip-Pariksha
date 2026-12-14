@@ -11,7 +11,6 @@ import {Link} from '@astryxdesign/core/Link';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
-import {startPracticeAction} from '@/app/s/(app)/practice/actions';
 import {ConceptPracticeCard} from '../practice/ConceptPracticeCard';
 import {useIsPhone} from '../useIsPhone';
 import styles from './ChapterScreen.module.css';
@@ -57,14 +56,10 @@ export function ChapterScreen({
   const router = useRouter();
   const [starting, startTransition] = useTransition();
 
-  /** The whole chapter's Q1–Q6, untimed, with the answer after each one. */
+  /** The whole chapter's Q1–Q6, untimed, checked as you go (v2 §4). */
   const startChapterTest = () => {
-    startTransition(async () => {
-      const started = await startPracticeAction({kind: 'CHAPTER', chapterCode: chapter.code});
-      if (started.ok) router.push(`/s/practice/run/${started.attemptId}`);
-      // A chapter whose bank is short says so on /s/practice, where the card
-      // has room for the short cells; here there is only a button.
-      else router.push('/s/practice');
+    startTransition(() => {
+      router.push(`/s/practice/session?chapter=${encodeURIComponent(chapter.code)}`);
     });
   };
 
@@ -273,7 +268,9 @@ function ConceptPanel({
         </Card>
       ) : null}
 
-      {showQuiz ? <ConceptPracticeCard conceptId={concept.id} conceptName={concept.name} /> : null}
+      {showQuiz ? (
+        <ConceptPracticeCard conceptCode={concept.code} conceptName={concept.name} />
+      ) : null}
     </Stack>
   );
 }

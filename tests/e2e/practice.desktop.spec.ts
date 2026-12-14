@@ -26,98 +26,112 @@ const CONCEPT = {chapter: 'SCI-1', code: 'SCI-1.1.1'};
  */
 const BREAKABLE = {code: 'SCI-4', name: 'Emerging Technologies'};
 
-test.describe('a quick test on a concept', () => {
-  test('draws five questions, marks each one, and ends with a score', async ({page}) => {
-    test.slow(); // five questions, five server round trips, one attempt written
+test.describe('a practice session (v2 §4)', () => {
+  test('checks every answer in the browser and saves one summary at the end', async ({page}) => {
+    test.slow();
+    const userId = await scienceUserId();
+    const before = await db().practiceSession.count({where: {userId}});
 
     await signIn(page, DEMO.science.loginId, DEMO.science.password);
     await page.goto(`/s/syllabus/${CONCEPT.chapter}?concept=${CONCEPT.code}`);
+    await page.getByRole('link', {name: 'Practise this concept'}).click();
+    await expect(page).toHaveURL(/\/s\/practice\/session\?concept=/);
 
-    await expect(page.getByRole('heading', {name: /^Quick test · /})).toBeVisible();
-    await page.getByRole('button', {name: 'Start quick test'}).click();
-
-    // "Question 1 of 5 · Q3" — the count is what the bank could supply.
     const counter = page.getByText(/^Question \d+ of \d+ · /);
     await expect(counter).toBeVisible();
     const total = Number((await counter.innerText()).match(/of (\d+)/)![1]);
     expect(total).toBeGreaterThan(0);
-    expect(total).toBeLessThanOrEqual(5);
+    expect(total).toBeLessThanOrEqual(30);
 
-    for (let number = 1; number <= total; number += 1) {
+    // From here until the end, answering asks the server nothing.
+    const posts: string[] = [];
+    page.on('request', (request) => {
+      if (request.method() !== 'GET') posts.push(request.url());
+    });
+
+    const answered = Math.min(total, 3);
+    for (let number = 1; number <= answered; number += 1) {
       await expect(page.getByText(new RegExp(`^Question ${number} of ${total} · `))).toBeVisible();
       await answerWhateverIsAsked(page);
-
       await page.getByRole('button', {name: 'Check answer'}).click();
-
-      // The verdict arrives from the server: nothing on this page knew it
-      // before the answer was sent (spec §8.3).
       await expect(page.getByText(/^(Correct\.|Not quite\.)/)).toBeVisible();
-
-      await page.getByRole('button', {name: number === total ? 'Finish' : 'Next question'}).click();
+      if (number < answered) await page.getByRole('button', {name: 'Next question'}).click();
     }
+    expect(posts).toEqual([]);
 
-    await expect(page.getByRole('heading', {name: 'Done'})).toBeVisible();
-    await expect(page.getByText(/^\d+(\.\d+)? out of \d+/)).toBeVisible();
-    await expect(page.getByText(/\d+ of \d+ right\./)).toBeVisible();
-  });
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/practice/sessions') && response.request().method() === 'POST',
+    );
+    await page.getByRole('button', {name: 'End practice'}).click();
+    expect((await saved).ok()).toBe(true);
+    expect(posts).toHaveLength(1);
 
-  test('leaves an attempt behind, scored and submitted', async () => {
-    const attempt = await db().attempt.findFirst({
-      where: {userId: await scienceUserId(), paper: {kind: 'QUICK'}},
-      orderBy: {startedAt: 'desc'},
-      select: {
-        status: true,
-        scoreAuto: true,
-        scoreTotal: true,
-        responses: {select: {isCorrect: true}},
-      },
+    await expect(page.getByRole('heading', {name: 'Practice finished'})).toBeVisible();
+    await expect(page.getByText(`${answered} answered`)).toBeVisible();
+
+    const session = await db().practiceSession.findFirst({
+      where: {userId},
+      orderBy: {endedAt: 'desc'},
     });
-
-    expect(attempt?.status).toBe('SUBMITTED');
-    // Q1–Q6 are marked by the machine, so a quick test has a final total at
-    // once — nothing on it waits for a teacher (spec §9.3).
-    expect(attempt?.scoreTotal).toBe(attempt?.scoreAuto);
-    expect(attempt?.responses.every((response) => response.isCorrect !== null)).toBe(true);
+    expect(await db().practiceSession.count({where: {userId}})).toBe(before + 1);
+    expect(session?.kind).toBe('CONCEPT');
+    expect(session?.attempted).toBeGreaterThanOrEqual(answered);
+    expect(session!.correctQuestionIds.length + session!.wrongQuestionIds.length).toBe(
+      session!.attempted,
+    );
+    // No attempt, no per-answer rows: practice left only its summary.
+    expect(
+      await db().attempt.count({
+        where: {userId, paper: {kind: {in: ['QUICK', 'CONCEPT', 'CHAPTER', 'PRACTICE']}}},
+      }),
+    ).toBe(0);
   });
-});
 
-test.describe('a concept test', () => {
-  test('is offered beside the quick test and draws ten questions', async ({page}) => {
+  test('a session left by closing the page is still saved, by beacon', async ({browser}) => {
+    const userId = await scienceUserId();
+    const before = await db().practiceSession.count({where: {userId}});
+
+    const context = await browser.newContext();
+    const page = await context.newPage();
     await signIn(page, DEMO.science.loginId, DEMO.science.password);
-    await page.goto(`/s/syllabus/${CONCEPT.chapter}?concept=${CONCEPT.code}`);
+    await page.goto(`/s/practice/session?chapter=${CONCEPT.chapter}`);
+    await expect(page.getByText(/^Question 1 of \d+ · /)).toBeVisible();
+    await answerWhateverIsAsked(page);
+    await page.getByRole('button', {name: 'Check answer'}).click();
+    await expect(page.getByText(/^(Correct\.|Not quite\.)/)).toBeVisible();
 
-    await page.getByRole('button', {name: 'Concept test · 10 Qs'}).click();
-
-    await expect(page.getByRole('heading', {name: /^Concept test · /})).toBeVisible();
-    const counter = page.getByText(/^Question \d+ of \d+ · /);
-    await expect(counter).toBeVisible();
-
-    const attempt = await db().attempt.findFirst({
-      where: {userId: await scienceUserId(), paper: {kind: 'CONCEPT'}},
-      orderBy: {startedAt: 'desc'},
-      select: {paper: {select: {items: {select: {questionId: true}}}}},
-    });
-    // Ten is what it asks for; a thin concept gives what it has (D-44).
-    expect(attempt?.paper.items.length).toBeGreaterThan(0);
-    expect(attempt?.paper.items.length).toBeLessThanOrEqual(10);
+    await page.close({runBeforeUnload: true});
+    await expect
+      .poll(() => db().practiceSession.count({where: {userId}}), {timeout: 15_000})
+      .toBe(before + 1);
+    await context.close();
   });
 
-  test('the chapter page starts a chapter test', async ({page}) => {
+  test('the chapter page starts a chapter session', async ({page}) => {
     await signIn(page, DEMO.science.loginId, DEMO.science.password);
     await page.goto(`/s/syllabus/${CONCEPT.chapter}`);
-
-    // Live since M6; it was a disabled "coming soon" until the engine existed.
     await page.getByRole('button', {name: 'Chapter test'}).click();
-
-    await expect(page).toHaveURL(/\/s\/practice\/run\/[a-z0-9]+$/, {timeout: 30_000});
+    await expect(page).toHaveURL(/\/s\/practice\/session\?chapter=SCI-1$/, {timeout: 30_000});
     await expect(page.getByText(/^Question 1 of \d+ · /)).toBeVisible();
+  });
 
-    const attempt = await db().attempt.findFirst({
-      where: {userId: await scienceUserId(), paper: {kind: 'CHAPTER'}},
-      orderBy: {startedAt: 'desc'},
-      select: {paper: {select: {durationMin: true}}},
+  test('never sends a RESERVED question to the browser', async ({page}) => {
+    const reserved = await db().question.findFirst({
+      where: {status: PubStatus.PUBLISHED, type: QType.FIB, concept: {code: CONCEPT.code}},
+      select: {id: true, body: true},
     });
-    expect(attempt?.paper.durationMin).toBeNull(); // untimed (spec §8.1)
+    expect(reserved).not.toBeNull();
+    await db().question.update({where: {id: reserved!.id}, data: {status: PubStatus.RESERVED}});
+    try {
+      await signIn(page, DEMO.science.loginId, DEMO.science.password);
+      const html = await (
+        await page.request.get(`/s/practice/session?concept=${CONCEPT.code}`)
+      ).text();
+      expect(html).not.toContain(reserved!.id);
+    } finally {
+      await db().question.update({where: {id: reserved!.id}, data: {status: PubStatus.PUBLISHED}});
+    }
   });
 
   test('the concept card no longer offers a bookmark of its own', async ({page}) => {
@@ -138,10 +152,10 @@ test.describe('bookmarks', () => {
     await db().bookmark.deleteMany({where: {userId}});
 
     await signIn(page, DEMO.science.loginId, DEMO.science.password);
-    await page.goto(`/s/syllabus/${CONCEPT.chapter}?concept=${CONCEPT.code}`);
-    await page.getByRole('button', {name: 'Start quick test'}).click();
+    await page.goto(`/s/practice/session?concept=${CONCEPT.code}`);
     await expect(page.getByText(/^Question 1 of \d+ · /)).toBeVisible();
 
+    // One small request, during practice.
     await page.getByRole('button', {name: 'Bookmark', exact: true}).click();
     await expect(page.getByRole('button', {name: 'Bookmarked'})).toBeVisible();
     expect(await db().bookmark.count({where: {userId}})).toBe(1);
@@ -149,7 +163,7 @@ test.describe('bookmarks', () => {
     await page.goto('/s/bookmarks');
     await page.getByRole('button', {name: 'Practise the one bookmark'}).click();
 
-    await expect(page).toHaveURL(/\/s\/practice\/run\/[a-z0-9]+$/);
+    await expect(page).toHaveURL(/\/s\/practice\/session\?mode=bookmarks$/);
     await expect(page.getByText(/^Question 1 of 1 · /)).toBeVisible();
 
     await db().bookmark.deleteMany({where: {userId}});
@@ -267,8 +281,9 @@ async function scienceUserId(): Promise<string> {
 /**
  * Answers whichever control the question put on the screen.
  *
- * A quick test only ever draws the objective types (spec §8.1), so this is a
- * text box, two radios, a list of radios or a list of checkboxes — and
+ * Practice only ever draws the objective types (spec §8.1), so this is a
+ * text box, two radios, a list of radios, a list of checkboxes or the match
+ * selects — and
  * answering all four shapes through the real controls is half the point of
  * running this in a browser at all. Whether the answer is right does not
  * matter; that the flow marks it does.
@@ -287,6 +302,13 @@ async function answerWhateverIsAsked(page: Page): Promise<void> {
   const checkboxes = main.getByRole('checkbox');
   if ((await checkboxes.count()) > 0) {
     await checkboxes.first().click();
+    return;
+  }
+
+  const matches = main.getByRole('combobox');
+  if ((await matches.count()) > 0) {
+    await matches.first().click();
+    await page.getByRole('option').first().click();
     return;
   }
 
