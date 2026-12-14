@@ -22,7 +22,7 @@ open are recorded in [`DECISIONS.md`](DECISIONS.md); anything deferred is in
 | M3        | Students, batches, CSV/Excel import, passwords and printed login slips | **done** |
 | M4        | Syllabus import and versions, blueprints, content slots, uploads       | **done** |
 | M5        | Question bank: template, Excel import, editor, approval, coverage      | **done** |
-| M6        | Paper engine, scoring, practice, custom mocks, bookmarks               | **done** |
+| M6        | Paper engine, scoring, practice, custom mocks                          | **done** |
 | M7        | Board-style exam screen, integrity, submit, result, review             | **done** |
 | M8        | Q7/Q8 checking: queue, one answer at a time, locks, re-check           | **done** |
 | M9        | Live exams: lobby, control room, realtime, integrity feed, reports     | **done** |
@@ -402,19 +402,14 @@ asserts it field by field (spec §8.3).
 
 A student practises in two places, and they are different things.
 
-`/s/syllabus/<chapter>?concept=<code>` carries a **quick test**: five objective
-questions on that one concept, marked one at a time with the answer and the
-explanation shown straight after. It starts on a button, because drawing five
-questions creates a real attempt and reading an explanation should not leave a
-half-finished test in the records.
+`/s/practice` lists a practice session per chapter, and a concept page offers
+one for that concept. A session is 20–30 objective questions with their
+answers, checked in the browser one at a time with the explanation straight
+after, and saved as one summary when it ends (DECISIONS.md D-113).
 
-`/s/practice` is the rest. **Practice** lists a chapter test per chapter (Q1–Q6
-of that chapter, in board proportion, untimed) and a **My mistakes** run of
-everything the student last got wrong. **Full mocks** builds the whole
-board-pattern paper. **Custom mock** is the builder: tick chapters and the
-aside recalculates marks, minutes and the per-section question mix as you go.
-Model papers, PYQs and test series are faculty-built and arrive in M9; their
-tabs say so rather than hiding.
+`/s/tests` holds the timed papers, all in the board-style exam screen: the
+full mock with **Build your own** (the custom-mock builder), **Papers** (model
+and previous-year papers) and **Test series** (D-112).
 
 Nothing is generated in advance. A paper is drawn when Start is pressed,
 least-seen-first, so a student's fourth mock is mostly questions they have not

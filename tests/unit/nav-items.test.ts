@@ -9,7 +9,7 @@ describe('selectedHref', () => {
   });
 
   it('keeps the parent item selected on a child route', () => {
-    expect(selectedHref(student, '/s/practice/mistakes')).toBe('/s/practice');
+    expect(selectedHref(student, '/s/practice/session')).toBe('/s/practice');
   });
 
   it('prefers the longest matching prefix', () => {

@@ -15,7 +15,7 @@ import {saveSessionSummary} from '@/lib/practice/summary';
 
 const summary = z.object({
   clientId: z.string().min(8).max(64),
-  kind: z.enum(['CHAPTER', 'CONCEPT', 'MISTAKES', 'BOOKMARKS', 'TYPE']),
+  kind: z.enum(['CHAPTER', 'CONCEPT', 'TYPE']),
   chapterId: z.string().max(64).nullable(),
   conceptId: z.string().max(64).nullable(),
   startedAt: z.coerce.date(),

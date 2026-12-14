@@ -32,20 +32,18 @@ export interface PoolQuestion {
   type: QuestionTypeCode;
 }
 
-/**
- * `order: 'given'` keeps the pool's order (mistakes, newest first) and only
- * trims; `'random'` shuffles first.
- */
 export function pickBatch(
   pool: readonly PoolQuestion[],
   rng: () => number,
-  options: {size?: number; order?: 'random' | 'given'} = {},
+  options: {size?: number} = {},
 ): PaperItemRef[] {
   const size = Math.min(options.size ?? SESSION_SIZE, SESSION_MAX);
-  const ordered = options.order === 'given' ? [...pool] : shuffle([...pool], rng);
+  const ordered = shuffle([...pool], rng);
 
   const pairs = ordered.filter((question) => question.type === 'MATCH');
-  const singles = ordered.filter((question) => question.type !== 'MATCH' && SECTION_OF[question.type]);
+  const singles = ordered.filter(
+    (question) => question.type !== 'MATCH' && SECTION_OF[question.type],
+  );
 
   const usePairs = pairs.length >= MATCH_PAIRS.min ? pairs.slice(0, MATCH_PAIRS.max) : [];
   const singleCount = Math.max(0, size - (usePairs.length > 0 ? 1 : 0));

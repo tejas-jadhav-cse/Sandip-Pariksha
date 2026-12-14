@@ -618,7 +618,6 @@ model IntegrityEvent {
   note      String?
 }
 
-model Bookmark { userId String; questionId String; createdAt DateTime @default(now()); @@id([userId, questionId]) }
 model Notification { id String @id @default(cuid()); userId String; kind String; text String; link String?; readAt DateTime?; createdAt DateTime @default(now()) }
 model Announcement { id String @id @default(cuid()); batchIds String[]; text String; publishAt DateTime; createdById String }
 model ImportJob { id String @id @default(cuid()); kind String; fileKey String; status String; summary Json?; errors Json?; createdById String; createdAt DateTime @default(now()) }
@@ -644,7 +643,6 @@ Write every create/update/delete of User, StudentProfile, Batch, ContentItem, Qu
 | CHAPTER | chapterId | That chapter's row; default sections Q1–Q6 (objective), untimed, instant feedback. |
 | CONCEPT | conceptIds[] | 10 objective questions (FIB/TF/MCQ1/MCQ2/MCQ3) spread across the concepts. |
 | QUICK | conceptId | 5 objective questions from that concept, instant feedback after each answer. |
-| PRACTICE (mistakes) | userId | Questions the student answered wrong, latest 20. |
 | MODEL / PYQ / SERIES / LIVE | faculty-built | Fixed `PaperItem`s (builder or upload). Builder shows blueprint cells filled/short live. |
 
 **Selection priority:** questions this student has seen least (count of Response rows), then random. **No question twice in one paper.** If a cell cannot be filled, return `{ok:false, shortCells:[{chapter, section, need, have}]}` — never a silently smaller paper. Faculty UI shows the short cells.
@@ -761,19 +759,18 @@ Design reference: the Claude Design canvas "IT Practice LMS — UI/UX (Astryx)" 
 | `/sa/login` | dark page, card with badge "Super admin", email, password, 6 digit-box TOTP, Sign in; note "This address is not linked… Every sign-in is recorded in the audit log." |
 | Language switch | header menu + login; saves `User.uiLanguage`; cookie `NEXT_LOCALE` |
 
-### 12.2 Student (`/s/...`) — responsive; desktop sidebar (student experience v2, 14 Dec 2026): Home, Syllabus & roadmaps, Practice, Tests (`/s/tests`: Mock test · Papers · Test series), Live exam, My progress, Bookmarks; footer card name/PRN/class + stream badge. Mobile bottom tabs: Home, Learn, Practice, Progress.
+### 12.2 Student (`/s/...`) — responsive; desktop sidebar (student experience v2, 14 Dec 2026): Home, Syllabus & roadmaps, Practice, Tests (`/s/tests`: Mock test · Papers · Test series), Live exam, My progress (the saved-questions and wrong-answers lists were removed on 14 Dec 2026, D-118); footer card name/PRN/class + stream badge. Mobile bottom tabs: Home, Learn, Practice, Progress.
 | Route | Screen |
 |---|---|
 | `/s` Home | *(Student experience v2, 14 Dec 2026: display-size time-of-day greeting with class line and streak, search bar opening a search pop-up, 20-week activity map; no notification count (D-109) and no "continue" card.)* H1 greeting; "HSC IT online exam on [EXAM DATE]"; search field. Row: **live exam card** (accent; badge "Live exam today"; title; time/marks/duration/lobby time; "Open lobby" — enabled when lobby open, desktop only) + **readiness ring** (0–100, delta this week). Row: Test series (paper n of N, segmented progress, closes date, Start paper) · Weak concepts (4 rows with % pill coloured <40 error, <60 warning, else success; "Practise these"). Row: Syllabus progress (chapter bars + board marks) · Recent results table (test, type, score, status pill). |
-| `/s/syllabus` & `/s/syllabus/[chapterCode]` | Breadcrumb; chapter H1 + "15 marks in board paper" + per-section marks text; buttons Chapter mind map, Quick notes PDF, Chapter test. Left: topic/concept tree with status dots (done/now/todo). Right: **concept card** (eyebrow "CONCEPT 3.2.1 · EVENTS", H1 name, summary paragraph, Bookmark; the mind-map viewer area was removed 12 Dec 2026 — D-106) + **Quick test** card (question, options grid, instant feedback banner, Next). 11th students: every content area shows EmptyState "Coming soon". |
+| `/s/syllabus` & `/s/syllabus/[chapterCode]` | Breadcrumb; chapter H1 + "15 marks in board paper" + per-section marks text; buttons Chapter mind map, Quick notes PDF, Chapter test. Left: topic/concept tree with status dots (done/now/todo). Right: **concept card** (eyebrow "CONCEPT 3.2.1 · EVENTS", H1 name, summary paragraph; the mind-map viewer area was removed 12 Dec 2026 — D-106) + **Quick test** card (question, options grid, instant feedback banner, Next). 11th students: every content area shows EmptyState "Coming soon". |
 | `/s/search?q=` | Search input; filter chips All/Concepts/Notes/Questions with counts; results: concept cards (chapter·topic, highlighted name, summary, button "Quick test · 5 Qs"; the "Mind map" button was removed 12 Dec 2026 — D-106), "In notes" PDF hits (page + snippet; Phase 2 full-text), recent searches. Typo tolerant (pg_trgm). |
 | `/s/practice` | Tabs: Practice · Full mocks · Model papers · PYQs · Test series · **Custom mock**. Paper cards: type badge, meta (marks · duration), title, description, best score/status, Start/Retake. Custom mock: 2-column chapter toggle cards (name + board marks) and a summary aside (marks, minutes, questions, per-section table Qs/marks, "Start in exam screen", formula note). Live recalculation. |
-| `/s/progress` | Period segmented control. KPI tiles: Readiness, Average full mock, Tests taken, Live exams attended. Full-mock score bar chart. Accuracy by question type (Q1–Q8 bars, coloured by threshold) + note on weakest. Chapter mastery vs board weight table (priority pill). My mistakes list + "Re-attempt N mistakes". |
+| `/s/progress` | Period segmented control. KPI tiles: Readiness, Average full mock, Tests taken, Live exams attended. Full-mock score bar chart. Accuracy by question type (Q1–Q8 bars, coloured by threshold) + note on weakest. Chapter mastery vs board weight table (priority pill). *(Rebuilt in v2, D-115.)* |
 | `/s/live/[code]` Lobby | Desktop only. Header with exam code. Status pill "In the lobby · waiting for your teacher to start"; title; tiles Marks/Duration/Sections/Scheduled; note "paper appears on every screen at the same moment… Once it starts, nobody else can join." Device check list (desktop browser, screen ≥1024×768, connection, full screen) + "Enter full screen". Student card (name, PRN, class, lab/PC text field, joined time). Board rules list. Integrity rules + "I have read the instructions" checkbox. When faculty starts → instantly switches to exam screen. If already started → "Exam already started — late entry is not allowed." |
 | `/s/exam/[attemptId]` | Board-style exam screen (Section 10). |
 | `/s/result/[attemptId]` | "Paper submitted"; accent hero "AUTO-CHECKED NOW · Q1–Q6 47 / 60" + "Q7 and Q8 · 20 marks — Awaiting faculty check"; integrity card (warnings, time used); by-section table; by-chapter bars (Q1–Q6); buttons Review my answers (if released) / Practise weak chapters. |
 | `/s/review/[attemptId]` | Each question with student answer, correct answer, explanation (only if faculty released or practice). |
-| `/s/bookmarks` | Bookmarks + mistakes. |
 | Phone on exam route | "Open this exam on a desktop" card with exam code and "Keep revising on my phone". |
 
 ### 12.3 Faculty (`/f/...`) — desktop sidebar: Dashboard, Students, Batches, Syllabus content, Question bank, Papers and test series, Live exams (badge "1 live"), Q7/Q8 checking (badge count), Student analytics, Integrity flags (badge), Announcements. Mobile: dashboard + bottom tabs Home, Students, Live exams, Checking.
@@ -942,7 +939,7 @@ Excel template generation, importer with per-row validation (13.2), single edito
 DoD: importer unit tests; e2e upload sample workbook → approve → counts update.
 
 **M6 — Paper engine + practice**
-`lib/engine/*` (Sections 8–9) fully unit-tested; quick test, concept test, chapter test (instant feedback UI), custom mock builder, full mock generation, mistakes practice, bookmarks.
+`lib/engine/*` (Sections 8–9) fully unit-tested; quick test, concept test, chapter test (instant feedback UI), custom mock builder, full mock generation.
 DoD: all engine unit tests; e2e quick test + custom mock generation.
 
 **M7 — Board-style exam screen + submit + results**

@@ -216,8 +216,6 @@ test.describe('a full board-pattern paper', () => {
 
     await expect(page.getByRole('heading', {name: 'Your answers'})).toBeVisible();
     await expect(page.getByText('YOU WROTE').first()).toBeVisible();
-    // A bookmark is offered on each question, which is where the opinion forms.
-    await expect(page.getByRole('button', {name: 'Bookmark'}).first()).toBeVisible();
   });
 });
 

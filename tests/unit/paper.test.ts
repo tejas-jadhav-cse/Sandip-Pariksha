@@ -12,7 +12,6 @@ import {
   generateConceptTest,
   generateCustomMock,
   generateFullMock,
-  generateMistakesPractice,
   generateQuickTest,
   leastSeenFirst,
   partPaperDuration,
@@ -555,40 +554,4 @@ describe('the loose practice kinds', () => {
     expect(result.paper.items).toHaveLength(10);
   });
 
-  it('mistakes practice keeps the order it was handed and drops repeats', () => {
-    const wrong = concept('c1', 3);
-    const result = generateMistakesPractice([...wrong, wrong[0]!], null);
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.paper.items.map((item) => item.questionId)).toEqual(
-      wrong.map((question) => question.id),
-    );
-  });
-
-  it('mistakes practice stops at twenty', () => {
-    const result = generateMistakesPractice(concept('c1', 31), null);
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.paper.items).toHaveLength(20);
-  });
-
-  it('files a code question under the Q8 part its language belongs to', () => {
-    const js: BankQuestion = {
-      id: 'js-1',
-      chapterCode: 'SCI-3',
-      conceptId: 'c1',
-      type: 'CODE',
-      codeLanguage: 'JS',
-      marks: 5,
-      seenCount: 0,
-    };
-    const result = generateMistakesPractice([js], SCIENCE_BLUEPRINT);
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    // Science writes JavaScript in Q8B and HTML in Q8A (spec §2.3).
-    expect(result.paper.items[0]?.section).toBe('Q8B');
-  });
 });

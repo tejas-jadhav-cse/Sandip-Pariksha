@@ -25,6 +25,9 @@ const CONCEPT = {chapter: 'SCI-1', code: 'SCI-1.1.1'};
  * so it takes them from the one chapter no other spec reads: the question-bank
  * and syllabus specs both work on chapter 1.
  */
+/** Addresses of the removed saved-questions and wrong-answers lists (D-118). */
+const OLD_LIST_URLS = ['/s/bookmarks', '/s/practice/session?mode=old'];
+
 const BREAKABLE = {code: 'SCI-4', name: 'Emerging Technologies'};
 
 test.describe('a practice session (v2 §4)', () => {
@@ -78,9 +81,7 @@ test.describe('a practice session (v2 §4)', () => {
     expect(await db().practiceSession.count({where: {userId}})).toBe(before + 1);
     expect(session?.kind).toBe('CONCEPT');
     expect(session?.attempted).toBeGreaterThanOrEqual(answered);
-    expect(session!.correctQuestionIds.length + session!.wrongQuestionIds.length).toBe(
-      session!.attempted,
-    );
+    expect(session!.correct).toBeLessThanOrEqual(session!.attempted);
     // No attempt, no per-answer rows: practice left only its summary.
     expect(
       await db().attempt.count({
@@ -135,39 +136,21 @@ test.describe('a practice session (v2 §4)', () => {
     }
   });
 
-  test('the concept card no longer offers a bookmark of its own', async ({page}) => {
-    await signIn(page, DEMO.science.loginId, DEMO.science.password);
-    await page.goto(`/s/syllabus/${CONCEPT.chapter}?concept=${CONCEPT.code}`);
-
-    await expect(page.getByRole('heading', {name: 'The audio element', exact: true})).toBeVisible();
-    // A bookmark is a question (spec §7); it lives on each question instead.
-    await expect(page.getByRole('button', {name: 'Bookmark', exact: true})).toHaveCount(0);
-  });
-});
-
-test.describe('bookmarks', () => {
-  test('a question bookmarked in practice can be practised again from /s/bookmarks', async ({
-    page,
-  }) => {
-    const userId = await scienceUserId();
-    await db().bookmark.deleteMany({where: {userId}});
-
+  test('offers no way to save a question for later (D-118)', async ({page}) => {
     await signIn(page, DEMO.science.loginId, DEMO.science.password);
     await page.goto(`/s/practice/session?concept=${CONCEPT.code}`);
     await expect(page.getByText(/^Question 1 of \d+ · /)).toBeVisible();
+    // Check answer and End practice are the only buttons a question has.
+    const buttons = await page.getByRole('main').getByRole('button').allInnerTexts();
+    expect(buttons.filter((label) => /save|later/i.test(label))).toEqual([]);
+  });
 
-    // One small request, during practice.
-    await page.getByRole('button', {name: 'Bookmark', exact: true}).click();
-    await expect(page.getByRole('button', {name: 'Bookmarked'})).toBeVisible();
-    expect(await db().bookmark.count({where: {userId}})).toBe(1);
-
-    await page.goto('/s/bookmarks');
-    await page.getByRole('button', {name: 'Practise the one bookmark'}).click();
-
-    await expect(page).toHaveURL(/\/s\/practice\/session\?mode=bookmarks$/);
-    await expect(page.getByText(/^Question 1 of 1 · /)).toBeVisible();
-
-    await db().bookmark.deleteMany({where: {userId}});
+  test('an old list link lands on My progress (D-118)', async ({page}) => {
+    await signIn(page, DEMO.science.loginId, DEMO.science.password);
+    for (const path of OLD_LIST_URLS) {
+      await page.goto(path);
+      await expect(page, path).toHaveURL(/\/s\/progress$/);
+    }
   });
 });
 

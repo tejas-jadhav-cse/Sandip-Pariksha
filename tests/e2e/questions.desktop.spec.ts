@@ -68,7 +68,6 @@ async function cleanUp(): Promise<void> {
       await db().paper.deleteMany({where: {id: {in: paperIds}}});
     }
 
-    await db().bookmark.deleteMany({where: {questionId: {in: ids}}});
     await db().response.deleteMany({where: {questionId: {in: ids}}});
   }
 

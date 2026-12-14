@@ -120,8 +120,7 @@ export function examSettings(value: unknown): ExamPaperSettings {
 // ---------------------------------------------------------------------------
 
 /**
- * Timed papers only. Untimed practice (chapter, concept, mistakes,
- * bookmarks) is a practice session checked in the browser (v2 §4,
+ * Timed papers only. Untimed practice (chapter, concept, question type) is a practice session checked in the browser (v2 §4,
  * `lib/practice`) and never creates an attempt.
  */
 export type StartRequest =
@@ -251,7 +250,8 @@ async function startFixedPaper(context: StudentContext, paperId: string): Promis
 
   if (inSeries) {
     const now = new Date();
-    if (now < inSeries.opensAt || now > inSeries.closesAt) return {ok: false, reason: 'unavailable'};
+    if (now < inSeries.opensAt || now > inSeries.closesAt)
+      return {ok: false, reason: 'unavailable'};
     const sat = await prisma.attempt.count({
       where: {userId: context.userId, paperId: paper.id, status: AttemptStatus.SUBMITTED},
     });
@@ -368,7 +368,6 @@ function seededRng() {
 // ---------------------------------------------------------------------------
 
 export interface PracticeQuestion extends ViewQuestion {
-  bookmarked: boolean;
   /** The verdict, once this question has been answered. */
   result: AnswerResult | null;
   /** What the student put, for a review after the paper closed. */
@@ -412,16 +411,9 @@ export async function practiceView(
   const released =
     attempt.status === AttemptStatus.SUBMITTED && examSettings(paper.settings).showAnswersAfter;
 
-  const [responses, bookmarks] = await Promise.all([
-    responsesOf(attempt),
-    prisma.bookmark.findMany({
-      where: {userId: user.id, questionId: {in: questions.map((question) => question.id)}},
-      select: {questionId: true},
-    }),
-  ]);
+  const responses = await responsesOf(attempt);
 
   const answered = new Map(responses.map((response) => [response.questionId, response]));
-  const bookmarked = new Set(bookmarks.map((row) => row.questionId));
 
   const view = buildPaperView(attempt.shuffleSeed, items, questions.map(toStoredQuestion));
 
@@ -436,7 +428,6 @@ export async function practiceView(
 
       return {
         ...question,
-        bookmarked: ids.some((id) => bookmarked.has(id)),
         given: givenAnswer(question, ids, answered),
         // During practice the answer appears only once the question has been
         // attempted. In a review after the paper closed it appears for every
@@ -533,7 +524,6 @@ function verdictFor(
     explanation: byId.get(ids[0]!)?.explanation ?? null,
   };
 }
-
 
 // ---------------------------------------------------------------------------
 // Finishing
@@ -740,4 +730,3 @@ export function toStoredQuestion(question: StoredQuestionRow): ViewableQuestion 
     matchRight: typeof question.answerKey === 'string' ? question.answerKey : null,
   };
 }
-

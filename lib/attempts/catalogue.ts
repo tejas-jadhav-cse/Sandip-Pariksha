@@ -3,7 +3,6 @@ import type {CurrentUser} from '../auth/current-user';
 import {CHAPTER_TEST_MATCH} from '../engine/paper';
 import {prisma} from '../prisma';
 import {type StudentContext} from './context';
-import {mistakeIds} from '../practice/verdicts';
 
 /**
  * What a student is offered on `/s/practice` (spec §12.2).
@@ -24,10 +23,10 @@ export interface CatalogueCard {
   kind: PaperKind;
   title: string;
   /** Filled in by the page, which has the translations. */
-  descriptionKey: 'mistakes' | 'chapterTest' | 'fullMock';
+  descriptionKey: 'chapterTest' | 'fullMock';
   descriptionValues: Record<string, string | number>;
   marks: number;
-  /** Where a card is measured in questions rather than marks, as mistakes is. */
+  /** Where a card is measured in questions rather than marks. */
   questionCount: number | null;
   durationMin: number | null;
   /** 0–100 where there is history, else null. */
@@ -39,14 +38,13 @@ export interface CatalogueCard {
 export interface Catalogue {
   practice: CatalogueCard[];
   mocks: CatalogueCard[];
-  mistakeCount: number;
 }
 
 export async function practiceCatalogue(
   user: CurrentUser,
   context: StudentContext,
 ): Promise<Catalogue> {
-  const [stats, bestMock, wrongCount] = await Promise.all([
+  const [stats, bestMock] = await Promise.all([
     prisma.conceptStat.findMany({
       where: {userId: user.id},
       select: {conceptId: true, attempts: true, correct: true},
@@ -60,7 +58,6 @@ export async function practiceCatalogue(
       orderBy: {scoreTotal: 'desc'},
       select: {scoreTotal: true},
     }),
-    countMistakes(user.id),
   ]);
 
   const [conceptChapter, matchPairs] = await Promise.all([
@@ -78,24 +75,6 @@ export async function practiceCatalogue(
   }
 
   const practice: CatalogueCard[] = [];
-
-  if (wrongCount > 0) {
-    practice.push({
-      id: 'mistakes',
-      kind: PaperKind.PRACTICE,
-      title: 'My mistakes',
-      descriptionKey: 'mistakes',
-      descriptionValues: {count: wrongCount},
-      // A mistakes run is however many marks the questions happen to carry,
-      // which is not known until it is drawn — so it is counted, not weighed.
-      marks: 0,
-      questionCount: wrongCount,
-      durationMin: null,
-      accuracyPercent: null,
-      bestMarks: null,
-      examScreen: false,
-    });
-  }
 
   for (const chapter of context.chapters) {
     const [attempts, correct] = byChapter.get(chapter.code) ?? [0, 0];
@@ -131,7 +110,6 @@ export async function practiceCatalogue(
         examScreen: true,
       },
     ],
-    mistakeCount: wrongCount,
   };
 }
 
@@ -185,9 +163,4 @@ async function chapterOfConcept(context: StudentContext): Promise<Map<string, st
     select: {id: true, topic: {select: {chapter: {select: {code: true}}}}},
   });
   return new Map(concepts.map((concept) => [concept.id, concept.topic.chapter.code]));
-}
-
-/** Questions whose latest answer was wrong — the same rule the mistakes session uses. */
-async function countMistakes(userId: string): Promise<number> {
-  return (await mistakeIds(userId)).length;
 }

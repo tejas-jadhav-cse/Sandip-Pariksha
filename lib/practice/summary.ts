@@ -16,7 +16,7 @@ import {prisma} from '../prisma';
 
 export interface SessionSummaryInput {
   clientId: string;
-  kind: 'CHAPTER' | 'CONCEPT' | 'MISTAKES' | 'BOOKMARKS' | 'TYPE';
+  kind: 'CHAPTER' | 'CONCEPT' | 'TYPE';
   chapterId: string | null;
   conceptId: string | null;
   startedAt: Date;
@@ -32,7 +32,7 @@ export async function saveSessionSummary(
 ): Promise<SaveOutcome> {
   const existing = await prisma.practiceSession.findUnique({
     where: {clientId: input.clientId},
-    select: {id: true, userId: true, wrongQuestionIds: true, correctQuestionIds: true},
+    select: {id: true, userId: true, timeTakenS: true},
   });
   // Someone else's id is simply not this student's session.
   if (existing && existing.userId !== context.userId) return {ok: false, reason: 'empty'};
@@ -60,8 +60,7 @@ export async function saveSessionSummary(
 
   if (existing) return mergeInto(existing, verdicts, byId, input, context.userId);
 
-  const wrong = [...verdicts].filter(([, v]) => !v.isCorrect).map(([id]) => id);
-  const right = [...verdicts].filter(([, v]) => v.isCorrect).map(([id]) => id);
+  const correct = [...verdicts.values()].filter((verdict) => verdict.isCorrect).length;
   const now = new Date();
 
   const chapterIds = new Set(context.chapters.map((chapter) => chapter.id));
@@ -80,10 +79,8 @@ export async function saveSessionSummary(
             ? input.conceptId
             : null,
         attempted: verdicts.size,
-        correct: right.length,
+        correct,
         timeTakenS: Math.max(0, Math.min(86_400, Math.round(input.timeTakenS))),
-        wrongQuestionIds: wrong,
-        correctQuestionIds: right,
         startedAt: input.startedAt > now ? now : input.startedAt,
         endedAt: now,
       },
@@ -106,38 +103,30 @@ export async function saveSessionSummary(
 }
 
 /**
- * A later summary of a session already saved — the tab was hidden, a beacon
- * went, and the student came back and carried on. Answers already counted
- * are not counted again; new ones are added and rolled up.
+ * A later part of a session already saved — the tab was hidden, a beacon
+ * went, and the student came back and carried on. The browser sends only
+ * answers it has not sent before (D-118: question ids are no longer stored
+ * to compare against), so they are added to the counts and rolled up.
  */
 async function mergeInto(
-  existing: {id: string; wrongQuestionIds: string[]; correctQuestionIds: string[]},
+  existing: {id: string; timeTakenS: number},
   verdicts: Map<string, {isCorrect: boolean; marksAwarded: number}>,
   byId: Map<string, {type: string; marks: number; conceptId: string}>,
   input: SessionSummaryInput,
   userId: string,
 ): Promise<SaveOutcome> {
-  const seen = new Set([...existing.wrongQuestionIds, ...existing.correctQuestionIds]);
-  const fresh = new Map([...verdicts].filter(([id]) => !seen.has(id)));
-  if (fresh.size === 0) return {ok: true, id: existing.id, duplicate: true};
-
-  const wrong = [...existing.wrongQuestionIds];
-  const right = [...existing.correctQuestionIds];
-  for (const [id, verdict] of fresh) (verdict.isCorrect ? right : wrong).push(id);
-
+  const correct = [...verdicts.values()].filter((verdict) => verdict.isCorrect).length;
   const now = new Date();
   await prisma.practiceSession.update({
     where: {id: existing.id},
     data: {
-      attempted: wrong.length + right.length,
-      correct: right.length,
-      wrongQuestionIds: wrong,
-      correctQuestionIds: right,
-      timeTakenS: Math.max(0, Math.min(86_400, Math.round(input.timeTakenS))),
+      attempted: {increment: verdicts.size},
+      correct: {increment: correct},
+      timeTakenS: Math.max(existing.timeTakenS, Math.min(86_400, Math.round(input.timeTakenS))),
       endedAt: now,
     },
   });
-  await rollUpSession(userId, fresh, byId, now);
+  await rollUpSession(userId, verdicts, byId, now);
   return {ok: true, id: existing.id, duplicate: false};
 }
 

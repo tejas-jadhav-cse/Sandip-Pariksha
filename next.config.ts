@@ -32,6 +32,13 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ['127.0.0.1', 'localhost'],
   typedRoutes: false,
   /*
+   * The saved-questions and wrong-answers page was removed (D-118). Its old
+   * address lands on My progress rather than a 404.
+   */
+  async redirects() {
+    return [{source: '/s/bookmarks', destination: '/s/progress', permanent: false}];
+  },
+  /*
    * BullMQ ships optional drivers (valkey-glide and friends) that it never
    * loads with our ioredis connection. Bundling it makes webpack chase them
    * and fail the build on a dependency nothing installs; left external, it is

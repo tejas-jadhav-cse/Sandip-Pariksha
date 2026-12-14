@@ -1,14 +1,11 @@
 'use client';
 
-import {useState, useTransition} from 'react';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
-import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
-import {toggleBookmarkAction} from '@/app/s/(app)/practice/actions';
 import styles from './Result.module.css';
 import type {ReviewQuestionView} from './review-types';
 
@@ -19,18 +16,10 @@ import type {ReviewQuestionView} from './review-types';
  * show the student's own writing and the teacher's mark rather than a right
  * answer, because there isn't one — a model answer belongs to the checking
  * screen, not here.
- *
- * Every question carries a bookmark toggle. This is where a student forms the
- * opinion "I need to come back to that one", so it is where the button
- * belongs (D-50).
  */
 
 export function ReviewScreen({title, questions}: {title: string; questions: ReviewQuestionView[]}) {
   const t = useTranslations('exam');
-  const [saved, setSaved] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(questions.map((question) => [question.questionId, question.bookmarked])),
-  );
-  const [pending, startTransition] = useTransition();
 
   return (
     <Stack gap={5} className={styles.page}>
@@ -60,19 +49,6 @@ export function ReviewScreen({title, questions}: {title: string; questions: Revi
                     />
                   )}
                 </HStack>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  isDisabled={pending}
-                  label={saved[question.questionId] ? t('bookmarked') : t('bookmark')}
-                  onClick={() => {
-                    const id = question.questionId;
-                    startTransition(async () => {
-                      const now = await toggleBookmarkAction(id);
-                      setSaved((all) => ({...all, [id]: now}));
-                    });
-                  }}
-                />
               </HStack>
 
               <Text size="lg">{question.body}</Text>

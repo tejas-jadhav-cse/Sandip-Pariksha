@@ -20,7 +20,6 @@ export interface ReviewQuestionView {
   correct: string | null;
   explanation: string | null;
   isCode: boolean;
-  bookmarked: boolean;
   /**
    * An answer the board's own rules leave out: Q7's sixth onward, or the
    * weaker of two Q8 options (spec §9.2). Shown rather than hidden — the

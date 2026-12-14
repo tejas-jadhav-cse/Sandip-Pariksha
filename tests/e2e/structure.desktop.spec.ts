@@ -127,7 +127,7 @@ test('a second subject in a course does not leak into the first one', async ({pa
 test('a student’s earlier work survived the move to subjects', async ({page}) => {
   // The migration backfilled `Chapter.subjectId` and every content query now
   // filters on it. If one chapter had been missed, a student's attempts,
-  // bookmarks and mistakes would quietly stop resolving — the page would
+  // results and reviews would quietly stop resolving — the page would
   // render, simply empty. So this builds a small history of its own against
   // seeded questions and insists it is still reachable afterwards.
   const prisma = db();
@@ -178,16 +178,12 @@ test('a student’s earlier work survived the move to subjects', async ({page}) 
       scoreTotal: 1,
       responses: {
         create: [
-          // One right, one wrong — so it lands in results and in mistakes.
+          // One right, one wrong — so the review has both to show.
           {questionId: questions[0]!.id, isCorrect: true, marksAwarded: 1, visited: true},
           {questionId: questions[1]!.id, isCorrect: false, marksAwarded: 0, visited: true},
         ],
       },
     },
-  });
-
-  await prisma.bookmark.create({
-    data: {userId: student.id, questionId: questions[0]!.id},
   });
 
   try {
@@ -202,13 +198,10 @@ test('a student’s earlier work survived the move to subjects', async ({page}) 
     await expect(page.getByRole('heading', {name: 'My progress'})).toBeVisible();
     await expect(page.getByRole('button', {name: /^Probe history paper, /})).toBeVisible();
 
-    // The bookmark and the mistake are both still reachable.
-    await page.goto('/s/bookmarks');
-    await expect(page.getByRole('heading', {name: /Bookmarks/})).toBeVisible();
-    const emptied = await page.getByText('Nothing here yet').count();
-    expect(emptied, 'bookmarks and mistakes both resolved through the backfill').toBe(0);
+    // The review still marks which of its answers were wrong.
+    await page.goto(`/s/review/${attempt.id}`);
+    await expect(page.getByRole('heading', {name: 'Your answers'})).toBeVisible();
   } finally {
-    await prisma.bookmark.deleteMany({where: {userId: student.id, questionId: questions[0]!.id}});
     await prisma.attempt.delete({where: {id: attempt.id}});
     await prisma.paperItem.deleteMany({where: {paperId: paper.id}});
     await prisma.paper.delete({where: {id: paper.id}});

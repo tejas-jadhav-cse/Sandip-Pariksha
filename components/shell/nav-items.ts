@@ -1,6 +1,5 @@
 import {
   Map,
-  Bookmark,
   BookOpen,
   CalendarDays,
   ChartColumn,
@@ -57,7 +56,6 @@ export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
     {labelKey: 'tests', href: '/s/tests', icon: FileText},
     {labelKey: 'live', href: '/s/live', icon: RadioTower},
     {labelKey: 'progress', href: '/s/progress', icon: ChartLine},
-    {labelKey: 'bookmarks', href: '/s/bookmarks', icon: Bookmark},
   ],
   faculty: [
     {labelKey: 'dashboard', href: '/f', icon: LayoutDashboard},

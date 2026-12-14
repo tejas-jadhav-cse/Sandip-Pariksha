@@ -41,7 +41,7 @@ export default async function PracticePage({
   /**
    * "80 m · 2 h 30", the way the design writes a paper's size
    * (design/StudentPractice.dc.html). A card measured in questions rather
-   * than marks — a mistakes run — says so instead.
+   * than marks says so instead.
    */
   const metaFor = (card: CatalogueCard): string => {
     if (card.questionCount !== null) return t('metaQuestions', {count: card.questionCount});
@@ -69,19 +69,13 @@ export default async function PracticePage({
         : card.accuracyPercent !== null
           ? t('accuracySoFar', {percent: card.accuracyPercent})
           : t('notStarted'),
-    href:
-      card.id === 'mistakes'
-        ? '/s/practice/session?mode=mistakes'
-        : card.id.startsWith('chapter:')
-          ? `/s/practice/session?chapter=${encodeURIComponent(card.id.slice('chapter:'.length))}`
-          : null,
+    href: card.id.startsWith('chapter:')
+      ? `/s/practice/session?chapter=${encodeURIComponent(card.id.slice('chapter:'.length))}`
+      : null,
     examScreen: card.examScreen,
   });
 
-
-  return (
-    <PracticeScreen papers={catalogue.practice.map(toCard)} streamName={context.streamName} />
-  );
+  return <PracticeScreen papers={catalogue.practice.map(toCard)} streamName={context.streamName} />;
 }
 
 /** Where each retired `?tab=` now lives. */

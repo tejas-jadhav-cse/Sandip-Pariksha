@@ -53,7 +53,6 @@ export default async function ReviewPage({params}: {params: Promise<{attemptId: 
       correct: correct ? correctText(question, correct, t) : null,
       explanation: question.result?.explanation ?? null,
       isCode: question.type === 'CODE',
-      bookmarked: question.bookmarked,
       notCounted: notCounted.has(question.questionId),
     };
   });

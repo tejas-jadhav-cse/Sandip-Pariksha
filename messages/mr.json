@@ -114,7 +114,6 @@
       "practice": "सराव",
       "live": "लाइव्ह परीक्षा",
       "progress": "माझी प्रगती",
-      "bookmarks": "बुकमार्क",
       "learn": "शिका",
       "progressTab": "प्रगती",
       "tests": "परीक्षा"
@@ -658,9 +657,7 @@
     "title": "सराव आणि चाचण्या",
     "subtitle": "प्रत्येक प्रश्नपत्रिका {stream} मंडळाच्या आराखड्याप्रमाणे आहे. मॉक डेस्कटॉप परीक्षा स्क्रीनवर उघडतात.",
     "tab": {
-      "practice": "सराव",
-      "bookmarks": "खुणा",
-      "mistakes": "चुका"
+      "practice": "सराव"
     },
     "kind": {
       "FULL_MOCK": "मॉक",
@@ -695,7 +692,6 @@
       "Q8": "प्र8 HTML / JavaScript कोड"
     },
     "description": {
-      "mistakes": "{count, plural, one {तुमचा चुकलेला एक प्रश्न} other {तुमचे चुकलेले # प्रश्न}}, एकत्र.",
       "chapterTest": "प्र1–प्र6 प्रकार, मंडळाच्या प्रमाणात, प्रत्येकानंतर उत्तरासह.",
       "fullMock": "सर्व प्रकरणे, नेमका मंडळ आराखडा, परीक्षा स्क्रीनवर."
     },
@@ -710,14 +706,6 @@
       "practice": {
         "title": "अजून सरावासाठी काही नाही",
         "body": "शिक्षकांनी एखाद्या प्रकरणाचे प्रश्न मंजूर करताच प्रकरण चाचण्या इथे दिसतील."
-      },
-      "bookmarks": {
-        "title": "अजून खुणा नाहीत",
-        "body": "सराव करताना प्रश्नाला खूण करा; तो इथे थांबेल."
-      },
-      "mistakes": {
-        "title": "परत पाहण्यासारखी चूक नाही",
-        "body": "चुकलेला प्रश्न बरोबर येईपर्यंत इथे राहतो."
       }
     },
     "shortBank": "ही प्रश्नपत्रिका अजून तयार होऊ शकत नाही: {cells} यांना अजून प्रश्न हवेत.",
@@ -753,8 +741,6 @@
     "yourPick": "तुमचे उत्तर",
     "seeThePairs": "खाली",
     "questionOf": "प्रश्न {number} / {count} · {section}",
-    "bookmark": "खूण करा",
-    "bookmarked": "खूण केली",
     "checkAnswer": "उत्तर तपासा",
     "nextQuestion": "पुढचा प्रश्न",
     "finish": "संपवा",
@@ -762,21 +748,14 @@
     "again": "पुन्हा सराव करा",
     "backToPractice": "सरावाकडे परत",
     "nothingToPractise": "इथे अजून सरावासाठी काही नाही.",
-    "savedTitle": "खुणा आणि चुका",
-    "savedSubtitle": "तुम्ही जतन केलेले, आणि चुकलेले पण अजून बरोबर न आलेले.",
-    "practiseMistakes": "{count, plural, one {एक चूक पुन्हा सोडवा} other {# चुका पुन्हा सोडवा}}",
-    "removeBookmark": "काढून टाका",
     "metaQuestions": "{count, plural, one {1 प्रश्न} other {# प्रश्न}} · वेळेशिवाय",
     "durationHours": "{hours} ता {minutes}",
     "durationMinutes": "{minutes} मिनिटे",
-    "practiseBookmarks": "{count, plural, one {एक खूण केलेला प्रश्न सोडवा} other {खूण केलेले # प्रश्न सोडवा}}",
     "sessionMeta": "वेळमर्यादा नाही · लगेच उत्तर",
     "sessionChapter": "सराव · {chapter}",
     "sessionConcept": "सराव · {concept}",
     "sessionConcepts": "सराव · {count} कमकुवत संकल्पना",
     "sessionType": "सराव · {type}",
-    "sessionMistakes": "सराव · माझ्या चुका",
-    "sessionBookmarks": "सराव · माझे बुकमार्क",
     "typeName": {
       "FIB": "रिकाम्या जागा भरा",
       "TF": "चूक की बरोबर",
@@ -793,8 +772,8 @@
     "sessionCorrect": "{count} बरोबर",
     "sessionWrong": "{count} चूक",
     "sessionNothing": "काहीही सोडवण्यापूर्वी तुम्ही थांबलात, त्यामुळे काहीही जतन झाले नाही.",
-    "sessionWrongNote": "{count, plural, one {चुकलेला प्रश्न} other {चुकलेले # प्रश्न}} 'माझ्या चुका' मध्ये पुन्हा सरावासाठी आहेत.",
-    "sessionAllRight": "सर्व उत्तरे बरोबर. चुकांमध्ये काहीही जोडले नाही.",
+    "sessionWrongNote": "{count, plural, one {एक उत्तर चुकले.} other {# उत्तरे चुकली.}} 'माझी प्रगती' मधील कमकुवत संकल्पनांत याची गणना होते.",
+    "sessionAllRight": "सर्व उत्तरे बरोबर.",
     "sessionSaveFailed": "हे सत्र जतन होऊ शकले नाही. उत्तरे तपासली गेली, पण ती तुमच्या प्रगतीत मोजली जाणार नाहीत."
   },
   "exam": {
@@ -901,8 +880,6 @@
     "marksOf": "{total} पैकी {marks}",
     "matchQuestion": "जोड्या लावा",
     "seeThePairs": "खालील जोड्या पाहा",
-    "bookmark": "खूण करा",
-    "bookmarked": "खूण केली",
     "notCounted": "धरले नाही",
     "pausedNotice": "तुमच्या शिक्षकांनी परीक्षा थांबवली आहे. तुमचे घड्याळ थांबले आहे — पुन्हा सुरू होण्याची वाट पाहा.",
     "fromTeacher": "तुमच्या शिक्षकांकडून: {text}",

@@ -173,7 +173,6 @@ model User {
   attempts          Attempt[]
   practiceSessions  PracticeSession[]
   liveParticipation LiveParticipant[]
-  bookmarks         Bookmark[]
   notifications     Notification[]
   conceptStats      ConceptStat[]
   typeStats         TypeStat[]
@@ -505,7 +504,6 @@ model Question {
 
   paperItems PaperItem[]
   responses  Response[]
-  bookmarks  Bookmark[]
 
   @@index([conceptId, type, status])
   @@index([type, status])
@@ -724,9 +722,8 @@ model IntegrityEvent {
 ///
 /// Practice is checked in the browser, so nothing is written per answer:
 /// the session posts this summary once, when it ends (or by sendBeacon when
-/// the page is closed). The question ids are what Mistakes and the weak
-/// concepts are built from; "latest word wins" needs the right answers too,
-/// so a question answered wrongly last week and rightly today drops out.
+/// the page is closed). Counts only: the answers feed the concept and type
+/// roll-ups when the summary arrives and are not kept (D-118).
 model PracticeSession {
   id                 String   @id @default(cuid())
   /// Made by the browser, so a beacon and a normal post of the same session
@@ -737,29 +734,17 @@ model PracticeSession {
   /// The course (stream) and subject the session was in.
   streamId           String
   subjectId          String
-  /// CHAPTER | CONCEPT | MISTAKES | BOOKMARKS | TYPE
+  /// CHAPTER | CONCEPT | TYPE
   kind               String
   chapterId          String?
   conceptId          String?
   attempted          Int
   correct            Int
   timeTakenS         Int
-  wrongQuestionIds   String[]
-  correctQuestionIds String[]
   startedAt          DateTime
   endedAt            DateTime @default(now())
 
   @@index([userId, endedAt])
-}
-
-model Bookmark {
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  questionId String
-  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
-  createdAt  DateTime @default(now())
-
-  @@id([userId, questionId])
 }
 
 model Notification {

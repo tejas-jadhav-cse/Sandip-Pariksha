@@ -1,6 +1,5 @@
 import {AttemptStatus, PaperKind, QType} from '@prisma/client';
 import {prisma} from '../prisma';
-import {mistakeIds} from '../practice/verdicts';
 import {getSetting} from '../settings';
 import {chapterBoardMarks} from '../engine/blueprint';
 import type {StudentContext} from '../attempts/context';
@@ -82,16 +81,6 @@ export interface WeakConcept {
   accuracy: number;
 }
 
-export interface MistakeRow {
-  questionId: string;
-  /** Q1…Q8, so a student sees which section keeps costing them. */
-  label: string;
-  chapterName: string;
-  conceptName: string;
-  body: string;
-  paperTitle: string;
-}
-
 export interface StudentAnalytics {
   readiness: Readiness;
   /** The readiness a week ago, for the "+6 since last week" line. */
@@ -108,8 +97,6 @@ export interface StudentAnalytics {
   liveAttended: number;
   liveAllowed: number;
   integrityFlags: number;
-  mistakes: number;
-  recentMistakes: MistakeRow[];
 }
 
 /** Q1…Q8 in the board's order, which is how every screen lists them. */
@@ -136,74 +123,58 @@ export async function readinessWeights(): Promise<ReadinessWeights> {
 export async function studentAnalytics(context: StudentContext): Promise<StudentAnalytics> {
   const userId = context.userId;
 
-  const [chapterRows, conceptStats, typeStats, attempts, weights, flags, wrongIds] =
-    await Promise.all([
-      prisma.chapter.findMany({
-        where: {versionId: context.versionId, streamId: context.streamId},
-        orderBy: {number: 'asc'},
-        select: {
-          id: true,
-          code: true,
-          number: true,
-          name: true,
-          topics: {
-            orderBy: {number: 'asc'},
-            select: {
-              concepts: {
-                orderBy: {number: 'asc'},
-                select: {id: true, code: true, name: true},
-              },
+  const [chapterRows, conceptStats, typeStats, attempts, weights, flags] = await Promise.all([
+    prisma.chapter.findMany({
+      where: {versionId: context.versionId, streamId: context.streamId},
+      orderBy: {number: 'asc'},
+      select: {
+        id: true,
+        code: true,
+        number: true,
+        name: true,
+        topics: {
+          orderBy: {number: 'asc'},
+          select: {
+            concepts: {
+              orderBy: {number: 'asc'},
+              select: {id: true, code: true, name: true},
             },
           },
         },
-      }),
-      prisma.conceptStat.findMany({
-        where: {userId},
-        select: {conceptId: true, attempts: true, correct: true, lastAt: true},
-      }),
-      prisma.typeStat.findMany({
-        where: {userId},
-        select: {qtype: true, attempts: true, correct: true, possible: true},
-      }),
-      prisma.attempt.findMany({
-        where: {userId, status: AttemptStatus.SUBMITTED, isPreview: false},
-        orderBy: {submittedAt: 'desc'},
-        take: 50,
-        select: {
-          id: true,
-          paperId: true,
-          submittedAt: true,
-          startedAt: true,
-          scoreAuto: true,
-          scoreTotal: true,
-          manualPending: true,
-          liveExamId: true,
-          paper: {select: {title: true, kind: true, totalMarks: true}},
-          prunedEvents: true,
-          prunedWarnings: true,
-          _count: {select: {events: true}},
-        },
-      }),
-      readinessWeights(),
-      prisma.integrityEvent.count({
-        where: {attempt: {userId}, countsAsWarning: true},
-      }),
-      // Practice sessions and submitted papers, latest word wins (v2 §4).
-      mistakeIds(userId),
-    ]);
-
-  // The latest few, for the card on /s/progress. The full list is
-  // /s/bookmarks.
-  const recentWrong = await prisma.question.findMany({
-    where: {id: {in: wrongIds.slice(0, 4)}},
-    select: {
-      id: true,
-      type: true,
-      body: true,
-      concept: {select: {name: true, topic: {select: {chapter: {select: {name: true}}}}}},
-    },
-  });
-  const mistakes = wrongIds.length;
+      },
+    }),
+    prisma.conceptStat.findMany({
+      where: {userId},
+      select: {conceptId: true, attempts: true, correct: true, lastAt: true},
+    }),
+    prisma.typeStat.findMany({
+      where: {userId},
+      select: {qtype: true, attempts: true, correct: true, possible: true},
+    }),
+    prisma.attempt.findMany({
+      where: {userId, status: AttemptStatus.SUBMITTED, isPreview: false},
+      orderBy: {submittedAt: 'desc'},
+      take: 50,
+      select: {
+        id: true,
+        paperId: true,
+        submittedAt: true,
+        startedAt: true,
+        scoreAuto: true,
+        scoreTotal: true,
+        manualPending: true,
+        liveExamId: true,
+        paper: {select: {title: true, kind: true, totalMarks: true}},
+        prunedEvents: true,
+        prunedWarnings: true,
+        _count: {select: {events: true}},
+      },
+    }),
+    readinessWeights(),
+    prisma.integrityEvent.count({
+      where: {attempt: {userId}, countsAsWarning: true},
+    }),
+  ]);
 
   const statByConcept = new Map(conceptStats.map((row) => [row.conceptId, row]));
 
@@ -364,20 +335,5 @@ export async function studentAnalytics(context: StudentContext): Promise<Student
     liveAttended: live.length,
     liveAllowed: Math.max(liveAllowed, live.length),
     integrityFlags: flags + attempts.reduce((total, row) => total + row.prunedWarnings, 0),
-    mistakes,
-    recentMistakes: wrongIds.slice(0, 4).flatMap((id) => {
-      const row = recentWrong.find((question) => question.id === id);
-      if (!row) return [];
-      return [
-        {
-          questionId: row.id,
-          label: TYPE_ORDER.find((entry) => entry.type === row.type)?.label ?? '',
-          chapterName: row.concept.topic.chapter.name,
-          conceptName: row.concept.name,
-          body: row.body,
-          paperTitle: '',
-        },
-      ];
-    }),
   };
 }

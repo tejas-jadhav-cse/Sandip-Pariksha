@@ -400,7 +400,6 @@ function sectionCodeOf(question: BankQuestion, blueprint: Blueprint | null): Sec
 
 export const QUICK_TEST_QUESTIONS = 5;
 export const CONCEPT_TEST_QUESTIONS = 10;
-export const MISTAKES_PRACTICE_QUESTIONS = 20;
 
 const isObjective = (question: BankQuestion) => OBJECTIVE_TYPES.includes(question.type);
 
@@ -448,25 +447,6 @@ export function generateConceptTest(
   }
 
   return looseTest(chosen, count, null);
-}
-
-/**
- * The last twenty questions this student got wrong (spec §8.1).
- *
- * The caller supplies them already in "most recently wrong first" order, which
- * is a question about this student's history and not something the engine can
- * work out from a bank.
- */
-export function generateMistakesPractice(
-  wrongFirst: readonly BankQuestion[],
-  blueprint: Blueprint | null,
-  count = MISTAKES_PRACTICE_QUESTIONS,
-): Generation {
-  const seen = new Set<string>();
-  const chosen = wrongFirst
-    .filter((question) => (seen.has(question.id) ? false : (seen.add(question.id), true)))
-    .slice(0, count);
-  return looseTest(chosen, count, blueprint);
 }
 
 /**

@@ -282,9 +282,4 @@ describe('picking a practice batch (v2 §4)', () => {
     expect(batch.map((item) => item.questionId)).toEqual(['f']);
   });
 
-  it('keeps the given order for mistakes', () => {
-    const given = pool.slice(0, 5);
-    const batch = pickBatch(given, mulberry32(1), {order: 'given'});
-    expect(batch.map((item) => item.questionId)).toEqual(given.map((question) => question.id));
-  });
 });

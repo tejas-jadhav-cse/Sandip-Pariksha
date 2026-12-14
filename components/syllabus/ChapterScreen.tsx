@@ -233,8 +233,6 @@ function ConceptPanel({
       {showExplanation ? (
         <Card padding={6}>
           <Stack gap={3}>
-            {/* No bookmark here: a bookmark is a question (spec §7), and it is
-                offered on each question in practice and in a review. */}
             <Text color="secondary" type="supporting" weight="semibold">
               {t('conceptEyebrow', {
                 number: concept.number,

@@ -7,8 +7,7 @@ import {type ViewQuestion, type ViewableQuestion, buildPaperView} from '../engin
 import {prisma} from '../prisma';
 import {scoringRules} from '../scoring';
 import {type BundleQuestion, PRACTICE_TYPES, chapterBundle} from './bundle';
-import {SESSION_MAX, pickBatch} from './batch';
-import {mistakeIds} from './verdicts';
+import {pickBatch} from './batch';
 
 /**
  * Starting a practice session (v2 §4): ONE request — the page that opens the
@@ -24,13 +23,9 @@ import {mistakeIds} from './verdicts';
 export type PracticeScope =
   | {kind: 'CHAPTER'; chapterCode: string}
   | {kind: 'CONCEPT'; conceptCodes: string[]}
-  | {kind: 'MISTAKES'}
-  | {kind: 'BOOKMARKS'}
   | {kind: 'TYPE'; type: QType};
 
-export interface SessionQuestion extends ViewQuestion {
-  bookmarked: boolean;
-}
+export type SessionQuestion = ViewQuestion;
 
 export interface PracticeBatch {
   scope: PracticeScope;
@@ -52,7 +47,6 @@ export async function startPracticeSession(
 ): Promise<PracticeBatch | null> {
   const rng = mulberry32(newShuffleSeed());
   let pool: BundleQuestion[] = [];
-  let order: 'random' | 'given' = 'random';
   let chapterId: string | null = null;
   let conceptId: string | null = null;
   let chapterName: string | null = null;
@@ -94,28 +88,9 @@ export async function startPracticeSession(
       pool = (await bundlesFor(context)).filter((question) => question.type === scope.type);
       break;
     }
-    case 'MISTAKES': {
-      const wrong = await mistakeIds(context.userId);
-      pool = inOrder(await bundlesFor(context), wrong).slice(0, 20);
-      order = 'given';
-      break;
-    }
-    case 'BOOKMARKS': {
-      const saved = await prisma.bookmark.findMany({
-        where: {userId: context.userId},
-        orderBy: {createdAt: 'desc'},
-        select: {questionId: true},
-      });
-      pool = inOrder(
-        await bundlesFor(context),
-        saved.map((row) => row.questionId),
-      ).slice(0, SESSION_MAX);
-      order = 'given';
-      break;
-    }
   }
 
-  const items = pickBatch(pool, rng, {order});
+  const items = pickBatch(pool, rng);
   if (items.length === 0) {
     return {
       scope,
@@ -137,14 +112,7 @@ export async function startPracticeSession(
     (section) => section.questions,
   );
 
-  const [bookmarks, rules] = await Promise.all([
-    prisma.bookmark.findMany({
-      where: {userId: context.userId, questionId: {in: chosen.map((question) => question.id)}},
-      select: {questionId: true},
-    }),
-    scoringRules(),
-  ]);
-  const saved = new Set(bookmarks.map((row) => row.questionId));
+  const rules = await scoringRules();
 
   return {
     scope,
@@ -153,12 +121,7 @@ export async function startPracticeSession(
     chapterName,
     conceptNames,
     seed,
-    questions: view.map((question) => ({
-      ...question,
-      bookmarked: (question.pairs?.map((pair) => pair.questionId) ?? [question.questionId]).some(
-        (id) => saved.has(id),
-      ),
-    })),
+    questions: view,
     keys: chosen.map((question) => ({
       id: question.id,
       type: question.type,
@@ -180,15 +143,6 @@ async function bundlesFor(
   const chapters = context.chapters.filter((chapter) => !chapterIds || chapterIds.has(chapter.id));
   const bundles = await Promise.all(chapters.map((chapter) => chapterBundle(context, chapter)));
   return bundles.flat();
-}
-
-/** Keeps `ids` order, dropping any id not in the student's bank. */
-function inOrder(pool: readonly BundleQuestion[], ids: readonly string[]): BundleQuestion[] {
-  const byId = new Map(pool.map((question) => [question.id, question]));
-  return ids.flatMap((id) => {
-    const question = byId.get(id);
-    return question ? [question] : [];
-  });
 }
 
 function viewable(question: BundleQuestion): ViewableQuestion {

@@ -3,7 +3,7 @@ import {redirect} from 'next/navigation';
 /**
  * The syllabus index, which the roadmap index replaced (M10A §5, D-85).
  *
- * A 308 rather than a rewrite, so a bookmark and a link in somebody's notes
+ * A 308 rather than a rewrite, so a saved link in somebody's browser or notes
  * both end up where the chapters actually are now.
  *
  * **Only the index.** `/s/syllabus/<chapter>` still answers, because it is

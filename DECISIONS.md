@@ -2222,3 +2222,33 @@ lists; a 57-question full mock is ~1.2 KB (compressed) instead of ~17.5 KB.
 ~17 MB, so the total goes from ≈ 0.5 GB to **≈ 0.3 GB** (practice sessions
 ~130, packed answers ~75, live ~30, logs and other ~55, paper lists ~17, paper
 rows ~6 MB).
+
+## D-118 — the saved-questions and wrong-answers lists are removed
+
+Owner's decision, 14 Dec 2026: the student side has no Bookmarks and no
+Mistakes, removed rather than hidden.
+
+**Gone:** the menu item and `/s/bookmarks`; the bookmark button on practice
+questions and on the review screen; the "My mistakes" practice card; the
+mistakes and bookmarks practice scopes (`?mode=`); the toggle action, the
+list queries (`lib/attempts/bookmarks.ts`) and the latest-verdict module
+that fed them (`lib/practice/verdicts.ts`); the unused progress fields for
+recent wrong answers; the engine's mistakes generator and its tests; the
+`Bookmark` table; their strings in en and mr.
+
+**Old addresses:** `/s/bookmarks` redirects to `/s/progress` (next.config.ts),
+and any `?mode=` practice link does too.
+
+**Wrong question ids are no longer stored.** My progress does not read them:
+weak concepts and chapter strength come from the concept roll-ups, question
+types from the type roll-ups, the activity map from session counts. So
+`PracticeSession.wrongQuestionIds` and `correctQuestionIds` are dropped; the
+summary still carries each answer's verdict so the roll-ups are updated, then
+keeps only counts. Because the server can no longer compare ids to merge a
+tab-close beacon with the final post, the browser now sends only the answers
+it has not sent before, and the server adds them to the session.
+
+**Kept:** result and review pages still show which answers in that attempt
+were wrong — they read the attempt's own answers, not a list.
+
+Menu: Home · Syllabus & roadmaps · Practice · Tests · Live exam · My progress.

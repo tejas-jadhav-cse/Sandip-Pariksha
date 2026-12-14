@@ -60,7 +60,6 @@ export interface RunnerQuestion {
   options: string[] | null;
   pairs?: RunnerPair[];
   rightColumn?: string[];
-  bookmarked: boolean;
   result: RunnerResult | null;
 }
 

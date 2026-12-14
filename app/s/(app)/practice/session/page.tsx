@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import {notFound} from 'next/navigation';
+import {notFound, redirect} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {type QType} from '@prisma/client';
 import {Button} from '@astryxdesign/core/Button';
@@ -23,7 +23,6 @@ import styles from '@/components/practice/Practice.module.css';
  *   ?chapter=SCI-3          a chapter
  *   ?concept=SCI-3.2.1      one concept, or several separated by commas
  *   ?type=MATCH             one question type across the subject
- *   ?mode=mistakes | bookmarks
  */
 
 export const dynamic = 'force-dynamic';
@@ -38,6 +37,8 @@ export default async function PracticeSessionPage({searchParams}: {searchParams:
     return <ComingSoon standardNumber={user.student?.standardNumber ?? 11} />;
   }
 
+  // Old `?mode=` links went to lists that no longer exist (D-118).
+  if (params.mode) redirect('/s/progress');
   const scope = scopeFrom(params);
   if (!scope) notFound();
 
@@ -52,11 +53,7 @@ export default async function PracticeSessionPage({searchParams}: {searchParams:
         ? batch.conceptNames.length === 1
           ? t('sessionConcept', {concept: batch.conceptNames[0]!})
           : t('sessionConcepts', {count: batch.conceptNames.length})
-        : scope.kind === 'TYPE'
-          ? t('sessionType', {type: t(`typeName.${scope.type}`)})
-          : scope.kind === 'MISTAKES'
-            ? t('sessionMistakes')
-            : t('sessionBookmarks');
+        : t('sessionType', {type: t(`typeName.${scope.type}`)});
 
   if (batch.questions.length === 0) {
     return (
@@ -107,7 +104,5 @@ function scopeFrom(params: Params): PracticeScope | null {
   if (params.type && OBJECTIVE.includes(params.type)) {
     return {kind: 'TYPE', type: params.type as QType};
   }
-  if (params.mode === 'mistakes') return {kind: 'MISTAKES'};
-  if (params.mode === 'bookmarks') return {kind: 'BOOKMARKS'};
   return null;
 }

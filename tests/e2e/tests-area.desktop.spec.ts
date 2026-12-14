@@ -53,15 +53,7 @@ test('the menu is in the owner’s order', async ({page}) => {
   await page.goto('/s');
   const nav = page.getByRole('navigation').first();
   const labels = await nav.getByRole('link').allInnerTexts();
-  const wanted = [
-    'Home',
-    'Syllabus & roadmaps',
-    'Practice',
-    'Tests',
-    'Live exam',
-    'My progress',
-    'Bookmarks',
-  ];
+  const wanted = ['Home', 'Syllabus & roadmaps', 'Practice', 'Tests', 'Live exam', 'My progress'];
   expect(labels.map((label) => label.trim()).filter((label) => wanted.includes(label))).toEqual(
     wanted,
   );

@@ -26,7 +26,6 @@ const ROUTES = [
   '/s/tests',
   '/s/tests/build',
   '/s/live',
-  '/s/bookmarks',
   // Dynamic student routes. The id is nonsense and they answer 404 or a
   // redirect, which compiles them all the same — and that is the point: the
   // practice runner took twenty seconds to compile inside the test that first

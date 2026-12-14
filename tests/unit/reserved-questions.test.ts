@@ -91,15 +91,15 @@ describe('the bank a generated paper draws from', () => {
   });
 
   it('is the only place a student-facing draw reads the question table', async () => {
-    // The guard that matters in a year's time. `loadBank` and the bookmark
-    // list and the chapter-test pair count all read `question` directly, and
+    // The guard that matters in a year's time. `loadBank` and the
+    // chapter-test pair count both read `question` directly, and
     // every one of them has to carry the PUBLISHED filter — the day a
     // seventh generator forgets, a question held for Friday's live exam
     // turns up in a mock on Tuesday.
     const {readFileSync} = await import('node:fs');
 
     // Only the queries that CHOOSE questions for a student. Looking up
-    // questions a student already answered or bookmarked is exempt on
+    // questions a student already answered is exempt on
     // purpose: those must still render after the question is reserved or
     // archived, or a student's own review would go blank behind them.
     const chooses = [
@@ -117,9 +117,6 @@ describe('the bank a generated paper draws from', () => {
       }
     }
 
-    // And a bookmark can only be placed on a question the student may meet.
-    const bookmarks = readFileSync('lib/attempts/bookmarks.ts', 'utf8');
-    expect(bookmarks).toContain('status: PubStatus.PUBLISHED');
   });
 
   it('scopes to this student’s own subject and active version too', async () => {

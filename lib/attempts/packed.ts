@@ -18,7 +18,7 @@ import {prisma} from '../prisma';
  *   checked, because M8's checking works on the rows of the whole hall.
  *
  * Readers go through `responsesOf`, which returns the same shape from either
- * place, so the result page, review, Mistakes and analytics do not care.
+ * place, so the result page, review and analytics do not care.
  * A re-check unpacks first (`unpackAttempt`) and the attempt is packed again
  * when the total is refreshed.
  */
@@ -161,7 +161,10 @@ export async function unpackAttempt(attemptId: string): Promise<boolean> {
     await tx.response.createMany({
       data: packed.map((entry) => {
         const row = fromPacked(attemptId, entry);
-        return {...row, answer: row.answer === null ? Prisma.DbNull : (row.answer as Prisma.InputJsonValue)};
+        return {
+          ...row,
+          answer: row.answer === null ? Prisma.DbNull : (row.answer as Prisma.InputJsonValue),
+        };
       }),
       skipDuplicates: true,
     });

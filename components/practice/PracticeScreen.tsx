@@ -100,4 +100,3 @@ function PaperCard({paper}: {paper: PaperCardView}) {
     </Card>
   );
 }
-

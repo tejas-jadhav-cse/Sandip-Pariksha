@@ -8,7 +8,6 @@ import {Button} from '@astryxdesign/core/Button';
 import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
-import {toggleBookmarkAction} from '@/app/s/(app)/practice/actions';
 import {type AnswerInput, type KeyedQuestion, checkShown} from '@/lib/engine/check';
 import type {ScoringRules} from '@/lib/engine/score';
 import type {ViewQuestion} from '@/lib/engine/view';
@@ -22,21 +21,18 @@ import type {Draft, RunnerQuestion, RunnerResult} from './types';
  * The batch arrived with its answers. Each Check runs `checkShown` — the same
  * function the server's exam path is built from — and shows the verdict and
  * the explanation at once, with no request. When the session ends ("End
- * practice", the last question, or the tab closing) the summary is posted;
- * if the page is going away it goes by `navigator.sendBeacon`. It is
- * cumulative and keyed by a session id made here, so a beacon sent when the
- * tab was hidden and the post at the end make one session, not two.
- *
- * Bookmarking stays a small request of its own, as before.
+ * practice", the last question, or the tab closing) the answers not yet sent
+ * are posted — by `navigator.sendBeacon` if the page is going away — keyed by
+ * a session id made here, so every part adds to one session.
  */
 
 export interface SessionRunnerProps {
   title: string;
-  kind: 'CHAPTER' | 'CONCEPT' | 'MISTAKES' | 'BOOKMARKS' | 'TYPE';
+  kind: 'CHAPTER' | 'CONCEPT' | 'TYPE';
   chapterId: string | null;
   conceptId: string | null;
   seed: number;
-  questions: (ViewQuestion & {bookmarked: boolean})[];
+  questions: ViewQuestion[];
   keys: KeyedQuestion[];
   rules: ScoringRules;
   /** Where "Practise again" goes: this same session, freshly drawn. */
@@ -53,7 +49,7 @@ interface Tally {
 
 export function SessionRunner(props: SessionRunnerProps) {
   const t = useTranslations('practice');
-  const [pending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
 
   const byId = useMemo(() => new Map(props.keys.map((key) => [key.id, key])), [props.keys]);
   const [questions, setQuestions] = useState<RunnerQuestion[]>(() =>
@@ -67,22 +63,30 @@ export function SessionRunner(props: SessionRunnerProps) {
   // Per bank question, for the summary. A ref, so the unload handler reads
   // the latest without re-subscribing on every answer.
   const results = useRef(new Map<string, {isCorrect: boolean; marksAwarded: number}>());
-  // How many answers the server has been sent. A summary is cumulative, so
-  // a beacon fired when the tab was hidden and the final post at the end are
-  // the same session growing, not two sessions (the server merges them).
-  const sentCount = useRef(0);
+  // Which answers the server already has. Each post carries only the rest,
+  // so a beacon when the tab was hidden and the post at the end add up to
+  // one session without counting anything twice (D-118).
+  const sentIds = useRef(new Set<string>());
   const startedAt = useRef(new Date());
   const clientId = useRef(newClientId());
 
+  /** The answers not yet sent, marked as sent; null when there are none. */
+  const takeUnsent = useCallback(() => {
+    const unsent = [...results.current].filter(([questionId]) => !sentIds.current.has(questionId));
+    if (unsent.length === 0) return null;
+    for (const [questionId] of unsent) sentIds.current.add(questionId);
+    return unsent.map(([questionId, value]) => ({questionId, ...value}));
+  }, []);
+
   const summary = useCallback(
-    () => ({
+    (part: {questionId: string; isCorrect: boolean; marksAwarded: number}[]) => ({
       clientId: clientId.current,
       kind: props.kind,
       chapterId: props.chapterId,
       conceptId: props.conceptId,
       startedAt: startedAt.current.toISOString(),
       timeTakenS: Math.round((Date.now() - startedAt.current.getTime()) / 1000),
-      results: [...results.current].map(([questionId, value]) => ({questionId, ...value})),
+      results: part,
     }),
     [props.kind, props.chapterId, props.conceptId],
   );
@@ -90,9 +94,9 @@ export function SessionRunner(props: SessionRunnerProps) {
   // Closing the tab mid-session still saves what was done.
   useEffect(() => {
     const flush = () => {
-      if (results.current.size <= sentCount.current) return;
-      sentCount.current = results.current.size;
-      const body = new Blob([JSON.stringify(summary())], {type: 'text/plain'});
+      const part = takeUnsent();
+      if (!part) return;
+      const body = new Blob([JSON.stringify(summary(part))], {type: 'text/plain'});
       navigator.sendBeacon('/api/practice/sessions', body);
     };
     const onHidden = () => {
@@ -106,7 +110,7 @@ export function SessionRunner(props: SessionRunnerProps) {
       // Leaving for another page inside the app unmounts this: same thing.
       flush();
     };
-  }, [summary]);
+  }, [summary, takeUnsent]);
 
   const question = questions[index];
   const draft = question ? (drafts[question.questionId] ?? emptyDraft(question)) : null;
@@ -130,18 +134,18 @@ export function SessionRunner(props: SessionRunnerProps) {
       wrong: answered.filter((entry) => !entry.result?.isCorrect).length,
     };
     setFinished(tally);
-    if (results.current.size <= sentCount.current) {
+    const part = takeUnsent();
+    if (!part) {
       setSaveState(results.current.size > 0 ? 'saved' : 'idle');
       return;
     }
-    sentCount.current = results.current.size;
     setSaveState('saving');
     startTransition(async () => {
       try {
         const response = await fetch('/api/practice/sessions', {
           method: 'POST',
           headers: {'Content-Type': 'text/plain'},
-          body: JSON.stringify(summary()),
+          body: JSON.stringify(summary(part)),
           keepalive: true,
         });
         setSaveState(response.ok ? 'saved' : 'failed');
@@ -193,13 +197,7 @@ export function SessionRunner(props: SessionRunnerProps) {
   const hasAnswer = question.result !== null;
 
   const check = () => {
-    const outcome = checkShown(
-      question,
-      inputsFor(question, draft),
-      byId,
-      props.seed,
-      props.rules,
-    );
+    const outcome = checkShown(question, inputsFor(question, draft), byId, props.seed, props.rules);
     for (const entry of outcome.perQuestion) {
       results.current.set(entry.questionId, {
         isCorrect: entry.isCorrect,
@@ -247,24 +245,10 @@ export function SessionRunner(props: SessionRunnerProps) {
         <HStack gap={2} vAlign="center" wrap="wrap">
           <Badge
             variant={answered.length > 0 ? 'success' : 'neutral'}
-            label={t('sessionScore', {correct: answered.filter((e) => e.result?.isCorrect).length, count: answered.length})}
-          />
-          <Button
-            variant="ghost"
-            size="sm"
-            label={question.bookmarked ? t('bookmarked') : t('bookmark')}
-            isDisabled={pending}
-            onClick={() => {
-              const id = question.questionId;
-              startTransition(async () => {
-                const saved = await toggleBookmarkAction(id);
-                setQuestions((all) =>
-                  all.map((entry) =>
-                    entry.questionId === id ? {...entry, bookmarked: saved} : entry,
-                  ),
-                );
-              });
-            }}
+            label={t('sessionScore', {
+              correct: answered.filter((e) => e.result?.isCorrect).length,
+              count: answered.length,
+            })}
           />
           <Button variant="secondary" size="sm" label={t('endPractice')} onClick={end} />
         </HStack>
@@ -336,9 +320,7 @@ function inputsFor(question: RunnerQuestion, draft: Draft): AnswerInput[] {
       return {
         questionId: pair.questionId,
         answer:
-          pick === null || pick === undefined
-            ? {kind: 'none'}
-            : {kind: 'match', rightIndex: pick},
+          pick === null || pick === undefined ? {kind: 'none'} : {kind: 'match', rightIndex: pick},
       };
     });
   }
