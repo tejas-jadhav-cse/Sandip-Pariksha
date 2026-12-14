@@ -1954,3 +1954,18 @@ not examined, which is a different thing from "we do not know".
 The card's heading is the chapter's own name with the number as an eyebrow
 above it, so no card says "Chapter 3" twice. The complete-syllabus card has no
 eyebrow, because its would have repeated its title word for word.
+
+## D-109 — no unread-notification count on student Home
+
+The "151 new" badge beside Home's search bar was
+`notification.count({userId, readAt: null})`. The only notifications written
+are "your Q7 and Q8 answers have been checked" and "a mark on your paper was
+changed" (`lib/checking/service.ts`). No screen lists them and nothing marks
+one read, so the number only ever grew — 151 is the e2e runs' residue on one
+seeded student. It led nowhere, which breaks the owner's rule that a number on
+the dashboard must lead to an action. Badge, query and string are removed; the
+notifications are still written.
+
+Proposed, not built: those notices are about one result each, so the natural
+home is a "Checked" or "Mark changed" tag on that result's row in Recent
+results / My progress, cleared when the result page is opened.

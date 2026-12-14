@@ -41,9 +41,6 @@ export async function StudentHomeScreen({view}: {view: StudentHomeView}) {
         </Stack>
         <HStack gap={2} vAlign="center" wrap="wrap">
           <Button as={Link} href="/s/search" variant="secondary" label={t('search')} />
-          {view.unread > 0 ? (
-            <Badge variant="error" label={t('unread', {count: view.unread})} />
-          ) : null}
         </HStack>
       </HStack>
 

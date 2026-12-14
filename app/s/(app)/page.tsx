@@ -109,7 +109,6 @@ export default async function StudentHomePage() {
         : t('scoreFull', {score: attempt.scoreTotal ?? 0, total: attempt.totalMarks}),
       pending: attempt.manualPending,
     })),
-    unread: home.unreadNotifications,
   };
 
   return <StudentHomeScreen view={view} />;

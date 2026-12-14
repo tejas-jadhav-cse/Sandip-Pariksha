@@ -95,7 +95,6 @@ export interface StudentHomeView {
   weak: WeakConceptView[];
   chapters: ChapterBarView[];
   results: ResultRowView[];
-  unread: number;
 }
 
 export interface StudentProgressView {

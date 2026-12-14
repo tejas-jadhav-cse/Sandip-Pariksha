@@ -1225,7 +1225,6 @@
     "examOn": "HSC IT online exam on {date} · keep going",
     "noExamDate": "Your board exam date will appear here once it is set.",
     "search": "Search a topic",
-    "unread": "{count, plural, one {1 new} other {# new}}",
     "liveNow": "Live exam now",
     "liveToday": "Live exam today",
     "liveMeta": "Starts {at} · {marks} marks · {minutes} min",

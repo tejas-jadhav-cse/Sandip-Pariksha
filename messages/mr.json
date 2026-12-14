@@ -1225,7 +1225,6 @@
     "examOn": "HSC IT ऑनलाइन परीक्षा {date} रोजी · सराव सुरू ठेवा",
     "noExamDate": "बोर्ड परीक्षेची तारीख ठरल्यावर इथे दिसेल.",
     "search": "विषय शोधा",
-    "unread": "{count, plural, one {1 नवीन} other {# नवीन}}",
     "liveNow": "लाइव्ह परीक्षा सुरू",
     "liveToday": "आज लाइव्ह परीक्षा",
     "liveMeta": "{at} वाजता · {marks} गुण · {minutes} मिनिटे",

@@ -37,18 +37,16 @@ export interface StudentHome {
   liveExam: LiveExamCard | null;
   continueLearning: ContinueLearning | null;
   examDate: string;
-  unreadNotifications: number;
 }
 
 export async function studentHome(context: StudentContext): Promise<StudentHome> {
-  const [analytics, batches, examDate, unread] = await Promise.all([
+  const [analytics, batches, examDate] = await Promise.all([
     studentAnalytics(context),
     prisma.batchStudent.findMany({
       where: {studentId: context.userId},
       select: {batchId: true},
     }),
     getSetting('board.examDate'),
-    prisma.notification.count({where: {userId: context.userId, readAt: null}}),
   ]);
 
   const batchIds = batches.map((row) => row.batchId);
@@ -89,7 +87,6 @@ export async function studentHome(context: StudentContext): Promise<StudentHome>
       : null,
     continueLearning: continueFrom(analytics),
     examDate,
-    unreadNotifications: unread,
   };
 }
 
