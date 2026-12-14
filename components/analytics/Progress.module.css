@@ -1,0 +1,131 @@
+/* My progress (v2 §6). Tokens only. */
+
+.page {
+  max-width: 1360px;
+}
+
+.twoUp {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--spacing-4);
+  align-items: start;
+}
+
+.twoUp:last-child {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .twoUp,
+  .twoUp:last-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tableScroll {
+  composes: tableScroll from './Analytics.module.css';
+}
+
+.table {
+  composes: table from './Analytics.module.css';
+}
+
+.strong {
+  composes: strong from './Analytics.module.css';
+}
+
+.rowLink {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.rowLink:hover,
+.rowLink:focus-visible {
+  text-decoration: underline;
+}
+
+.barLink {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-inner);
+  padding: var(--spacing-1);
+  margin: calc(var(--spacing-1) * -1);
+}
+
+.barLink:hover {
+  background: var(--color-neutral);
+}
+
+/* --- Score trend --------------------------------------------------------- */
+
+.trend {
+  position: relative;
+  width: 100%;
+}
+
+.trendSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.grid {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.axis {
+  fill: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+.line {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.average {
+  fill: none;
+  stroke: var(--color-text-secondary);
+  stroke-width: 2;
+  stroke-dasharray: 4 5;
+}
+
+.point {
+  position: absolute;
+  width: var(--spacing-3);
+  height: var(--spacing-3);
+  margin: calc(var(--spacing-3) / -2) 0 0 calc(var(--spacing-3) / -2);
+  border-radius: var(--radius-full);
+  border: 2px solid var(--color-background-card);
+  background: var(--color-accent);
+  padding: 0;
+  cursor: pointer;
+}
+
+.point:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Q7/Q8 still unchecked: a hollow point, the score is Q1–Q6 only. */
+.pointPartial {
+  background: var(--color-background-card);
+  border-color: var(--color-accent);
+}
+
+.keyYou,
+.keyClass {
+  display: inline-block;
+  width: var(--spacing-5);
+  height: 0;
+  border-top: 2px solid var(--color-accent);
+}
+
+.keyClass {
+  border-top: 2px dashed var(--color-text-secondary);
+}

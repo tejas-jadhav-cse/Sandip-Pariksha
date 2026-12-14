@@ -2119,3 +2119,35 @@ Ticking it sets a 6-hour httpOnly cookie for that code; the lobby sends anyone
 without it, who is not already a participant, back to the instructions. The
 lobby itself is unchanged. The control room shows the code with **Copy code**
 and **Copy link** (`<origin>/join/<code>`).
+
+## D-115 — My progress, rebuilt
+
+Six sections, top to bottom (v2 §6), from `lib/analytics/progress.ts`:
+
+1. **Activity** — the 52-week map, current and longest streak (longest within
+   the 52 weeks shown, D-110).
+2. **Score trend** — submitted full, custom, model, PYQ and series papers
+   (not live exams, not practice), the latest 20, oldest to newest. A paper
+   whose Q7/Q8 are unchecked is plotted as Q1–Q6 out of what Q1–Q6 were worth
+   and drawn hollow, rather than counting unchecked marks as zero. The class
+   average (dotted) is the mean of classmates' papers — students sharing a
+   batch — within 7 days of each point; it appears only when 5 or more
+   classmates have papers at all, and a point whose window holds fewer than 5
+   shows none, so it can never be one person's score.
+3. **Chapter strength** — accuracy from the concept roll-ups, the chapter's
+   board marks from the blueprint, sorted by marks at risk =
+   marks × (1 − accuracy); an untried chapter risks all its marks. A row
+   opens a practice session for that chapter.
+4. **Question types** — Q1–Q6 only, from the type roll-ups; each bar opens a
+   practice session of that type (`?type=`, supported since D-113).
+5. **Weak concepts** — the 10 lowest-accuracy concepts with at least 5
+   attempts, and one **Practise these** session over all of them.
+6. **Estimated board score** — min–max of the last 3 full 80-mark papers
+   scaled to 80, labelled "Estimate based on your last 3 full papers"; hidden
+   with fewer than 3.
+
+Readiness is no longer on this page; it stays on Home, and the D-70 check now
+compares the teacher's figure with Home's. Queries: the student's batches and
+classmates, the activity pair, `studentAnalytics` (unchanged), and one SQL each
+for the student's and the classmates' scored papers (Q1–Q6 worth summed in a
+lateral join).

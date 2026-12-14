@@ -35,17 +35,32 @@ test.describe('a student', () => {
     await expect(page.getByRole('heading', {name: 'Recent results'})).toBeVisible();
   });
 
-  test('sees progress with a bar for every question type', async ({page}) => {
+  test('sees the rebuilt progress page, every section (v2 §6)', async ({page}) => {
     await signIn(page, DEMO.science.loginId, DEMO.science.password);
     await page.goto('/s/progress');
 
     await expect(page.getByRole('heading', {name: 'My progress'})).toBeVisible();
-    await expect(page.getByRole('heading', {name: 'Accuracy by question type'})).toBeVisible();
+    for (const heading of [
+      'Activity',
+      'Score trend',
+      'Estimated board score',
+      'Chapter strength',
+      'Question types',
+      'Weak concepts',
+    ]) {
+      await expect(page.getByRole('heading', {name: heading, exact: true})).toBeVisible();
+    }
+    await expect(page.getByRole('group', {name: 'Activity over the last 52 weeks'})).toBeVisible();
 
-    // Q1 to Q8, the way the board numbers them.
-    for (const section of ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8']) {
+    // Q1 to Q6 only: the auto-checked types, each a link to practise it.
+    for (const section of ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6']) {
       await expect(page.getByRole('meter', {name: new RegExp(`^${section} `)})).toBeVisible();
     }
+    await expect(page.getByRole('meter', {name: /^Q7 /})).toHaveCount(0);
+
+    // A chapter row opens practice for that chapter.
+    await page.getByRole('link', {name: /^\d+ Advanced Web Designing$/}).click();
+    await expect(page).toHaveURL(/\/s\/practice\/session\?chapter=/);
   });
 
   test('searches their own syllabus', async ({page}) => {
@@ -89,8 +104,8 @@ test.describe('a teacher', () => {
     const studentContext = await browser.newContext();
     const studentPage = await studentContext.newPage();
     await signIn(studentPage, DEMO.science.loginId, DEMO.science.password);
-    await studentPage.goto('/s/progress');
-    await expect(studentPage.getByRole('heading', {name: 'My progress'})).toBeVisible();
+    // Readiness lives on Home since v2 §6 rebuilt My progress.
+    await studentPage.goto('/s');
     const studentReadiness = await readinessUnder(studentPage, 'Board readiness');
     await studentContext.close();
 

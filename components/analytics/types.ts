@@ -97,23 +97,28 @@ export interface StudentHomeView {
   results: ResultRowView[];
 }
 
+/** My progress, v2 §6. Everything is plain, pre-formatted data. */
 export interface StudentProgressView {
-  streamName: string;
-  yearLabel: string;
-  readiness: number;
-  readinessDelta: number | null;
-  mockAverage: string | null;
-  testsTaken: number;
-  fullMocks: number;
-  practiceTests: number;
-  liveAttended: number;
-  liveAllowed: number;
-  integrityFlags: number;
-  mocks: {key: string; label: string; value: number}[];
-  totalMarks: number;
-  types: TypeBarView[];
-  weakestType: string | null;
-  chapters: ChapterBarView[];
-  mistakes: number;
-  recentMistakes: {questionId: string; label: string; where: string; body: string}[];
+  activity: {grid: ActivityGrid; activeDays: number; weeks: number};
+  streak: number;
+  longestStreak: number;
+  trend: {
+    key: string;
+    title: string;
+    date: string;
+    percent: number;
+    partial: boolean;
+    classAverage: number | null;
+  }[];
+  classAverageShown: boolean;
+  chapters: {
+    code: string;
+    name: string;
+    accuracy: number | null;
+    boardMarks: number;
+    atRisk: number;
+  }[];
+  types: {type: string; label: string; name: string; accuracy: number | null; attempts: number}[];
+  weak: {code: string; name: string; chapterName: string; accuracy: number}[];
+  estimate: {low: number; high: number; total: number} | null;
 }
