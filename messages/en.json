@@ -51,7 +51,8 @@
     "rateLimitedTitle": "Too many attempts from this computer",
     "rateLimited": "Wait a minute before trying again.",
     "blockedTitle": "This account is blocked",
-    "blocked": "Ask your IT teacher to unblock it."
+    "blocked": "Ask your IT teacher to unblock it.",
+    "haveCode": "Have a test code?"
   },
   "superAdminLogin": {
     "appSubtitle": "System administration",
@@ -1211,7 +1212,10 @@
     "removeBody": "Their paper closes and they cannot come back in. {name} · {prn}",
     "removeLabel": "Why",
     "removePlaceholder": "Caught with a phone",
-    "confirmRemove": "Remove from exam"
+    "confirmRemove": "Remove from exam",
+    "copyCode": "Copy code",
+    "copyLink": "Copy link",
+    "copied": "Copied"
   },
   "home": {
     "greeting": {
@@ -1817,5 +1821,70 @@
     "backToTests": "Back to Tests",
     "buildTitle": "Build your own mock",
     "buildSubtitle": "Pick chapters and the paper is sized the way the board weights them."
+  },
+  "join": {
+    "title": "Join a live exam",
+    "codeLabel": "Test code",
+    "placeholder": "Enter test code",
+    "join": "Join",
+    "continue": "Continue",
+    "hint": "Your teacher will share the code or a link.",
+    "today": "Today for your class",
+    "noneTitle": "No live exams for your class right now.",
+    "noneBody": "When your teacher schedules one for today, it appears here.",
+    "status": {
+      "startsIn": "{minutes, plural, =0 {Starting now} one {Starts in 1 min} other {Starts in # min}}",
+      "lobby": "Lobby open",
+      "live": "In progress",
+      "ended": "Ended"
+    },
+    "error": {
+      "nomatch": "That code doesn't match an exam you can join.",
+      "started": "This exam has already started. Late joining isn't allowed.",
+      "limited": "Too many tries. Wait a minute and try again."
+    },
+    "tryAnother": "Try another code",
+    "signInTo": "Sign in to join {title}",
+    "signInToJoin": "Sign in to join the exam",
+    "signInWhy": "Use your own PRN and password. Your answers and result belong to you.",
+    "studentsOnly": "Only students can join a live exam. Sign out and sign in with a PRN."
+  },
+  "liveInstructions": {
+    "subject": "Subject",
+    "date": "Date and time",
+    "duration": "Duration",
+    "totalMarks": "Total marks",
+    "minutes": "{minutes} minutes",
+    "sections": "Sections",
+    "colSection": "Section",
+    "colQuestions": "Questions",
+    "colMarks": "Marks",
+    "section": {
+      "Q1": "Q1 · Fill in the blanks",
+      "Q2": "Q2 · True or false",
+      "Q3": "Q3 · MCQ, one correct",
+      "Q4": "Q4 · MCQ, two correct",
+      "Q5": "Q5 · MCQ, three correct",
+      "Q6": "Q6 · Match the pairs",
+      "Q7": "Q7 · Short answers (any 5)",
+      "Q8": "Q8 · Write code (one of two, each part)"
+    },
+    "rulesTitle": "Rules",
+    "rule": {
+      "fullscreen": "Full screen is required for the whole exam.",
+      "tabSwitch": "Leaving the tab or the window is recorded and reported to your teacher.",
+      "copyPaste": "Copy and paste are disabled.",
+      "devtools": "Developer tools are blocked.",
+      "late": "Nobody can join after the exam starts.",
+      "autoSubmit": "Your paper is submitted automatically when time ends.",
+      "autosave": "Your answers save automatically as you go."
+    },
+    "needTitle": "What you need",
+    "need": {
+      "device": "A charged laptop or a desktop. Phones cannot open exam screens.",
+      "network": "A stable internet connection."
+    },
+    "agree": "I have read and will follow these instructions",
+    "goToLobby": "Go to lobby"
   }
 }

@@ -1,44 +1,27 @@
 import {randomInt} from 'node:crypto';
+import {CODE_ALPHABET} from './code-format';
 
 /**
- * The exam code a student types to reach their paper (spec §7, §12.3).
+ * The code a student types to join a live exam (v2 §5, D-114).
  *
- * Six characters in two groups of three — `7KQ-4M2` — because it is read off
- * a board at the front of a lab and typed by forty people at once. Everything
- * about the alphabet follows from that: no `O` or `0`, no `I`, `1` or `L`, no
- * `S` or `5`, no `B` or `8`. What is left cannot be misread at the back of a
- * room, which matters more than the extra entropy.
+ * `abc-defg-hij`, like a meeting code: three, four and three lowercase
+ * letters, read aloud or off a board and typed by forty people at once. The
+ * alphabet leaves out `i`, `l` and `o`, the letters that pass for each other
+ * or for digits. 23^10 is about 4 × 10^13 codes, which together with the
+ * per-IP and per-account rate limit is what makes guessing pointless — and a
+ * code never admits anyone on its own: the student still signs in with their
+ * PRN and must be in one of the exam's batches.
  *
- * It is not a secret. The lobby checks the student's batch, the session and
- * whether they are already writing somewhere else; the code is a convenience,
- * and `crypto` is used anyway because there is no reason not to.
+ * Exams created before v2 carry the old `7KQ-4M2` codes. Those are still
+ * found when typed, so a code already written on a board keeps working.
  */
 
-/** 26 symbols, none of which can be confused with another on a whiteboard. */
-const ALPHABET = '234679ACDEFGHJKMNPQRTVWXYZ';
-
-const GROUP = 3;
+const GROUPS = [3, 4, 3] as const;
 
 export function generateExamCode(): string {
-  const pick = () =>
-    Array.from({length: GROUP}, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
-  return `${pick()}-${pick()}`;
+  return GROUPS.map((size) =>
+    Array.from({length: size}, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join(''),
+  ).join('-');
 }
 
-/**
- * Accepts what a student actually types: lower case, a missing dash, spaces.
- *
- * It does NOT guess at misread characters. The alphabet already excludes
- * every confusable pair, so a typed `0` or `I` is a character this scheme
- * never issues — and silently folding it into `Q` or `J` could walk somebody
- * onto a different, valid exam. "No exam with that code" is the right answer.
- */
-export function normaliseExamCode(input: string): string {
-  const cleaned = input.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (cleaned.length !== GROUP * 2) return cleaned;
-  return `${cleaned.slice(0, GROUP)}-${cleaned.slice(GROUP)}`;
-}
-
-export function isExamCode(value: string): boolean {
-  return new RegExp(`^[${ALPHABET}]{${GROUP}}-[${ALPHABET}]{${GROUP}}$`).test(value);
-}
+export {CODE_ALPHABET, isExamCode, isTypedCodeComplete, normaliseExamCode} from './code-format';

@@ -10,6 +10,7 @@ import {BrandMark} from '@/components/BrandMark';
 import {LanguageSwitcher} from '@/components/LanguageSwitcher';
 import {FormBanner} from '@/components/auth/FormBanner';
 import {SignInForm} from '@/components/auth/SignInForm';
+import {Link as AstryxLink} from '@astryxdesign/core/Link';
 import {getCurrentUser} from '@/lib/auth/current-user';
 import {homePathFor} from '@/lib/rbac';
 import styles from './page.module.css';
@@ -104,6 +105,9 @@ export default async function LoginPage({
               ) : null}
 
               <SignInForm next={next} />
+
+              {/* v2 §5: a student arriving with a code goes to the code box. */}
+              <AstryxLink href="/join">{t('haveCode')}</AstryxLink>
 
               <Stack className={styles.helpBox}>
                 <Text type="supporting" color="secondary" display="block">

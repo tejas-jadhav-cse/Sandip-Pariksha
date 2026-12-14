@@ -111,7 +111,7 @@ test.beforeAll(async () => {
   const exam = await db().liveExam.create({
     data: {
       paperId: paper.id,
-      code: 'E2E-L01',
+      code: 'eee-test-qvx',
       title: 'E2E live exam',
       batchIds: [batch.id],
       scheduledAt: new Date(Date.now() + 10 * 60_000),
@@ -131,7 +131,7 @@ test.afterAll(async () => {
 
 async function cleanUp(): Promise<void> {
   const exams = await db().liveExam.findMany({
-    where: {code: 'E2E-L01'},
+    where: {code: 'eee-test-qvx'},
     select: {id: true, paperId: true},
   });
   for (const exam of exams) {
@@ -191,8 +191,12 @@ test.describe('a live exam', () => {
       students.push(await studentPage(context, prn));
     }
 
+    // v2 §5: in by the code, through the instructions, into the lobby.
     for (const page of students) {
-      await page.goto(`/s/live/${examCode}`);
+      await page.goto(`/join/${examCode}`);
+      await expect(page).toHaveURL(/\/instructions$/, {timeout: 30_000});
+      await page.getByRole('checkbox', {name: /I have read and will follow/}).click();
+      await page.getByRole('button', {name: 'Go to lobby'}).click();
       await expect(page.getByText(/In the lobby/)).toBeVisible({timeout: 30_000});
     }
 
@@ -219,7 +223,9 @@ test.describe('a live exam', () => {
     contexts.push(lateContext);
     const late = await studentPage(lateContext, PRNS[3]);
     await late.goto(`/s/live/${examCode}`);
-    await expect(late.getByText(/late entry is not allowed/i)).toBeVisible({timeout: 30_000});
+    await expect(late.getByText(/late (entry|joining) is(n't| not) allowed/i)).toBeVisible({
+      timeout: 30_000,
+    });
     expect(
       await db().attempt.count({where: {liveExamId: examId, userId: userIds[3]}}),
       'a latecomer must not be given a paper',

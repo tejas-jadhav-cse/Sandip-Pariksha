@@ -1,0 +1,12 @@
+/* The public join pages (v2 §5): one card in the middle of the page. */
+.page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--spacing-6) var(--spacing-4);
+  background: var(--color-background-body);
+}
+
+.card {
+  width: min(100%, 440px);
+}

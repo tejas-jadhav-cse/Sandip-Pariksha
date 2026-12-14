@@ -1,8 +1,12 @@
+import {cookies} from 'next/headers';
+import {redirect} from 'next/navigation';
 import {AccessDenied} from '@/components/auth/AccessDenied';
 import {LobbyEntry} from '@/components/live/LobbyEntry';
 import {guardArea} from '@/lib/auth/guard';
 import {getEnv} from '@/lib/env';
+import {ACK_COOKIE} from '@/lib/live/join';
 import {liveContext} from '@/lib/live/runtime';
+import {prisma} from '@/lib/prisma';
 
 /**
  * The live-exam lobby (spec §12.2 `/s/live/[code]`).
@@ -25,6 +29,18 @@ export default async function LobbyPage({params}: {params: Promise<{code: string
   if (!guard.allowed) return <AccessDenied user={guard.user} />;
 
   const exam = await liveContext(code);
+
+  // v2 §5: the lobby is reached through the instructions page. Someone who
+  // was already in this exam (a reload, a dropped connection) comes back in.
+  if (exam) {
+    const acked = (await cookies()).get(ACK_COOKIE)?.value === exam.code;
+    const returning = acked
+      ? true
+      : (await prisma.liveParticipant.count({
+          where: {liveExamId: exam.id, userId: guard.user.id},
+        })) > 0;
+    if (!returning) redirect(`/s/live/${exam.code}/instructions`);
+  }
 
   return (
     <LobbyEntry

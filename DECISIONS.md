@@ -2089,3 +2089,33 @@ a practice page.
 summarised into sessions in SQL (39 on the dev data) and then deleted with
 their responses, papers and items. The old run route redirects to Practice;
 the attempt-based practice starts and `answerPractice` are gone.
+
+## D-114 — joining a live exam with a code
+
+**Code** `abc-defg-hij`: 3-4-3 lowercase from 23 letters (no `i`, `l`, `o`),
+about 4 × 10^13 codes. Typed in any case, with or without dashes. Exams made
+before v2 keep their `7KQ-4M2` codes and are still found. The format check is
+in `lib/live/code-format.ts` (no Node imports) so the Join button can enable as
+the student types.
+
+**Identity.** A code only finds an exam; the student always signs in with their
+own PRN, and the exam must hold one of their batches. Unknown, draft and other
+classes' codes all answer "That code doesn't match an exam you can join."
+A started exam answers "already started, late joining isn't allowed" — except
+to a student already in its participant list (a dropped connection), who goes
+back to their paper, keeping spec §15's rejoin.
+
+**Rate limit:** 10 non-matching codes a minute per account and, where Caddy
+vouches for the address, per IP; then every try is refused until the minute is
+up. Only failures count, because a real join resolves the code three times on
+its way (join, instructions, lobby) and guessing is a run of failures.
+
+**Pages.** `/s/live` (code box + "Today for your class"), `/join/<code>`
+(public; signs the student in on the page and comes back with the code),
+`/join` (the code box behind "Have a test code?" on sign-in),
+`/s/live/<code>/instructions` (paper facts, section marks with Q7 as any 5 and
+Q8 as one option per part, numbered rules, what you need, the required box).
+Ticking it sets a 6-hour httpOnly cookie for that code; the lobby sends anyone
+without it, who is not already a participant, back to the instructions. The
+lobby itself is unchanged. The control room shows the code with **Copy code**
+and **Copy link** (`<origin>/join/<code>`).

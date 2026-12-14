@@ -187,6 +187,13 @@ export function ControlRoom({
               <Heading level={1}>{exam.title}</Heading>
               <Badge variant={stateVariant(state.state)} label={t(`state.${state.state}`)} />
             </HStack>
+            <HStack gap={2} vAlign="center" wrap="wrap">
+              <Text type="code" weight="semibold">
+                {exam.code}
+              </Text>
+              <CopyButton label={t('copyCode')} text={exam.code} />
+              <CopyButton label={t('copyLink')} text={joinUrl(exam.code)} />
+            </HStack>
             <Text type="supporting" color="secondary">
               {t('meta', {
                 batches: exam.batchNames.join(', ') || '—',
@@ -377,7 +384,7 @@ export function ControlRoom({
               <Heading level={2}>{t('settingsTitle')}</Heading>
               <Detail label={t('paper')} value={exam.paperTitle} />
               <Detail label={t('stream')} value={exam.streamName} />
-              <Detail label={t('link')} value={`/s/live/${exam.code}`} />
+              <Detail label={t('link')} value={`/join/${exam.code}`} />
               <Detail
                 label={t('duration')}
                 value={exam.durationMin ? t('minutes', {minutes: exam.durationMin}) : '—'}
@@ -666,4 +673,30 @@ function toneColour(tone?: 'success' | 'warning' | 'error'): string | undefined 
   if (tone === 'warning') return 'var(--color-text-warning)';
   if (tone === 'error') return 'var(--color-text-error)';
   return undefined;
+}
+
+/** The shareable link (v2 §5): `https://<app>/join/abc-defg-hij`. */
+function joinUrl(code: string): string {
+  return typeof window === 'undefined' ? `/join/${code}` : `${window.location.origin}/join/${code}`;
+}
+
+function CopyButton({label, text}: {label: string; text: string}) {
+  const t = useTranslations('control');
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      label={copied ? t('copied') : label}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+        } catch {
+          // A browser without clipboard access still shows the code itself.
+        }
+      }}
+    />
+  );
 }

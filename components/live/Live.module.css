@@ -276,3 +276,83 @@
   border-radius: 50%;
   margin-top: 6px;
 }
+
+/* --- Join a live exam (v2 §5) ------------------------------------------- */
+
+.joinPage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--spacing-8);
+  align-items: start;
+  max-width: 1200px;
+  padding-block: var(--spacing-8);
+}
+
+.joinMain {
+  padding-top: var(--spacing-6);
+}
+
+.codeInput {
+  flex: 1 1 260px;
+  font-family: var(--font-family-mono, monospace);
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 900px) {
+  .joinPage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-5);
+    padding-block: var(--spacing-4);
+  }
+
+  .joinMain {
+    padding-top: 0;
+  }
+}
+
+/* --- Live exam instructions (v2 §5) -------------------------------------- */
+
+.instructions {
+  max-width: 960px;
+  margin-inline: auto;
+  padding: var(--spacing-8) var(--spacing-5);
+}
+
+.instructionFacts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-3);
+}
+
+.instructionTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.instructionTable th,
+.instructionTable td {
+  text-align: start;
+  padding: var(--spacing-2) var(--spacing-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.instructionTable th {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+
+.instructionList {
+  margin: 0;
+  padding-inline-start: var(--spacing-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+ol.instructionList {
+  list-style: decimal;
+}
+
+ul.instructionList {
+  list-style: disc;
+}
