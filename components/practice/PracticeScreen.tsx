@@ -1,7 +1,6 @@
 'use client';
 
-import {useState, useTransition} from 'react';
-import {useRouter} from 'next/navigation';
+import Link from 'next/link';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
@@ -10,7 +9,6 @@ import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
-import {startPracticeAction} from '@/app/s/(app)/practice/actions';
 import styles from './Practice.module.css';
 import type {PaperCardView, PaperKindCode} from './types';
 
@@ -72,38 +70,6 @@ function PaperList({papers}: {papers: PaperCardView[]}) {
 
 function PaperCard({paper}: {paper: PaperCardView}) {
   const t = useTranslations('practice');
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const [problem, setProblem] = useState<string | null>(null);
-
-  const open = () => {
-    if (paper.href) {
-      router.push(paper.href);
-      return;
-    }
-
-    // A generated paper is built when the student asks for it, not before: the
-    // draw depends on what they have already seen (spec §8.1).
-    setProblem(null);
-    startTransition(async () => {
-      const started = await startPracticeAction(requestFor(paper));
-      if (!started.ok) {
-        setProblem(
-          started.reason === 'short'
-            ? t('shortBank', {
-                cells: started.shortCells
-                  .map((cell) => t('shortCell', {chapter: cell.chapterCode, section: cell.section}))
-                  .join(', '),
-              })
-            : t('cannotBuild'),
-        );
-        return;
-      }
-      router.push(
-        paper.examScreen ? `/s/exam/${started.attemptId}` : `/s/practice/run/${started.attemptId}`,
-      );
-    });
-  };
 
   return (
     <Card padding={5} className={styles.paperCard}>
@@ -118,21 +84,15 @@ function PaperCard({paper}: {paper: PaperCardView}) {
         <Heading level={2}>{paper.title}</Heading>
         <Text color="secondary">{paper.description}</Text>
 
-        {problem ? (
-          <Text color="secondary" type="supporting">
-            {problem}
-          </Text>
-        ) : null}
-
         <HStack gap={2} vAlign="center" hAlign="between" className={styles.cardFoot}>
           <Text weight="semibold" type="supporting">
             {paper.best}
           </Text>
           <Button
+            as={Link}
+            href={paper.href ?? '/s/practice'}
             variant="primary"
             label={t('start')}
-            onClick={open}
-            isDisabled={pending}
             size="sm"
           />
         </HStack>
@@ -141,12 +101,3 @@ function PaperCard({paper}: {paper: PaperCardView}) {
   );
 }
 
-/** A card's id carries what to build, because nothing exists until it is asked for. */
-function requestFor(paper: PaperCardView) {
-  if (paper.id === 'full-mock') return {kind: 'FULL_MOCK'};
-  if (paper.id === 'mistakes') return {kind: 'PRACTICE'};
-  if (paper.id.startsWith('chapter:')) {
-    return {kind: 'CHAPTER', chapterCode: paper.id.slice('chapter:'.length)};
-  }
-  return {kind: 'FULL_MOCK'};
-}

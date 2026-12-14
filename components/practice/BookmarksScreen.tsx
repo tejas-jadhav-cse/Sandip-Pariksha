@@ -11,7 +11,7 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Tab, TabList} from '@astryxdesign/core/TabList';
 import {Text} from '@astryxdesign/core/Text';
-import {startPracticeAction, toggleBookmarkAction} from '@/app/s/(app)/practice/actions';
+import {toggleBookmarkAction} from '@/app/s/(app)/practice/actions';
 import styles from './Practice.module.css';
 import type {QuestionTypeCode} from './types';
 
@@ -51,11 +51,8 @@ export function BookmarksScreen({
   const [pending, startTransition] = useTransition();
 
   const practise = () => {
-    startTransition(async () => {
-      const started = await startPracticeAction({
-        kind: tab === 'bookmarks' ? 'BOOKMARKS' : 'PRACTICE',
-      });
-      if (started.ok) router.push(`/s/practice/run/${started.attemptId}`);
+    startTransition(() => {
+      router.push(`/s/practice/session?mode=${tab === 'bookmarks' ? 'bookmarks' : 'mistakes'}`);
     });
   };
 

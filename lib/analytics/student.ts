@@ -1,5 +1,6 @@
 import {AttemptStatus, PaperKind, QType} from '@prisma/client';
 import {prisma} from '../prisma';
+import {mistakeIds} from '../practice/verdicts';
 import {getSetting} from '../settings';
 import {chapterBoardMarks} from '../engine/blueprint';
 import type {StudentContext} from '../attempts/context';
@@ -135,7 +136,7 @@ export async function readinessWeights(): Promise<ReadinessWeights> {
 export async function studentAnalytics(context: StudentContext): Promise<StudentAnalytics> {
   const userId = context.userId;
 
-  const [chapterRows, conceptStats, typeStats, attempts, weights, flags, mistakes, recentWrong] =
+  const [chapterRows, conceptStats, typeStats, attempts, weights, flags, wrongIds] =
     await Promise.all([
       prisma.chapter.findMany({
         where: {versionId: context.versionId, streamId: context.streamId},
@@ -185,30 +186,22 @@ export async function studentAnalytics(context: StudentContext): Promise<Student
       prisma.integrityEvent.count({
         where: {attempt: {userId}, countsAsWarning: true},
       }),
-      prisma.response.count({
-        where: {attempt: {userId, status: AttemptStatus.SUBMITTED}, isCorrect: false},
-      }),
-      // The latest few, for the card on /s/progress. The full list is
-      // /s/bookmarks, which M6 already built.
-      prisma.response.findMany({
-        where: {attempt: {userId, status: AttemptStatus.SUBMITTED}, isCorrect: false},
-        orderBy: {attempt: {submittedAt: 'desc'}},
-        take: 4,
-        select: {
-          questionId: true,
-          attempt: {select: {paper: {select: {title: true}}}},
-          question: {
-            select: {
-              type: true,
-              body: true,
-              concept: {
-                select: {name: true, topic: {select: {chapter: {select: {name: true}}}}},
-              },
-            },
-          },
-        },
-      }),
+      // Practice sessions and submitted papers, latest word wins (v2 §4).
+      mistakeIds(userId),
     ]);
+
+  // The latest few, for the card on /s/progress. The full list is
+  // /s/bookmarks.
+  const recentWrong = await prisma.question.findMany({
+    where: {id: {in: wrongIds.slice(0, 4)}},
+    select: {
+      id: true,
+      type: true,
+      body: true,
+      concept: {select: {name: true, topic: {select: {chapter: {select: {name: true}}}}}},
+    },
+  });
+  const mistakes = wrongIds.length;
 
   const statByConcept = new Map(conceptStats.map((row) => [row.conceptId, row]));
 
@@ -369,13 +362,19 @@ export async function studentAnalytics(context: StudentContext): Promise<Student
     liveAllowed: Math.max(liveAllowed, live.length),
     integrityFlags: flags,
     mistakes,
-    recentMistakes: recentWrong.map((row) => ({
-      questionId: row.questionId,
-      label: TYPE_ORDER.find((entry) => entry.type === row.question.type)?.label ?? '',
-      chapterName: row.question.concept.topic.chapter.name,
-      conceptName: row.question.concept.name,
-      body: row.question.body,
-      paperTitle: row.attempt.paper.title,
-    })),
+    recentMistakes: wrongIds.slice(0, 4).flatMap((id) => {
+      const row = recentWrong.find((question) => question.id === id);
+      if (!row) return [];
+      return [
+        {
+          questionId: row.id,
+          label: TYPE_ORDER.find((entry) => entry.type === row.type)?.label ?? '',
+          chapterName: row.concept.topic.chapter.name,
+          conceptName: row.concept.name,
+          body: row.body,
+          paperTitle: '',
+        },
+      ];
+    }),
   };
 }

@@ -21,7 +21,7 @@ import type {Draft, RunnerQuestion} from './types';
  * option outlined in green, a wrong choice in red, the explanation underneath.
  *
  * Nothing on this screen knows the answer until the server has said so. The
- * `result` prop arrives from `answerPractice`, one question at a time.
+ * `result` prop is the browser's own check of that one question (v2 §4).
  */
 
 export function QuestionCard({

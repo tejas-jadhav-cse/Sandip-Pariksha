@@ -171,6 +171,7 @@ model User {
   faculty           FacultyProfile?
   sessions          Session[]
   attempts          Attempt[]
+  practiceSessions  PracticeSession[]
   liveParticipation LiveParticipant[]
   bookmarks         Bookmark[]
   notifications     Notification[]
@@ -705,6 +706,38 @@ model IntegrityEvent {
 // ---------------------------------------------------------------------------
 // Everything else
 // ---------------------------------------------------------------------------
+
+/// One finished practice session (v2 §4).
+///
+/// Practice is checked in the browser, so nothing is written per answer:
+/// the session posts this summary once, when it ends (or by sendBeacon when
+/// the page is closed). The question ids are what Mistakes and the weak
+/// concepts are built from; "latest word wins" needs the right answers too,
+/// so a question answered wrongly last week and rightly today drops out.
+model PracticeSession {
+  id                 String   @id @default(cuid())
+  /// Made by the browser, so a beacon and a normal post of the same session
+  /// land once.
+  clientId           String   @unique
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The course (stream) and subject the session was in.
+  streamId           String
+  subjectId          String
+  /// CHAPTER | CONCEPT | MISTAKES | BOOKMARKS | TYPE
+  kind               String
+  chapterId          String?
+  conceptId          String?
+  attempted          Int
+  correct            Int
+  timeTakenS         Int
+  wrongQuestionIds   String[]
+  correctQuestionIds String[]
+  startedAt          DateTime
+  endedAt            DateTime @default(now())
+
+  @@index([userId, endedAt])
+}
 
 model Bookmark {
   userId     String
