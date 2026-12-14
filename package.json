@@ -29,6 +29,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma migrate reset --force",
     "db:studio": "prisma studio",
+    "db:size": "tsx scripts/db-size.ts",
+    "db:pack": "tsx scripts/pack-answers.ts",
     "blueprints:check": "tsx scripts/check-blueprints.ts",
     "templates:build": "tsx scripts/build-templates.ts",
     "realtime:dev": "tsx watch realtime/server.ts",

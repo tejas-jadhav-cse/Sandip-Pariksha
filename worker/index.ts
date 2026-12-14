@@ -7,6 +7,7 @@ import type {PdfTextJob} from '../lib/content/queue';
 import type {ExamDeadlineJob} from '../lib/attempts/queue';
 import type {RoadmapIngestJob} from '../lib/roadmaps/queue';
 import {SWEEP_EVERY_MS, sweepExpiredAttempts} from '../lib/attempts/sweep';
+import {runRetention} from '../lib/retention';
 import {HEARTBEAT_EVERY_MS, writeHeartbeat} from '../lib/worker-health';
 import {ALL_QUEUES, QUEUE, type QueueName} from './queues';
 import {processExamDeadline} from './processors/exam-deadline';
@@ -92,6 +93,22 @@ const sweep = setInterval(() => {
   });
 }, SWEEP_EVERY_MS);
 
+/**
+ * Retention (v2 §7): once a day, prune anti-cheating events and audit rows
+ * past their periods. An interval like the sweep: missing a day costs
+ * nothing, and the next run catches up.
+ */
+const RETENTION_EVERY_MS = 24 * 3600 * 1000;
+const retention = setInterval(() => {
+  void runRetention().catch((error: unknown) => {
+    logger.error('worker.retention_failed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  });
+}, RETENTION_EVERY_MS);
+// The first run a few minutes after start, not during it.
+const firstRetention = setTimeout(() => void runRetention().catch(() => undefined), 5 * 60_000);
+
 const beat = setInterval(() => {
   void writeHeartbeat({at: new Date().toISOString(), pid: process.pid, queues: [...ALL_QUEUES]});
 }, HEARTBEAT_EVERY_MS);
@@ -107,6 +124,8 @@ async function shutdown(signal: string): Promise<void> {
   logger.info('worker.shutdown', {signal});
   clearInterval(sweep);
   clearInterval(beat);
+  clearInterval(retention);
+  clearTimeout(firstRetention);
   await Promise.allSettled(workers.map((worker) => worker.close()));
   await connection.quit();
   process.exit(0);

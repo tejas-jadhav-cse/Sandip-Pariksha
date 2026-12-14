@@ -2151,3 +2151,49 @@ compares the teacher's figure with Home's. Queries: the student's batches and
 classmates, the activity pair, `studentAnalytics` (unchanged), and one SQL each
 for the student's and the classmates' scored papers (Q1–Q6 worth summed in a
 lateral join).
+
+## D-116 — packed answers, retention, and what a year costs
+
+**Packing** (`lib/attempts/packed.ts`). While a paper is written, answers stay
+one `Response` row each (autosave, resume and checking unchanged). When an
+attempt is SUBMITTED and `manualPending` is false, its rows become one JSON
+array on `Attempt.answers` and are deleted in the same transaction. Live
+exams wait until the exam has ENDED and every paper in it is checked — there
+is no separate "publish results" step in M9, so that is when results are
+final. Readers use `responsesOf` / `paperAnswers`: result, review, Mistakes,
+the bank's seen-counts, the checking screens (so a finished paper can still be
+re-checked) and the Q7/Q8 "not counted" logic. A re-check unpacks first and
+the refreshed total packs again. `pnpm db:pack` packs papers finished before
+this change (35 on the dev data).
+
+**Retention** (`lib/retention.ts`, daily in the worker): integrity events
+older than `retention.integrityMonths` (12) and audit rows older than
+`retention.auditMonths` (24), in batches, over new `at` indexes. An attempt
+keeps what was pruned in `prunedEvents` / `prunedWarnings`, and the student's
+flag counts add them back.
+
+**Measured on the dev data** (`pnpm db:size` after VACUUM FULL):
+one answer is ~330 B as a row with its indexes and ~105 B inside the packed
+array; a generated full mock writes ~57 `PaperItem` rows at ~308 B each; a
+practice session is ~470 B for 6 question ids, ~1.1 KB with 25 ids and its
+indexes.
+
+**One year, 300 students** (2 practice sessions a day, 1.5 papers a week, 10
+live exams, 200 active days ≈ 28.6 weeks):
+
+| what | count | size |
+|---|---|---|
+| practice sessions | 120,000 | ~130 MB |
+| timed papers (generated mocks) | ~12,900 attempts | answers packed ~75 MB (would be ~210 MB as rows) |
+| their `PaperItem` rows | ~735,000 | ~225 MB |
+| their `Paper` rows | ~12,900 | ~6 MB |
+| live exams | 3,000 attempts | ~20 MB answers + ~10 MB events |
+| roll-ups, audit, sessions | | ~55 MB |
+| **total** | | **≈ 0.5 GB a year** |
+
+So the owner's ~0.2 GB is low by about 0.3 GB. Packing answers removes ~135 MB
+a year, but the largest line is now the per-student `PaperItem` rows that
+every generated mock writes, and the second is the question ids practice
+sessions keep for Mistakes. Not changed here (it would be a new decision):
+storing a generated paper's items as JSON on its `Paper`, as answers now are,
+would take ~225 MB down to ~40 MB and the year to about 0.3 GB.

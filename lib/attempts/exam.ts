@@ -18,6 +18,7 @@ import {
 } from '../engine/view';
 import {publishIntegrity} from '../live/bus';
 import {prisma} from '../prisma';
+import {responsesOf} from './packed';
 import {studentContext} from './context';
 import type {QuestionTypeCode} from '../questions/definition';
 import {
@@ -190,7 +191,7 @@ export async function examView(user: CurrentUser, attemptId: string): Promise<Ex
   };
 
   const [responses, warnings] = await Promise.all([
-    prisma.response.findMany({where: {attemptId: attempt.id}}),
+    responsesOf(attempt),
     prisma.integrityEvent.count({where: {attemptId: attempt.id, countsAsWarning: true}}),
   ]);
 
@@ -574,7 +575,7 @@ export async function examResult(
   if (attempt.status !== AttemptStatus.SUBMITTED) return null;
 
   const [responses, events, chapters, context] = await Promise.all([
-    prisma.response.findMany({where: {attemptId: attempt.id}}),
+    responsesOf(attempt),
     prisma.integrityEvent.findMany({
       where: {attemptId: attempt.id},
       orderBy: {at: 'asc'},

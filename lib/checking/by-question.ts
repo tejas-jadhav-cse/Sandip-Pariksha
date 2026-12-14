@@ -1,4 +1,5 @@
-import {AttemptStatus, type PaperKind} from '@prisma/client';
+import {AttemptStatus, type PaperKind, Prisma} from '@prisma/client';
+import {fromPacked, readPacked} from '../attempts/packed';
 import type {CurrentUser} from '../auth/current-user';
 import type {SectionCode} from '../engine/blueprint';
 import {type ManualResponse, manualTotal} from '../engine/score';
@@ -90,6 +91,47 @@ export async function questionQueue(filters: QuestionFilters = {}): Promise<Ques
       attempt: {select: {paperId: true, submittedAt: true}},
     },
   });
+
+  // Finished papers whose answers are packed (v2 §7) still count as checked.
+  const packedAttempts = await prisma.attempt.findMany({
+    where: {
+      status: AttemptStatus.SUBMITTED,
+      isPreview: false,
+      answers: {not: Prisma.DbNull},
+      ...(filters.since ? {submittedAt: {gte: filters.since}} : {}),
+      paper: {
+        ...(filters.streamId ? {streamId: filters.streamId} : {}),
+        ...(filters.kind ? {kind: filters.kind} : {}),
+      },
+      ...(filters.batchId ? {user: {student: {batches: {some: {batchId: filters.batchId}}}}} : {}),
+    },
+    select: {id: true, paperId: true, submittedAt: true, answers: true},
+  });
+  if (packedAttempts.length > 0) {
+    const entries = packedAttempts.flatMap((attempt) =>
+      (readPacked(attempt.answers) ?? []).map((entry) => ({attempt, entry})),
+    );
+    const manual = new Set(
+      (
+        await prisma.question.findMany({
+          where: {
+            id: {in: [...new Set(entries.map(({entry}) => entry.q))]},
+            type: {in: ['SHORT', 'CODE']},
+          },
+          select: {id: true},
+        })
+      ).map((question) => question.id),
+    );
+    for (const {attempt, entry} of entries) {
+      if (!manual.has(entry.q)) continue;
+      responses.push({
+        questionId: entry.q,
+        attemptId: attempt.id,
+        checkedAt: entry.at ? new Date(entry.at) : null,
+        attempt: {paperId: attempt.paperId, submittedAt: attempt.submittedAt},
+      });
+    }
+  }
 
   if (responses.length === 0) return [];
 
@@ -215,6 +257,43 @@ export async function questionCheckingView(
       },
     },
   });
+
+  // Finished papers whose answers are packed (v2 §7) stay on this screen, so
+  // the count is the whole hall's and a mark can still be re-checked.
+  const packedHere = await prisma.attempt.findMany({
+    where: {
+      status: AttemptStatus.SUBMITTED,
+      isPreview: false,
+      answers: {not: Prisma.DbNull},
+      ...(filters.since ? {submittedAt: {gte: filters.since}} : {}),
+      paper: {
+        ...(filters.streamId ? {streamId: filters.streamId} : {}),
+        ...(filters.kind ? {kind: filters.kind} : {}),
+        items: {some: {questionId}},
+      },
+    },
+    orderBy: {submittedAt: 'asc'},
+    select: {
+      id: true,
+      userId: true,
+      answers: true,
+      paper: {select: {title: true, items: true}},
+    },
+  });
+  for (const attempt of packedHere) {
+    const entry = (readPacked(attempt.answers) ?? []).find((item) => item.q === questionId);
+    if (!entry) continue;
+    const row = fromPacked(attempt.id, entry);
+    responses.push({
+      attemptId: attempt.id,
+      answer: row.answer,
+      timeSpentS: row.timeSpentS,
+      marksAwarded: row.marksAwarded,
+      remark: row.remark,
+      checkedAt: row.checkedAt,
+      attempt: {userId: attempt.userId, paper: attempt.paper},
+    });
+  }
 
   const checked = responses.filter((response) => response.checkedAt !== null).length;
   const needs = await needsMarkFor(responses.map((response) => response.attemptId));
@@ -362,6 +441,22 @@ async function needsMarkFor(attemptIds: readonly string[]): Promise<Set<string>>
       checkedAt: true,
     },
   });
+  // And the packed ones (v2 §7).
+  for (const attempt of await prisma.attempt.findMany({
+    where: {id: {in: ids}, answers: {not: Prisma.DbNull}},
+    select: {id: true, answers: true},
+  })) {
+    for (const entry of readPacked(attempt.answers) ?? []) {
+      const row = fromPacked(attempt.id, entry);
+      responses.push({
+        attemptId: attempt.id,
+        questionId: row.questionId,
+        answer: row.answer,
+        marksAwarded: row.marksAwarded,
+        checkedAt: row.checkedAt,
+      });
+    }
+  }
 
   const byAttempt = new Map<string, Map<string, (typeof responses)[number]>>();
   for (const response of responses) {

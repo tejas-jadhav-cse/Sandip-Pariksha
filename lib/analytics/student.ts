@@ -179,6 +179,8 @@ export async function studentAnalytics(context: StudentContext): Promise<Student
           manualPending: true,
           liveExamId: true,
           paper: {select: {title: true, kind: true, totalMarks: true}},
+          prunedEvents: true,
+          prunedWarnings: true,
           _count: {select: {events: true}},
         },
       }),
@@ -269,7 +271,8 @@ export async function studentAnalytics(context: StudentContext): Promise<Student
     scoreTotal: attempt.scoreTotal,
     totalMarks: attempt.paper.totalMarks,
     manualPending: attempt.manualPending,
-    warnings: attempt._count.events,
+    // Events past the retention period are counted on the attempt (v2 §7).
+    warnings: attempt._count.events + attempt.prunedEvents,
     liveExamId: attempt.liveExamId,
   }));
 
@@ -360,7 +363,7 @@ export async function studentAnalytics(context: StudentContext): Promise<Student
     testsTaken: rows.length,
     liveAttended: live.length,
     liveAllowed: Math.max(liveAllowed, live.length),
-    integrityFlags: flags,
+    integrityFlags: flags + attempts.reduce((total, row) => total + row.prunedWarnings, 0),
     mistakes,
     recentMistakes: wrongIds.slice(0, 4).flatMap((id) => {
       const row = recentWrong.find((question) => question.id === id);

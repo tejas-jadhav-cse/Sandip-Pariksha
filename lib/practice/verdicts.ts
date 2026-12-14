@@ -1,4 +1,5 @@
-import {AttemptStatus} from '@prisma/client';
+import {AttemptStatus, Prisma} from '@prisma/client';
+import {readPacked} from '../attempts/packed';
 import {prisma} from '../prisma';
 
 /**
@@ -17,7 +18,7 @@ export interface Verdict {
 }
 
 export async function latestVerdicts(userId: string): Promise<Map<string, Verdict>> {
-  const [sessions, responses] = await Promise.all([
+  const [sessions, responses, packed] = await Promise.all([
     prisma.practiceSession.findMany({
       where: {userId},
       select: {endedAt: true, wrongQuestionIds: true, correctQuestionIds: true},
@@ -28,6 +29,16 @@ export async function latestVerdicts(userId: string): Promise<Map<string, Verdic
         isCorrect: {not: null},
       },
       select: {questionId: true, isCorrect: true, attempt: {select: {submittedAt: true}}},
+    }),
+    // Papers whose answers are packed into the attempt (v2 §7).
+    prisma.attempt.findMany({
+      where: {
+        userId,
+        status: AttemptStatus.SUBMITTED,
+        isPreview: false,
+        answers: {not: Prisma.DbNull},
+      },
+      select: {submittedAt: true, answers: true},
     }),
   ]);
 
@@ -40,6 +51,11 @@ export async function latestVerdicts(userId: string): Promise<Map<string, Verdic
   for (const session of sessions) {
     for (const id of session.wrongQuestionIds) offer(id, false, session.endedAt);
     for (const id of session.correctQuestionIds) offer(id, true, session.endedAt);
+  }
+  for (const attempt of packed) {
+    for (const answer of readPacked(attempt.answers) ?? []) {
+      if (answer.c !== null) offer(answer.q, answer.c, attempt.submittedAt ?? new Date(0));
+    }
   }
   for (const response of responses) {
     offer(response.questionId, response.isCorrect!, response.attempt.submittedAt ?? new Date(0));

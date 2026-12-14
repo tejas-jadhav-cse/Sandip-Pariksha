@@ -16,6 +16,8 @@ vi.mock('../../lib/prisma', () => ({
   prisma: {
     question: {findMany},
     response: {groupBy},
+    // Answers packed into finished attempts (v2 §7) count as seen as well.
+    attempt: {findMany: vi.fn().mockResolvedValue([])},
   },
 }));
 

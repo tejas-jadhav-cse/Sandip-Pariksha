@@ -655,6 +655,14 @@ model Attempt {
   manualPending Boolean       @default(false)
   /// Faculty preview — never counted in analytics (spec §6).
   isPreview     Boolean       @default(false)
+  /// The answers once the attempt is submitted and fully scored (v2 §7):
+  /// `[{q, a, c, m, t, v?, r?, by?, at?, rm?}]`, see lib/attempts/packed.ts.
+  /// Null while the per-answer Response rows are still the record.
+  answers       Json?
+  /// Integrity events pruned after the retention period (v2 §7): the
+  /// attempt keeps how many there were, and how many were warnings.
+  prunedEvents   Int          @default(0)
+  prunedWarnings Int          @default(0)
 
   responses Response[]
   events    IntegrityEvent[]
@@ -700,6 +708,8 @@ model IntegrityEvent {
   note            String?
 
   @@index([attemptId, at])
+  /// The retention job prunes by age (v2 §7).
+  @@index([at])
   @@index([reviewed, at])
 }
 
@@ -801,6 +811,8 @@ model AuditLog {
 
   @@index([entity, entityId])
   @@index([actorId, at])
+  /// The retention job prunes by age (v2 §7).
+  @@index([at])
 }
 
 // Roll-ups refreshed after each submission, so dashboards never aggregate

@@ -5,6 +5,7 @@ import {type SectionCode} from '../engine/blueprint';
 import {rollUpManualMark} from '../analytics/rollup';
 import {type ManualResponse, manualTotal} from '../engine/score';
 import {prisma} from '../prisma';
+import {packIfDone, paperAnswers, responsesOf, unpackAttempt} from '../attempts/packed';
 import type {QuestionTypeCode} from '../questions/definition';
 import {scoringRules} from '../scoring';
 import {type LockHolder, heldLocks, releaseLock, takeLock} from './locks';
@@ -155,13 +156,8 @@ export async function questionsToCheck(paperId: string): Promise<QueueQuestion[]
   });
   const manual = new Map(questions.map((question) => [question.id, question]));
 
-  const responses = await prisma.response.findMany({
-    where: {
-      questionId: {in: [...manual.keys()]},
-      attempt: {status: AttemptStatus.SUBMITTED, paperId, isPreview: false},
-    },
-    select: {questionId: true, attemptId: true, checkedAt: true},
-  });
+  // Rows and packed papers alike (v2 §7).
+  const responses = await paperAnswers(paperId, [...manual.keys()]);
 
   // "1 left" has to mean one answer somebody must read. A sixth Q7 answer,
   // or the weaker of two Q8 options, needs no mark however it was written
@@ -304,22 +300,8 @@ export async function checkingView(
   const questions = await questionsToCheck(paperId);
   const label = questions.find((entry) => entry.questionId === questionId)?.label ?? item.section;
 
-  const responses = await prisma.response.findMany({
-    where: {
-      questionId,
-      attempt: {status: AttemptStatus.SUBMITTED, paperId, isPreview: false},
-    },
-    orderBy: {attempt: {submittedAt: 'asc'}},
-    select: {
-      attemptId: true,
-      answer: true,
-      timeSpentS: true,
-      marksAwarded: true,
-      remark: true,
-      checkedAt: true,
-      attempt: {select: {userId: true}},
-    },
-  });
+  // Rows and packed papers alike (v2 §7), so a finished paper can be re-checked.
+  const responses = await paperAnswers(paperId, [questionId]);
 
   const checked = responses.filter((response) => response.checkedAt !== null).length;
 
@@ -503,7 +485,7 @@ async function countsPerAttempt(
 export async function manualResponsesFor(attemptId: string): Promise<ManualResponse[]> {
   const attempt = await prisma.attempt.findUnique({
     where: {id: attemptId},
-    select: {paper: {select: {items: true}}},
+    select: {id: true, answers: true, paper: {select: {items: true}}},
   });
   if (!attempt) return [];
 
@@ -512,10 +494,9 @@ export async function manualResponsesFor(attemptId: string): Promise<ManualRespo
   );
   if (manualItems.length === 0) return [];
 
-  const responses = await prisma.response.findMany({
-    where: {attemptId, questionId: {in: manualItems.map((item) => item.questionId)}},
-    select: {questionId: true, answer: true, marksAwarded: true, checkedAt: true},
-  });
+  // Packed or not (v2 §7): a finished paper's answers may live on the attempt.
+  const manualIds = new Set(manualItems.map((item) => item.questionId));
+  const responses = (await responsesOf(attempt)).filter((row) => manualIds.has(row.questionId));
   const byId = new Map(responses.map((response) => [response.questionId, response]));
 
   return manualItems.map((item) => {
@@ -663,6 +644,9 @@ export async function refreshAttemptTotal(
     },
   });
 
+  // Nothing left to mark: fold the answers into the attempt (v2 §7).
+  if (!total.pending) await packIfDone(attemptId);
+
   const justFinished = attempt.manualPending && !total.pending;
   if (justFinished) {
     await prisma.notification.create({
@@ -695,6 +679,10 @@ export async function recheck(
 ): Promise<SaveMarkOutcome> {
   const reason = input.reason.trim();
   if (reason.length < 3) return {ok: false, reason: 'invalid'};
+
+  // A finished paper's answers may be packed (v2 §7): put the rows back so
+  // the mark can change; refreshing the total packs them again.
+  await unpackAttempt(input.attemptId);
 
   const response = await prisma.response.findUnique({
     where: {attemptId_questionId: {attemptId: input.attemptId, questionId: input.questionId}},

@@ -64,6 +64,14 @@ export const SETTING_DEFAULTS = {
    * left out rather than guessed.
    */
   'board.examDate': '',
+
+  /**
+   * How long raw records are kept (v2 §7). Anti-cheating events older than
+   * this are pruned by the worker, the attempt keeping its counts; audit rows
+   * the same. The audit period is spec §16's "at least 2 academic years".
+   */
+  'retention.integrityMonths': 12,
+  'retention.auditMonths': 24,
   /** Show a student their rank in the batch (spec §12.4). */
   'analytics.showRank': false,
   'branding.logoKey': '',

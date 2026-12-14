@@ -28,6 +28,7 @@ import type {QuestionTypeCode} from '../questions/definition';
 import {scoringRules} from '../scoring';
 import {type StudentContext, loadBank, studentContext} from './context';
 import {cancelAutoSubmit, scheduleAutoSubmit} from './queue';
+import {packIfDone, responsesOf} from './packed';
 
 /**
  * Starting, taking and finishing a practice paper (spec §8, §9, §12.2).
@@ -417,7 +418,7 @@ export async function practiceView(
     attempt.status === AttemptStatus.SUBMITTED && examSettings(paper.settings).showAnswersAfter;
 
   const [responses, bookmarks] = await Promise.all([
-    prisma.response.findMany({where: {attemptId: attempt.id}}),
+    responsesOf(attempt),
     prisma.bookmark.findMany({
       where: {userId: user.id, questionId: {in: questions.map((question) => question.id)}},
       select: {questionId: true},
@@ -623,6 +624,8 @@ export async function finishAttempt(
 
   await rollUp(user.id, scored, byId);
   await cancelAutoSubmit(attempt.id);
+  // Nothing left for a teacher: fold the answers into the attempt (v2 §7).
+  if (!manualPending) await packIfDone(attempt.id);
 
   return {
     attemptId: attempt.id,

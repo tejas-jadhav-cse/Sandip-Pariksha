@@ -126,14 +126,26 @@ test('marking walks all three without leaving the question', async ({page}) => {
     if ((await page.getByText(/^ANSWER \d+ OF 3/).count()) === 0) break;
 
     await page.getByRole('radio', {name: 'Give 2', exact: true}).click();
+    // Wait for the save itself, not a fixed time: the last mark on a paper
+    // also packs its answers (v2 §7), and navigating away mid-save loses it.
+    const saved = page.waitForResponse((response) => response.request().method() === 'POST');
     await page.getByRole('button', {name: /^Save /}).click();
-    await page.waitForTimeout(800);
+    await saved;
   }
 
-  const marked = await db().response.count({
+  // A finished paper's answers are packed into the attempt (v2 §7), so a
+  // checked answer is either still a row or an entry with a check time.
+  const rows = await db().response.count({
     where: {questionId: sharedQuestionId, attemptId: {in: attemptIds}, checkedAt: {not: null}},
   });
-  expect(marked).toBe(3);
+  const packed = (
+    await db().attempt.findMany({where: {id: {in: attemptIds}}, select: {answers: true}})
+  ).filter((attempt) =>
+    ((attempt.answers ?? []) as {q: string; at?: string}[]).some(
+      (answer) => answer.q === sharedQuestionId && answer.at,
+    ),
+  ).length;
+  expect(rows + packed).toBe(3);
 
   // Each of the three papers is finished, and each student has a total.
   for (const attemptId of attemptIds) {

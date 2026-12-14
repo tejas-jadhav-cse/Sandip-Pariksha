@@ -1,4 +1,5 @@
-import {PubStatus, VersionStatus} from '@prisma/client';
+import {Prisma, PubStatus, VersionStatus} from '@prisma/client';
+import {readPacked} from './packed';
 import type {CurrentUser} from '../auth/current-user';
 import type {Blueprint} from '../engine/blueprint';
 import type {BankQuestion} from '../engine/paper';
@@ -169,6 +170,16 @@ export async function loadBank(
   ]);
 
   const seenCounts = new Map(seen.map((row) => [row.questionId, row._count.questionId]));
+  // Answers packed into finished attempts count as seen too (v2 §7).
+  const packedAttempts = await prisma.attempt.findMany({
+    where: {userId: context.userId, answers: {not: Prisma.DbNull}},
+    select: {answers: true},
+  });
+  for (const attempt of packedAttempts) {
+    for (const answer of readPacked(attempt.answers) ?? []) {
+      seenCounts.set(answer.q, (seenCounts.get(answer.q) ?? 0) + 1);
+    }
+  }
 
   return questions.map((question) => ({
     id: question.id,

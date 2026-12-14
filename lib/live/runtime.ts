@@ -3,6 +3,7 @@ import {audit} from '../audit';
 import {newShuffleSeed} from '../engine/random';
 import {scheduleAutoSubmit} from '../attempts/queue';
 import {finishAttempt} from '../attempts/service';
+import {packLiveExamIfComplete} from '../attempts/packed';
 import {prisma} from '../prisma';
 import type {AttendanceRow, AttendanceUpdate, JoinResult, LobbyExam} from './protocol';
 import {normaliseExamCode} from './code';
@@ -557,6 +558,10 @@ export async function endExam(actorId: string, context: LiveContext): Promise<{s
     where: {id: context.id},
     data: {state: LiveState.ENDED, endedAt: new Date()},
   });
+
+  // Every paper already checked (no Q7/Q8 on it): the hall's answers can be
+  // packed now; otherwise the last check does it (v2 §7).
+  await packLiveExamIfComplete(context.id);
 
   await audit({
     actorId,
