@@ -106,8 +106,14 @@ async function scoredAttempts(userIds: string[]): Promise<ScoredRow[]> {
     JOIN "Paper" p ON p.id = a."paperId"
     LEFT JOIN LATERAL (
       SELECT sum(q.marks) AS marks
-      FROM "PaperItem" i JOIN "Question" q ON q.id = i."questionId"
-      WHERE i."paperId" = p.id AND q.type NOT IN ('SHORT', 'CODE')
+      FROM "Question" q
+      WHERE q.type NOT IN ('SHORT', 'CODE')
+        AND q.id IN (
+          -- A shared paper's rows, or a generated paper's list (D-117).
+          SELECT i."questionId" FROM "PaperItem" i WHERE i."paperId" = p.id
+          UNION ALL
+          SELECT e->>'q' FROM jsonb_array_elements(coalesce(p."itemList", '[]'::jsonb)) e
+        )
     ) m ON true
     WHERE a."userId" IN (${Prisma.join(userIds)})
       AND a.status = 'SUBMITTED'

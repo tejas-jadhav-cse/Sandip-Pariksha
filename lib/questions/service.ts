@@ -17,6 +17,7 @@ import {
 } from '../importers/questions';
 import {readWorkbook} from '../importers/table';
 import {prisma} from '../prisma';
+import {paperHasQuestion} from '../attempts/paper-items';
 import {subjectForCourse} from '../structure/subject';
 import {deleteObject, getObject, putObject} from '../s3';
 import {mimeForFile} from '../content/slots';
@@ -724,6 +725,11 @@ export async function deleteQuestion(actorId: string, id: string): Promise<void>
   if (!question) return;
   if (question.status === PubStatus.PUBLISHED) {
     throw new QuestionError('Unpublish it first, so nothing in flight loses its question');
+  }
+  // A generated paper lists its questions in JSON (D-117), which has no
+  // foreign key to stop this; the check the key used to make is made here.
+  if ((await prisma.paper.count({where: paperHasQuestion(id)})) > 0) {
+    throw new QuestionError('This question is in a paper a student has sat. Archive it instead.');
   }
 
   const images = [...question.body.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)].map((match) => match[1]);

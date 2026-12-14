@@ -6,6 +6,7 @@ import {rollUpManualMark} from '../analytics/rollup';
 import {type ManualResponse, manualTotal} from '../engine/score';
 import {prisma} from '../prisma';
 import {packIfDone, paperAnswers, responsesOf, unpackAttempt} from '../attempts/packed';
+import {itemsOfPaper} from '../attempts/paper-items';
 import type {QuestionTypeCode} from '../questions/definition';
 import {scoringRules} from '../scoring';
 import {type LockHolder, heldLocks, releaseLock, takeLock} from './locks';
@@ -142,13 +143,13 @@ export interface QueueQuestion {
  * is the unit of work a teacher actually picks up.
  */
 export async function questionsToCheck(paperId: string): Promise<QueueQuestion[]> {
-  const paper = await prisma.paper.findUnique({
+  const exists = await prisma.paper.findUnique({
     where: {id: paperId},
-    select: {
-      items: {orderBy: [{section: 'asc'}, {position: 'asc'}]},
-    },
+    select: {id: true, itemList: true},
   });
-  if (!paper) return [];
+  if (!exists) return [];
+  // Packed (generated paper, D-117) or rows.
+  const paper = {items: await itemsOfPaper(exists)};
 
   const questions = await prisma.question.findMany({
     where: {id: {in: paper.items.map((item) => item.questionId)}, type: {in: ['SHORT', 'CODE']}},
@@ -275,11 +276,11 @@ export async function checkingView(
 ): Promise<CheckingView | null> {
   const paper = await prisma.paper.findUnique({
     where: {id: paperId},
-    select: {id: true, title: true, items: true},
+    select: {id: true, title: true, itemList: true},
   });
   if (!paper) return null;
 
-  const item = paper.items.find((entry) => entry.questionId === questionId);
+  const item = (await itemsOfPaper(paper)).find((entry) => entry.questionId === questionId);
   if (!item) return null;
 
   const question = await prisma.question.findUnique({
@@ -485,11 +486,11 @@ async function countsPerAttempt(
 export async function manualResponsesFor(attemptId: string): Promise<ManualResponse[]> {
   const attempt = await prisma.attempt.findUnique({
     where: {id: attemptId},
-    select: {id: true, answers: true, paper: {select: {items: true}}},
+    select: {id: true, answers: true, paperId: true},
   });
   if (!attempt) return [];
 
-  const manualItems = attempt.paper.items.filter(
+  const manualItems = (await itemsOfPaper({id: attempt.paperId})).filter(
     (item) => item.section === 'Q7' || item.section.startsWith('Q8'),
   );
   if (manualItems.length === 0) return [];

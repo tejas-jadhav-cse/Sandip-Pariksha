@@ -1,6 +1,7 @@
 import {type Page, expect, test} from '@playwright/test';
 import {PubStatus, QType} from '@prisma/client';
 import {DEMO, db, signIn} from './helpers/auth';
+import {itemsOf} from './helpers/papers';
 
 /**
  * Practice and the paper engine, end to end (spec §8, §12.2).
@@ -212,7 +213,8 @@ test.describe('the custom mock builder', () => {
       select: {
         status: true,
         deadlineAt: true,
-        paper: {select: {kind: true, totalMarks: true, durationMin: true, items: true}},
+        paperId: true,
+        paper: {select: {kind: true, totalMarks: true, durationMin: true}},
       },
     });
 
@@ -223,10 +225,11 @@ test.describe('the custom mock builder', () => {
     expect(attempt?.paper.kind).toBe('CUSTOM');
     expect(attempt?.paper.totalMarks).toBe(35);
     expect(attempt?.paper.durationMin).toBe(70);
-    expect(attempt?.paper.items).toHaveLength(20);
+    const items = await itemsOf(attempt!.paperId);
+    expect(items).toHaveLength(20);
 
     // No question twice in one paper (spec §8.1).
-    const ids = attempt!.paper.items.map((item) => item.questionId);
+    const ids = items.map((item) => item.questionId);
     expect(new Set(ids).size).toBe(ids.length);
   });
 });

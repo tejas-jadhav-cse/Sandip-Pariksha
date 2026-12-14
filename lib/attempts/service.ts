@@ -29,6 +29,7 @@ import {scoringRules} from '../scoring';
 import {type StudentContext, loadBank, studentContext} from './context';
 import {cancelAutoSubmit, scheduleAutoSubmit} from './queue';
 import {packIfDone, responsesOf} from './packed';
+import {itemsOfPaper, packItems} from './paper-items';
 
 /**
  * Starting, taking and finishing a practice paper (spec §8, §9, §12.2).
@@ -170,14 +171,8 @@ export async function startAttempt(user: CurrentUser, request: StartRequest): Pr
         examScreen: EXAM_SCREEN_KINDS.includes(kind),
         allowRetake: true,
       },
-      items: {
-        create: items.map((item) => ({
-          section: item.section,
-          position: item.position,
-          questionId: item.questionId,
-          orGroup: item.orGroup,
-        })),
-      },
+      // One student's draw: one JSON value, not ~57 rows (D-117).
+      itemList: packItems(items),
     },
     select: {id: true},
   });
@@ -227,7 +222,7 @@ async function startFixedPaper(context: StudentContext, paperId: string): Promis
       kind: true,
       forUserId: true,
       durationMin: true,
-      _count: {select: {items: true}},
+      itemList: true,
     },
   });
   if (!paper) return {ok: false, reason: 'unavailable'};
@@ -250,7 +245,7 @@ async function startFixedPaper(context: StudentContext, paperId: string): Promis
       attemptId: open.id,
       paperId: paper.id,
       kind: paper.kind,
-      questionCount: paper._count.items,
+      questionCount: (await itemsOfPaper(paper)).length,
     };
   }
 
@@ -280,7 +275,7 @@ async function startFixedPaper(context: StudentContext, paperId: string): Promis
     attemptId: attempt.id,
     paperId: paper.id,
     kind: paper.kind,
-    questionCount: paper._count.items,
+    questionCount: (await itemsOfPaper(paper)).length,
   };
 }
 
@@ -709,14 +704,14 @@ export async function loadAttemptFor(user: {id: string}, attemptId: string) {
   });
   if (!attempt) return null;
 
-  const paper = await prisma.paper.findUnique({
-    where: {id: attempt.paperId},
-    include: {items: {orderBy: [{section: 'asc'}, {position: 'asc'}]}},
-  });
+  const paper = await prisma.paper.findUnique({where: {id: attempt.paperId}});
   if (!paper) return null;
 
+  // Packed (a generated paper, D-117) or rows (a shared one).
+  const items = await itemsOfPaper(paper);
+
   const questions = await prisma.question.findMany({
-    where: {id: {in: paper.items.map((item) => item.questionId)}},
+    where: {id: {in: items.map((item) => item.questionId)}},
     select: {
       id: true,
       type: true,
@@ -730,13 +725,6 @@ export async function loadAttemptFor(user: {id: string}, attemptId: string) {
       conceptId: true,
     },
   });
-
-  const items: PaperItemRef[] = paper.items.map((item) => ({
-    section: item.section as SectionCode,
-    position: item.position,
-    questionId: item.questionId,
-    orGroup: item.orGroup,
-  }));
 
   return {attempt, paper, items, questions, settings: paperSettings(paper.settings)};
 }

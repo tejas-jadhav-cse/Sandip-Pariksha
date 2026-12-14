@@ -2197,3 +2197,28 @@ every generated mock writes, and the second is the question ids practice
 sessions keep for Mistakes. Not changed here (it would be a new decision):
 storing a generated paper's items as JSON on its `Paper`, as answers now are,
 would take ~225 MB down to ~40 MB and the year to about 0.3 GB.
+
+## D-117 — a generated paper's question list is one JSON value
+
+The follow-up D-116 named, approved by the owner on 14 Dec 2026. A paper with
+an owner (`forUserId` set: a full, custom or older practice draw for one
+student) keeps its items in `Paper.itemList` as `[{s, p, q, o?}]` and writes
+no `PaperItem` rows. Shared papers — live, model, PYQ and series — keep their
+rows, so nothing in the live-exam tools changed.
+
+Readers go through `lib/attempts/paper-items.ts` (`itemsOfPaper`,
+`itemsOfPapers`, and `paperHasQuestion` for a `where`, which matches rows or
+the list via jsonb `@>`): attempt loading (exam screen, result, review,
+practice view), both checking screens, Q7/Q8 counting, and the score-trend
+SQL. The migration moves existing generated papers' rows into lists.
+
+**The foreign key the rows had is replaced by a check:** a question in any
+paper, listed or rowed, cannot be deleted (archive it instead). Drafts never
+reached a paper, so ordinary deletes are unaffected.
+
+**Measured on the dev data:** 16,385 rows (5.0 MB with indexes) became 311
+lists; a 57-question full mock is ~1.2 KB (compressed) instead of ~17.5 KB.
+**Revised year for 300 students:** the `PaperItem` line drops from ~225 MB to
+~17 MB, so the total goes from ≈ 0.5 GB to **≈ 0.3 GB** (practice sessions
+~130, packed answers ~75, live ~30, logs and other ~55, paper lists ~17, paper
+rows ~6 MB).

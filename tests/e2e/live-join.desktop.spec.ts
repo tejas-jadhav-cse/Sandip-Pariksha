@@ -2,6 +2,7 @@ import {type Page, expect, test} from '@playwright/test';
 import {LiveState, PaperKind, PubStatus} from '@prisma/client';
 import Redis from 'ioredis';
 import {DEMO, db, signIn} from './helpers/auth';
+import {aScienceFullMock} from './helpers/papers';
 
 /**
  * Joining a live exam with a code (v2 §5): typed and by link, signed in and
@@ -29,13 +30,7 @@ async function clearRate(userId: string) {
 test.beforeAll(async () => {
   const userId = await aaravId();
   const batch = await db().batchStudent.findFirstOrThrow({where: {studentId: userId}});
-  const source = await db().paper.findFirstOrThrow({
-    where: {kind: PaperKind.FULL_MOCK, stream: {code: 'SCI'}, items: {some: {}}},
-    select: {
-      streamId: true,
-      items: {select: {section: true, position: true, questionId: true, orGroup: true}},
-    },
-  });
+  const source = await aScienceFullMock();
   await db().liveExam.deleteMany({where: {code: CODE}});
   const paper = await db().paper.create({
     data: {

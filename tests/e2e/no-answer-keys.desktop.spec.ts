@@ -1,5 +1,6 @@
 import {expect, test} from '@playwright/test';
 import {DEMO, db, signIn} from './helpers/auth';
+import {itemsOf} from './helpers/papers';
 
 /**
  * v2 §4 moved practice answers into the browser. Timed papers must not
@@ -17,11 +18,18 @@ test('a full mock in progress sends no answers to the browser', async ({page}) =
 
   const attempt = await db().attempt.findUniqueOrThrow({
     where: {id: attemptId},
-    select: {paper: {select: {items: {select: {questionId: true}}}}},
+    select: {paperId: true},
   });
+  const items = await itemsOf(attempt.paperId);
   const questions = await db().question.findMany({
-    where: {id: {in: attempt.paper.items.map((item) => item.questionId)}},
-    select: {type: true, answerKey: true, acceptedAnswers: true, explanation: true, modelAnswer: true},
+    where: {id: {in: items.map((item) => item.questionId)}},
+    select: {
+      type: true,
+      answerKey: true,
+      acceptedAnswers: true,
+      explanation: true,
+      modelAnswer: true,
+    },
   });
 
   const html = await (await page.request.get(`/s/exam/${attemptId}`)).text();

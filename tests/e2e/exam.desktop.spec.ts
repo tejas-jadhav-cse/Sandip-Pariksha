@@ -1,6 +1,7 @@
 import {Prisma} from '@prisma/client';
 import {type Page, expect, test} from '@playwright/test';
 import {DEMO, db, signIn} from './helpers/auth';
+import {itemsOf} from './helpers/papers';
 
 /**
  * The board-style exam screen, end to end (spec §10, §11).
@@ -399,10 +400,9 @@ async function firstQuestionOf(attemptId: string, section: string): Promise<stri
     where: {id: attemptId},
     select: {paperId: true},
   });
-  const item = await db().paperItem.findFirstOrThrow({
-    where: {paperId: attempt.paperId, section},
-    orderBy: {position: 'asc'},
-    select: {questionId: true},
-  });
+  const item = (await itemsOf(attempt.paperId))
+    .filter((entry) => entry.section === section)
+    .sort((a, b) => a.position - b.position)[0];
+  if (!item) throw new Error(`no ${section} item`);
   return item.questionId;
 }

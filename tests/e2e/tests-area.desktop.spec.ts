@@ -1,6 +1,7 @@
 import {expect, test} from '@playwright/test';
 import {PaperKind, PubStatus} from '@prisma/client';
 import {DEMO, db, signIn} from './helpers/auth';
+import {aScienceFullMock} from './helpers/papers';
 
 /**
  * The Tests area (v2 §3): three tabs, the old routes redirect, Papers is one
@@ -16,13 +17,7 @@ test.describe.configure({mode: 'serial'});
 test.beforeAll(async () => {
   // Two faculty papers, built from the items of a full mock the seed or an
   // earlier run drew for the Science stream.
-  const source = await db().paper.findFirstOrThrow({
-    where: {kind: PaperKind.FULL_MOCK, stream: {code: 'SCI'}, items: {some: {}}},
-    select: {
-      streamId: true,
-      items: {select: {section: true, position: true, questionId: true, orGroup: true}},
-    },
-  });
+  const source = await aScienceFullMock();
   const make = (kind: PaperKind, title: string, settings: object) =>
     db().paper.create({
       data: {

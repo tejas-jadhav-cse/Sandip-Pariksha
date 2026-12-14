@@ -29,7 +29,9 @@ test.describe('a student', () => {
     await signIn(page, DEMO.science.loginId, DEMO.science.password);
     await page.goto('/s');
 
-    await expect(page.getByRole('heading', {name: /^Good (morning|afternoon|evening), /})).toBeVisible();
+    await expect(
+      page.getByRole('heading', {name: /^Good (morning|afternoon|evening), /}),
+    ).toBeVisible();
     await expect(page.getByText('Board readiness', {exact: true})).toBeVisible();
     await expect(page.getByRole('heading', {name: 'Syllabus progress'})).toBeVisible();
     await expect(page.getByRole('heading', {name: 'Recent results'})).toBeVisible();

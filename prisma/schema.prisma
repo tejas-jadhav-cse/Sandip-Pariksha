@@ -544,6 +544,9 @@ model Paper {
   status      PubStatus @default(DRAFT)
   /// null for engine-generated papers.
   createdById String?
+  /// A generated paper's questions, `[{s, p, q, o?}]`, instead of PaperItem
+  /// rows (D-117). Null for shared papers, which keep their rows.
+  itemList    Json?
   /// Custom and quick papers belong to one student.
   forUserId   String?
   createdAt   DateTime  @default(now())

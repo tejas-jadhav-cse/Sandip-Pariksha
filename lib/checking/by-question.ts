@@ -1,5 +1,6 @@
 import {AttemptStatus, type PaperKind, Prisma} from '@prisma/client';
 import {fromPacked, readPacked} from '../attempts/packed';
+import {itemsOfPaper, itemsOfPapers, paperHasQuestion} from '../attempts/paper-items';
 import type {CurrentUser} from '../auth/current-user';
 import type {SectionCode} from '../engine/blueprint';
 import {type ManualResponse, manualTotal} from '../engine/score';
@@ -252,7 +253,7 @@ export async function questionCheckingView(
       attempt: {
         select: {
           userId: true,
-          paper: {select: {title: true, items: true}},
+          paper: {select: {id: true, title: true}},
         },
       },
     },
@@ -269,7 +270,7 @@ export async function questionCheckingView(
       paper: {
         ...(filters.streamId ? {streamId: filters.streamId} : {}),
         ...(filters.kind ? {kind: filters.kind} : {}),
-        items: {some: {questionId}},
+        ...paperHasQuestion(questionId),
       },
     },
     orderBy: {submittedAt: 'asc'},
@@ -277,7 +278,7 @@ export async function questionCheckingView(
       id: true,
       userId: true,
       answers: true,
-      paper: {select: {title: true, items: true}},
+      paper: {select: {id: true, title: true}},
     },
   });
   for (const attempt of packedHere) {
@@ -330,12 +331,13 @@ export async function questionCheckingView(
     break;
   }
 
-  const orOption = chosen
-    ? chosen.attempt.paper.items.find((item) => item.questionId === questionId)?.orGroup === null
-      ? null
-      : (chosen.attempt.paper.items.find((item) => item.questionId === questionId)?.position ??
-        null)
-    : null;
+  // Packed (a generated paper, D-117) or rows.
+  const chosenItem = chosen
+    ? (await itemsOfPaper({id: chosen.attempt.paper.id})).find(
+        (item) => item.questionId === questionId,
+      )
+    : undefined;
+  const orOption = chosenItem ? (chosenItem.orGroup === null ? null : chosenItem.position) : null;
 
   return {
     question: {
@@ -422,10 +424,7 @@ async function needsMarkFor(attemptIds: readonly string[]): Promise<Set<string>>
       id: true,
       paperId: true,
       paper: {
-        select: {
-          streamId: true,
-          items: {select: {section: true, position: true, questionId: true}},
-        },
+        select: {streamId: true},
       },
     },
   });
@@ -468,6 +467,8 @@ async function needsMarkFor(attemptIds: readonly string[]): Promise<Set<string>>
   // How many of Q7's eight count, per course rather than per paper: the
   // blueprint belongs to the course's subject, so papers of one course share
   // the answer.
+  // Packed (generated papers, D-117) or rows.
+  const itemsByPaper = await itemsOfPapers(attempts.map((attempt) => attempt.paperId));
   const streamIds = [...new Set(attempts.map((attempt) => attempt.paper.streamId))];
   const blueprints = await prisma.blueprint.findMany({
     where: {subject: {courseId: {in: streamIds}}, version: {status: 'ACTIVE'}},
@@ -483,7 +484,7 @@ async function needsMarkFor(attemptIds: readonly string[]): Promise<Set<string>>
   }
 
   for (const attempt of attempts) {
-    const manualItems = attempt.paper.items.filter(
+    const manualItems = (itemsByPaper.get(attempt.paperId) ?? []).filter(
       (item) => item.section === 'Q7' || item.section.startsWith('Q8'),
     );
     if (manualItems.length === 0) continue;

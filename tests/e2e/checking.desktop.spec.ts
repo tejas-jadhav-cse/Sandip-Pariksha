@@ -1,5 +1,6 @@
 import {type Page, expect, test} from '@playwright/test';
 import {DEMO, db, signIn, signOut} from './helpers/auth';
+import {itemsOf} from './helpers/papers';
 import {releaseLock, takeLock} from '../../lib/checking/locks';
 import {recheck} from '../../lib/checking/service';
 
@@ -43,14 +44,15 @@ async function submitPaperWithManualAnswers(page: Page): Promise<void> {
   attemptId = page.url().split('/').pop()!;
   const attempt = await db().attempt.findUnique({
     where: {id: attemptId},
-    select: {paperId: true, paper: {select: {items: true}}},
+    select: {paperId: true},
   });
   paperId = attempt!.paperId;
+  const paperItems = await itemsOf(paperId);
 
-  const short = attempt!.paper.items
+  const short = paperItems
     .filter((item) => item.section === 'Q7')
     .sort((a, b) => a.position - b.position);
-  const codeA = attempt!.paper.items
+  const codeA = paperItems
     .filter((item) => item.section === 'Q8A')
     .sort((a, b) => a.position - b.position);
 
@@ -155,11 +157,8 @@ test.describe('checking a paper with six Q7 answers and both Q8A options', () =>
   });
 
   test('asks for marks on five Q7 answers, not six', async ({page}) => {
-    const paper = await db().paper.findUnique({
-      where: {id: paperId},
-      select: {items: true},
-    });
-    const short = paper!.items
+    const paper = {items: await itemsOf(paperId)};
+    const short = paper.items
       .filter((item) => item.section === 'Q7')
       .sort((a, b) => a.position - b.position);
 
@@ -176,11 +175,8 @@ test.describe('checking a paper with six Q7 answers and both Q8A options', () =>
   });
 
   test('two teachers never get the same answer', async ({page}) => {
-    const paper = await db().paper.findUnique({
-      where: {id: paperId},
-      select: {items: true},
-    });
-    const first = paper!.items
+    const paper = {items: await itemsOf(paperId)};
+    const first = paper.items
       .filter((item) => item.section === 'Q7')
       .sort((a, b) => a.position - b.position)[0]!;
 
@@ -227,14 +223,11 @@ test.describe('checking a paper with six Q7 answers and both Q8A options', () =>
   test('marking the five that count releases the total out of 80', async ({page}) => {
     test.slow();
 
-    const paper = await db().paper.findUnique({
-      where: {id: paperId},
-      select: {items: true},
-    });
-    const short = paper!.items
+    const paper = {items: await itemsOf(paperId)};
+    const short = paper.items
       .filter((item) => item.section === 'Q7')
       .sort((a, b) => a.position - b.position);
-    const codeA = paper!.items
+    const codeA = paper.items
       .filter((item) => item.section === 'Q8A')
       .sort((a, b) => a.position - b.position);
 
@@ -274,11 +267,8 @@ test.describe('checking a paper with six Q7 answers and both Q8A options', () =>
   });
 
   test('a re-check changes the total and tells the student', async () => {
-    const paper = await db().paper.findUnique({
-      where: {id: paperId},
-      select: {items: true},
-    });
-    const first = paper!.items
+    const paper = {items: await itemsOf(paperId)};
+    const first = paper.items
       .filter((item) => item.section === 'Q7')
       .sort((a, b) => a.position - b.position)[0]!;
 
