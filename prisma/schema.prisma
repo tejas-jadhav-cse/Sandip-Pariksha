@@ -661,6 +661,8 @@ model Attempt {
   @@index([userId, paperId])
   @@index([liveExamId, status])
   @@index([manualPending, submittedAt])
+  /// The activity map groups a student's submitted attempts by day (v2 §1.4).
+  @@index([userId, submittedAt])
 }
 
 model Response {

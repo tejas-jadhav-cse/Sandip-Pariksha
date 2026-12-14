@@ -10,8 +10,8 @@ import {studentAnalytics, type StudentAnalytics} from './student';
  * The analytics are the same ones `/s/progress` reads — one source, so the
  * readiness on the home card and the readiness on the progress page can never
  * disagree. What is added here is only what home shows and progress does not:
- * the live exam they can walk into right now, where they left off, and the
- * board date to count down to.
+ * the live exam they can walk into right now and the board date to count
+ * down to.
  */
 
 export interface LiveExamCard {
@@ -24,18 +24,9 @@ export interface LiveExamCard {
   open: boolean;
 }
 
-export interface ContinueLearning {
-  chapterCode: string;
-  chapterName: string;
-  conceptName: string | null;
-  conceptsDone: number;
-  conceptsTotal: number;
-}
-
 export interface StudentHome {
   analytics: StudentAnalytics;
   liveExam: LiveExamCard | null;
-  continueLearning: ContinueLearning | null;
   examDate: string;
 }
 
@@ -85,35 +76,7 @@ export async function studentHome(context: StudentContext): Promise<StudentHome>
           open: live.state === LiveState.LOBBY || live.state === LiveState.LIVE,
         }
       : null,
-    continueLearning: continueFrom(analytics),
     examDate,
-  };
-}
-
-/**
- * Where to send them next: the chapter they are furthest into but have not
- * finished.
- *
- * Deliberately not "the weakest chapter" — that is the weak-concepts card's
- * job, and a home page that only ever points at your worst subject is one you
- * stop opening. This one picks up where the student left off.
- */
-function continueFrom(analytics: StudentAnalytics): ContinueLearning | null {
-  const started = analytics.chapters
-    .filter((chapter) => chapter.conceptsTotal > 0 && chapter.progress < 1)
-    .sort((a, b) => b.conceptsAttempted - a.conceptsAttempted);
-
-  const chapter = started[0] ?? analytics.chapters.find((entry) => entry.conceptsTotal > 0);
-  if (!chapter) return null;
-
-  const next = chapter.concepts.find((concept) => concept.attempts === 0);
-
-  return {
-    chapterCode: chapter.code,
-    chapterName: chapter.name,
-    conceptName: next?.name ?? null,
-    conceptsDone: chapter.conceptsAttempted,
-    conceptsTotal: chapter.conceptsTotal,
   };
 }
 

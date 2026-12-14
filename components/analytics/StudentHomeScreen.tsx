@@ -7,6 +7,9 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {Link as AstryxLink} from '@astryxdesign/core/Link';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
+import {Flame} from 'lucide-react';
+import {HomeSearchBar} from '@/components/search/HomeSearchBar';
+import {ActivityMap} from './ActivityMap';
 import styles from './Analytics.module.css';
 import {BarRow, Ring} from './Chart';
 import type {StudentHomeView} from './types';
@@ -15,34 +18,57 @@ import type {StudentHomeView} from './types';
  * The student's home — design/StudentHome.dc.html, and
  * design/StudentHomeMobile.dc.html on a phone.
  *
- * A server component: everything on it is read once and nothing is
- * interactive, so there is no reason to send a kilobyte of JavaScript to a
- * phone on a lab's wifi for it.
+ * A server component; the search bar and the activity map's tooltips are
+ * the only client islands on it.
  *
- * The order is the design's and it is the order of urgency: a live exam you
- * can walk into now, then how ready you are, then where you left off, then
- * what is weak. A card is left out entirely when there is nothing in it — a
+ * v2 §1: a greeting first, as the most prominent text on the page and with
+ * no card round it; the search bar, which opens the search pop-up; the
+ * activity map. Then the order of urgency: a live exam you can walk into
+ * now, how ready you are, what is weak. A card is left out entirely when there is nothing in it — a
  * student with no live exam should not see an empty box telling them so.
  */
 
 export async function StudentHomeScreen({view}: {view: StudentHomeView}) {
   const t = await getTranslations('home');
   // Pulled out so TypeScript keeps the narrowing inside the callbacks below.
-  const {series, continueLearning, liveExam} = view;
+  const {series, liveExam} = view;
 
   return (
     <Stack gap={6} className={styles.page}>
-      <HStack gap={4} vAlign="center" hAlign="between" wrap="wrap">
-        <Stack gap={1}>
-          <Heading level={1}>{t('greeting', {name: view.name})}</Heading>
-          <Text color="secondary">
-            {view.examDate ? t('examOn', {date: view.examDate}) : t('noExamDate')}
-          </Text>
-        </Stack>
-        <HStack gap={2} vAlign="center" wrap="wrap">
-          <Button as={Link} href="/s/search" variant="secondary" label={t('search')} />
+      {/* --- The greeting: no card, plenty of air (v2 §1.1) -------------- */}
+      <header className={styles.greeting}>
+        <Heading level={1} type="display-2" className={styles.greetingTitle} textWrap="balance">
+          {t(`greeting.${view.partOfDay}`, {name: view.name})}
+        </Heading>
+        <HStack gap={3} vAlign="center" wrap="wrap">
+          <Text color="secondary">{view.classLine}</Text>
+          {view.streak > 0 ? (
+            <HStack gap={1} vAlign="center" className={styles.streak}>
+              <Flame size={16} aria-hidden="true" />
+              <Text weight="medium">{t('streak', {days: view.streak})}</Text>
+            </HStack>
+          ) : null}
         </HStack>
-      </HStack>
+        <Text type="supporting" color="secondary">
+          {view.examDate ? t('examOn', {date: view.examDate}) : t('noExamDate')}
+        </Text>
+      </header>
+
+      <HomeSearchBar />
+
+      <Card padding={5}>
+        <Stack gap={3}>
+          <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
+            <Heading level={3}>{t('activity')}</Heading>
+            <AstryxLink href="/s/progress">{t('activityMore')}</AstryxLink>
+          </HStack>
+          <ActivityMap
+            grid={view.activity.grid}
+            activeDays={view.activity.activeDays}
+            weeks={view.activity.weeks}
+          />
+        </Stack>
+      </Card>
 
       {/* --- Live exam and readiness ---------------------------------- */}
       <div className={styles.grid3}>
@@ -133,34 +159,8 @@ export async function StudentHomeScreen({view}: {view: StudentHomeView}) {
         )}
       </div>
 
-      {/* --- Continue, series, weak ----------------------------------- */}
+      {/* --- Series and weak concepts ---------------------------------- */}
       <div className={styles.grid3}>
-        {continueLearning ? (
-          <Card padding={5}>
-            <Stack gap={3}>
-              <span className={styles.kpiLabel}>{t('continue')}</span>
-              <Heading level={3}>{continueLearning.chapterName}</Heading>
-              <Text color="secondary">
-                {continueLearning.conceptName
-                  ? t('continueNext', {concept: continueLearning.conceptName})
-                  : t('continueDone')}
-              </Text>
-              <BarRow
-                label={t('conceptsDone', {
-                  done: continueLearning.done,
-                  total: continueLearning.total,
-                })}
-                value={
-                  continueLearning.total > 0 ? continueLearning.done / continueLearning.total : 0
-                }
-              />
-              <AstryxLink href={`/s/syllabus/${continueLearning.chapterCode}`}>
-                {t('resume')}
-              </AstryxLink>
-            </Stack>
-          </Card>
-        ) : null}
-
         {series ? (
           <Card padding={5}>
             <Stack gap={3}>

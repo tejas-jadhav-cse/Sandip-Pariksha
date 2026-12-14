@@ -11,6 +11,7 @@ import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {LanguageSwitcher} from '@/components/LanguageSwitcher';
 import {signOut} from '@/lib/auth/actions';
+import {SearchPalette} from '@/components/search/SearchPalette';
 import {MobileTabs} from './MobileTabs';
 import {NAV_ITEMS, selectedHref, type NavRole} from './nav-items';
 import styles from './RoleShell.module.css';
@@ -101,6 +102,7 @@ export function RoleShell({
         <>
           <div className={styles.withTabs}>{children}</div>
           <MobileTabs />
+          <SearchPalette />
         </>
       ) : (
         children

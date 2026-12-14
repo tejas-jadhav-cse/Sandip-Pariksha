@@ -1221,10 +1221,13 @@
     "confirmRemove": "परीक्षेतून काढा"
   },
   "home": {
-    "greeting": "नमस्कार, {name}",
+    "greeting": {
+      "morning": "सुप्रभात, {name}",
+      "afternoon": "शुभ दुपार, {name}",
+      "evening": "शुभ संध्याकाळ, {name}"
+    },
     "examOn": "HSC IT ऑनलाइन परीक्षा {date} रोजी · सराव सुरू ठेवा",
     "noExamDate": "बोर्ड परीक्षेची तारीख ठरल्यावर इथे दिसेल.",
-    "search": "विषय शोधा",
     "liveNow": "लाइव्ह परीक्षा सुरू",
     "liveToday": "आज लाइव्ह परीक्षा",
     "liveMeta": "{at} वाजता · {marks} गुण · {minutes} मिनिटे",
@@ -1233,11 +1236,6 @@
     "readinessLabel": "100 पैकी {value} बोर्ड तयारी",
     "readinessDelta": "{delta, plural, =0 {मागील आठवड्यापासून बदल नाही} other {मागील आठवड्यापासून {delta}}}",
     "readinessNew": "हा आकडा हलण्यासाठी एक पूर्ण मॉक द्या",
-    "continue": "शिकणे सुरू ठेवा",
-    "continueNext": "पुढे: {concept}",
-    "continueDone": "या प्रकरणातील प्रत्येक संकल्पना पाहिली आहे",
-    "conceptsDone": "{total} पैकी {done} संकल्पना पूर्ण",
-    "resume": "पुन्हा सुरू करा",
     "series": "टेस्ट सिरीज · बोर्ड तयारी",
     "seriesPaper": "{total} पैकी पेपर {n}",
     "seriesDone": "{total} पैकी {done} पूर्ण",
@@ -1279,7 +1277,16 @@
     "testsTaken": "दिलेल्या परीक्षा",
     "testsNote": "{mocks, plural, =0 {अजून एकही पूर्ण मॉक नाही} one {1 पूर्ण मॉक} other {# पूर्ण मॉक}}",
     "readinessNoHistory": "तुलना करण्यासाठी आठवडाभर जुनी नोंद अजून नाही",
-    "seriesNoneOpen": "सध्या काहीही सुरू नाही"
+    "seriesNoneOpen": "सध्या काहीही सुरू नाही",
+    "classLine": "{standard}वी {stream} · तुकडी {division}",
+    "stream": {
+      "SCI": "विज्ञान",
+      "COM": "वाणिज्य",
+      "XI_COMMON": "सामाईक"
+    },
+    "streak": "सलग {days} दिवस",
+    "activity": "तुमचा सराव",
+    "activityMore": "माझी प्रगती"
   },
   "search": {
     "title": "शोध",
@@ -1736,5 +1743,34 @@
     "seedOrphansWhy": "हे जसेच्या तसे ठेवले आहेत. त्यांच्यासोबत प्रश्न आणि विद्यार्थ्यांची उत्तरे असू शकतात, म्हणून ते काढणे हा तुमचा निर्णय आहे, रोडमॅपचा नाही.",
     "lastUploadFailed": "शेवटचे अपलोड अयशस्वी",
     "replacementFailed": "विद्यार्थ्यांना अजूनही मागील रोडमॅप दिसतो. बदली अयशस्वी: {reason}"
+  },
+  "activity": {
+    "practice": "{n, plural, one {# सराव सत्र} other {# सराव सत्रे}}",
+    "mock": "{n, plural, one {# सराव परीक्षा} other {# सराव परीक्षा}}",
+    "paper": "{n, plural, one {# प्रश्नपत्रिका} other {# प्रश्नपत्रिका}}",
+    "live": "{n, plural, one {# लाइव्ह परीक्षा} other {# लाइव्ह परीक्षा}}",
+    "none": "काहीही नाही",
+    "summary": "मागील {weeks} आठवड्यांत {days, plural, =0 {एकही सक्रिय दिवस नाही} one {# सक्रिय दिवस} other {# सक्रिय दिवस}}",
+    "mapLabel": "मागील {weeks} आठवड्यांतील सराव",
+    "mon": "सोम",
+    "wed": "बुध",
+    "fri": "शुक्र",
+    "less": "कमी",
+    "more": "जास्त"
+  },
+  "palette": {
+    "label": "शोधा",
+    "open": "रोडमॅप, संकल्पना, प्रश्न आणि प्रश्नपत्रिका शोधा",
+    "placeholder": "रोडमॅप, संकल्पना, प्रश्न, प्रश्नपत्रिका शोधा",
+    "group": {
+      "roadmaps": "रोडमॅप",
+      "concepts": "संकल्पना",
+      "questions": "प्रश्न",
+      "papers": "प्रश्नपत्रिका"
+    },
+    "recent": "अलीकडील शोध",
+    "seeAll": "“{query}” चे सर्व निकाल पहा",
+    "empty": "काहीही सापडले नाही. लहान शब्द वापरून पहा.",
+    "typeToSearch": "शोधण्यासाठी किमान दोन अक्षरे टाइप करा"
   }
 }

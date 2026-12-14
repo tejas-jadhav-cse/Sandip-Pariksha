@@ -1,4 +1,6 @@
 import type {Band} from './Chart';
+import type {ActivityGrid} from '@/lib/analytics/activity-grid';
+import type {PartOfDay} from '@/lib/analytics/greeting';
 
 /**
  * What the analytics screens receive.
@@ -62,6 +64,11 @@ export interface WeakConceptView {
 
 export interface StudentHomeView {
   name: string;
+  partOfDay: PartOfDay;
+  /** "12th Science · Division A". */
+  classLine: string;
+  streak: number;
+  activity: {grid: ActivityGrid; activeDays: number; weeks: number};
   examDate: string | null;
   readiness: number;
   readinessDelta: number | null;
@@ -75,13 +82,6 @@ export interface StudentHomeView {
     totalMarks: number;
     durationMin: number | null;
     open: boolean;
-  } | null;
-  continueLearning: {
-    chapterCode: string;
-    chapterName: string;
-    conceptName: string | null;
-    done: number;
-    total: number;
   } | null;
   series: {
     name: string;

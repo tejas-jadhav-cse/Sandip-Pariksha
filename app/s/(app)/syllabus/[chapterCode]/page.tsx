@@ -14,7 +14,7 @@ import {studentSyllabus} from '@/lib/syllabus/student';
  * the bytes checks the same thing again (`lib/content/access.ts`).
  *
  * `?concept=<code>` opens a particular concept, which is what search results
- * and the home page's "continue learning" card will link to.
+ * and the search pop-up link to.
  */
 export default async function StudentChapterPage({
   params,

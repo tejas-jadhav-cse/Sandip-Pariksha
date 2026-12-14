@@ -1969,3 +1969,34 @@ notifications are still written.
 Proposed, not built: those notices are about one result each, so the natural
 home is a "Checked" or "Mark changed" tag on that result's row in Recent
 results / My progress, cleared when the result page is opened.
+
+## D-110 — student Home v2: greeting, search pop-up, activity map
+
+**Greeting.** `Heading level=1 type="display-2"` — the largest Astryx
+heading that fits — stepping down to the display-3 size on a phone. Time of
+day is read on the Kolkata clock (`lib/analytics/greeting.ts`), never the
+server's. The class line is "12th Science · Division A": the stream's short
+name comes from the message catalogue by stream code, so Marathi reads
+"12वी विज्ञान · तुकडी A". The streak uses lucide's `Flame`, not the emoji:
+the rest of the app has no emoji and a font-dependent glyph would be the one
+thing on the page that looks different on every lab PC.
+
+**Search pop-up** is Astryx's own `CommandPalette` (a Dialog with combobox
+keyboarding built in), so ↑/↓/Enter/Esc are the component's, not ours. It is
+mounted once in the student shell and opened by the Home bar, Ctrl/Cmd+K, or
+`/` outside a text field. The page behind gets the theme's overlay colour plus
+a blur. On a phone it takes the whole width the Dialog allows — Astryx clamps
+a standard dialog to the viewport with token gutters, and CommandPalette has
+no fullscreen variant, so the sheet keeps a thin margin rather than us
+overriding the component. Debounce is in the search source (150 ms); a newer
+keystroke aborts the older request. A recent search is saved to
+`localStorage` only when the student opens a result for it; choosing a
+recent search goes to `/s/search?q=…` because the palette closes on any
+selection. Question hits are PUBLISHED Q1–Q6 bank questions only — RESERVED
+ones are held for a live exam (D-62).
+
+**Activity map** counts, per Kolkata day: practice sessions (practice-kind
+attempts until §4 replaces them), submitted mocks (full and custom), papers
+(model, PYQ, series) and live exams. Faculty previews are excluded. One
+grouped query over a new `Attempt(userId, submittedAt)` index. "Longest
+streak" is the longest inside the 52 weeks the full map shows, not all time.

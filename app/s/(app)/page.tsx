@@ -2,6 +2,8 @@ import {getFormatter, getTranslations} from 'next-intl/server';
 import {requireUser} from '@/lib/auth/current-user';
 import {studentContext} from '@/lib/attempts/context';
 import {KIND_LABEL, seriesCard, studentHome} from '@/lib/analytics/home';
+import {studentActivity} from '@/lib/analytics/activity';
+import {partOfDay} from '@/lib/analytics/greeting';
 import {accuracyBand} from '@/lib/analytics/readiness';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
 import {StudentHomeScreen} from '@/components/analytics/StudentHomeScreen';
@@ -18,6 +20,9 @@ import type {StudentHomeView} from '@/components/analytics/types';
 
 export const dynamic = 'force-dynamic';
 
+/** The compact activity map on Home: twenty weeks (v2 §1.4). */
+const HOME_WEEKS = 20;
+
 export default async function StudentHomePage() {
   const user = await requireUser('/s');
   const context = await studentContext(user);
@@ -29,14 +34,29 @@ export default async function StudentHomePage() {
   const t = await getTranslations('home');
   const format = await getFormatter();
 
-  const [home, series] = await Promise.all([studentHome(context), seriesCard(context)]);
+  const [home, series, activity] = await Promise.all([
+    studentHome(context),
+    seriesCard(context),
+    studentActivity(context.userId, HOME_WEEKS),
+  ]);
+  const student = user.student!;
   const {analytics} = home;
 
   const time = (value: Date) => format.dateTime(value, {hour: '2-digit', minute: '2-digit'});
   const day = (value: Date) => format.dateTime(value, {day: 'numeric', month: 'short'});
 
   const view: StudentHomeView = {
-    name: user.student?.fullName.split(' ')[0] ?? '',
+    name: student.fullName.split(' ')[0] ?? '',
+    partOfDay: partOfDay(),
+    classLine: t('classLine', {
+      standard: student.standardNumber,
+      stream: t.has(`stream.${student.streamCode}`)
+        ? t(`stream.${student.streamCode}`)
+        : student.streamName,
+      division: student.division,
+    }),
+    streak: activity.streaks.current,
+    activity: {grid: activity.grid, activeDays: activity.activeDays, weeks: activity.weeks},
     examDate: home.examDate || null,
     readiness: analytics.readiness.score,
     readinessDelta:
@@ -59,15 +79,6 @@ export default async function StudentHomePage() {
           totalMarks: home.liveExam.totalMarks,
           durationMin: home.liveExam.durationMin,
           open: home.liveExam.open,
-        }
-      : null,
-    continueLearning: home.continueLearning
-      ? {
-          chapterCode: home.continueLearning.chapterCode,
-          chapterName: home.continueLearning.chapterName,
-          conceptName: home.continueLearning.conceptName,
-          done: home.continueLearning.conceptsDone,
-          total: home.continueLearning.conceptsTotal,
         }
       : null,
     series: series

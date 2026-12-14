@@ -449,3 +449,34 @@
   background: var(--color-background-card);
   color: var(--color-text-primary);
 }
+
+/* --- Home greeting (v2 §1.1) ---------------------------------------------
+ * No card and no border: generous space above and below is what sets it
+ * apart. On a phone it steps down to display-3, which fits a typical first
+ * name on one line at 390px and wraps cleanly for a long one. */
+
+.greeting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding-block: var(--spacing-6) var(--spacing-4);
+}
+
+.greetingTitle {
+  overflow-wrap: anywhere;
+}
+
+.streak {
+  color: var(--color-text-primary);
+}
+
+@media (max-width: 767px) {
+  .greeting {
+    padding-block: var(--spacing-4) var(--spacing-2);
+  }
+
+  .greetingTitle {
+    font-size: var(--text-display-3-size, var(--font-size-3xl));
+    line-height: var(--text-display-3-leading, 1.25);
+  }
+}

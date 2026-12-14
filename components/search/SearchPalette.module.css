@@ -1,0 +1,14 @@
+/* The search pop-up (v2 §1.2): the page behind is dimmed by Astryx's own
+ * overlay colour and blurred here. */
+
+.palette::backdrop {
+  backdrop-filter: blur(var(--spacing-1));
+  -webkit-backdrop-filter: blur(var(--spacing-1));
+}
+
+/* A result row truncates to one line instead of running out of the dialog. */
+.item {
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+}

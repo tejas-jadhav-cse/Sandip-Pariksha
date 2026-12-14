@@ -1221,10 +1221,13 @@
     "confirmRemove": "Remove from exam"
   },
   "home": {
-    "greeting": "Good day, {name}",
+    "greeting": {
+      "morning": "Good morning, {name}",
+      "afternoon": "Good afternoon, {name}",
+      "evening": "Good evening, {name}"
+    },
     "examOn": "HSC IT online exam on {date} · keep going",
     "noExamDate": "Your board exam date will appear here once it is set.",
-    "search": "Search a topic",
     "liveNow": "Live exam now",
     "liveToday": "Live exam today",
     "liveMeta": "Starts {at} · {marks} marks · {minutes} min",
@@ -1233,11 +1236,6 @@
     "readinessLabel": "Board readiness {value} out of 100",
     "readinessDelta": "{delta, plural, =0 {no change since last week} other {{delta} since last week}}",
     "readinessNew": "Take a full mock to see this move",
-    "continue": "Continue learning",
-    "continueNext": "Next: {concept}",
-    "continueDone": "Every concept in this chapter has been tried",
-    "conceptsDone": "{done} of {total} concepts done",
-    "resume": "Resume",
     "series": "Test series · board prep",
     "seriesPaper": "Paper {n} of {total}",
     "seriesDone": "{done} of {total} done",
@@ -1279,7 +1277,16 @@
     "testsTaken": "Tests taken",
     "testsNote": "{mocks, plural, =0 {no full mocks yet} one {1 full mock} other {# full mocks}}",
     "readinessNoHistory": "Nothing a week old to compare with yet",
-    "seriesNoneOpen": "Nothing open right now"
+    "seriesNoneOpen": "Nothing open right now",
+    "classLine": "{standard}th {stream} · Division {division}",
+    "stream": {
+      "SCI": "Science",
+      "COM": "Commerce",
+      "XI_COMMON": "Common"
+    },
+    "streak": "{days}-day streak",
+    "activity": "Your activity",
+    "activityMore": "My progress"
   },
   "search": {
     "title": "Search",
@@ -1736,5 +1743,34 @@
     "seedOrphansWhy": "These are left exactly as they are. They may carry questions and student answers, so removing them is your decision, not the roadmap’s.",
     "lastUploadFailed": "Last upload failed",
     "replacementFailed": "Students still see the previous roadmap. The replacement failed: {reason}"
+  },
+  "activity": {
+    "practice": "{n, plural, one {# practice session} other {# practice sessions}}",
+    "mock": "{n, plural, one {# mock test} other {# mock tests}}",
+    "paper": "{n, plural, one {# paper} other {# papers}}",
+    "live": "{n, plural, one {# live exam} other {# live exams}}",
+    "none": "no activity",
+    "summary": "{days, plural, =0 {No active days} one {# active day} other {# active days}} in the last {weeks} weeks",
+    "mapLabel": "Activity over the last {weeks} weeks",
+    "mon": "Mon",
+    "wed": "Wed",
+    "fri": "Fri",
+    "less": "Less",
+    "more": "More"
+  },
+  "palette": {
+    "label": "Search",
+    "open": "Search roadmaps, concepts, questions and papers",
+    "placeholder": "Search roadmaps, concepts, questions, papers",
+    "group": {
+      "roadmaps": "Roadmaps",
+      "concepts": "Concepts",
+      "questions": "Questions",
+      "papers": "Papers"
+    },
+    "recent": "Recent searches",
+    "seeAll": "See all results for “{query}”",
+    "empty": "Nothing found. Try a shorter word.",
+    "typeToSearch": "Type at least two letters to search"
   }
 }
