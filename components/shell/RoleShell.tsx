@@ -3,16 +3,14 @@
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {useTranslations} from 'next-intl';
-import {LogOut} from 'lucide-react';
 import {AppShell} from '@astryxdesign/core/AppShell';
-import {Button} from '@astryxdesign/core/Button';
 import {SideNav, SideNavHeading, SideNavItem} from '@astryxdesign/core/SideNav';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {LanguageSwitcher} from '@/components/LanguageSwitcher';
-import {signOut} from '@/lib/auth/actions';
 import {SearchPalette} from '@/components/search/SearchPalette';
 import {MobileTabs} from './MobileTabs';
+import {SignOutButton} from './SignOutButton';
 import {NAV_ITEMS, selectedHref, type NavRole} from './nav-items';
 import styles from './RoleShell.module.css';
 
@@ -70,17 +68,7 @@ export function RoleShell({
 
               <HStack justify="between" vAlign="center" gap={2}>
                 <LanguageSwitcher />
-                {user ? (
-                  <form action={signOut}>
-                    <Button
-                      type="submit"
-                      variant="ghost"
-                      size="sm"
-                      icon={<LogOut size={16} />}
-                      label={tCommon('signOut')}
-                    />
-                  </form>
-                ) : null}
+                {user ? <SignOutButton role={role} /> : null}
               </HStack>
             </Stack>
           }

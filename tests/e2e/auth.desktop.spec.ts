@@ -45,7 +45,9 @@ test.describe('the signed-in shell', () => {
     await expect(page.getByText('Aarav Patil')).toBeVisible();
     await expect(page.getByText(DEMO.science.loginId)).toBeVisible();
 
-    await submit(page, page.getByRole('button', {name: 'Sign out'}));
+    // v2 §2: the sidebar button asks first; the dialog's own button signs out.
+    await page.getByRole('button', {name: 'Sign out'}).click();
+    await submit(page, page.getByRole('alertdialog').getByRole('button', {name: 'Sign out'}));
     await expect(page).toHaveURL(/\/login/);
 
     // The cookie is gone, not merely ignored: going back lands on sign-in.

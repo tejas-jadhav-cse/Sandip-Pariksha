@@ -2000,3 +2000,14 @@ attempts until §4 replaces them), submitted mocks (full and custom), papers
 (model, PYQ, series) and live exams. Faculty previews are excluded. One
 grouped query over a new `Attempt(userId, submittedAt)` index. "Longest
 streak" is the longest inside the 52 weeks the full map shows, not all time.
+
+## D-111 — sign out is red and asks first
+
+Every role signs out through one component, `SignOutButton`, in the shell's
+sidebar footer (which is also the phone's menu drawer): a `destructive`
+Button that opens Astryx's `AlertDialog`. The AlertDialog is used as it comes
+— Cancel holds focus and is styled as the component styles it, Esc and Cancel
+close it with nothing changed, the action button is destructive. Students are
+reminded of their PRN, staff of their login ID. The exam screen and the live
+lobby are in the chrome-free `(exam)` route group, so there is no sign-out to
+reach during a timed paper; a spec asserts the exam screen has none.

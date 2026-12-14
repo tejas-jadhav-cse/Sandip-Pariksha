@@ -17,7 +17,10 @@
     "back": "Back",
     "signedInAs": "Signed in as",
     "submitting": "Working…",
-    "close": "Close"
+    "close": "Close",
+    "signOutTitle": "Sign out?",
+    "signOutBodyStudent": "You'll need your PRN and password to sign in again.",
+    "signOutBodyStaff": "You'll need your login ID and password to sign in again."
   },
   "login": {
     "heroHeadline": "Practise IT the way the board tests it.",
