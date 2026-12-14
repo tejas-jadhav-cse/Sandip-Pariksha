@@ -150,7 +150,8 @@ test('a student’s earlier work survived the move to subjects', async ({page}) 
   const paper = await prisma.paper.create({
     data: {
       title: 'Probe history paper',
-      kind: 'QUICK',
+      // A timed paper: practice is a session now and leaves no attempt (v2 §4).
+      kind: 'FULL_MOCK',
       streamId: science.id,
       totalMarks: questions.reduce((sum, question) => sum + question.marks, 0),
       status: 'PUBLISHED',
@@ -196,10 +197,10 @@ test('a student’s earlier work survived the move to subjects', async ({page}) 
     await page.goto(`/s/result/${attempt.id}`);
     await expect(page.getByText('Probe history paper')).toBeVisible();
 
-    // Progress still counts it.
+    // Progress still counts it: it is the newest point on the score trend.
     await page.goto('/s/progress');
     await expect(page.getByRole('heading', {name: 'My progress'})).toBeVisible();
-    await expect(page.getByText('Probe history paper')).toBeVisible();
+    await expect(page.getByRole('button', {name: /^Probe history paper, /})).toBeVisible();
 
     // The bookmark and the mistake are both still reachable.
     await page.goto('/s/bookmarks');
