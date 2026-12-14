@@ -279,3 +279,11 @@ A checklist, not a backlog: these are run each time, not finished once.
       pending through the revalidation. Nothing is lost and the message is up,
       but it reads as if the page is stuck. Worth a look when that screen is
       next touched.
+
+## From student experience v2 (14 Dec 2026)
+
+- Faculty screen to upload a **model paper** or **PYQ paper** (the paper
+  importer already takes the kind; only `/f/live/new` calls it today). Until
+  then the student Tests › Papers tab is empty on real data (D-112).
+- Faculty UI to create a **test series** (Phase 2 per spec §3.2). The demo
+  series in dev data was made by hand.

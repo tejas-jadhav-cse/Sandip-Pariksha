@@ -23,7 +23,9 @@ const ROUTES = [
   '/s/syllabus',
   '/s/syllabus/SCI-1',
   '/s/practice',
-  '/s/practice/mocks',
+  '/s/tests',
+  '/s/tests/build',
+  '/s/live',
   '/s/bookmarks',
   // Dynamic student routes. The id is nonsense and they answer 404 or a
   // redirect, which compiles them all the same — and that is the point: the

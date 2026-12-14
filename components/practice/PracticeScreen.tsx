@@ -9,26 +9,16 @@ import {Card} from '@astryxdesign/core/Card';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
-import {Tab, TabList} from '@astryxdesign/core/TabList';
 import {Text} from '@astryxdesign/core/Text';
 import {startPracticeAction} from '@/app/s/(app)/practice/actions';
-import type {Blueprint} from '@/lib/engine/blueprint';
-import {CustomMockBuilder} from './CustomMockBuilder';
 import styles from './Practice.module.css';
-import type {CustomChapterView, PaperCardView, PaperKindCode} from './types';
+import type {PaperCardView, PaperKindCode} from './types';
 
 /**
- * Practice and tests — design/StudentPractice.dc.html.
- *
- * Six tabs, and three of them are honestly empty at launch: model papers, past
- * papers and test series are faculty-built (spec §12.3, M9), so the tab says
- * what it is waiting for rather than hiding itself. A student who has been
- * told there will be past papers should find the place they will appear.
+ * Practice — design/StudentPractice.dc.html's practice tab, now a page of its
+ * own (v2 §3). Practice is untimed with instant answers; the timed papers are
+ * under Tests.
  */
-
-export type PracticeTab = 'practice' | 'mocks' | 'model' | 'pyq' | 'series' | 'custom';
-
-const TABS: readonly PracticeTab[] = ['practice', 'mocks', 'model', 'pyq', 'series', 'custom'];
 
 /** The design's badge colours, by paper kind. */
 const KIND_VARIANT: Record<PaperKindCode, 'neutral' | 'info' | 'purple' | 'success' | 'warning'> = {
@@ -45,20 +35,13 @@ const KIND_VARIANT: Record<PaperKindCode, 'neutral' | 'info' | 'purple' | 'succe
 };
 
 export function PracticeScreen({
-  blueprint,
-  chapters,
   papers,
   streamName,
-  initialTab,
 }: {
-  blueprint: Blueprint;
-  chapters: CustomChapterView[];
-  papers: Record<PracticeTab, PaperCardView[]>;
+  papers: PaperCardView[];
   streamName: string;
-  initialTab: PracticeTab;
 }) {
   const t = useTranslations('practice');
-  const [tab, setTab] = useState<PracticeTab>(initialTab);
 
   return (
     <Stack gap={5} className={styles.page}>
@@ -66,32 +49,16 @@ export function PracticeScreen({
         <Heading level={1}>{t('title')}</Heading>
         <Text color="secondary">{t('subtitle', {stream: streamName})}</Text>
       </Stack>
-
-      <TabList
-        value={tab}
-        onChange={(value: string) => setTab(value as PracticeTab)}
-        hasDivider
-        overflow="auto"
-      >
-        {TABS.map((value) => (
-          <Tab key={value} value={value} label={t(`tab.${value}`)} />
-        ))}
-      </TabList>
-
-      {tab === 'custom' ? (
-        <CustomMockBuilder blueprint={blueprint} chapters={chapters} />
-      ) : (
-        <PaperList tab={tab} papers={papers[tab]} />
-      )}
+      <PaperList papers={papers} />
     </Stack>
   );
 }
 
-function PaperList({tab, papers}: {tab: PracticeTab; papers: PaperCardView[]}) {
+function PaperList({papers}: {papers: PaperCardView[]}) {
   const t = useTranslations('practice');
 
   if (papers.length === 0) {
-    return <EmptyState title={t(`empty.${tab}.title`)} description={t(`empty.${tab}.body`)} />;
+    return <EmptyState title={t('empty.practice.title')} description={t('empty.practice.body')} />;
   }
 
   return (

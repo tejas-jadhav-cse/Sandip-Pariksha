@@ -153,7 +153,15 @@ export async function commitPaperImport(
       status: PubStatus.PUBLISHED,
       createdById: actorId,
       // No `forUserId`: this paper is the class's, not one student's.
-      settings: {examScreen: true, instantFeedback: false, integrity: true},
+      settings: {
+        examScreen: true,
+        instantFeedback: false,
+        // Anti-cheating is for the hall. A model or previous-year paper is
+        // sat at home, where alt-tabbing to a calculator is not cheating.
+        integrity: kind === PaperKind.LIVE,
+        // The Tests area badges a previous-year paper with its year (v2 §3).
+        ...(preview.cover.pyqYear ? {pyqYear: preview.cover.pyqYear} : {}),
+      },
       items: {
         create: preview.items.map((item, index) => ({
           section: item.section,

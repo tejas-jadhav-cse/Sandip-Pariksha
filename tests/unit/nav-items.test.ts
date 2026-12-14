@@ -13,7 +13,7 @@ describe('selectedHref', () => {
   });
 
   it('prefers the longest matching prefix', () => {
-    expect(selectedHref(student, '/s/practice/mocks')).toBe('/s/practice/mocks');
+    expect(selectedHref(student, '/s/tests/build')).toBe('/s/tests');
   });
 
   it('returns nothing for a path outside the role area', () => {

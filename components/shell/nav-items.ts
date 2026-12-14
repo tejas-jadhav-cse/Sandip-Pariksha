@@ -51,8 +51,10 @@ export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
     // so the two led to one page. A student reaches a chapter's quick tests
     // from that chapter's roadmap.
     {labelKey: 'roadmap', href: '/s/roadmap', icon: Map},
+    // Practice is its own item: untimed, answers at once. Tests are timed
+    // papers in the exam screen (v2 §3).
     {labelKey: 'practice', href: '/s/practice', icon: PencilLine},
-    {labelKey: 'mocks', href: '/s/practice/mocks', icon: FileText},
+    {labelKey: 'tests', href: '/s/tests', icon: FileText},
     {labelKey: 'live', href: '/s/live', icon: RadioTower},
     {labelKey: 'progress', href: '/s/progress', icon: ChartLine},
     {labelKey: 'bookmarks', href: '/s/bookmarks', icon: Bookmark},

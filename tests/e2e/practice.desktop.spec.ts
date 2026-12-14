@@ -159,7 +159,7 @@ test.describe('bookmarks', () => {
 test.describe('the custom mock builder', () => {
   test('totals chapters 1 and 3 the way the board weights them', async ({page}) => {
     await signIn(page, DEMO.science.loginId, DEMO.science.password);
-    await page.goto('/s/practice?tab=custom');
+    await page.goto('/s/tests/build');
 
     await expect(page.getByRole('heading', {name: 'Choose chapters'})).toBeVisible();
 
@@ -181,7 +181,7 @@ test.describe('the custom mock builder', () => {
     test.slow(); // twenty questions drawn out of the live bank
 
     await signIn(page, DEMO.science.loginId, DEMO.science.password);
-    await page.goto('/s/practice?tab=custom');
+    await page.goto('/s/tests/build');
 
     await page.getByRole('checkbox', {name: /^1 Advanced Web Designing/}).click();
     await page.getByRole('checkbox', {name: /^3 Advanced JavaScript/}).click();
@@ -236,7 +236,7 @@ test.describe('a bank with a hole in it', () => {
 
     try {
       await signIn(page, DEMO.science.loginId, DEMO.science.password);
-      await page.goto('/s/practice?tab=custom');
+      await page.goto('/s/tests/build');
 
       await page.getByRole('checkbox', {name: new RegExp(`^4 ${BREAKABLE.name}`)}).click();
       await page.getByRole('button', {name: 'Start in exam screen'}).click();
@@ -246,7 +246,7 @@ test.describe('a bank with a hole in it', () => {
       await expect(
         page.getByText(`This paper cannot be built yet: ${BREAKABLE.code} Q1 still need more`),
       ).toBeVisible();
-      await expect(page).toHaveURL(/\/s\/practice/);
+      await expect(page).toHaveURL(/\/s\/tests\/build/);
     } finally {
       await db().question.updateMany({
         where: {id: {in: hidden.map((question) => question.id)}},

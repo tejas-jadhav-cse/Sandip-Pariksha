@@ -44,6 +44,7 @@ const startRequest = z.discriminatedUnion('kind', [
     sections: z.array(sectionCode).optional(),
   }),
   z.object({kind: z.literal('FULL_MOCK')}),
+  z.object({kind: z.literal('PAPER'), paperId: z.string().min(1).max(64)}),
 ]);
 
 const answerInput = z.object({
@@ -65,7 +66,10 @@ export async function startPracticeAction(request: unknown): Promise<StartAction
   if (!parsed.success) return {ok: false, reason: 'invalid'};
 
   const result = await startAttempt(user, parsed.data);
-  if (result.ok) revalidatePath('/s/practice');
+  if (result.ok) {
+    revalidatePath('/s/practice');
+    revalidatePath('/s/tests');
+  }
   return result;
 }
 

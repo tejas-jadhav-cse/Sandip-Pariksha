@@ -1,13 +1,6 @@
-import PracticePage from '../page';
+import {redirect} from 'next/navigation';
 
-/**
- * "Mock tests and PYQs" in the sidebar (spec §12.2) is the practice screen
- * opened on its mocks tab. A route of its own rather than a query string, so
- * the sidebar can mark itself current from the path like every other item.
- */
-
-export const dynamic = 'force-dynamic';
-
-export default async function MocksPage() {
-  return PracticePage({searchParams: Promise.resolve({tab: 'mocks'})});
+/** The old "Mock tests and PYQs" item (v2 §3): that is the Tests area now. */
+export default function MocksPage() {
+  redirect('/s/tests');
 }

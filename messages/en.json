@@ -107,16 +107,16 @@
   },
   "nav": {
     "student": {
-      "roadmap": "Roadmaps",
+      "roadmap": "Syllabus & roadmaps",
       "home": "Home",
       "syllabus": "Syllabus",
       "practice": "Practice",
-      "mocks": "Mock tests and PYQs",
-      "live": "Live exams",
+      "live": "Live exam",
       "progress": "My progress",
-      "bookmarks": "Bookmarks and mistakes",
+      "bookmarks": "Bookmarks",
       "learn": "Learn",
-      "progressTab": "Progress"
+      "progressTab": "Progress",
+      "tests": "Tests"
     },
     "faculty": {
       "dashboard": "Dashboard",
@@ -658,11 +658,6 @@
     "subtitle": "Every paper follows the {stream} board blueprint. Mocks open in the desktop exam screen.",
     "tab": {
       "practice": "Practice",
-      "mocks": "Full mocks",
-      "model": "Model papers",
-      "pyq": "PYQs",
-      "series": "Test series",
-      "custom": "Custom mock",
       "bookmarks": "Bookmarks",
       "mistakes": "Mistakes"
     },
@@ -714,26 +709,6 @@
       "practice": {
         "title": "Nothing to practise yet",
         "body": "Chapter tests appear as soon as your teacher approves questions for a chapter."
-      },
-      "mocks": {
-        "title": "No full mock yet",
-        "body": "A full mock needs every section of the board paper filled. Your teacher is still building the question bank."
-      },
-      "model": {
-        "title": "No model papers yet",
-        "body": "Model papers are published by your teacher. They will appear here when they are."
-      },
-      "pyq": {
-        "title": "No past papers yet",
-        "body": "Previous year papers are uploaded by your teacher. They will appear here when they are."
-      },
-      "series": {
-        "title": "No test series yet",
-        "body": "A test series is a set of papers with dates on them. Your teacher sets those up."
-      },
-      "custom": {
-        "title": "Choose some chapters",
-        "body": "Tick the chapters you want to practise and the paper is built in board proportion."
       },
       "bookmarks": {
         "title": "No bookmarks yet",
@@ -1775,5 +1750,57 @@
     "seeAll": "See all results for “{query}”",
     "empty": "Nothing found. Try a shorter word.",
     "typeToSearch": "Type at least two letters to search"
+  },
+  "tests": {
+    "title": "Tests",
+    "subtitle": "Timed papers in the board-style exam screen. Open them on a desktop.",
+    "tab": {
+      "mock": "Mock test",
+      "papers": "Papers",
+      "series": "Test series"
+    },
+    "boardPattern": "Board pattern",
+    "mockTitle": "Full mock · {stream}",
+    "mockDescription": "A full 80-mark paper drawn fresh from the question bank, in the exact board pattern. Q1–Q6 are checked the moment you submit; Q7 and Q8 by your teacher.",
+    "buildYourOwn": "Build your own",
+    "start": "Start",
+    "resume": "Resume",
+    "bestScore": "Best {score} / {total}",
+    "notAttempted": "Not attempted yet",
+    "lastScore": "Last score {score} / {total}",
+    "lastScorePending": "Last score {score} / {total} so far · Q7/Q8 pending",
+    "meta": "{marks} marks · {duration}",
+    "untimed": "untimed",
+    "durationHours": "{hours} h {minutes}",
+    "durationMinutes": "{minutes} min",
+    "badge": {
+      "model": "Model paper",
+      "pyq": "PYQ",
+      "pyqYear": "PYQ {year}"
+    },
+    "empty": {
+      "papers": {
+        "title": "No papers yet",
+        "body": "Model papers and previous year papers appear here as your teachers publish them."
+      },
+      "series": {
+        "title": "No test series for your class",
+        "body": "When your teacher schedules a test series for your batch, its papers appear here."
+      }
+    },
+    "seriesExplain": "Each paper in a series opens on a set date and closes on another. You can sit it once while it is open; once it closes it can no longer be started.",
+    "seriesPaper": "Paper {n} · {title}",
+    "seriesWindow": "Open {from} – {to}",
+    "seriesState": {
+      "open": "Open now",
+      "upcoming": "Opens later",
+      "closed": "Closed",
+      "done": "Done"
+    },
+    "shortBank": "This paper cannot be built yet: the question bank is short. Tell your IT teacher.",
+    "cannotStart": "This paper cannot be started right now.",
+    "backToTests": "Back to Tests",
+    "buildTitle": "Build your own mock",
+    "buildSubtitle": "Pick chapters and the paper is sized the way the board weights them."
   }
 }

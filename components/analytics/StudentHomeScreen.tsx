@@ -197,7 +197,7 @@ export async function StudentHomeScreen({view}: {view: StudentHomeView}) {
                     : t('seriesNone')}
                 </Text>
                 {series.nextPaperId ? (
-                  <AstryxLink href="/s/practice?tab=series">{t('startPaper')}</AstryxLink>
+                  <AstryxLink href="/s/tests?tab=series">{t('startPaper')}</AstryxLink>
                 ) : (
                   <Text type="supporting" color="secondary">
                     {t('seriesNoneOpen')}

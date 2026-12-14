@@ -1,13 +1,15 @@
+import {redirect} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {requireUser} from '@/lib/auth/current-user';
 import {practiceCatalogue, type CatalogueCard} from '@/lib/attempts/catalogue';
 import {studentContext} from '@/lib/attempts/context';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
-import {PracticeScreen, type PracticeTab} from '@/components/practice/PracticeScreen';
+import {PracticeScreen} from '@/components/practice/PracticeScreen';
 import type {PaperCardView} from '@/components/practice/types';
 
 /**
- * Practice and tests (spec §12.2, design/StudentPractice.dc.html).
+ * Practice (spec §12.2, v2 §3): untimed, instant answers. The timed papers
+ * that used to share this page as tabs are under Tests.
  *
  * Std 11 sees "Coming soon" here as everywhere else until its NEP syllabus
  * lands (spec §1, §2.5) — there is no blueprint to build a paper from, and an
@@ -21,9 +23,13 @@ export default async function PracticePage({
 }: {
   searchParams: Promise<{tab?: string}>;
 }) {
+  const {tab} = await searchParams;
+  // The tests that used to be tabs here live under Tests now (v2 §3).
+  const moved = tab ? OLD_TABS[tab] : undefined;
+  if (moved) redirect(moved);
+
   const user = await requireUser('/s/practice');
   const t = await getTranslations('practice');
-  const {tab} = await searchParams;
 
   const context = await studentContext(user);
   if (!context || !context.standardIsLive) {
@@ -67,27 +73,17 @@ export default async function PracticePage({
     examScreen: card.examScreen,
   });
 
-  const papers: Record<PracticeTab, PaperCardView[]> = {
-    practice: catalogue.practice.map(toCard),
-    mocks: catalogue.mocks.map(toCard),
-    model: [],
-    pyq: [],
-    series: [],
-    custom: [],
-  };
 
   return (
-    <PracticeScreen
-      blueprint={context.blueprint}
-      chapters={context.chapters}
-      papers={papers}
-      streamName={context.streamName}
-      initialTab={asTab(tab)}
-    />
+    <PracticeScreen papers={catalogue.practice.map(toCard)} streamName={context.streamName} />
   );
 }
 
-function asTab(value: string | undefined): PracticeTab {
-  const tabs: PracticeTab[] = ['practice', 'mocks', 'model', 'pyq', 'series', 'custom'];
-  return tabs.find((tab) => tab === value) ?? 'practice';
-}
+/** Where each retired `?tab=` now lives. */
+const OLD_TABS: Record<string, string> = {
+  mocks: '/s/tests',
+  model: '/s/tests?tab=papers',
+  pyq: '/s/tests?tab=papers',
+  series: '/s/tests?tab=series',
+  custom: '/s/tests/build',
+};

@@ -2011,3 +2011,36 @@ close it with nothing changed, the action button is destructive. Students are
 reminded of their PRN, staff of their login ID. The exam screen and the live
 lobby are in the chrome-free `(exam)` route group, so there is no sign-out to
 reach during a timed paper; a spec asserts the exam screen has none.
+
+## D-112 — the Tests area, and starting a teacher's paper
+
+**Menu** (owner's order): Home · Syllabus & roadmaps · Practice · Tests ·
+Live exam · My progress · Bookmarks. Practice stays its own item because it
+is a different mode (untimed, answers at once). UI Review 1 is not in this
+repository, so there was no earlier move to undo — Practice was still a page
+with six tabs, and those tabs are what moved.
+
+**`/s/tests`**, tab in `?tab=` (`mock` is the default and has no query):
+the generated full mock with **Build your own** (`/s/tests/build`, the
+existing custom-mock builder); **Papers**, model and previous-year papers in
+one list, newest first, badged `Model paper` (neutral) or `PYQ 2023` (info);
+**Test series**. Old routes redirect: `/s/practice/mocks` and `?tab=mocks` →
+`/s/tests`, `?tab=model|pyq` → Papers, `?tab=series` → Test series,
+`?tab=custom` → `/s/tests/build`.
+
+**Starting a faculty paper** (`{kind: 'PAPER', paperId}`) did not exist —
+the model/PYQ/series tabs had been empty placeholders. Rules: a paper is
+startable if the student's batch's test series holds it, or if it is a
+shared (`forUserId` null) MODEL or PYQ paper of their stream; never a LIVE
+paper, never another student's generated paper. An attempt already open on
+it is resumed. A series paper is sat **once, inside its window**; a model or
+PYQ paper may be sat again. The series tab's explanation says exactly that.
+
+**PYQ year** lives in `Paper.settings.pyqYear` (the badge shows the four-digit
+year out of "March 2023"); the paper import now writes it. Imported model
+and PYQ papers get `integrity: false` — anti-cheating is for live exams;
+LIVE imports keep it on.
+
+Not built here, and needed before Papers fills up: faculty have no screen to
+upload a MODEL or PYQ paper (the importer supports the kinds; only the live
+exam form calls it). See TODO.md.

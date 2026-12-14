@@ -131,7 +131,9 @@ export type StartRequest =
   | {kind: 'PRACTICE'}
   | {kind: 'BOOKMARKS'}
   | {kind: 'CUSTOM'; chapterCodes: string[]; sections?: SectionCode[]}
-  | {kind: 'FULL_MOCK'};
+  | {kind: 'FULL_MOCK'}
+  /** A faculty-built model, previous-year or test-series paper (v2 §3). */
+  | {kind: 'PAPER'; paperId: string};
 
 export type StartResult =
   | {ok: true; attemptId: string; paperId: string; kind: PaperKind; questionCount: number}
@@ -149,6 +151,8 @@ export type StartResult =
 export async function startAttempt(user: CurrentUser, request: StartRequest): Promise<StartResult> {
   const context = await studentContext(user);
   if (!context || !context.standardIsLive) return {ok: false, reason: 'unavailable'};
+
+  if (request.kind === 'PAPER') return startFixedPaper(context, request.paperId);
 
   const built = await buildPaper(context, request);
   if (!built.ok) return built;
@@ -206,6 +210,100 @@ export async function startAttempt(user: CurrentUser, request: StartRequest): Pr
     kind,
     questionCount: items.length,
   };
+}
+
+/**
+ * Sits a paper a teacher built, rather than one drawn for this student.
+ *
+ * The paper is shared, so nothing is created but the attempt. An attempt
+ * already open on it is resumed, never doubled. A model or previous-year
+ * paper may be sat again; a test-series paper once, and only while its
+ * window is open (the series tab says exactly that).
+ */
+async function startFixedPaper(context: StudentContext, paperId: string): Promise<StartResult> {
+  const paper = await prisma.paper.findFirst({
+    where: {
+      id: paperId,
+      streamId: context.streamId,
+      status: PubStatus.PUBLISHED,
+      kind: {not: PaperKind.LIVE},
+    },
+    select: {
+      id: true,
+      kind: true,
+      forUserId: true,
+      durationMin: true,
+      _count: {select: {items: true}},
+    },
+  });
+  if (!paper) return {ok: false, reason: 'unavailable'};
+
+  // Either the series this student is in puts the paper in front of them, or
+  // it is a shared model or previous-year paper. Nothing else is startable by
+  // id: a generated paper belongs to the student it was drawn for.
+  const inSeries = await seriesWindowFor(context, paper.id);
+  const shared =
+    paper.forUserId === null && (paper.kind === PaperKind.MODEL || paper.kind === PaperKind.PYQ);
+  if (!inSeries && !shared) return {ok: false, reason: 'unavailable'};
+
+  const open = await prisma.attempt.findFirst({
+    where: {userId: context.userId, paperId: paper.id, status: AttemptStatus.IN_PROGRESS},
+    select: {id: true},
+  });
+  if (open) {
+    return {
+      ok: true,
+      attemptId: open.id,
+      paperId: paper.id,
+      kind: paper.kind,
+      questionCount: paper._count.items,
+    };
+  }
+
+  if (inSeries) {
+    const now = new Date();
+    if (now < inSeries.opensAt || now > inSeries.closesAt) return {ok: false, reason: 'unavailable'};
+    const sat = await prisma.attempt.count({
+      where: {userId: context.userId, paperId: paper.id, status: AttemptStatus.SUBMITTED},
+    });
+    if (sat > 0) return {ok: false, reason: 'unavailable'};
+  }
+
+  const deadlineAt = paper.durationMin ? new Date(Date.now() + paper.durationMin * 60_000) : null;
+  const attempt = await prisma.attempt.create({
+    data: {
+      userId: context.userId,
+      paperId: paper.id,
+      shuffleSeed: newShuffleSeed(),
+      deadlineAt,
+    },
+    select: {id: true},
+  });
+  if (deadlineAt) await scheduleAutoSubmit(attempt.id, context.userId, deadlineAt);
+
+  return {
+    ok: true,
+    attemptId: attempt.id,
+    paperId: paper.id,
+    kind: paper.kind,
+    questionCount: paper._count.items,
+  };
+}
+
+/** The window of the series item that puts this paper in front of this student. */
+async function seriesWindowFor(context: StudentContext, paperId: string) {
+  const batches = await prisma.batchStudent.findMany({
+    where: {studentId: context.userId},
+    select: {batchId: true},
+  });
+  if (batches.length === 0) return null;
+  return prisma.testSeriesItem.findFirst({
+    where: {
+      paperId,
+      series: {streamId: context.streamId, batchIds: {hasSome: batches.map((row) => row.batchId)}},
+    },
+    select: {opensAt: true, closesAt: true},
+  });
 }
 
 interface BuiltPaper {
@@ -319,6 +417,10 @@ async function buildPaper(
           }
         : {ok: false, reason: 'short', shortCells: made.shortCells};
     }
+
+    case 'PAPER':
+      // Started by `startFixedPaper`; there is nothing to build.
+      return {ok: false, reason: 'unavailable'};
 
     case 'FULL_MOCK': {
       const bank = await loadBank(context);

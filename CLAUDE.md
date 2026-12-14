@@ -761,7 +761,7 @@ Design reference: the Claude Design canvas "IT Practice LMS — UI/UX (Astryx)" 
 | `/sa/login` | dark page, card with badge "Super admin", email, password, 6 digit-box TOTP, Sign in; note "This address is not linked… Every sign-in is recorded in the audit log." |
 | Language switch | header menu + login; saves `User.uiLanguage`; cookie `NEXT_LOCALE` |
 
-### 12.2 Student (`/s/...`) — responsive; desktop sidebar: Home, Syllabus, Practice, Mock tests and PYQs, Live exams, My progress, Bookmarks and mistakes; footer card name/PRN/class + stream badge. Mobile bottom tabs: Home, Learn, Practice, Progress.
+### 12.2 Student (`/s/...`) — responsive; desktop sidebar (student experience v2, 14 Dec 2026): Home, Syllabus & roadmaps, Practice, Tests (`/s/tests`: Mock test · Papers · Test series), Live exam, My progress, Bookmarks; footer card name/PRN/class + stream badge. Mobile bottom tabs: Home, Learn, Practice, Progress.
 | Route | Screen |
 |---|---|
 | `/s` Home | *(Student experience v2, 14 Dec 2026: display-size time-of-day greeting with class line and streak, search bar opening a search pop-up, 20-week activity map; no notification count (D-109) and no "continue" card.)* H1 greeting; "HSC IT online exam on [EXAM DATE]"; search field. Row: **live exam card** (accent; badge "Live exam today"; title; time/marks/duration/lobby time; "Open lobby" — enabled when lobby open, desktop only) + **readiness ring** (0–100, delta this week). Row: Test series (paper n of N, segmented progress, closes date, Start paper) · Weak concepts (4 rows with % pill coloured <40 error, <60 warning, else success; "Practise these"). Row: Syllabus progress (chapter bars + board marks) · Recent results table (test, type, score, status pill). |

@@ -36,7 +36,7 @@ async function scienceUserId(): Promise<string> {
  */
 async function submitPaperWithManualAnswers(page: Page): Promise<void> {
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
-  await page.goto('/s/practice?tab=mocks');
+  await page.goto('/s/tests');
   await page.getByRole('button', {name: 'Start'}).first().click();
   await page.waitForURL(/\/s\/exam\/[a-z0-9]+$/, {timeout: 60_000});
 
