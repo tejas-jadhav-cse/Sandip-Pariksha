@@ -24,13 +24,26 @@
 }
 
 .heroLabel {
-  color: #b9b9b9;
+  /* Mixed from the card's own pair rather than fixed greys, so the label
+   * keeps its contrast when the accent flips in dark mode (D-120). */
+  color: color-mix(in srgb, var(--color-on-accent) 78%, var(--color-accent));
 }
 
 .heroRule {
   width: 1px;
   align-self: stretch;
-  background: var(--color-text-secondary);
+  background: color-mix(in srgb, var(--color-on-accent) 28%, var(--color-accent));
+}
+
+/* Stacked on a phone, a vertical rule is a stray line in empty space. */
+@media (max-width: 767px) {
+  .heroInner {
+    gap: var(--spacing-5);
+  }
+
+  .heroRule {
+    display: none;
+  }
 }
 
 .bigScore {
@@ -41,7 +54,7 @@
 
 .outOf {
   font-size: var(--font-size-xl);
-  color: #9e9e9e;
+  color: color-mix(in srgb, var(--color-on-accent) 70%, var(--color-accent));
   line-height: 28px;
 }
 
@@ -80,8 +93,13 @@
 
 .table th,
 .table td {
-  padding: var(--spacing-2) 0;
+  padding: var(--spacing-2) var(--spacing-3) var(--spacing-2) 0;
   text-align: left;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 0;
 }
 
 .table tbody tr {
