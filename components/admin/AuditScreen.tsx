@@ -10,6 +10,7 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
+import {ScrollText} from 'lucide-react';
 import styles from '@/components/analytics/Analytics.module.css';
 
 /**
@@ -117,7 +118,11 @@ export function AuditScreen({view}: {view: AuditView}) {
       </HStack>
 
       {view.rows.length === 0 ? (
-        <EmptyState title={t('noneTitle')} description={t('noneBody')} />
+        <EmptyState
+          icon={<ScrollText size={32} aria-hidden="true" />}
+          title={t('noneTitle')}
+          description={t('noneBody')}
+        />
       ) : (
         <Card padding={0}>
           <div className={styles.tableScroll}>
@@ -138,7 +143,9 @@ export function AuditScreen({view}: {view: AuditView}) {
                     <td className={`${styles.muted} ${styles.nowrap}`}>{row.at}</td>
                     <td>
                       {row.actorName}
-                      <div className={`${styles.mono} ${styles.muted}`}>{row.actorLogin}</div>
+                      {row.actorLogin !== row.actorName ? (
+                        <div className={`${styles.mono} ${styles.muted}`}>{row.actorLogin}</div>
+                      ) : null}
                     </td>
                     <td className={styles.mono}>{row.action}</td>
                     <td>{row.entity}</td>

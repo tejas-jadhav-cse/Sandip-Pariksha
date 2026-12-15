@@ -60,9 +60,13 @@ export function RoleShell({
                   <Text weight="medium" display="block">
                     {user.name}
                   </Text>
-                  <Text type="code" color="secondary" display="block">
-                    {user.loginId}
-                  </Text>
+                  {/* The super admin's name is their email; printing it twice
+                      was clutter (D-120). */}
+                  {user.name !== user.loginId ? (
+                    <Text type="code" color="secondary" display="block">
+                      {user.loginId}
+                    </Text>
+                  ) : null}
                 </Stack>
               ) : null}
 
