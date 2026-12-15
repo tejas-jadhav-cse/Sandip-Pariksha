@@ -2275,11 +2275,15 @@ screens (16 Dec 2026). No feature or flow changed. Astryx components and
 tokens only; the exam palette's five colours (spec §10.3) are untouched.
 
 - **Page frame.** Each role area has a `template.tsx` (a 175 ms fade-and-rise
-  on every page change, `--duration-fast`), a `loading.tsx` (an Astryx
-  Skeleton of title, tiles and panel — no spinner) and an `error.tsx` that
-  keeps the sidebar and offers "Try again". Shared pieces live in
-  `components/shell/Page*.tsx` and `AreaError.tsx`. Everything animates
-  through the global `prefers-reduced-motion` rule, which cuts it to nothing.
+  on every page change, `--duration-fast`) and an `error.tsx` that keeps the
+  sidebar and offers "Try again" (`components/shell/PageEnter.tsx`,
+  `AreaError.tsx`). Everything animates through the global
+  `prefers-reduced-motion` rule, which cuts it to nothing.
+- **No route-level `loading.tsx`.** A skeleton boundary was tried and taken
+  out: it makes Next stream the page, so the status line goes out before
+  `notFound()` or `redirect()` runs. Another stream's chapter answered 200
+  instead of 404 and old links stopped redirecting (e2e caught both). The
+  app has no page-level spinners to replace; pages render on the server.
 - **Tabular figures on `body`.** The app is mostly numbers in columns and
   counters; Figtree's proportional digits made them wobble.
 - **One card style for things you open whole** — the global `.card-link`

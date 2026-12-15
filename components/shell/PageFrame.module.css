@@ -1,5 +1,5 @@
 /* The page frame inside each role area: the enter transition every route
- * change plays, and the loading skeleton. Astryx tokens only (D-120). */
+ * change plays. Astryx tokens only (D-120). */
 
 /* 175ms (--duration-fast) fade with a 4px rise. The global reduced-motion
  * rule in globals.css cuts it to nothing. `both` ends on `transform: none`,
@@ -17,27 +17,6 @@
   to {
     opacity: 1;
     transform: none;
-  }
-}
-
-.skeleton {
-  max-width: 1360px;
-}
-
-.skeletonTiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--spacing-4);
-}
-
-@media (max-width: 767px) {
-  .skeletonTiles {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--spacing-3);
-  }
-
-  .skeletonTiles > :nth-child(n + 2) {
-    display: none;
   }
 }
 
