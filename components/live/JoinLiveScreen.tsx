@@ -12,6 +12,7 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import {CalendarClock} from 'lucide-react';
 import {joinLiveAction} from '@/app/s/(app)/live/actions';
 import {isTypedCodeComplete} from '@/lib/live/code-format';
 import styles from './Live.module.css';
@@ -64,10 +65,11 @@ export function JoinLiveScreen({
 
   return (
     <div className={styles.joinPage}>
-      <Stack gap={4} className={styles.joinMain}>
-        <Heading level={1} type="display-3">
-          {t('title')}
-        </Heading>
+      <Stack gap={4}>
+        <Stack gap={1}>
+          <Heading level={1}>{t('title')}</Heading>
+          <Text color="secondary">{t('hint')}</Text>
+        </Stack>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -99,18 +101,19 @@ export function JoinLiveScreen({
             />
           </HStack>
         </form>
-        {error ? (
-          <Banner status="error" title={t(`error.${error}`)} collapsible={false} />
-        ) : (
-          <Text color="secondary">{t('hint')}</Text>
-        )}
+        {error ? <Banner status="error" title={t(`error.${error}`)} collapsible={false} /> : null}
       </Stack>
 
       <Card padding={5} className={styles.joinAside}>
         <Stack gap={3}>
           <Heading level={2}>{t('today')}</Heading>
           {today.length === 0 ? (
-            <EmptyState title={t('noneTitle')} description={t('noneBody')} />
+            <EmptyState
+              icon={<CalendarClock size={32} aria-hidden="true" />}
+              title={t('noneTitle')}
+              description={t('noneBody')}
+              isCompact
+            />
           ) : (
             today.map((exam) => (
               <HStack key={exam.code} gap={3} vAlign="center" hAlign="between" wrap="wrap">

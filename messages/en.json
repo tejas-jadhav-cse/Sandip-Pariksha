@@ -645,7 +645,7 @@
     "subjectLabel": "Subject: {subject}"
   },
   "practice": {
-    "title": "Practice and tests",
+    "title": "Practice",
     "subtitle": "Every paper follows the {stream} board blueprint. Mocks open in the desktop exam screen.",
     "tab": {
       "practice": "Practice"

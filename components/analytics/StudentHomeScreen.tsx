@@ -59,7 +59,7 @@ export async function StudentHomeScreen({view}: {view: StudentHomeView}) {
       <Card padding={5}>
         <Stack gap={3}>
           <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
-            <Heading level={3}>{t('activity')}</Heading>
+            <Heading level={2}>{t('activity')}</Heading>
             <AstryxLink href="/s/progress">{t('activityMore')}</AstryxLink>
           </HStack>
           <ActivityMap
@@ -244,7 +244,7 @@ export async function StudentHomeScreen({view}: {view: StudentHomeView}) {
         <Card padding={5}>
           <Stack gap={4}>
             <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
-              <Heading level={3}>{t('syllabusProgress')}</Heading>
+              <Heading level={2}>{t('syllabusProgress')}</Heading>
               <Text type="supporting" color="secondary">
                 {t('boardMarksPerChapter')}
               </Text>
@@ -264,7 +264,7 @@ export async function StudentHomeScreen({view}: {view: StudentHomeView}) {
         <Card padding={5}>
           <Stack gap={3}>
             <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
-              <Heading level={3}>{t('recentResults')}</Heading>
+              <Heading level={2}>{t('recentResults')}</Heading>
               <AstryxLink href="/s/progress">{t('allResults')}</AstryxLink>
             </HStack>
             {view.results.length === 0 ? (

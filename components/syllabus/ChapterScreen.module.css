@@ -41,6 +41,7 @@
   font-family: var(--font-family-body);
   font-size: var(--font-size-base);
   text-align: left;
+  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
 .treeConcept {

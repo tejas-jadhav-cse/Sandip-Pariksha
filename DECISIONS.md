@@ -2267,3 +2267,49 @@ apply here (accounts are issued by faculty) and are left out.
 
 `/sa/login` already had this shape (a centred card on a dark page) and is
 unchanged.
+
+## D-120 — UI polish pass: one frame, one card, tabular figures
+
+A look-and-feel pass across the student, exam, faculty and super-admin
+screens (16 Dec 2026). No feature or flow changed. Astryx components and
+tokens only; the exam palette's five colours (spec §10.3) are untouched.
+
+- **Page frame.** Each role area has a `template.tsx` (a 175 ms fade-and-rise
+  on every page change, `--duration-fast`), a `loading.tsx` (an Astryx
+  Skeleton of title, tiles and panel — no spinner) and an `error.tsx` that
+  keeps the sidebar and offers "Try again". Shared pieces live in
+  `components/shell/Page*.tsx` and `AreaError.tsx`. Everything animates
+  through the global `prefers-reduced-motion` rule, which cuts it to nothing.
+- **Tabular figures on `body`.** The app is mostly numbers in columns and
+  counters; Figtree's proportional digits made them wobble.
+- **One card style for things you open whole** — the global `.card-link`
+  class on the link around a Card: border firms up and the lowest theme
+  shadow on hover, an accent ring on keyboard focus. Rows of tiles share one
+  height (grids stretch instead of aligning to the top).
+- **Rows, not a card per item,** for search results and the by-question Q7/Q8
+  queue (Astryx guidance: dense data is rows). Row actions there are secondary
+  buttons, so a page keeps one primary action.
+- **Headings.** One H1 per page with a secondary-body subtitle everywhere (the
+  Live exam join screen lost its display-size title and extra top padding;
+  the control room's full-bleed header box became an ordinary page header,
+  which also stopped its buttons running past the content edge). Card
+  headers are H2, card titles in a grid H3. "Practice and tests" is now
+  "Practice": Tests has its own page.
+- **Empty states** carry a lucide icon, one line and, where there is one, one
+  action.
+- **Dark mode is still pinned off (D-04)**, but every screen was rendered with
+  `color-scheme: dark` forced (`pnpm polish:shots`) to find colours that do
+  not follow the tokens. Fixed: the fixed greys on the dark hero cards, the
+  result hero and the exam top bar (now mixed from `--color-on-accent` and
+  `--color-accent`, so they keep contrast whichever way the accent flips) and
+  the exam option border (`rgb(0 0 0 / 14%)`, invisible on dark).
+- **Phone.** The global 44 px floor no longer applies to Astryx's Switch: it
+  turned the track into a grey disc. Native date inputs get the same floor as
+  the controls beside them. Role-area pages get extra bottom padding.
+- **Small corrections.** Chapter pages keep "Syllabus & roadmaps" selected in
+  the nav (`alsoMatches`); the super admin's sidebar and the audit log no
+  longer print the same email twice; the student roadmap cards no longer show
+  the map's pixel size.
+
+Before/after screenshots are produced by `pnpm polish:shots <area> <phase>`
+into `design/polish/` (gitignored: some 400 JPEGs do not belong in history).

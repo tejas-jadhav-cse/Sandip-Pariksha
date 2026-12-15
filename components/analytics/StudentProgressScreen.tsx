@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {getTranslations} from 'next-intl/server';
-import {Flame, Trophy} from 'lucide-react';
+import {ChartLine, Flame, Trophy} from 'lucide-react';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
@@ -79,6 +79,7 @@ export async function StudentProgressScreen({view}: {view: StudentProgressView})
             </HStack>
             {view.trend.length === 0 ? (
               <EmptyState
+                icon={<ChartLine size={32} aria-hidden="true" />}
                 title={t('trendEmptyTitle')}
                 description={t('trendEmpty')}
                 actions={

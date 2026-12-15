@@ -20,12 +20,6 @@
     padding: 0;
   }
 
-  .cardLink {
-    display: block;
-    text-decoration: none;
-    color: inherit;
-  }
-
   .card {
     display: flex;
     flex-direction: column;

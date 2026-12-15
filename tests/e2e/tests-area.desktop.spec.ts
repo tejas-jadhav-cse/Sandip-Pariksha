@@ -88,7 +88,8 @@ test('Papers is one list with a Model paper badge and a PYQ year badge', async (
   await expect(model.getByText('Model paper').first()).toBeVisible();
 
   // Newest first: the PYQ was created after the model paper.
-  const headings = await page.getByRole('heading', {level: 2}).allInnerTexts();
+  // Paper cards are level-3 headings: a card title in a grid (D-120).
+  const headings = await page.getByRole('heading', {level: 3}).allInnerTexts();
   expect(headings.indexOf(`${MARK} March paper`)).toBeLessThan(
     headings.indexOf(`${MARK} model paper`),
   );

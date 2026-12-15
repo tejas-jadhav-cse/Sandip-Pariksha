@@ -6,6 +6,7 @@ import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Stack} from '@astryxdesign/core/Stack';
+import {Inbox} from 'lucide-react';
 import {requireUser} from '@/lib/auth/current-user';
 import {studentContext} from '@/lib/attempts/context';
 import {type PracticeScope, startPracticeSession} from '@/lib/practice/session';
@@ -58,10 +59,14 @@ export default async function PracticeSessionPage({searchParams}: {searchParams:
   if (batch.questions.length === 0) {
     return (
       <Stack gap={4} className={styles.page}>
-        <EmptyState title={title} description={t('sessionEmpty')} />
-        <Stack hAlign="center">
-          <Button as={Link} href="/s/practice" variant="secondary" label={t('backToPractice')} />
-        </Stack>
+        <EmptyState
+          icon={<Inbox size={32} aria-hidden="true" />}
+          title={title}
+          description={t('sessionEmpty')}
+          actions={
+            <Button as={Link} href="/s/practice" variant="secondary" label={t('backToPractice')} />
+          }
+        />
       </Stack>
     );
   }

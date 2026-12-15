@@ -9,6 +9,7 @@ import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
+import {PencilLine} from 'lucide-react';
 import styles from './Practice.module.css';
 import type {PaperCardView, PaperKindCode} from './types';
 
@@ -56,7 +57,13 @@ function PaperList({papers}: {papers: PaperCardView[]}) {
   const t = useTranslations('practice');
 
   if (papers.length === 0) {
-    return <EmptyState title={t('empty.practice.title')} description={t('empty.practice.body')} />;
+    return (
+      <EmptyState
+        icon={<PencilLine size={32} aria-hidden="true" />}
+        title={t('empty.practice.title')}
+        description={t('empty.practice.body')}
+      />
+    );
   }
 
   return (
@@ -81,7 +88,7 @@ function PaperCard({paper}: {paper: PaperCardView}) {
           </Text>
         </HStack>
 
-        <Heading level={2}>{paper.title}</Heading>
+        <Heading level={3}>{paper.title}</Heading>
         <Text color="secondary">{paper.description}</Text>
 
         <HStack gap={2} vAlign="center" hAlign="between" className={styles.cardFoot}>

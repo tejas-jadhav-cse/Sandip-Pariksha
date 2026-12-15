@@ -65,16 +65,65 @@
     .astryx-date-input,
     .astryx-file-input,
     .astryx-selector,
-    .astryx-switch,
     .astryx-checkbox-input,
     .astryx-radio-list-item,
-    .astryx-segmented-control-item {
+    .astryx-segmented-control-item,
+    /* Tabs and stand-alone links ("All results", breadcrumbs) were 32 and
+     * 20px tall at 390px (D-120). Astryx's Link is inline-flex and centres
+     * its text, so the taller box costs nothing visually. */
+    .astryx-tab,
+    .astryx-link {
       min-height: 44px;
     }
 
     .astryx-button {
       min-width: 44px;
     }
+
+    /* Not the Switch: flooring its track at 44px turned it into a grey disc
+     * (seen on /sa/settings at 390px). Its label row is the tap target and
+     * is already taller than 44px (D-120). */
+  }
+
+  /* -------------------------------------------------------------------------
+   * Polish pass (D-120): rules that hold on every screen.
+   * ---------------------------------------------------------------------- */
+
+  /* Tabular figures everywhere. This app is mostly numbers that sit in
+   * columns or change while you watch — scores, marks, counts, timers,
+   * percentages in badges — and Figtree's proportional digits made a column
+   * of "11 / 15 / 18" wobble. Prose loses nothing visible. */
+  body {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* One card style for things you open as a whole (a roadmap, a chapter, a
+   * search hit): the card is the link's only child. At rest it is the
+   * ordinary bordered card; on hover its border firms up and it lifts by the
+   * theme's lowest shadow; on keyboard focus the link's ring follows the
+   * card's corners. 175ms, the theme's fast duration; reduced motion cuts it. */
+  .card-link {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    border-radius: var(--radius-container);
+  }
+
+  .card-link > * {
+    height: 100%;
+    transition:
+      border-color var(--duration-fast) var(--ease-standard),
+      box-shadow var(--duration-fast) var(--ease-standard);
+  }
+
+  .card-link:hover > * {
+    border-color: var(--color-border-emphasized);
+    box-shadow: var(--shadow-low);
+  }
+
+  .card-link:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
 
   @media (prefers-reduced-motion: reduce) {

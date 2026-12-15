@@ -33,6 +33,17 @@
     line-height: 20px;
     color: var(--color-text-secondary);
     text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .tab:hover {
+    color: var(--color-text-primary);
+  }
+
+  .tab:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -4px;
+    border-radius: var(--radius-element);
   }
 
   .tabOn {

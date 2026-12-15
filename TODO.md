@@ -287,3 +287,14 @@ A checklist, not a backlog: these are run each time, not finished once.
   then the student Tests › Papers tab is empty on real data (D-112).
 - Faculty UI to create a **test series** (Phase 2 per spec §3.2). The demo
   series in dev data was made by hand.
+
+## From the UI polish pass (16 Dec 2026, D-120)
+
+- The super-admin sidebar links to `/sa/years`, `/sa/rules` and
+  `/sa/integrity`, which have no pages yet (they 404). Spec §12.4.
+- Spec §12.4 asks for a dark super-admin sidebar; it uses the same light
+  SideNav as the other roles.
+- `app/f/roadmaps/page.tsx` has an English-only empty state ("No subject to put
+  roadmaps against"); move it into messages/*.json.
+- Dark mode itself (Phase 2): the polish pass checked every screen with the
+  dark tokens forced, but the switch stays off until it is a decision (D-04).

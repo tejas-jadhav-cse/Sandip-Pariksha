@@ -5,6 +5,7 @@ import {Card} from '@astryxdesign/core/Card';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Text} from '@astryxdesign/core/Text';
+import {Map as MapIcon} from 'lucide-react';
 import {requireUser} from '@/lib/auth/current-user';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
 import {chapterColour} from '@/lib/roadmaps/chapter-colours';
@@ -47,16 +48,20 @@ export default async function RoadmapIndex() {
     <div className={styles.page}>
       <header className={styles.header}>
         <Heading level={1}>{t('title')}</Heading>
-        <Text type="supporting">{t('subtitle')}</Text>
+        <Text color="secondary">{t('subtitle')}</Text>
       </header>
 
       {roadmaps.length === 0 ? (
-        <EmptyState title={t('noneTitle')} description={t('noneBody')} />
+        <EmptyState
+          icon={<MapIcon size={32} aria-hidden="true" />}
+          title={t('noneTitle')}
+          description={t('noneBody')}
+        />
       ) : (
         <ul className={styles.grid}>
           {roadmaps.map((roadmap) => (
             <li key={roadmap.id}>
-              <Link href={`/s/roadmap/${roadmap.id}`} className={styles.cardLink}>
+              <Link href={`/s/roadmap/${roadmap.id}`} className="card-link">
                 <Card
                   className={styles.card}
                   // The chapter's own colour, the same one it has in the
@@ -85,8 +90,9 @@ export default async function RoadmapIndex() {
                     ) : null}
                   </div>
                   <Heading level={3}>{titleOnly(roadmap)}</Heading>
-                  <Text type="supporting">
-                    {t('branches', {count: roadmap.concepts})} · {roadmap.width}×{roadmap.height}
+                  {/* The map's pixel size was here; it means nothing to a student (D-120). */}
+                  <Text type="supporting" color="secondary">
+                    {t('branches', {count: roadmap.concepts})}
                   </Text>
                 </Card>
               </Link>

@@ -1,0 +1,50 @@
+/* The page frame inside each role area: the enter transition every route
+ * change plays, and the loading skeleton. Astryx tokens only (D-120). */
+
+/* 175ms (--duration-fast) fade with a 4px rise. The global reduced-motion
+ * rule in globals.css cuts it to nothing. `both` ends on `transform: none`,
+ * so the wrapper never becomes a containing block for fixed descendants. */
+.enter {
+  animation: page-enter var(--duration-fast, 175ms) var(--ease-entrance, ease-out) both;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.skeleton {
+  max-width: 1360px;
+}
+
+.skeletonTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--spacing-4);
+}
+
+@media (max-width: 767px) {
+  .skeletonTiles {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-3);
+  }
+
+  .skeletonTiles > :nth-child(n + 2) {
+    display: none;
+  }
+}
+
+/* Room to finish scrolling on a phone: the last card never sits flush on the
+ * bottom edge (or on the student's tab bar, which has its own allowance). */
+@media (max-width: 767px) {
+  .enter {
+    padding-bottom: var(--spacing-8);
+  }
+}

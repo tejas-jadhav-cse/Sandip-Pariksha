@@ -173,10 +173,10 @@
 /* --- Control room (design/FacultyLiveExam.dc.html) ---------------------- */
 
 .controlHeader {
-  background: var(--color-background-card);
-  border-bottom: 1px solid var(--color-border);
-  padding: var(--spacing-4);
-  margin: calc(var(--spacing-5) * -1) calc(var(--spacing-5) * -1) 0;
+  /* A page header like every other screen's, inside the content padding.
+   * It used to bleed to the frame's edges with its own box, which pushed its
+   * buttons past the content edge and collided with a banner above (D-120). */
+  padding-bottom: var(--spacing-2);
 }
 
 .controlClock {
@@ -285,11 +285,6 @@
   gap: var(--spacing-8);
   align-items: start;
   max-width: 1200px;
-  padding-block: var(--spacing-8);
-}
-
-.joinMain {
-  padding-top: var(--spacing-6);
 }
 
 .codeInput {
@@ -302,11 +297,6 @@
   .joinPage {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--spacing-5);
-    padding-block: var(--spacing-4);
-  }
-
-  .joinMain {
-    padding-top: 0;
   }
 }
 

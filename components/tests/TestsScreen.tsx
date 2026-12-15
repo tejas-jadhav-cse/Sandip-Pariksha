@@ -12,6 +12,7 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Tab, TabList} from '@astryxdesign/core/TabList';
 import {Text} from '@astryxdesign/core/Text';
+import {CalendarRange, FileText} from 'lucide-react';
 import {startPracticeAction} from '@/app/s/(app)/practice/actions';
 import styles from '@/components/practice/Practice.module.css';
 import {TESTS_TABS, type TestsTab} from './tabs';
@@ -27,7 +28,6 @@ import {TESTS_TABS, type TestsTab} from './tabs';
  *
  * Every paper here opens in the board-style exam screen.
  */
-
 
 export interface MockCardView {
   title: string;
@@ -137,7 +137,7 @@ function MockTab({mock}: {mock: MockCardView}) {
             {mock.meta}
           </Text>
         </HStack>
-        <Heading level={2}>{mock.title}</Heading>
+        <Heading level={3}>{mock.title}</Heading>
         <Text color="secondary">{t('mockDescription')}</Text>
         {problem ? (
           <Text color="secondary" type="supporting">
@@ -173,7 +173,13 @@ function MockTab({mock}: {mock: MockCardView}) {
 function PapersTab({papers}: {papers: PaperCardView[]}) {
   const t = useTranslations('tests');
   if (papers.length === 0) {
-    return <EmptyState title={t('empty.papers.title')} description={t('empty.papers.body')} />;
+    return (
+      <EmptyState
+        icon={<FileText size={32} aria-hidden="true" />}
+        title={t('empty.papers.title')}
+        description={t('empty.papers.body')}
+      />
+    );
   }
   return (
     <Stack gap={4} className={styles.paperGrid}>
@@ -204,7 +210,7 @@ function FixedPaperCard({paper}: {paper: PaperCardView}) {
             {paper.meta}
           </Text>
         </HStack>
-        <Heading level={2}>{paper.title}</Heading>
+        <Heading level={3}>{paper.title}</Heading>
         {problem ? (
           <Text color="secondary" type="supporting">
             {problem}
@@ -241,7 +247,11 @@ function SeriesTab({series}: {series: SeriesView[]}) {
     <Stack gap={5}>
       <Text color="secondary">{t('seriesExplain')}</Text>
       {series.length === 0 ? (
-        <EmptyState title={t('empty.series.title')} description={t('empty.series.body')} />
+        <EmptyState
+          icon={<CalendarRange size={32} aria-hidden="true" />}
+          title={t('empty.series.title')}
+          description={t('empty.series.body')}
+        />
       ) : (
         series.map((entry) => (
           <Stack key={entry.id} gap={3}>

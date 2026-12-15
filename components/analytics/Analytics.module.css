@@ -14,7 +14,9 @@
 .grid5 {
   display: grid;
   gap: var(--spacing-4);
-  align-items: start;
+  /* Cards in a row share one height, so a row of tiles reads as a row
+   * rather than a skyline (D-120). */
+  align-items: stretch;
 }
 
 .grid2 {
@@ -80,7 +82,10 @@
 /* The design's muted line on the dark card. --color-text-secondary is tuned
  * for the light surface and disappears here. */
 .heroMuted {
-  color: var(--color-border-emphasized);
+  /* Mixed from the card's own pair, so it stays readable whichever way the
+   * accent flips: on the light theme's near-black card and on the light card
+   * the same tokens give in dark mode (D-120). */
+  color: color-mix(in srgb, var(--color-on-accent) 78%, var(--color-accent));
 }
 
 /*
@@ -95,7 +100,7 @@
 .heroTrack {
   height: 8px;
   border-radius: var(--radius-full);
-  background: var(--color-text-secondary);
+  background: color-mix(in srgb, var(--color-on-accent) 28%, var(--color-accent));
   overflow: hidden;
 }
 
@@ -450,6 +455,13 @@
   color: var(--color-text-primary);
 }
 
+/* The same 44px phone floor the Astryx controls beside it get (D-120). */
+@media (max-width: 767px) {
+  .dateInput {
+    min-height: 44px;
+  }
+}
+
 /* --- Home greeting (v2 §1.1) ---------------------------------------------
  * No card and no border: generous space above and below is what sets it
  * apart. On a phone it steps down to display-3, which fits a typical first
@@ -478,5 +490,33 @@
   .greetingTitle {
     font-size: var(--text-display-3-size, var(--font-size-3xl));
     line-height: var(--text-display-3-leading, 1.25);
+  }
+}
+
+/* --- Result rows (search) -----------------------------------------------
+ * One row per hit inside a single card: the text on the left, its action on
+ * the right, a hairline between rows (D-120). */
+
+.resultRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+  padding: var(--spacing-3) var(--spacing-4);
+}
+
+.resultRow + .resultRow {
+  border-top: 1px solid var(--color-border);
+}
+
+.resultRow > :last-child {
+  flex: none;
+}
+
+@media (max-width: 767px) {
+  .resultRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--spacing-2);
   }
 }

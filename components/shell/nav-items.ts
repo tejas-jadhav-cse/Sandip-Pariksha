@@ -41,6 +41,12 @@ export interface NavItem {
   labelKey: string;
   href: string;
   icon: LucideIcon;
+  /**
+   * Other path prefixes that belong to this destination. The chapter pages
+   * live under /s/syllabus but are reached from "Syllabus & roadmaps", so
+   * without this a student reading a chapter saw "Home" highlighted.
+   */
+  alsoMatches?: readonly string[];
 }
 
 export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
@@ -49,7 +55,7 @@ export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
     // No separate "Syllabus" item: its index 308s to the roadmaps (D-103),
     // so the two led to one page. A student reaches a chapter's quick tests
     // from that chapter's roadmap.
-    {labelKey: 'roadmap', href: '/s/roadmap', icon: Map},
+    {labelKey: 'roadmap', href: '/s/roadmap', icon: Map, alsoMatches: ['/s/syllabus']},
     // Practice is its own item: untimed, answers at once. Tests are timed
     // papers in the exam screen (v2 §3).
     {labelKey: 'practice', href: '/s/practice', icon: PencilLine},
@@ -89,7 +95,7 @@ export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
 /** Mobile bottom tabs for students (spec §12.2). */
 export const STUDENT_MOBILE_TABS: readonly NavItem[] = [
   {labelKey: 'home', href: '/s', icon: House},
-  {labelKey: 'learn', href: '/s/roadmap', icon: Map},
+  {labelKey: 'learn', href: '/s/roadmap', icon: Map, alsoMatches: ['/s/syllabus']},
   {labelKey: 'practice', href: '/s/practice', icon: PencilLine},
   // 'progressTab', not 'progress': a tab is four thumb-widths wide and the
   // sidebar's 'My progress' does not fit in one.
@@ -102,11 +108,13 @@ export const STUDENT_MOBILE_TABS: readonly NavItem[] = [
  * matches exactly.
  */
 export function selectedHref(items: readonly NavItem[], pathname: string): string | undefined {
-  let best: NavItem | undefined;
+  let best: {href: string; length: number} | undefined;
   for (const item of items) {
-    const matches = pathname === item.href || pathname.startsWith(`${item.href}/`);
-    if (!matches) continue;
-    if (!best || item.href.length > best.href.length) best = item;
+    for (const prefix of [item.href, ...(item.alsoMatches ?? [])]) {
+      const matches = pathname === prefix || pathname.startsWith(`${prefix}/`);
+      if (!matches) continue;
+      if (!best || prefix.length > best.length) best = {href: item.href, length: prefix.length};
+    }
   }
   return best?.href;
 }

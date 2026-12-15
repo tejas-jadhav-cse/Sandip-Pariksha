@@ -12,6 +12,7 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import {Search as SearchIcon, SearchX} from 'lucide-react';
 import styles from './Analytics.module.css';
 
 /**
@@ -91,11 +92,20 @@ export function SearchScreen({view}: {view: SearchView}) {
       </HStack>
 
       {view.query.length < 2 ? (
-        <EmptyState title={t('startTitle')} description={t('startBody')} />
+        <EmptyState
+          icon={<SearchIcon size={32} aria-hidden="true" />}
+          title={t('startTitle')}
+          description={t('startBody')}
+        />
       ) : view.concepts.length + view.notes.length + view.roadmaps.length === 0 ? (
-        <EmptyState title={t('noneTitle', {query: view.query})} description={t('noneBody')} />
+        <EmptyState
+          icon={<SearchX size={32} aria-hidden="true" />}
+          title={t('noneTitle', {query: view.query})}
+          description={t('noneBody')}
+        />
       ) : (
-        <Stack gap={4}>
+        <Stack gap={5}>
+          {/* Counts only, so all one colour (D-120). */}
           <HStack gap={2} wrap="wrap">
             <Badge
               variant="neutral"
@@ -103,71 +113,74 @@ export function SearchScreen({view}: {view: SearchView}) {
                 count: view.concepts.length + view.notes.length + view.roadmaps.length,
               })}
             />
-            <Badge variant="info" label={t('countConcepts', {count: view.concepts.length})} />
-            <Badge variant="purple" label={t('countNotes', {count: view.notes.length})} />
-            <Badge variant="green" label={t('countRoadmaps', {count: view.roadmaps.length})} />
+            <Badge variant="neutral" label={t('countConcepts', {count: view.concepts.length})} />
+            <Badge variant="neutral" label={t('countNotes', {count: view.notes.length})} />
+            <Badge variant="neutral" label={t('countRoadmaps', {count: view.roadmaps.length})} />
           </HStack>
 
+          {/* Each kind of hit is one list in one card — rows, not a card per
+              hit — with its action on the right (D-120). */}
           {view.roadmaps.length > 0 ? (
-            <Stack gap={3}>
+            <Stack gap={2}>
               <span className={styles.kpiLabel}>{t('roadmaps')}</span>
-              {view.roadmaps.map((hit) => (
-                <Card key={`${hit.assetId}-${hit.x}-${hit.y}`} padding={4}>
-                  <Stack gap={2}>
-                    <Text type="supporting" color="secondary">
-                      {[hit.roadmapTitle, ...hit.trail].join(' · ')}
-                    </Text>
-                    <Heading level={3}>{hit.label}</Heading>
-                    <HStack gap={2} wrap="wrap">
-                      <Button
-                        as={Link}
-                        // The viewer reads these and opens looking at it.
-                        href={`/s/roadmap/${hit.assetId}?x=${Math.round(hit.x)}&y=${Math.round(hit.y)}&w=${Math.round(hit.w)}&h=${Math.round(hit.h)}`}
-                        label={t('openOnMap')}
-                        size="sm"
-                      />
-                    </HStack>
-                  </Stack>
-                </Card>
-              ))}
+              <Card padding={0}>
+                {view.roadmaps.map((hit) => (
+                  <div key={`${hit.assetId}-${hit.x}-${hit.y}`} className={styles.resultRow}>
+                    <Stack gap={0}>
+                      <Text weight="semibold">{hit.label}</Text>
+                      <Text type="supporting" color="secondary">
+                        {[hit.roadmapTitle, ...hit.trail].join(' · ')}
+                      </Text>
+                    </Stack>
+                    <Button
+                      as={Link}
+                      // The viewer reads these and opens looking at it.
+                      href={`/s/roadmap/${hit.assetId}?x=${Math.round(hit.x)}&y=${Math.round(hit.y)}&w=${Math.round(hit.w)}&h=${Math.round(hit.h)}`}
+                      label={t('openOnMap')}
+                      size="sm"
+                      variant="secondary"
+                    />
+                  </div>
+                ))}
+              </Card>
             </Stack>
           ) : null}
 
           {view.concepts.length > 0 ? (
-            <Stack gap={3}>
+            <Stack gap={2}>
               <span className={styles.kpiLabel}>{t('concepts')}</span>
-              {view.concepts.map((concept) => (
-                <Card key={concept.code} padding={4}>
-                  <Stack gap={2}>
-                    <Text type="supporting" color="secondary">
-                      {t('conceptWhere', {
-                        chapter: concept.chapterName,
-                        topic: concept.topicNumber,
-                      })}
-                    </Text>
-                    <Heading level={3}>{concept.name}</Heading>
-                    {concept.summary ? <Text color="secondary">{concept.summary}</Text> : null}
-                    <HStack gap={2} wrap="wrap">
-                      <Button
-                        as={Link}
-                        href={`/s/syllabus/${concept.chapterCode}?concept=${concept.code}`}
-                        size="sm"
-                        variant="secondary"
-                        label={t('open')}
-                      />
-                    </HStack>
-                  </Stack>
-                </Card>
-              ))}
+              <Card padding={0}>
+                {view.concepts.map((concept) => (
+                  <div key={concept.code} className={styles.resultRow}>
+                    <Stack gap={0}>
+                      <Text weight="semibold">{concept.name}</Text>
+                      <Text type="supporting" color="secondary">
+                        {t('conceptWhere', {
+                          chapter: concept.chapterName,
+                          topic: concept.topicNumber,
+                        })}
+                      </Text>
+                      {concept.summary ? <Text color="secondary">{concept.summary}</Text> : null}
+                    </Stack>
+                    <Button
+                      as={Link}
+                      href={`/s/syllabus/${concept.chapterCode}?concept=${concept.code}`}
+                      size="sm"
+                      variant="secondary"
+                      label={t('open')}
+                    />
+                  </div>
+                ))}
+              </Card>
             </Stack>
           ) : null}
 
           {view.notes.length > 0 ? (
-            <Stack gap={3}>
+            <Stack gap={2}>
               <span className={styles.kpiLabel}>{t('notes')}</span>
-              {view.notes.map((note) => (
-                <Card key={note.id} padding={4}>
-                  <HStack gap={3} hAlign="between" vAlign="center" wrap="wrap">
+              <Card padding={0}>
+                {view.notes.map((note) => (
+                  <div key={note.id} className={styles.resultRow}>
                     <Text weight="semibold">{note.title}</Text>
                     {note.chapterCode ? (
                       <Button
@@ -178,9 +191,9 @@ export function SearchScreen({view}: {view: SearchView}) {
                         label={t('open')}
                       />
                     ) : null}
-                  </HStack>
-                </Card>
-              ))}
+                  </div>
+                ))}
+              </Card>
             </Stack>
           ) : null}
         </Stack>

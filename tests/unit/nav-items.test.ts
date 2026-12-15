@@ -16,6 +16,10 @@ describe('selectedHref', () => {
     expect(selectedHref(student, '/s/tests/build')).toBe('/s/tests');
   });
 
+  it('selects the item a page belongs to through alsoMatches', () => {
+    expect(selectedHref(student, '/s/syllabus/SCI-3')).toBe('/s/roadmap');
+  });
+
   it('returns nothing for a path outside the role area', () => {
     expect(selectedHref(student, '/f/students')).toBeUndefined();
   });
