@@ -15,12 +15,10 @@ test.describe('M0 scaffold', () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
-  test('the sign-in page renders the hero and the form', async ({page}) => {
+  test('the sign-in page renders the login card', async ({page}) => {
     await page.goto('/login');
 
-    await expect(
-      page.getByRole('heading', {name: 'Practise IT the way the board tests it.'}),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', {name: 'Sign in', level: 1})).toBeVisible();
     // Astryx appends the "Required" marker to the accessible name.
     await expect(page.getByRole('textbox', {name: /PRN or faculty ID/})).toBeVisible();
     await expect(page.getByRole('textbox', {name: /^Password/})).toBeVisible();

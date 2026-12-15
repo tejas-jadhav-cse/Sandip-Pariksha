@@ -2,7 +2,10 @@ import type {Metadata} from 'next';
 import {redirect} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {Badge} from '@astryxdesign/core/Badge';
+import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
+import {Center} from '@astryxdesign/core/Center';
+import {Divider} from '@astryxdesign/core/Divider';
 import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
@@ -10,7 +13,6 @@ import {BrandMark} from '@/components/BrandMark';
 import {LanguageSwitcher} from '@/components/LanguageSwitcher';
 import {FormBanner} from '@/components/auth/FormBanner';
 import {SignInForm} from '@/components/auth/SignInForm';
-import {Link as AstryxLink} from '@astryxdesign/core/Link';
 import {getCurrentUser} from '@/lib/auth/current-user';
 import {homePathFor} from '@/lib/rbac';
 import styles from './page.module.css';
@@ -18,8 +20,11 @@ import styles from './page.module.css';
 export const metadata: Metadata = {title: 'Sign in'};
 
 /**
- * Students and faculty sign in here (design/Login.dc.html, LoginMobile).
- * The super admin has a separate, unlinked page at /sa/login (spec §12.1).
+ * Students and faculty sign in here. The layout follows the Astryx
+ * `login-card` template: one centred column with the college lockup, a card
+ * holding the form, an "or" divider leading to the test-code entry, and a
+ * footnote (DECISIONS.md D-119). The super admin has a separate, unlinked
+ * page at /sa/login (spec §12.1).
  *
  * `?next=` is set by the route guards so a deep link survives the detour
  * through sign-in; `?error=blocked` is how `requireUser` reports an account
@@ -41,96 +46,48 @@ export default async function LoginPage({
   const t = await getTranslations('login');
   const tCommon = await getTranslations('common');
 
-  const stats = [
-    {value: t('stat1Value'), label: t('stat1Label')},
-    {value: t('stat2Value'), label: t('stat2Label')},
-    {value: t('stat3Value'), label: t('stat3Label')},
-  ];
-
   return (
-    <Stack as="main" className={styles.page}>
-      <Stack className={styles.hero} justify="between">
-        <BrandMark title={tCommon('university')} subtitle={tCommon('college')} />
-
-        <Stack gap={5} maxWidth={520}>
-          <HStack className={styles.desktopOnly}>
-            <Badge variant="neutral" label={tCommon('subjectBadge')} />
-          </HStack>
-
-          <Heading level={1} type="display-1" color="inherit" className={styles.headline}>
-            {t('heroHeadline')}
-          </Heading>
-
-          <Text color="secondary" display="block" className={styles.desktopOnly} size="lg">
-            {t('heroSubtitle')}
-          </Text>
-          <Text color="secondary" display="block" className={styles.compactOnly}>
-            {t('heroSubtitleCompact')}
-          </Text>
-
-          <Stack className={`${styles.statTiles} ${styles.desktopOnly}`}>
-            {stats.map((stat) => (
-              <Stack key={stat.label} className={styles.statTile} gap={0}>
-                <Text size="2xl" weight="semibold" display="block">
-                  {stat.value}
-                </Text>
-                <Text type="supporting" color="secondary" display="block">
-                  {stat.label}
-                </Text>
-              </Stack>
-            ))}
-          </Stack>
+    <Center role="main" axis="both" padding={6} className={styles.page}>
+      <Stack gap={5} hAlign="center" className={styles.column}>
+        <Stack gap={3} hAlign="center">
+          <BrandMark title={tCommon('university')} subtitle={tCommon('college')} />
+          <Badge variant="neutral" label={tCommon('subjectBadge')} />
         </Stack>
 
-        <Text type="supporting" color="secondary" display="block" className={styles.desktopOnly}>
-          {t('heroFooter')}
-        </Text>
-      </Stack>
-
-      <Stack className={styles.formSide}>
-        <Stack className={styles.cardWrap}>
-          <Card padding={0} elevation="med">
-            <Stack className={styles.cardBody}>
-              <HStack justify="between" vAlign="center" gap={3}>
-                <Heading level={2}>{t('cardTitle')}</Heading>
-                <LanguageSwitcher />
-              </HStack>
-
-              <Text color="secondary" display="block" className={styles.desktopOnly}>
+        <Card padding={8} width="100%" className={styles.card}>
+          <Stack gap={5}>
+            <Stack gap={1} hAlign="center">
+              <Heading level={1}>{t('cardTitle')}</Heading>
+              <Text color="secondary" size="sm" display="block" className={styles.centred}>
                 {t('cardSubtitle')}
               </Text>
-
-              {error === 'blocked' ? (
-                <FormBanner title={t('blockedTitle')} description={t('blocked')} />
-              ) : null}
-
-              <SignInForm next={next} />
-
-              {/* v2 §5: a student arriving with a code goes to the code box. */}
-              <AstryxLink href="/join">{t('haveCode')}</AstryxLink>
-
-              <Stack className={styles.helpBox}>
-                <Text type="supporting" color="secondary" display="block">
-                  {t('help')}
-                </Text>
-              </Stack>
-
-              <Text
-                type="supporting"
-                color="secondary"
-                display="block"
-                className={styles.desktopOnly}
-              >
-                {t('footerNote')}
-              </Text>
             </Stack>
-          </Card>
-        </Stack>
-      </Stack>
 
-      <Text type="supporting" color="secondary" display="block" className={styles.mobileFooter}>
-        {t('mobileFooter')}
-      </Text>
-    </Stack>
+            {error === 'blocked' ? (
+              <FormBanner title={t('blockedTitle')} description={t('blocked')} />
+            ) : null}
+
+            <SignInForm next={next} />
+
+            <Divider label={t('or')} />
+
+            {/* v2 §5: a student arriving with a code goes to the code box. */}
+            <Button href="/join" variant="secondary" size="lg" width="100%" label={t('haveCode')} />
+
+            <Text type="supporting" color="secondary" display="block" className={styles.centred}>
+              {t('help')}
+            </Text>
+          </Stack>
+        </Card>
+
+        <HStack gap={3} vAlign="center" justify="center" wrap="wrap">
+          <LanguageSwitcher />
+        </HStack>
+
+        <Text type="supporting" color="secondary" display="block" className={styles.centred}>
+          {t('footerNote')} {t('mobileFooter')}
+        </Text>
+      </Stack>
+    </Center>
   );
 }

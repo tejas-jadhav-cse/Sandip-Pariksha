@@ -23,16 +23,6 @@
     "signOutBodyStaff": "You'll need your login ID and password to sign in again."
   },
   "login": {
-    "heroHeadline": "Practise IT the way the board tests it.",
-    "heroSubtitle": "Chapter notes, mind maps, concept tests and full mock papers in the exact HSC online-exam format, for 12th Science and 12th Commerce.",
-    "heroSubtitleCompact": "HSC Information Technology · XII Science and Commerce",
-    "stat1Value": "80",
-    "stat1Label": "marks, board pattern",
-    "stat2Value": "Q1–Q8",
-    "stat2Label": "every question type",
-    "stat3Value": "2 h 30",
-    "stat3Label": "timed mock tests",
-    "heroFooter": "Maharashtra State Board pattern · XII Science and XII Commerce · XI coming soon",
     "cardTitle": "Sign in",
     "cardSubtitle": "Students use their PRN. Faculty use their faculty ID.",
     "loginIdLabel": "PRN or faculty ID",
@@ -52,7 +42,8 @@
     "rateLimited": "Wait a minute before trying again.",
     "blockedTitle": "This account is blocked",
     "blocked": "Ask your IT teacher to unblock it.",
-    "haveCode": "Have a test code?"
+    "haveCode": "Have a test code?",
+    "or": "or"
   },
   "superAdminLogin": {
     "appSubtitle": "System administration",

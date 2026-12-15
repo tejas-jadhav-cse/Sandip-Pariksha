@@ -1,127 +1,28 @@
-/* Sign-in screen — matches design/Login.dc.html (1440) and
- * design/LoginMobile.dc.html (390). Astryx tokens only. */
+/* Sign-in screen — Astryx `login-card` template layout (DECISIONS.md D-119).
+ * Astryx tokens only. */
 
 .page {
   min-height: 100dvh;
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
+  box-sizing: border-box;
   background: var(--color-background-body);
 }
 
-/* The hero is a dark surface inside a light app. Astryx tokens are
- * light-dark() tuples, so flipping color-scheme resolves every token below to
- * its dark value — no hard-coded hex (DECISIONS.md D-14). */
-.hero {
-  color-scheme: dark;
-  flex: 1 1 520px;
-  box-sizing: border-box;
-  min-height: 420px;
-  background: var(--color-background-body);
-  color: var(--color-text-primary);
-  padding: var(--spacing-12) calc(var(--spacing-12) + var(--spacing-2));
-  gap: var(--spacing-12);
-}
-
-.headline {
-  font-weight: var(--font-weight-normal);
-}
-
-.statTiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--spacing-3);
-  margin-top: var(--spacing-2);
-}
-
-.statTile {
-  background: var(--color-neutral);
-  border-radius: var(--radius-container);
-  padding: var(--spacing-4);
-}
-
-.formSide {
-  flex: 1 1 480px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--spacing-12) var(--spacing-6);
-}
-
-.cardWrap {
+/* Cap the column at 400px but let it shrink on narrow screens. */
+.column {
   width: 100%;
   max-width: 400px;
 }
 
-.cardBody {
-  padding: var(--spacing-8);
-  gap: var(--spacing-5);
+.card {
+  box-sizing: border-box;
 }
 
-.helpBox {
-  padding: var(--spacing-3);
-  border-radius: var(--radius-element);
-  background: var(--color-background-body);
+.centred {
+  text-align: center;
 }
 
-/* Shown only on the compact layout. */
-.compactOnly {
-  display: none;
-}
-
-.mobileFooter {
-  display: none;
-}
-
-/* Below the wrap point the two panels stack: the hero becomes a header block
- * and the card lifts over it (design/LoginMobile.dc.html). */
-@media (max-width: 999px) {
-  .page {
-    flex-direction: column;
-    flex-wrap: nowrap;
-  }
-
-  .hero {
-    flex: none;
-    min-height: 0;
-    padding: var(--spacing-12) var(--spacing-6) calc(var(--spacing-12) + var(--spacing-4));
-    gap: var(--spacing-4);
-  }
-
-  .headline {
-    font-size: var(--font-size-3xl);
-    line-height: 1.2;
-  }
-
-  .formSide {
-    flex: none;
-    align-items: flex-start;
-    padding: 0 var(--spacing-4);
-  }
-
-  .cardWrap {
-    max-width: none;
-    margin-top: calc(var(--spacing-9) * -1);
-  }
-
-  .cardBody {
+@media (max-width: 480px) {
+  .card {
     padding: var(--spacing-6) var(--spacing-5);
-    gap: var(--spacing-4);
-  }
-
-  .desktopOnly {
-    display: none;
-  }
-
-  .compactOnly {
-    display: block;
-  }
-
-  .mobileFooter {
-    display: block;
-    margin-top: auto;
-    padding: var(--spacing-5) var(--spacing-6);
-    text-align: center;
   }
 }

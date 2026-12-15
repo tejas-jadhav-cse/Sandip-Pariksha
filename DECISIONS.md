@@ -2252,3 +2252,18 @@ it has not sent before, and the server adds them to the session.
 were wrong — they read the attempt's own answers, not a list.
 
 Menu: Home · Syllabus & roadmaps · Practice · Tests · Live exam · My progress.
+
+## D-119 — the sign-in page uses the Astryx login-card layout
+
+By owner request (15 Dec 2026) `/login` follows the Astryx `login-card`
+template instead of design/Login.dc.html's split hero. One centred column,
+at most 400px wide: college lockup and subject badge, a card with a centred
+"Sign in" heading and subtitle, the PRN / faculty ID form, an "or" divider,
+a secondary "Have a test code?" button to `/join`, and the forgot-password
+help. The language switch and the "desktop for exams" note sit under the
+card. The hero headline, subtitle and three stat tiles are gone, with their
+message keys. The template's social sign-in buttons and sign-up link do not
+apply here (accounts are issued by faculty) and are left out.
+
+`/sa/login` already had this shape (a centred card on a dark page) and is
+unchanged.
