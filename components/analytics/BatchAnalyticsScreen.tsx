@@ -11,6 +11,7 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
+import {Users} from 'lucide-react';
 import styles from './Analytics.module.css';
 import {Columns} from './Chart';
 
@@ -68,7 +69,11 @@ export function BatchAnalyticsScreen({view}: {view: BatchAnalyticsView}) {
       </HStack>
 
       {!view.selectedId ? (
-        <EmptyState title={t('pickTitle')} description={t('pickBody')} />
+        <EmptyState
+          icon={<Users size={32} aria-hidden="true" />}
+          title={t('pickTitle')}
+          description={t('pickBody')}
+        />
       ) : (
         <>
           <div className={styles.grid3}>

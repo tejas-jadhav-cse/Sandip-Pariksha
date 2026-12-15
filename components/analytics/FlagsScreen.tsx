@@ -13,6 +13,7 @@ import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import {ShieldCheck} from 'lucide-react';
 import styles from './Analytics.module.css';
 
 /**
@@ -118,7 +119,11 @@ export function FlagsScreen({
       </HStack>
 
       {view.rows.length === 0 ? (
-        <EmptyState title={t('noneTitle')} description={t('noneBody')} />
+        <EmptyState
+          icon={<ShieldCheck size={32} aria-hidden="true" />}
+          title={t('noneTitle')}
+          description={t('noneBody')}
+        />
       ) : (
         <Card padding={0}>
           <div className={styles.tableScroll}>

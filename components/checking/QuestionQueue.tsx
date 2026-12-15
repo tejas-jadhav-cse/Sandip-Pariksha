@@ -11,6 +11,7 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
+import {ClipboardCheck} from 'lucide-react';
 import styles from './Checking.module.css';
 import type {FilterOptionsView, QuestionRowView} from './types';
 
@@ -93,45 +94,52 @@ export function QuestionQueue({
       </HStack>
 
       {rows.length === 0 ? (
-        <EmptyState title={t('emptyTitle')} description={t('emptyBody')} />
+        <EmptyState
+          icon={<ClipboardCheck size={32} aria-hidden="true" />}
+          title={t('emptyTitle')}
+          description={t('emptyBody')}
+        />
       ) : (
         <Stack gap={3}>
           <Text color="secondary">
             {pending > 0 ? t('queueSubtitle', {count: pending}) : t('queueClear')}
           </Text>
 
-          {rows.map((row) => (
-            <Card key={row.questionId} padding={5}>
-              <HStack gap={4} vAlign="center" hAlign="between" wrap="wrap">
-                <Stack gap={1} className={styles.questionCell}>
-                  <HStack gap={2} vAlign="center" wrap="wrap">
-                    <Badge variant="neutral" label={row.section} />
-                    <Text type="supporting" color="secondary">
-                      {t('questionMeta', {
-                        chapter: row.chapterName,
-                        marks: row.marks,
-                        papers: row.papers,
-                      })}
-                    </Text>
-                  </HStack>
-                  <Text weight="semibold">{row.preview}</Text>
-                </Stack>
+          {/* One list, a row per question — not a card each (D-120). */}
+          <Card padding={0}>
+            {rows.map((row) => (
+              <div key={row.questionId} className={styles.queueRow}>
+                <HStack gap={4} vAlign="center" hAlign="between" wrap="wrap">
+                  <Stack gap={1} className={styles.questionCell}>
+                    <HStack gap={2} vAlign="center" wrap="wrap">
+                      <Badge variant="neutral" label={row.section} />
+                      <Text type="supporting" color="secondary">
+                        {t('questionMeta', {
+                          chapter: row.chapterName,
+                          marks: row.marks,
+                          papers: row.papers,
+                        })}
+                      </Text>
+                    </HStack>
+                    <Text weight="semibold">{row.preview}</Text>
+                  </Stack>
 
-                <HStack gap={3} vAlign="center">
-                  <Text type="supporting" color={row.pending === 0 ? 'secondary' : 'primary'}>
-                    {row.pending === 0 ? t('allChecked') : t('answersLeft', {count: row.pending})}
-                  </Text>
-                  <Button
-                    as={Link}
-                    href={`/f/checking/q/${row.questionId}${row.pending === 0 ? '?review=1' : ''}`}
-                    variant={row.pending > 0 ? 'primary' : 'secondary'}
-                    size="sm"
-                    label={row.pending > 0 ? t('check') : t('review')}
-                  />
+                  <HStack gap={3} vAlign="center">
+                    <Text type="supporting" color={row.pending === 0 ? 'secondary' : 'primary'}>
+                      {row.pending === 0 ? t('allChecked') : t('answersLeft', {count: row.pending})}
+                    </Text>
+                    <Button
+                      as={Link}
+                      href={`/f/checking/q/${row.questionId}${row.pending === 0 ? '?review=1' : ''}`}
+                      variant="secondary"
+                      size="sm"
+                      label={row.pending > 0 ? t('check') : t('review')}
+                    />
+                  </HStack>
                 </HStack>
-              </HStack>
-            </Card>
-          ))}
+              </div>
+            ))}
+          </Card>
         </Stack>
       )}
     </Stack>

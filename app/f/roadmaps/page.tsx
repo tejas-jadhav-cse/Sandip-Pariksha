@@ -5,6 +5,7 @@ import {prisma} from '@/lib/prisma';
 import {roadmapBoard} from '@/lib/roadmaps/faculty';
 import {structureContext} from '@/lib/structure/context';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
+import {Network} from 'lucide-react';
 
 /**
  * Putting roadmaps up (M10A §7).
@@ -72,6 +73,7 @@ export default async function RoadmapsPage({
 
   return (
     <EmptyState
+      icon={<Network size={32} aria-hidden="true" />}
       title="No subject to put roadmaps against"
       description="Add a course and a subject under Structure first."
     />

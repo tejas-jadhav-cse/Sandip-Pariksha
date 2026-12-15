@@ -172,3 +172,19 @@
   flex: 999 1 420px;
   min-width: 0;
 }
+
+/* One row per question in the by-question queue, a hairline between rows
+ * (D-120). */
+.queueRow {
+  padding: var(--spacing-4) var(--spacing-5);
+}
+
+.queueRow + .queueRow {
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 767px) {
+  .queueRow {
+    padding: var(--spacing-3) var(--spacing-4);
+  }
+}

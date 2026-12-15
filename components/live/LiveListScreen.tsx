@@ -7,6 +7,7 @@ import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
+import {RadioTower} from 'lucide-react';
 import type {LiveExamRow} from '@/lib/live/service';
 import styles from './Live.module.css';
 
@@ -41,7 +42,11 @@ export async function LiveListScreen({exams}: {exams: LiveExamRow[]}) {
       </HStack>
 
       {exams.length === 0 ? (
-        <EmptyState title={t('emptyTitle')} description={t('emptyBody')} />
+        <EmptyState
+          icon={<RadioTower size={32} aria-hidden="true" />}
+          title={t('emptyTitle')}
+          description={t('emptyBody')}
+        />
       ) : (
         <Stack gap={3}>
           {exams.map((exam) => (

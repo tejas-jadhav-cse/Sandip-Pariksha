@@ -7,6 +7,7 @@ import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
+import {ClipboardCheck} from 'lucide-react';
 import type {QueuePaper, QueueQuestion} from '@/lib/checking/service';
 import styles from './Checking.module.css';
 
@@ -40,7 +41,11 @@ export async function QueueScreen({
       </Stack>
 
       {papers.length === 0 ? (
-        <EmptyState title={t('emptyTitle')} description={t('emptyBody')} />
+        <EmptyState
+          icon={<ClipboardCheck size={32} aria-hidden="true" />}
+          title={t('emptyTitle')}
+          description={t('emptyBody')}
+        />
       ) : (
         <Stack gap={4}>
           {papers.map((paper) => (

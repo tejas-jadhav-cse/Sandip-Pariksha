@@ -13,6 +13,7 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {Link as AstryxLink} from '@astryxdesign/core/Link';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
+import {CircleCheck} from 'lucide-react';
 import {recheckAction, saveMarkAction} from '@/app/f/checking/actions';
 import styles from './Checking.module.css';
 import type {CheckingScreenProps} from './types';
@@ -284,6 +285,7 @@ export function CheckingScreen({view}: CheckingScreenProps) {
           ) : (
             <Card padding={6}>
               <EmptyState
+                icon={<CircleCheck size={32} aria-hidden="true" />}
                 title={view.lockedBy ? t('allLockedTitle') : t('doneTitle')}
                 description={
                   view.lockedBy
