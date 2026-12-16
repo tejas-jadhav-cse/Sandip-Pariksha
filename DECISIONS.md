@@ -2317,3 +2317,59 @@ tokens only; the exam palette's five colours (spec §10.3) are untouched.
 
 Before/after screenshots are produced by `pnpm polish:shots <area> <phase>`
 into `design/polish/` (gitignored: some 400 JPEGs do not belong in history).
+
+## D-121 — the student Home, redesigned around one first look
+
+Owner brief of 16 Dec 2026 ("Student Home: UI/UX redesign"), Home only.
+
+**Rationale, element by element** (the principle that decided it in brackets):
+
+| Element on Home before | Decision | Why |
+|---|---|---|
+| Greeting (display-2) | Keep, restyle to display-1 (display-3 on a phone) | The eye lands here first [F-pattern, hierarchy] |
+| Class line + streak | Keep; the streak becomes a calm Token | Progress shown positively, no guilt [goal-gradient] |
+| "HSC IT online exam on … · keep going" / "date will appear here" | Merge into the countdown Token beside the greeting; nothing at all when no date | A number motivates more than a date; no placeholder space [goal-gradient, low load] |
+| Search bar | Keep, under the greeting | A tool, not the main action; neutral so it does not compete [Von Restorff] |
+| Live exam hero (dark card) | Keep, restyle as a neutral card with a status badge; its "Open lobby" becomes the one accent on the page when it exists, and the bento tile then drops its tint | One standout per view; a live exam outranks practice [Von Restorff, hierarchy] |
+| (new) Quick start bento | Add: one large accent-tinted tile + two neutral ones | At most three big actions, big targets for the main one [Hick, Fitts, Von Restorff] |
+| Readiness ring, Average full mock, Tests taken (three cards) | Merge into one "Your progress" card | One chunk of three related numbers [Miller, proximity] |
+| Activity map card | Keep, move below the actions | Detail, not an action [hierarchy] |
+| Test series card | Keep, pair with Weak concepts | Both answer "what next?" [proximity] |
+| Weak concepts card | Keep; its eyebrow becomes the section heading | Same kind of item looks the same [similarity] |
+| Syllabus progress, Recent results | Keep, last, side by side | Reference detail [hierarchy] |
+| (new) Notes rail | Add, closed by default | Shown only when asked [progressive disclosure] |
+
+Every section title is one H2 style; sections are separated by one large gap
+(`--spacing-8`) and are internally tight (`--spacing-3`), with no rules.
+
+**Decisions taken while building**
+
+- **Countdown source.** `board.examDate` already exists as one super-admin
+  setting, so no new field was added. It is one date for everyone, which is
+  right while only Std 12 is live (Std 11 sees "Coming soon" on Home). Days
+  are counted by the Kolkata calendar (`lib/analytics/countdown.ts`), 0 on
+  the day itself ("all the best"), and nothing once it has passed.
+- **Accent.** The large tile uses `--color-accent-muted` with an accent icon
+  box; inside it, secondary text is lifted to primary because it fell under
+  AA on the tint in dark mode. The small tiles use muted palette tones
+  (`--color-background-blue/green`) for their icon boxes only.
+- **Tiles are single links** (a stretched title link) so the chapter chips
+  inside the large tile stay their own links: no link nested in a link.
+- **Notes are browser-only.** `localStorage`, one key per student
+  (`lms.notes.v1.<userId>`, rail state `lms.notes.rail.v1.<userId>`). No
+  model, migration, route, action, Redis key or analytics event. Not synced;
+  kept on sign-out; "Clear all notes" in the rail menu. If storage throws or
+  will not keep a value, the board works in memory and says so. 100 notes,
+  200 characters each.
+- **Notes layout.** Rail (300 px, folds to a 48 px strip) from 1280 px;
+  Astryx Drawer from the right on tablet; floating button + Astryx
+  BottomSheet (85 dvh, with its drag handle) on a phone. Which one shows is
+  CSS only, so server and client renders agree.
+- **Dragging** follows the Astryx kanban-board template's pointer pattern
+  (group and slot resolved from the pointer, a dashed landing box) for mouse
+  and pen. Touch does not drag — it would fight the sheet's scroll — and uses
+  the "Move or label" menu, which is also the keyboard path (Move to …, Move
+  up/down, label colour). The template itself was read from the CLI's printed
+  source; no scratch copy was written into the repo.
+- **Tests.** `@axe-core/playwright` was added as a dev dependency for the
+  accessibility check.

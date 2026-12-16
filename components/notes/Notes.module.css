@@ -1,0 +1,233 @@
+/* Home's notes rail, drawer and sheet (D-121). Astryx Neutral tokens only. */
+
+/* --- Which container shows at which width --------------------------------
+ * The rail at 1280px and up, the header button (drawer) from 768 to 1279,
+ * the floating button (sheet) below 768. Plain CSS, so the server render and
+ * the first client render always agree. */
+
+.railSlot {
+  display: none;
+}
+
+.headerSlot {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .railSlot {
+    display: block;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .headerSlot {
+    display: block;
+  }
+}
+
+/* --- Desktop rail ------------------------------------------------------- */
+
+.rail,
+.strip {
+  position: sticky;
+  top: 0;
+  max-height: calc(100dvh - 2 * var(--spacing-5));
+  overflow-y: auto;
+  background: var(--color-background-muted);
+  border-radius: var(--radius-container);
+}
+
+.rail {
+  width: 300px;
+  padding: var(--spacing-4);
+}
+
+.strip {
+  width: 48px;
+}
+
+.stripButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-2);
+  width: 100%;
+  padding: var(--spacing-4) 0;
+  border: 0;
+  border-radius: var(--radius-container);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.stripButton:hover {
+  background: var(--color-overlay-hover);
+}
+
+.stripButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.stripCount {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: 20px;
+}
+
+/* --- Phone: the floating button --------------------------------------------
+ * Above the student's bottom tab bar (56px plus the safe area) with room to
+ * spare. */
+
+.fab {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .fab {
+    display: block;
+    position: fixed;
+    right: var(--spacing-4);
+    bottom: calc(56px + var(--spacing-4) + env(safe-area-inset-bottom, 0px));
+    z-index: 21;
+  }
+}
+
+/* --- The board ------------------------------------------------------------ */
+
+.board {
+  min-width: 0;
+}
+
+.group {
+  border-radius: var(--radius-element);
+}
+
+.group[data-drop='true'] {
+  background: var(--color-overlay-hover);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: var(--spacing-1) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+/* A note: a card surface, a thin left edge and a dot in its label colour —
+ * never a fully coloured card (D-121). */
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--spacing-2);
+  padding: var(--spacing-2) var(--spacing-2) var(--spacing-2) var(--spacing-3);
+  background: var(--color-background-card);
+  border-radius: var(--radius-element);
+  border-left: 3px solid var(--note-colour, var(--color-icon-blue));
+  touch-action: pan-y;
+  transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.card[data-label='blue'] {
+  --note-colour: var(--color-icon-blue);
+}
+
+.card[data-label='green'] {
+  --note-colour: var(--color-icon-green);
+}
+
+.card[data-label='yellow'] {
+  --note-colour: var(--color-icon-yellow);
+}
+
+.card[data-label='red'] {
+  --note-colour: var(--color-icon-red);
+}
+
+.card[data-label='purple'] {
+  --note-colour: var(--color-icon-purple);
+}
+
+.card[data-dragging='true'] {
+  z-index: 2;
+  box-shadow: var(--shadow-med);
+  cursor: grabbing;
+  pointer-events: none;
+  transition: none;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 8px;
+  border-radius: var(--radius-full);
+  background: var(--note-colour, var(--color-icon-blue));
+}
+
+.text {
+  grid-column: 2;
+  min-height: var(--size-element-md);
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+.card[data-status='done'] .text {
+  color: var(--color-text-secondary);
+}
+
+.text:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-inner);
+}
+
+.editor {
+  grid-column: 2;
+}
+
+/* Edit, delete and the menu: shown on hover or keyboard focus; always shown
+ * on a device without hover, where there is nothing to reveal them. */
+.actions {
+  grid-column: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-1);
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.card:hover .actions,
+.card:focus-within .actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .actions {
+    opacity: 1;
+  }
+}
+
+/* Where a dragged note will land: a dashed box the height of a short card. */
+.slot {
+  height: var(--size-element-lg);
+  border: 2px dashed var(--color-border-control);
+  border-radius: var(--radius-element);
+}
+
+@media (max-width: 767px) {
+  .text {
+    min-height: 44px;
+  }
+}

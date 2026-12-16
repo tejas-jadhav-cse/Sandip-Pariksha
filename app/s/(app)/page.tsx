@@ -4,6 +4,7 @@ import {studentContext} from '@/lib/attempts/context';
 import {KIND_LABEL, seriesCard, studentHome} from '@/lib/analytics/home';
 import {studentActivity} from '@/lib/analytics/activity';
 import {partOfDay} from '@/lib/analytics/greeting';
+import {daysUntilExam} from '@/lib/analytics/countdown';
 import {accuracyBand} from '@/lib/analytics/readiness';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
 import {StudentHomeScreen} from '@/components/analytics/StudentHomeScreen';
@@ -46,6 +47,7 @@ export default async function StudentHomePage() {
   const day = (value: Date) => format.dateTime(value, {day: 'numeric', month: 'short'});
 
   const view: StudentHomeView = {
+    userId: user.id,
     name: student.fullName.split(' ')[0] ?? '',
     partOfDay: partOfDay(),
     classLine: t('classLine', {
@@ -57,7 +59,7 @@ export default async function StudentHomePage() {
     }),
     streak: activity.streaks.current,
     activity: {grid: activity.grid, activeDays: activity.activeDays, weeks: activity.weeks},
-    examDate: home.examDate || null,
+    examDaysLeft: daysUntilExam(home.examDate),
     readiness: analytics.readiness.score,
     readinessDelta:
       analytics.readinessLastWeek === null
@@ -103,6 +105,8 @@ export default async function StudentHomePage() {
     })),
     chapters: analytics.chapters.map((chapter) => ({
       code: chapter.code,
+      number: chapter.number,
+      title: chapter.name,
       name: `${chapter.number} ${chapter.name}`,
       boardMarks: chapter.boardMarks,
       progress: chapter.progress,

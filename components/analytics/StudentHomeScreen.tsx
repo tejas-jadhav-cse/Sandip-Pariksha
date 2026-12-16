@@ -7,303 +7,400 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {Link as AstryxLink} from '@astryxdesign/core/Link';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
-import {Flame} from 'lucide-react';
+import {Token} from '@astryxdesign/core/Token';
+import {CalendarDays, FileText, Flame, Map as MapIcon, PencilLine} from 'lucide-react';
 import {HomeSearchBar} from '@/components/search/HomeSearchBar';
+import {NotesProvider} from '@/components/notes/NotesProvider';
+import {NotesFab, NotesHeaderButton, NotesRail} from '@/components/notes/NotesPanels';
+import notesStyles from '@/components/notes/Notes.module.css';
 import {ActivityMap} from './ActivityMap';
 import styles from './Analytics.module.css';
+import home from './Home.module.css';
 import {BarRow, Ring} from './Chart';
 import type {StudentHomeView} from './types';
 
 /**
- * The student's home — design/StudentHome.dc.html, and
- * design/StudentHomeMobile.dc.html on a phone.
+ * The student's Home (D-121; design rationale in DECISIONS.md).
  *
- * A server component; the search bar and the activity map's tooltips are
- * the only client islands on it.
+ * Read top to bottom, it is the order a student should look: who and how
+ * long to the exam; search; a live exam if there is one now; three ways to
+ * start (the quick-start bento); how they are doing; what to revise; their
+ * activity; the syllabus and their last results. Notes live beside it in a
+ * rail, closed until opened.
  *
- * v2 §1: a greeting first, as the most prominent text on the page and with
- * no card round it; the search bar, which opens the search pop-up; the
- * activity map. Then the order of urgency: a live exam you can walk into
- * now, how ready you are, what is weak. A card is left out entirely when there is nothing in it — a
- * student with no live exam should not see an empty box telling them so.
+ * Exactly one thing carries the accent on a screen: the large "Practise a
+ * chapter" tile — or, when a live exam is on, that card's "Open lobby".
+ *
+ * A server component. The search bar, the activity map's tooltips and the
+ * notes (browser-only, D-121) are the client islands.
  */
 
 export async function StudentHomeScreen({view}: {view: StudentHomeView}) {
   const t = await getTranslations('home');
-  // Pulled out so TypeScript keeps the narrowing inside the callbacks below.
   const {series, liveExam} = view;
+  // When a live exam is on, its button is the one accent on the page.
+  const isTileAccent = !liveExam;
 
   return (
-    <Stack gap={6} className={styles.page}>
-      {/* --- The greeting: no card, plenty of air (v2 §1.1) -------------- */}
-      <header className={styles.greeting}>
-        <Heading level={1} type="display-2" className={styles.greetingTitle} textWrap="balance">
-          {t(`greeting.${view.partOfDay}`, {name: view.name})}
-        </Heading>
-        <HStack gap={3} vAlign="center" wrap="wrap">
-          <Text color="secondary">{view.classLine}</Text>
-          {view.streak > 0 ? (
-            <HStack gap={1} vAlign="center" className={styles.streak}>
-              <Flame size={16} aria-hidden="true" />
-              <Text weight="medium">{t('streak', {days: view.streak})}</Text>
-            </HStack>
-          ) : null}
-        </HStack>
-        <Text type="supporting" color="secondary">
-          {view.examDate ? t('examOn', {date: view.examDate}) : t('noExamDate')}
-        </Text>
-      </header>
-
-      <HomeSearchBar />
-
-      <Card padding={5}>
-        <Stack gap={3}>
-          <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
-            <Heading level={2}>{t('activity')}</Heading>
-            <AstryxLink href="/s/progress">{t('activityMore')}</AstryxLink>
-          </HStack>
-          <ActivityMap
-            grid={view.activity.grid}
-            activeDays={view.activity.activeDays}
-            weeks={view.activity.weeks}
-          />
-        </Stack>
-      </Card>
-
-      {/* --- Live exam and readiness ---------------------------------- */}
-      <div className={styles.grid3}>
-        {liveExam ? (
-          <section className={`${styles.hero} ${styles.wide}`}>
-            <HStack gap={5} vAlign="center" hAlign="between" wrap="wrap">
-              <Stack gap={2}>
-                <HStack gap={2}>
-                  <Badge
-                    variant={liveExam.open ? 'error' : 'warning'}
-                    label={liveExam.open ? t('liveNow') : t('liveToday')}
-                  />
-                </HStack>
-                <Heading level={2} color="inherit">
-                  {liveExam.title}
+    <NotesProvider userId={view.userId}>
+      <div className={home.layout}>
+        <Stack gap={8} className={home.main}>
+          {/* --- Greeting, countdown, streak ------------------------------ */}
+          <header className={home.header}>
+            <div className={home.headerTop}>
+              <div className={home.titleRow}>
+                <Heading
+                  level={1}
+                  type="display-1"
+                  className={home.greetingTitle}
+                  textWrap="balance"
+                >
+                  {t(`greeting.${view.partOfDay}`, {name: view.name})}
                 </Heading>
-                <span className={styles.heroMuted}>
-                  {t('liveMeta', {
-                    at: liveExam.scheduledAt,
-                    marks: liveExam.totalMarks,
-                    minutes: liveExam.durationMin ?? 0,
-                  })}
-                </span>
-              </Stack>
-              <Stack className={styles.onDark}>
+                {view.examDaysLeft !== null ? (
+                  <Token
+                    size="lg"
+                    icon={<CalendarDays size={16} aria-hidden="true" />}
+                    label={
+                      view.examDaysLeft === 0
+                        ? t('countdownToday')
+                        : t('countdown', {days: view.examDaysLeft})
+                    }
+                  />
+                ) : null}
+              </div>
+              <div className={notesStyles.headerSlot}>
+                <NotesHeaderButton />
+              </div>
+            </div>
+            <HStack gap={3} vAlign="center" wrap="wrap">
+              <Text color="secondary">{view.classLine}</Text>
+              {view.streak > 0 ? (
+                <Token
+                  icon={<Flame size={16} aria-hidden="true" />}
+                  label={t('streak', {days: view.streak})}
+                />
+              ) : null}
+            </HStack>
+          </header>
+
+          <HomeSearchBar />
+
+          {/* --- A live exam today (only when there is one) --------------- */}
+          {liveExam ? (
+            <Card padding={5}>
+              <HStack gap={5} vAlign="center" hAlign="between" wrap="wrap">
+                <Stack gap={2}>
+                  <HStack gap={2}>
+                    <Badge
+                      variant={liveExam.open ? 'error' : 'warning'}
+                      label={liveExam.open ? t('liveNow') : t('liveToday')}
+                    />
+                  </HStack>
+                  <Heading level={2}>{liveExam.title}</Heading>
+                  <Text color="secondary">
+                    {t('liveMeta', {
+                      at: liveExam.scheduledAt,
+                      marks: liveExam.totalMarks,
+                      minutes: liveExam.durationMin ?? 0,
+                    })}
+                  </Text>
+                </Stack>
                 <Button
                   as={Link}
                   href={`/s/live/${liveExam.code}`}
                   variant="primary"
+                  size="lg"
                   label={t('openLobby')}
                   isDisabled={!liveExam.open}
                 />
-              </Stack>
-            </HStack>
-          </section>
-        ) : null}
+              </HStack>
+            </Card>
+          ) : null}
 
-        <Card padding={5}>
-          <HStack gap={4} vAlign="center">
-            <Ring value={view.readiness} label={t('readinessLabel', {value: view.readiness})} />
-            <Stack gap={0}>
-              <span className={styles.kpiLabel}>{t('readiness')}</span>
-              <span className={styles.kpiValue}>
-                {view.readiness}
-                <span className={styles.kpiUnit}> / 100</span>
-              </span>
-              <span className={deltaClass(view.readinessDelta)}>
-                {view.readinessDelta !== null
-                  ? t('readinessDelta', {delta: view.readinessDelta})
-                  : view.fullMockCount === 0
-                    ? t('readinessNew')
-                    : t('readinessNoHistory')}
-              </span>
-            </Stack>
-          </HStack>
-        </Card>
-
-        {/*
-         * Without a live exam the row would be one ring card stretched across
-         * the page. These two are what the phone design puts beside it
-         * (design/StudentHomeMobile.dc.html), and they belong on the first
-         * row anyway: how ready, how they score, how much they have done.
-         */}
-        {liveExam ? null : (
-          <>
-            <Card padding={5}>
-              <Stack gap={1}>
-                <span className={styles.kpiLabel}>{t('avgMock')}</span>
-                <span className={styles.kpiValue}>
-                  {view.mockAverage ?? '—'}
-                  {view.mockAverage ? <span className={styles.kpiUnit}> / 80</span> : null}
+          {/* --- Quick start ---------------------------------------------- */}
+          <section className={home.section} aria-label={t('quickStart')}>
+            <Heading level={2}>{t('quickStart')}</Heading>
+            <div className={home.bento}>
+              <Card
+                padding={6}
+                className={`${home.tile} ${home.large} ${isTileAccent ? home.accent : ''}`}
+              >
+                <span
+                  className={`${home.iconBox} ${isTileAccent ? home.iconAccent : home.iconBlue}`}
+                  aria-hidden="true"
+                >
+                  <PencilLine size={20} />
                 </span>
-                <Text type="supporting" color="secondary">
-                  {view.mockAverage ? t('avgMockNote') : t('avgMockNone')}
-                </Text>
-              </Stack>
-            </Card>
-            <Card padding={5}>
-              <Stack gap={1}>
-                <span className={styles.kpiLabel}>{t('testsTaken')}</span>
-                <span className={styles.kpiValue}>{view.testsTaken}</span>
-                <Text type="supporting" color="secondary">
-                  {t('testsNote', {mocks: view.fullMockCount})}
-                </Text>
-              </Stack>
-            </Card>
-          </>
-        )}
-      </div>
-
-      {/* --- Series and weak concepts ---------------------------------- */}
-      <div className={styles.grid3}>
-        {series ? (
-          <Card padding={5}>
-            <Stack gap={3}>
-              <span className={styles.kpiLabel}>{t('series')}</span>
-              <Heading level={3}>
-                {/* The paper they can sit now, by its own number in the series
-                    — never "done + 1", which reads "Paper 9 of 8" once a
-                    student has finished. */}
-                {series.nextPosition
-                  ? t('seriesPaper', {n: series.nextPosition, total: series.total})
-                  : t('seriesDone', {done: series.done, total: series.total})}
-              </Heading>
-              <Text color="secondary">
-                {series.closesAt ? t('seriesCloses', {date: series.closesAt}) : series.name}
-              </Text>
-              <div className={styles.segments}>
-                {Array.from({length: series.total}, (_, index) => (
-                  <span
-                    key={index}
-                    className={`${styles.segment} ${
-                      index < series.done
-                        ? styles.segmentDone
-                        : index === series.done
-                          ? styles.segmentNow
-                          : ''
-                    }`}
-                  />
-                ))}
-              </div>
-              <div className={styles.listRow}>
-                <Text type="supporting" color="secondary">
-                  {series.average
-                    ? t('seriesAverage', {done: series.done, average: series.average})
-                    : t('seriesNone')}
-                </Text>
-                {series.nextPaperId ? (
-                  <AstryxLink href="/s/tests?tab=series">{t('startPaper')}</AstryxLink>
-                ) : (
-                  <Text type="supporting" color="secondary">
-                    {t('seriesNoneOpen')}
-                  </Text>
-                )}
-              </div>
-            </Stack>
-          </Card>
-        ) : null}
-
-        <Card padding={5}>
-          <Stack gap={3}>
-            <span className={styles.kpiLabel}>{t('weak')}</span>
-            {view.weak.length === 0 ? (
-              <Text color="secondary">{t('weakNone')}</Text>
-            ) : (
-              <>
-                {view.weak.map((concept) => (
-                  <div key={concept.code} className={styles.listRow}>
-                    <Text>{concept.name}</Text>
-                    <Badge
-                      variant={
-                        concept.band === 'low'
-                          ? 'error'
-                          : concept.band === 'mid'
-                            ? 'warning'
-                            : 'success'
-                      }
-                      label={`${Math.round(concept.accuracy * 100)}%`}
-                    />
-                  </div>
-                ))}
-                <AstryxLink href="/s/practice">
-                  {t('practiseWeak', {count: view.weak.length})}
-                </AstryxLink>
-              </>
-            )}
-          </Stack>
-        </Card>
-      </div>
-
-      {/* --- Syllabus progress and recent results --------------------- */}
-      <div className={styles.grid2}>
-        <Card padding={5}>
-          <Stack gap={4}>
-            <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
-              <Heading level={2}>{t('syllabusProgress')}</Heading>
-              <Text type="supporting" color="secondary">
-                {t('boardMarksPerChapter')}
-              </Text>
-            </HStack>
-            {view.chapters.map((chapter) => (
-              <BarRow
-                key={chapter.code}
-                label={chapter.name}
-                value={chapter.progress}
-                caption={`${Math.round(chapter.progress * 100)}%`}
-                trailing={t('marks', {marks: chapter.boardMarks})}
-              />
-            ))}
-          </Stack>
-        </Card>
-
-        <Card padding={5}>
-          <Stack gap={3}>
-            <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
-              <Heading level={2}>{t('recentResults')}</Heading>
-              <AstryxLink href="/s/progress">{t('allResults')}</AstryxLink>
-            </HStack>
-            {view.results.length === 0 ? (
-              <Text color="secondary">{t('noResults')}</Text>
-            ) : (
-              <div className={styles.tableScroll}>
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th>{t('col.test')}</th>
-                      <th>{t('col.type')}</th>
-                      <th>{t('col.score')}</th>
-                      <th>{t('col.status')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {view.results.map((result) => (
-                      <tr key={result.id}>
-                        <td className={styles.strong}>
-                          <Link href={`/s/result/${result.id}`}>{result.title}</Link>
-                        </td>
-                        <td className={styles.muted}>{t(`kind.${result.kindKey}`)}</td>
-                        <td className={styles.strong}>{result.score}</td>
-                        <td>
-                          <Badge
-                            variant={result.pending ? 'warning' : 'success'}
-                            label={result.pending ? t('pending') : t('checked')}
-                          />
-                        </td>
-                      </tr>
+                <Heading level={3}>
+                  <Link href="/s/practice" className={home.stretch}>
+                    {t('bento.practiseTitle')}
+                  </Link>
+                </Heading>
+                <Text color="secondary">{t('bento.practiseLine')}</Text>
+                {view.chapters.length > 0 ? (
+                  <nav className={home.chips} aria-label={t('bento.chapters')}>
+                    {view.chapters.map((chapter) => (
+                      <Token
+                        key={chapter.code}
+                        size="lg"
+                        label={String(chapter.number ?? chapter.name)}
+                        description={t('bento.chapterChip', {
+                          number: chapter.number ?? '',
+                          name: chapter.title ?? chapter.name,
+                        })}
+                        href={`/s/practice/session?chapter=${encodeURIComponent(chapter.code)}`}
+                      />
                     ))}
-                  </tbody>
-                </table>
+                  </nav>
+                ) : null}
+              </Card>
+
+              <Card padding={5} className={home.tile}>
+                <span className={`${home.iconBox} ${home.iconBlue}`} aria-hidden="true">
+                  <FileText size={20} />
+                </span>
+                <Heading level={3}>
+                  <Link href="/s/tests" className={home.stretch}>
+                    {t('bento.mockTitle')}
+                  </Link>
+                </Heading>
+                <Text color="secondary">{t('bento.mockLine')}</Text>
+              </Card>
+
+              <Card padding={5} className={home.tile}>
+                <span className={`${home.iconBox} ${home.iconGreen}`} aria-hidden="true">
+                  <MapIcon size={20} />
+                </span>
+                <Heading level={3}>
+                  <Link href="/s/roadmap" className={home.stretch}>
+                    {t('bento.roadmapsTitle')}
+                  </Link>
+                </Heading>
+                <Text color="secondary">{t('bento.roadmapsLine')}</Text>
+              </Card>
+            </div>
+          </section>
+
+          {/* --- Your progress: three numbers, one chunk ------------------- */}
+          <section className={home.section}>
+            <div className={home.sectionHead}>
+              <Heading level={2}>{t('progressTitle')}</Heading>
+              <AstryxLink href="/s/progress">{t('activityMore')}</AstryxLink>
+            </div>
+            <Card padding={5}>
+              <div className={home.stats}>
+                <div className={home.stat}>
+                  <Ring
+                    value={view.readiness}
+                    label={t('readinessLabel', {value: view.readiness})}
+                  />
+                  <Stack gap={0}>
+                    <span className={styles.kpiLabel}>{t('readiness')}</span>
+                    <span className={styles.kpiValue}>
+                      {view.readiness}
+                      <span className={styles.kpiUnit}> / 100</span>
+                    </span>
+                    <span className={deltaClass(view.readinessDelta)}>
+                      {view.readinessDelta !== null
+                        ? t('readinessDelta', {delta: view.readinessDelta})
+                        : view.fullMockCount === 0
+                          ? t('readinessNew')
+                          : t('readinessNoHistory')}
+                    </span>
+                  </Stack>
+                </div>
+                <Stack gap={1}>
+                  <span className={styles.kpiLabel}>{t('avgMock')}</span>
+                  <span className={styles.kpiValue}>
+                    {view.mockAverage ?? '—'}
+                    {view.mockAverage ? <span className={styles.kpiUnit}> / 80</span> : null}
+                  </span>
+                  <Text type="supporting" color="secondary">
+                    {view.mockAverage ? t('avgMockNote') : t('avgMockNone')}
+                  </Text>
+                </Stack>
+                <Stack gap={1}>
+                  <span className={styles.kpiLabel}>{t('testsTaken')}</span>
+                  <span className={styles.kpiValue}>{view.testsTaken}</span>
+                  <Text type="supporting" color="secondary">
+                    {t('testsNote', {mocks: view.fullMockCount})}
+                  </Text>
+                </Stack>
               </div>
-            )}
-          </Stack>
-        </Card>
+            </Card>
+          </section>
+
+          {/* --- What to revise, and the series ---------------------------- */}
+          <div className={home.pair}>
+            <section className={home.section}>
+              <Heading level={2}>{t('weak')}</Heading>
+              <Card padding={5}>
+                <Stack gap={3}>
+                  {view.weak.length === 0 ? (
+                    <Text color="secondary">{t('weakNone')}</Text>
+                  ) : (
+                    <>
+                      {view.weak.map((concept) => (
+                        <div key={concept.code} className={styles.listRow}>
+                          <Text>{concept.name}</Text>
+                          <Badge
+                            variant={
+                              concept.band === 'low'
+                                ? 'error'
+                                : concept.band === 'mid'
+                                  ? 'warning'
+                                  : 'success'
+                            }
+                            label={`${Math.round(concept.accuracy * 100)}%`}
+                          />
+                        </div>
+                      ))}
+                      <AstryxLink href="/s/practice">
+                        {t('practiseWeak', {count: view.weak.length})}
+                      </AstryxLink>
+                    </>
+                  )}
+                </Stack>
+              </Card>
+            </section>
+
+            {series ? (
+              <section className={home.section}>
+                <Heading level={2}>{t('series')}</Heading>
+                <Card padding={5}>
+                  <Stack gap={3}>
+                    <Heading level={3}>
+                      {/* The paper they can sit now, by its own number in the
+                          series — never "done + 1", which reads "Paper 9 of 8"
+                          once a student has finished. */}
+                      {series.nextPosition
+                        ? t('seriesPaper', {n: series.nextPosition, total: series.total})
+                        : t('seriesDone', {done: series.done, total: series.total})}
+                    </Heading>
+                    <Text color="secondary">
+                      {series.closesAt ? t('seriesCloses', {date: series.closesAt}) : series.name}
+                    </Text>
+                    <div className={styles.segments}>
+                      {Array.from({length: series.total}, (_, index) => (
+                        <span
+                          key={index}
+                          className={`${styles.segment} ${
+                            index < series.done
+                              ? styles.segmentDone
+                              : index === series.done
+                                ? styles.segmentNow
+                                : ''
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <div className={styles.listRow}>
+                      <Text type="supporting" color="secondary">
+                        {series.average
+                          ? t('seriesAverage', {done: series.done, average: series.average})
+                          : t('seriesNone')}
+                      </Text>
+                      {series.nextPaperId ? (
+                        <AstryxLink href="/s/tests?tab=series">{t('startPaper')}</AstryxLink>
+                      ) : (
+                        <Text type="supporting" color="secondary">
+                          {t('seriesNoneOpen')}
+                        </Text>
+                      )}
+                    </div>
+                  </Stack>
+                </Card>
+              </section>
+            ) : null}
+          </div>
+
+          {/* --- Activity -------------------------------------------------- */}
+          <section className={home.section}>
+            <Heading level={2}>{t('activity')}</Heading>
+            <Card padding={5}>
+              <ActivityMap
+                grid={view.activity.grid}
+                activeDays={view.activity.activeDays}
+                weeks={view.activity.weeks}
+              />
+            </Card>
+          </section>
+
+          {/* --- Syllabus progress and recent results ---------------------- */}
+          <div className={home.pair}>
+            <section className={home.section}>
+              <div className={home.sectionHead}>
+                <Heading level={2}>{t('syllabusProgress')}</Heading>
+                <Text type="supporting" color="secondary">
+                  {t('boardMarksPerChapter')}
+                </Text>
+              </div>
+              <Card padding={5}>
+                <Stack gap={4}>
+                  {view.chapters.map((chapter) => (
+                    <BarRow
+                      key={chapter.code}
+                      label={chapter.name}
+                      value={chapter.progress}
+                      caption={`${Math.round(chapter.progress * 100)}%`}
+                      trailing={t('marks', {marks: chapter.boardMarks})}
+                    />
+                  ))}
+                </Stack>
+              </Card>
+            </section>
+
+            <section className={home.section}>
+              <div className={home.sectionHead}>
+                <Heading level={2}>{t('recentResults')}</Heading>
+                <AstryxLink href="/s/progress">{t('allResults')}</AstryxLink>
+              </div>
+              <Card padding={5}>
+                {view.results.length === 0 ? (
+                  <Text color="secondary">{t('noResults')}</Text>
+                ) : (
+                  <div className={styles.tableScroll}>
+                    <table className={styles.table}>
+                      <thead>
+                        <tr>
+                          <th>{t('col.test')}</th>
+                          <th>{t('col.type')}</th>
+                          <th>{t('col.score')}</th>
+                          <th>{t('col.status')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {view.results.map((result) => (
+                          <tr key={result.id}>
+                            <td className={styles.strong}>
+                              <Link href={`/s/result/${result.id}`}>{result.title}</Link>
+                            </td>
+                            <td className={styles.muted}>{t(`kind.${result.kindKey}`)}</td>
+                            <td className={styles.strong}>{result.score}</td>
+                            <td>
+                              <Badge
+                                variant={result.pending ? 'warning' : 'success'}
+                                label={result.pending ? t('pending') : t('checked')}
+                              />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </Card>
+            </section>
+          </div>
+        </Stack>
+
+        <div className={notesStyles.railSlot}>
+          <NotesRail />
+        </div>
       </div>
-    </Stack>
+      <NotesFab />
+    </NotesProvider>
   );
 }
 

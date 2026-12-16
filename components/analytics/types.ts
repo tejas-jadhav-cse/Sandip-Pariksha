@@ -14,6 +14,10 @@ export type PriorityCode = 'HIGH' | 'MEDIUM' | 'LOW';
 
 export interface ChapterBarView {
   code: string;
+  /** The chapter's own number, for Home's quick-start chips. */
+  number?: number;
+  /** Without the number, for the chips' accessible name. */
+  title?: string;
   name: string;
   boardMarks: number;
   /** 0–1. */
@@ -63,13 +67,16 @@ export interface WeakConceptView {
 }
 
 export interface StudentHomeView {
+  /** Scopes the browser-only notes to this student (D-121). Never sent anywhere. */
+  userId: string;
   name: string;
   partOfDay: PartOfDay;
   /** "12th Science · Division A". */
   classLine: string;
   streak: number;
   activity: {grid: ActivityGrid; activeDays: number; weeks: number};
-  examDate: string | null;
+  /** Whole days to the board exam in Kolkata; null hides the countdown (D-121). */
+  examDaysLeft: number | null;
   readiness: number;
   readinessDelta: number | null;
   mockAverage: string | null;
