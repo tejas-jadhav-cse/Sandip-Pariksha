@@ -33,6 +33,7 @@
  * paints `--color-background-muted`, so the token is re-pointed for this one
  * element rather than the component being rebuilt by hand (D-28). */
 .selectionBar {
+  color: var(--color-on-accent);
   --color-background-muted: var(--color-accent);
   --color-text-primary: var(--color-on-accent);
   --color-text-secondary: var(--color-on-accent);

@@ -14,7 +14,7 @@ import {questionImageKey} from '../questions/service';
  * Three rules, in this order:
  *
  *  1. **Who.** The super admin may delete anything below a school. Faculty
- *     may delete only what they created, in their own school. A School is
+ *     may delete anything in their own school (owner request, 16 Dec). A School is
  *     never deleted from here.
  *  2. **What it would take with it.** Computed once, shown in the dialog,
  *     and deleted in one transaction: the children down the tree, their
@@ -168,7 +168,7 @@ async function schoolOf(actor: CurrentUser): Promise<string | null> {
 export async function mayDelete(actor: CurrentUser, node: Node): Promise<boolean> {
   if (actor.role === Role.SUPER_ADMIN) return true;
   if (actor.role !== Role.FACULTY) return false;
-  if (!node.createdById || node.createdById !== actor.id) return false;
+
   const school = await schoolOf(actor);
   return school !== null && (node.schoolId ?? school) === school;
 }
@@ -578,6 +578,6 @@ export async function deletePolicy(
   if (actor.role === Role.SUPER_ADMIN) return () => true;
   if (actor.role !== Role.FACULTY) return () => false;
   const school = await schoolOf(actor);
-  return (createdById, schoolId) =>
-    createdById === actor.id && school !== null && (schoolId ?? school) === school;
+  return (_createdById, schoolId) =>
+    school !== null && (schoolId ?? school) === school;
 }

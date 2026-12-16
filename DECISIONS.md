@@ -2701,3 +2701,10 @@ headings). **Integrity flags** is not in the owner's list, so it left the
 menu; it is reached from the dashboard's "unreviewed flags" alert and from
 each live exam's control room ("All flags for this exam"), and its back
 button returns there (D-128). A unit test pins the list.
+
+## D-130 — Structure delete: faculty may delete anything in their school
+
+Owner request, 16 Dec 2026: faculty need Delete on every Class, Course,
+Subject and Chapter, including the seeded ones. D-124's "only what they
+created" rule is dropped; the school check, the blockers (enrolled students,
+results, live exams, shared papers) and the typed confirmation all stay.
