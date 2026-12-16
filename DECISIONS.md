@@ -2630,3 +2630,18 @@ Tested at 1440, 1024, 768, 390 and 360 for no sideways page scroll and the
 right layout, the phone sheet and filter chips, and an axe check (WCAG 2 A
 and AA) of the page's main region at 1440 and 390. `@axe-core/playwright`
 was added for it (the main checkout has the same dependency uncommitted).
+
+## D-129 — the faculty menu after the eight changes
+
+The owner's list, in the owner's order, and nothing else:
+
+**Dashboard · Students · Batches · Structure · Roadmaps · Question bank ·
+Papers · Live exams · Checking · Analytics.**
+
+Every item exists. "Syllabus content" is gone (D-123) and "Papers" is new
+(D-126). "Q7/Q8 checking" and "Student analytics" are shortened to the
+owner's "Checking" and "Analytics" in the menu (the pages keep their full
+headings). **Integrity flags** is not in the owner's list, so it left the
+menu; it is reached from the dashboard's "unreviewed flags" alert and from
+each live exam's control room ("All flags for this exam"), and its back
+button returns there (D-128). A unit test pins the list.

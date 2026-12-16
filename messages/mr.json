@@ -115,9 +115,8 @@
       "batches": "बॅच",
       "questions": "प्रश्नसंच",
       "live": "थेट परीक्षा",
-      "checking": "प्र.७/प्र.८ तपासणी",
-      "analytics": "विद्यार्थी विश्लेषण",
-      "flags": "गैरप्रकार नोंदी",
+      "checking": "तपासणी",
+      "analytics": "विश्लेषण",
       "structure": "रचना",
       "roadmaps": "रोडमॅप",
       "papers": "प्रश्नपत्रिका"
@@ -1157,7 +1156,8 @@
     "confirmRemove": "परीक्षेतून काढा",
     "copyCode": "कोड कॉपी करा",
     "copyLink": "लिंक कॉपी करा",
-    "copied": "कॉपी झाले"
+    "copied": "कॉपी झाले",
+    "allFlags": "या परीक्षेच्या सर्व नोंदी"
   },
   "home": {
     "greeting": {

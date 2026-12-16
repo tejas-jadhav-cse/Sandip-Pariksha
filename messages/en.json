@@ -115,9 +115,8 @@
       "batches": "Batches",
       "questions": "Question bank",
       "live": "Live exams",
-      "checking": "Q7/Q8 checking",
-      "analytics": "Student analytics",
-      "flags": "Integrity flags",
+      "checking": "Checking",
+      "analytics": "Analytics",
       "structure": "Structure",
       "roadmaps": "Roadmaps",
       "papers": "Papers"
@@ -1157,7 +1156,8 @@
     "confirmRemove": "Remove from exam",
     "copyCode": "Copy code",
     "copyLink": "Copy link",
-    "copied": "Copied"
+    "copied": "Copied",
+    "allFlags": "All flags for this exam"
   },
   "home": {
     "greeting": {

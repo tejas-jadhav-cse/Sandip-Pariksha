@@ -395,7 +395,17 @@ export function ControlRoom({
 
           <Card padding={4}>
             <Stack gap={2}>
-              <Heading level={2}>{t('integrityFeed')}</Heading>
+              <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
+                <Heading level={2}>{t('integrityFeed')}</Heading>
+                {/* Integrity flags left the sidebar (D-129); this exam's are here. */}
+                <Button
+                  as={Link}
+                  href={`/f/flags?exam=${exam.id}`}
+                  variant="ghost"
+                  size="sm"
+                  label={t('allFlags')}
+                />
+              </HStack>
               {feed.length === 0 ? (
                 <Text color="secondary" type="supporting">
                   {t('noFlags')}

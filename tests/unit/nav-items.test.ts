@@ -47,3 +47,24 @@ describe('nav item hrefs', () => {
     }
   });
 });
+
+describe('the faculty menu (D-129)', () => {
+  it('is the owner’s list, in the owner’s order, and nothing else', () => {
+    expect(NAV_ITEMS.faculty.map((item) => item.href)).toEqual([
+      '/f',
+      '/f/students',
+      '/f/batches',
+      '/f/structure',
+      '/f/roadmaps',
+      '/f/questions',
+      '/f/papers',
+      '/f/live',
+      '/f/checking',
+      '/f/analytics',
+    ]);
+  });
+
+  it('has no /f/content item (D-123)', () => {
+    expect(NAV_ITEMS.faculty.some((item) => item.href === '/f/content')).toBe(false);
+  });
+});

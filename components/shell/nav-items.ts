@@ -7,7 +7,6 @@ import {
   ClipboardCheck,
   DatabaseBackup,
   FileText,
-  Flag,
   House,
   Layers,
   LayoutDashboard,
@@ -74,8 +73,9 @@ export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
     {labelKey: 'papers', href: '/f/papers', icon: FileText},
     {labelKey: 'live', href: '/f/live', icon: RadioTower},
     {labelKey: 'checking', href: '/f/checking', icon: ClipboardCheck},
+    // The owner's menu (D-129). Integrity flags is reached from the
+    // dashboard's alert and each live exam's control room.
     {labelKey: 'analytics', href: '/f/analytics', icon: ChartColumn},
-    {labelKey: 'flags', href: '/f/flags', icon: Flag},
   ],
   superAdmin: [
     {labelKey: 'overview', href: '/sa', icon: LayoutDashboard},
