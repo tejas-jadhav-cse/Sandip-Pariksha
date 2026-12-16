@@ -1413,15 +1413,17 @@
     "noneTitle": "कोणतीही नोंद नाही",
     "noneBody": "या फिल्टरशी जुळणारी कोणतीही नोंद नाही.",
     "col": {
-      "when": "केव्हा",
       "student": "विद्यार्थी",
-      "what": "काय घडले",
-      "where": "कुठे",
-      "status": "स्थिती"
+      "status": "स्थिती",
+      "exam": "परीक्षा",
+      "flags": "प्रकारानुसार नोंदी",
+      "first": "पहिली नोंद",
+      "last": "शेवटची नोंद",
+      "total": "नोंदी",
+      "actions": "क्रिया"
     },
     "reviewed": "तपासले",
     "warning": "इशारा म्हणून मोजले",
-    "noted": "नोंदवले",
     "markReviewed": "तपासा",
     "editNote": "टीप बदला",
     "save": "जतन करा",
@@ -1440,7 +1442,24 @@
       "DISCONNECT": "कनेक्शन तुटले",
       "RECONNECT": "पुन्हा जोडले",
       "SECOND_LOGIN": "दुसरीकडे लॉगिन"
-    }
+    },
+    "search": "शोधा",
+    "searchPlaceholder": "नाव किंवा PRN",
+    "searchChip": "“{term}”",
+    "filters": "फिल्टर",
+    "filtersCount": "फिल्टर · {count}",
+    "done": "निकाल दाखवा",
+    "noneForExam": "या परीक्षेसाठी कोणत्याही नोंदी नाहीत",
+    "total": "{count, plural, one {# नोंद} other {# नोंदी}}",
+    "toReview": "{count} पाहायच्या",
+    "typeCount": "{type} × {count}",
+    "firstLast": "पहिली {first} · शेवटची {last}",
+    "timeline": "वेळरेषा",
+    "openTimeline": "वेळरेषा उघडा",
+    "openStudent": "विद्यार्थ्याचे प्रोफाइल",
+    "timelineFor": "{name} ची वेळरेषा",
+    "zoneNote": "वेळा भारतीय प्रमाणवेळेनुसार आहेत.",
+    "cancel": "रद्द करा"
   },
   "health": {
     "title": "प्रणाली स्थिती",
@@ -1907,6 +1926,7 @@
     "liveExam": "थेट परीक्षा",
     "result": "निकाल",
     "practice": "सराव",
-    "home": "मुख्यपृष्ठ"
+    "home": "मुख्यपृष्ठ",
+    "dashboard": "डॅशबोर्ड"
   }
 }

@@ -2594,3 +2594,39 @@ an empty or refused state.
 
 Also: the worker-down warnings no longer mention PDF jobs (gone in D-123);
 they say roadmap rendering is paused.
+
+## D-128 — Integrity flags on every screen size
+
+`/f/flags` is rebuilt for 1440 to 360 px with Astryx components only. No
+data or flow change: the same events, the same filters in the URL, the same
+review-with-a-note per event. What changed is the presentation.
+
+- **One row per student per paper** (the attempt), not per event: "who, in
+  which exam, how often" is the question. The row holds name and PRN, the
+  exam, chips per type ("Switched tab × 4"), the first and last flag time,
+  the status ("6 to review" or "Reviewed"), and Timeline. The events are in
+  the timeline, each still reviewed with its own note.
+- **≥1024 px**: a table whose header stays put while the list scrolls under
+  it (the table scrolls in its own box; the page never scrolls sideways).
+  Long names and exam titles truncate with a tooltip; times and counts use
+  tabular numbers.
+- **768–1023 px**: the times and the per-type breakdown fold into an
+  expandable row (Astryx `useTableRowExpansion`), so student, exam, total,
+  status and Timeline fit without horizontal scroll.
+- **<768 px**: a card per row — name and PRN, exam, a total badge (red at
+  three or more warnings, the default warning limit, else amber), the type
+  chips, the status, and full-width 44 px buttons. Tapping a card opens the
+  timeline in an Astryx BottomSheet; on wider screens it opens in a Drawer.
+- **Filters** (exam, type, status, and a search by name or PRN, which runs
+  over the rows already loaded): a row from 768 px; on a phone a "Filters"
+  button opens a sheet, and the active filters show as removable chips.
+- Times are formatted in Asia/Kolkata explicitly, and the timeline says so.
+- While a filter change loads, the results area shows Skeleton rows; an
+  exam with no events says "No integrity flags for this exam".
+- The back button (D-127) goes to the Dashboard, whose alert links here, or
+  to the live exam's control room when the list is filtered to one exam.
+
+Tested at 1440, 1024, 768, 390 and 360 for no sideways page scroll and the
+right layout, the phone sheet and filter chips, and an axe check (WCAG 2 A
+and AA) of the page's main region at 1440 and 390. `@axe-core/playwright`
+was added for it (the main checkout has the same dependency uncommitted).

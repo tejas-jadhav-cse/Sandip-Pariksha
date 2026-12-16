@@ -26,6 +26,7 @@ export interface FlagRow {
   attemptId: string;
   student: {userId: string; prn: string; fullName: string} | null;
   paperTitle: string;
+  liveExamId: string | null;
   liveExamTitle: string | null;
 }
 
@@ -114,6 +115,7 @@ export async function flagPage(filters: FlagFilters = {}): Promise<FlagPage> {
       attemptId: event.attemptId,
       student: byUser.get(event.attempt.userId) ?? null,
       paperTitle: event.attempt.paper.title,
+      liveExamId: event.attempt.liveExamId,
       liveExamTitle: event.attempt.liveExamId
         ? (byExam.get(event.attempt.liveExamId) ?? null)
         : null,

@@ -1413,15 +1413,17 @@
     "noneTitle": "Nothing flagged",
     "noneBody": "No integrity event matches these filters.",
     "col": {
-      "when": "When",
       "student": "Student",
-      "what": "What happened",
-      "where": "Where",
-      "status": "Status"
+      "status": "Status",
+      "exam": "Exam",
+      "flags": "Flags by type",
+      "first": "First flag",
+      "last": "Last flag",
+      "total": "Flags",
+      "actions": "Actions"
     },
     "reviewed": "Reviewed",
     "warning": "Counted as a warning",
-    "noted": "Noted",
     "markReviewed": "Review",
     "editNote": "Edit note",
     "save": "Save",
@@ -1440,7 +1442,24 @@
       "DISCONNECT": "Disconnected",
       "RECONNECT": "Reconnected",
       "SECOND_LOGIN": "Signed in somewhere else"
-    }
+    },
+    "search": "Search",
+    "searchPlaceholder": "Name or PRN",
+    "searchChip": "“{term}”",
+    "filters": "Filters",
+    "filtersCount": "Filters · {count}",
+    "done": "Show results",
+    "noneForExam": "No integrity flags for this exam",
+    "total": "{count, plural, one {# flag} other {# flags}}",
+    "toReview": "{count} to review",
+    "typeCount": "{type} × {count}",
+    "firstLast": "First {first} · last {last}",
+    "timeline": "Timeline",
+    "openTimeline": "Open timeline",
+    "openStudent": "Student profile",
+    "timelineFor": "Timeline for {name}",
+    "zoneNote": "Times are India Standard Time.",
+    "cancel": "Cancel"
   },
   "health": {
     "title": "System health",
@@ -1907,6 +1926,7 @@
     "liveExam": "Live exam",
     "result": "Result",
     "practice": "Practice",
-    "home": "Home"
+    "home": "Home",
+    "dashboard": "Dashboard"
   }
 }
