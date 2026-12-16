@@ -114,7 +114,7 @@ export async function practiceCatalogue(
       {
         id: 'full-mock',
         kind: PaperKind.FULL_MOCK,
-        title: `Full mock · ${context.streamName}`,
+        title: `Mock test · ${context.streamName}`,
         descriptionKey: 'fullMock',
         descriptionValues: {},
         marks: context.blueprint.totalMarks,
@@ -155,6 +155,7 @@ async function countMatchPairs(context: StudentContext): Promise<Map<string, num
   const pairs = await prisma.question.findMany({
     where: {
       status: PubStatus.PUBLISHED,
+      inPractice: true,
       type: QType.MATCH,
       concept: {
         versionId: context.versionId,
@@ -182,6 +183,7 @@ async function countPracticeQuestions(
   const rows = await prisma.question.findMany({
     where: {
       status: PubStatus.PUBLISHED,
+      inPractice: true,
       type: {in: [...PRACTICE_TYPES]},
       concept: {
         versionId: context.versionId,

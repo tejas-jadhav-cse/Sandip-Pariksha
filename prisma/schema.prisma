@@ -472,6 +472,10 @@ model Question {
   pyqYear         String?
   explanation     String?
   status          PubStatus  @default(DRAFT)
+  /// False for a question that came in with a model paper or PYQ whose teacher
+  /// said "not in Practice": it stays in its paper and the bank, but practice
+  /// sessions and generated mock tests never draw it (D-126).
+  inPractice      Boolean    @default(true)
   createdById     String
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
@@ -521,6 +525,9 @@ model Paper {
   itemList    Json?
   /// Custom and quick papers belong to one student.
   forUserId   String?
+  /// The original PDF a teacher uploaded with a model paper or PYQ, which
+  /// students may download from the paper's card (D-126).
+  pdfKey      String?
   createdAt   DateTime  @default(now())
 
   items     PaperItem[]

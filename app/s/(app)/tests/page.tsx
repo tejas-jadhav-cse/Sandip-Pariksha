@@ -80,6 +80,7 @@ export default async function TestsPage({searchParams}: {searchParams: Promise<{
         meta: meta(paper.totalMarks, paper.durationMin),
         last: score(paper.lastScore, paper.totalMarks, paper.lastPending),
         resume: paper.inProgressId !== null,
+        hasPdf: paper.hasPdf,
       }))}
       series={series.map((entry) => ({
         id: entry.id,

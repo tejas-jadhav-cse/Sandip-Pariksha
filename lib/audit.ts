@@ -176,4 +176,12 @@ export const AUDIT = {
   /** From the Question bank's tag picker; there is no syllabus screen (D-123). */
   conceptRenamed: 'concept.renamed',
   conceptMerged: 'concept.merged',
+
+  // Faculty Papers: model papers and PYQs (D-126)
+  paperPreviewed: 'paper.upload.previewed',
+  paperUploaded: 'paper.uploaded',
+  paperPublished: 'paper.published',
+  paperUnpublished: 'paper.unpublished',
+  paperUpdated: 'paper.updated',
+  paperDeleted: 'paper.deleted',
 } as const;

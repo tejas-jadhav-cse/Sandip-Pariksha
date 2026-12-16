@@ -36,7 +36,7 @@ export async function ResultScreen({result}: {result: ExamResultView}) {
       <Stack gap={1}>
         <Text color="secondary">
           {t('resultEyebrow', {
-            // The paper's own title already names the stream — "Full mock ·
+            // The paper's own title already names the stream — "Mock test ·
             // XII Science" — so printing it again read "XII Science · XII
             // Science". It is added only when the title has not said it.
             title: result.title.includes(result.stream)

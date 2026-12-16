@@ -142,6 +142,8 @@ export async function loadBank(
     prisma.question.findMany({
       where: {
         status: PubStatus.PUBLISHED,
+        // A paper-only question is never drawn into a generated paper (D-126).
+        inPractice: true,
         ...(filter.conceptIds ? {conceptId: {in: [...filter.conceptIds]}} : {}),
         concept: {
           versionId: context.versionId,

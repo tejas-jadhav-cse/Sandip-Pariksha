@@ -2492,3 +2492,65 @@ long a session was. Now:
 The end-to-end test makes a chapter of its own, uploads twelve questions,
 approves them, sees "No questions yet" become "12 questions", and runs a
 10-question session whose every question is one of the twelve.
+
+## D-126 — faculty Papers: model papers and PYQs per course
+
+**What existed before.** (1) *Generated papers*: the Mock test and the
+custom "build your own" mock are drawn per student from the blueprint when
+they press Start (`lib/attempts/service.ts`, items as JSON per D-117) — never
+listed in advance. (2) *Live-exam paper import*: `/f/live/new` uploads the
+§13.3 workbook (a "Paper" cover sheet plus the bank's sheets with an OR
+group column on Q8) through `/api/papers/upload`, previews it against the
+blueprint (`lib/importers/paper.ts`) and creates a LIVE paper with RESERVED
+questions (`lib/live/paper-import.ts`); MODEL and PYQ kinds were supported
+by that code but no screen ever created one. (3) *Test series*: the
+`TestSeries` model and the student's Tests → Test series tab exist; no
+faculty screen creates one (Phase 2). (4) *Student Tests → Papers* already
+listed every PUBLISHED model paper and PYQ of the student's course, with a
+"Model paper" or "PYQ 2023" badge. (5) TODO.md recorded that `/f/papers` had
+been removed from the menu because the route did not exist.
+
+**What was built on it.** `/f/papers` (nav item "Papers"), with the shared
+course tabs (D-122) and the Class › Course › Subject context bar. One table:
+title, type badge, duration, marks, status (Draft / Published), attempts,
+and Preview · Publish/Unpublish · Edit details · Delete.
+
+- **Upload** is a dialog: type (Model paper, or PYQ plus its year), title,
+  duration (starting at the blueprint's 150), the question file, and an
+  optional original PDF. The file is the question bank template with a
+  **Section** column in front of every sheet (Q1–Q7, Q8A, Q8B; "Download
+  template" builds it from the same definition the importer reads). Every
+  row goes through the bank's own validation; then the Section must be
+  present, must be a section of the paper, and must hold that sheet's kind
+  of question — a true-or-false row marked Q3 is refused, not filed as Q3.
+  Last, the file is held against the subject's blueprint, section by
+  section. **Marks always come from the blueprint**, never the file. Check
+  first, create second: nothing becomes a paper until it fits.
+- Created papers are **Drafts**, so a teacher previews before students see
+  them; Publish shows the paper in Tests → Papers with its badge, Unpublish
+  hides it. Preview is a read-only page of every section with its answers.
+- The questions go into the bank PUBLISHED, with source Model paper / PYQ,
+  the PYQ year and their concepts, linked to the paper by its items. The
+  dialog asks **"Also use these questions in Practice?"** (on by default for
+  both types). Off sets the new `Question.inPractice = false`: the question
+  stays in its paper and the bank but practice sessions, practice counts and
+  generated mock tests never draw it.
+- The optional PDF is stored privately and streamed by
+  `/api/papers/[id]/pdf` — faculty always, a student only for a published
+  paper of their own course. The student's paper card shows "Original PDF".
+- **Delete** is refused once any student has an attempt (the button is
+  disabled and the server says "Unpublish it instead; their results stay"),
+  and while a live exam uses the paper. A deleted paper's questions stay in
+  the bank.
+- Live-exam papers are not listed here: they are made and run from Live
+  exams.
+
+**One set of names on both sides:** Mock test (auto-generated), Model paper,
+PYQ (with its year), Test series. "Full mock", "past paper" and the bare
+"Mock"/"Model" badges were changed in en and mr, and generated papers are now
+titled "Mock test · Science" (existing rows keep their old titles).
+
+Migration `20261216120000_papers` adds `Question.inPractice` and
+`Paper.pdfKey`. The fixture helper `aScienceFullMock` now falls back to the
+published bank when no mock has been drawn yet, so the Tests specs pass on a
+fresh database.

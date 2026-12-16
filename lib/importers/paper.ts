@@ -398,3 +398,165 @@ function findCoverSheet(sheets: Readonly<Record<string, Table>>): Table | undefi
   }
   return undefined;
 }
+
+// ---------------------------------------------------------------------------
+// A paper uploaded from the Papers screen (D-126)
+// ---------------------------------------------------------------------------
+
+/**
+ * The paper's details come from the upload form, not a cover sheet: the
+ * teacher has just typed them. Marks are the blueprint's, never the file's.
+ */
+export interface UploadedPaperCover {
+  title: string;
+  streamCode: string;
+  kind: 'MODEL' | 'PYQ';
+  durationMin: number;
+  pyqYear: string | null;
+}
+
+/** The column that says where a question sits: Q1 … Q7, Q8A or Q8B. */
+export const SECTION_COLUMN = 'Section*';
+const SECTION_ALIASES = ['section', 'section no', 'question no', 'question number', 'q no'];
+
+/** What each section of the board paper holds. */
+export const SECTION_TYPES: Readonly<Record<SectionCode, DraftQuestion['type']>> = {
+  Q1: 'FIB',
+  Q2: 'TF',
+  Q3: 'MCQ1',
+  Q4: 'MCQ2',
+  Q5: 'MCQ3',
+  Q6: 'MATCH',
+  Q7: 'SHORT',
+  Q8A: 'CODE',
+  Q8B: 'CODE',
+};
+
+const TYPE_WORDS: Readonly<Record<DraftQuestion['type'], string>> = {
+  FIB: 'fill-in-the-blank questions',
+  TF: 'true-or-false questions',
+  MCQ1: 'one-correct multiple choice questions',
+  MCQ2: 'two-correct multiple choice questions',
+  MCQ3: 'three-correct multiple choice questions',
+  MATCH: 'match pairs',
+  SHORT: 'short answers',
+  CODE: 'code questions',
+};
+
+/** The Section cell of every row of one sheet, by the row's number in the file. */
+function sectionsByRow(table: Table | undefined): Map<number, string> | null {
+  if (!table) return null;
+  const at = table.headers.findIndex((header) => SECTION_ALIASES.includes(normaliseHeader(header)));
+  if (at === -1) return null;
+  const found = new Map<number, string>();
+  table.rows.forEach((cells, index) => {
+    const rowNumber = table.rowNumbers[index] ?? index + 2;
+    found.set(rowNumber, (cells[at] ?? '').trim());
+  });
+  return found;
+}
+
+/** "q 4" → "Q4", "Q8 a" → "Q8A". Null when it is not a section of the paper. */
+export function readSectionCode(raw: string): SectionCode | 'Q8' | null {
+  const compact = raw.toUpperCase().replace(/[\s.]/g, '');
+  const code = /^\d/.test(compact) ? `Q${compact}` : compact;
+  if (code === 'Q8') return 'Q8';
+  return code in SECTION_TYPES ? (code as SectionCode) : null;
+}
+
+/**
+ * A model paper or PYQ from the question-bank workbook with a Section column.
+ *
+ * Every row goes through the bank's own validation first — the same problems,
+ * worded the same way — and then three more checks: the Section is there, it
+ * is a section of the paper, and it holds this sheet's kind of question (a
+ * true-or-false row marked Q3 is a mistake, not a Q3). Last, the whole file
+ * is held against the subject's blueprint, section by section.
+ */
+export function buildUploadedPaperPreview(
+  sheets: Readonly<Record<string, Table>>,
+  context: QuestionImportContext,
+  cover: UploadedPaperCover,
+): PaperPreview {
+  const questionSheets = Object.fromEntries(
+    Object.entries(sheets).filter(([name]) => normaliseHeader(name) !== 'paper'),
+  );
+  const preview = buildQuestionPreview(questionSheets, context);
+  const sections = new Map(
+    Object.entries(questionSheets).map(([name, table]) => [name, sectionsByRow(table)]),
+  );
+
+  const positions = new Map<SectionCode, number>();
+  const items: PaperItemDraft[] = [];
+  const errors = [...preview.errors];
+
+  const refuse = (question: DraftQuestion, problem: string): void => {
+    errors.push({
+      sheetName: question.sheetName,
+      rowNumber: question.rowNumber,
+      conceptCode: question.conceptCode,
+      preview: question.body.slice(0, 60),
+      problems: [problem],
+    });
+  };
+
+  for (const question of preview.questions) {
+    const column = sections.get(question.sheetName);
+    if (!column) {
+      refuse(question, `The ${question.sheetName} sheet has no Section column`);
+      continue;
+    }
+    const raw = column.get(question.rowNumber) ?? '';
+    if (raw === '') {
+      refuse(question, 'Section is missing; write Q1 to Q7, or Q8A or Q8B for code');
+      continue;
+    }
+    const section = readSectionCode(raw);
+    if (section === 'Q8') {
+      refuse(question, 'Section is Q8; write Q8A or Q8B, the part this option belongs to');
+      continue;
+    }
+    if (!section) {
+      refuse(question, `Section “${raw}” is not part of the paper; write Q1 to Q7, Q8A or Q8B`);
+      continue;
+    }
+    if (SECTION_TYPES[section] !== question.type) {
+      refuse(
+        question,
+        `Section ${section} holds ${TYPE_WORDS[SECTION_TYPES[section]]}; this row is on the ${question.sheetName} sheet`,
+      );
+      continue;
+    }
+    if (question.streamCode !== cover.streamCode) {
+      refuse(
+        question,
+        `${question.conceptCode} belongs to ${question.streamCode}, and this paper is for ${cover.streamCode}`,
+      );
+      continue;
+    }
+
+    const position = (positions.get(section) ?? 0) + 1;
+    positions.set(section, position);
+    const orGroup = section === 'Q8A' ? 1 : section === 'Q8B' ? 2 : null;
+    items.push({question, section, position, orGroup});
+  }
+
+  const blueprint = context.blueprints[cover.streamCode];
+  const sectionChecks = blueprint ? checkSections(blueprint, items) : [];
+  const coverProblems = blueprint ? [] : [`${cover.streamCode} has no blueprint yet`];
+
+  return {
+    cover: {...cover, totalMarks: blueprint?.totalMarks ?? 0},
+    coverProblems,
+    items,
+    errors,
+    sheets: preview.sheets,
+    sections: sectionChecks,
+    totalMarks: blueprint ? blueprint.sections.reduce((sum, s) => sum + sectionMarks(s), 0) : 0,
+    ok:
+      coverProblems.length === 0 &&
+      errors.length === 0 &&
+      items.length > 0 &&
+      sectionChecks.every((check) => check.problems.length === 0),
+  };
+}

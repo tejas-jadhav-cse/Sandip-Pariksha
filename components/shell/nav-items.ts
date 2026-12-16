@@ -69,9 +69,9 @@ export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
     {labelKey: 'structure', href: '/f/structure', icon: Network},
     {labelKey: 'roadmaps', href: '/f/roadmaps', icon: Map},
     {labelKey: 'questions', href: '/f/questions', icon: ListChecks},
-    // Papers and announcements had items here with no route behind them.
-    // A sidebar entry that lands on "Not built yet" is worse than no entry:
-    // it tells a teacher the thing exists. Both come back with their screens.
+    // Model papers and PYQs (D-126). Announcements still has no screen, and a
+    // sidebar entry that lands on "Not built yet" is worse than no entry.
+    {labelKey: 'papers', href: '/f/papers', icon: FileText},
     {labelKey: 'live', href: '/f/live', icon: RadioTower},
     {labelKey: 'checking', href: '/f/checking', icon: ClipboardCheck},
     {labelKey: 'analytics', href: '/f/analytics', icon: ChartColumn},

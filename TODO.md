@@ -262,12 +262,17 @@ A checklist, not a backlog: these are run each time, not finished once.
 - [x] **A chapter's syllabus is seeded once, by hand** — done in D-123: the
       seed runs by itself whenever a chapter roadmap goes live, and removes
       only rows with no question tagged to them.
-- [ ] **No `/f/papers` or `/f/announcements` screen** — both had a sidebar item
-      pointing at a route that does not exist, which told a teacher the screen
-      was there. The items are removed until the screens are built. Papers
-      should be **per subject** when it arrives (M10A §2.1), listing the
-      subject's model papers, PYQ papers and test series; announcements are
-      Phase 2 in the build spec.
+- [x] **`/f/papers`** — built in D-126: model papers and PYQs per course
+      (upload, preview, publish, edit, delete, original PDF).
+- [ ] **No faculty screen for test series** — `TestSeries` rows and the
+      student's Tests → Test series tab exist (D-126 kept both), but nothing
+      creates a series except the seed or a script. Spec §3.2 puts the
+      scheduling UI in Phase 2.
+- [ ] **No `/f/announcements` screen** — Phase 2 in the build spec.
+- [ ] **A paper-only question cannot be switched into Practice later** — the
+      upload asks once ("Also use these questions in Practice?"); flipping
+      `Question.inPractice` afterwards needs a control in the Question bank
+      editor.
 - [ ] **The import button stays disabled after the work is done** — the
       students screen shows "18 students created" while the button is still
       pending through the revalidation. Nothing is lost and the message is up,

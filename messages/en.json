@@ -119,7 +119,8 @@
       "analytics": "Student analytics",
       "flags": "Integrity flags",
       "structure": "Structure",
-      "roadmaps": "Roadmaps"
+      "roadmaps": "Roadmaps",
+      "papers": "Papers"
     },
     "superAdmin": {
       "overview": "Overview",
@@ -511,7 +512,7 @@
     },
     "source": {
       "FACULTY": "Faculty",
-      "PYQ": "Past paper",
+      "PYQ": "PYQ",
       "MODEL_PAPER": "Model paper",
       "TEXTBOOK": "Textbook",
       "SAMPLE": "Sample"
@@ -618,16 +619,16 @@
   },
   "practice": {
     "title": "Practice",
-    "subtitle": "Every paper follows the {stream} board blueprint. Mocks open in the desktop exam screen.",
+    "subtitle": "Every paper follows the {stream} board blueprint. Mock tests open in the desktop exam screen.",
     "tab": {
       "practice": "Practice"
     },
     "kind": {
-      "FULL_MOCK": "Mock",
-      "CUSTOM": "Mock",
-      "MODEL": "Model",
+      "FULL_MOCK": "Mock test",
+      "CUSTOM": "Mock test",
+      "MODEL": "Model paper",
       "PYQ": "PYQ",
-      "SERIES": "Series",
+      "SERIES": "Test series",
       "LIVE": "Live",
       "CHAPTER": "Practice",
       "CONCEPT": "Practice",
@@ -677,7 +678,7 @@
     "chooseChapters": "Choose chapters",
     "boardProportion": "Question types stay in board proportion",
     "marksInBoardPaper": "{marks} marks in the board paper",
-    "yourCustomMock": "YOUR CUSTOM MOCK",
+    "yourCustomMock": "YOUR CUSTOM MOCK TEST",
     "marks": "marks",
     "minutes": "minutes",
     "questions": "questions",
@@ -970,11 +971,11 @@
     "createFailed": {
       "no-paper": "That paper no longer exists.",
       "no-batches": "Choose at least one batch.",
-      "personal-paper": "That is a generated practice mock, drawn for one student. A live exam needs a fixed paper everyone can sit.",
+      "personal-paper": "That is a generated mock test, drawn for one student. A live exam needs a fixed paper everyone can sit.",
       "invalid": "Check the form and try again."
     },
     "alreadyPublic": "{count, plural, one {1 question in this paper is already in the practice bank} other {# questions in this paper are already in the practice bank}}",
-    "alreadyPublicHelp": "Students may have met them in a mock. An uploaded paper holds its own questions back until you release them; one built from existing questions cannot."
+    "alreadyPublicHelp": "Students may have met them in a mock test. An uploaded paper holds its own questions back until you release them; one built from existing questions cannot."
   },
   "lobby": {
     "header": "Sandip University Junior College · Live exam",
@@ -1135,7 +1136,7 @@
     "exportExcel": "Excel",
     "exportPdf": "PDF",
     "reservedTitle": "{count, plural, one {1 question is still held back} other {# questions are still held back}}",
-    "reservedBody": "They are not in the practice bank, so no student can meet them in a mock. Release them if this paper will not be used again; keep them reserved to set it another year.",
+    "reservedBody": "They are not in the practice bank, so no student can meet them in a mock test. Release them if this paper will not be used again; keep them reserved to set it another year.",
     "releaseQuestions": "Release these questions to the practice bank",
     "keepReservedHint": "Doing nothing keeps them reserved.",
     "cancel": "Cancel",
@@ -1176,7 +1177,7 @@
     "readiness": "Board readiness",
     "readinessLabel": "Board readiness {value} out of 100",
     "readinessDelta": "{delta, plural, =0 {no change since last week} other {{delta} since last week}}",
-    "readinessNew": "Take a full mock to see this move",
+    "readinessNew": "Take a mock test to see this move",
     "series": "Test series · board prep",
     "seriesPaper": "Paper {n} of {total}",
     "seriesDone": "{done} of {total} done",
@@ -1204,19 +1205,19 @@
       "status": "Status"
     },
     "kind": {
-      "mock": "Mock",
-      "model": "Model",
+      "mock": "Mock test",
+      "model": "Model paper",
       "pyq": "PYQ",
       "series": "Series",
       "live": "Live",
       "custom": "Custom",
       "practice": "Practice"
     },
-    "avgMock": "Average full mock",
-    "avgMockNote": "last 3 mocks",
-    "avgMockNone": "No full mock yet",
+    "avgMock": "Average mock test",
+    "avgMockNote": "last 3 mock tests",
+    "avgMockNone": "No mock test yet",
     "testsTaken": "Tests taken",
-    "testsNote": "{mocks, plural, =0 {no full mocks yet} one {1 full mock} other {# full mocks}}",
+    "testsNote": "{mocks, plural, =0 {no mock tests yet} one {1 mock test} other {# mock tests}}",
     "readinessNoHistory": "Nothing a week old to compare with yet",
     "seriesNoneOpen": "Nothing open right now",
     "classLine": "{standard}th {stream} · Division {division}",
@@ -1281,7 +1282,7 @@
     "alert": {
       "flags": "{count, plural, one {1 integrity flag has} other {# integrity flags have}} not been reviewed yet.",
       "inactive": "{count, plural, one {1 student has} other {# students have}} not signed in for a week.",
-      "thinBank": "{chapter} has only {count} approved questions. A full mock may come up short.",
+      "thinBank": "{chapter} has only {count} approved questions. A mock test may come up short.",
       "pendingChecks": "{count, plural, one {1 Q7/Q8 answer is} other {# Q7/Q8 answers are}} waiting for a mark."
     },
     "queueTitle": "Q7/Q8 checking queue",
@@ -1309,7 +1310,7 @@
     "kpi": {
       "readiness": "Readiness",
       "readinessNote": "out of 100",
-      "avgMock": "Avg full mock",
+      "avgMock": "Avg mock test",
       "batchAvg": "batch avg {average}",
       "rank": "rank {position} of {of} in batch",
       "noBatch": "no batch comparison yet",
@@ -1352,8 +1353,8 @@
     "hourRange": "{from}:00–{to}:00",
     "noHour": "no pattern yet",
     "kind": {
-      "mock": "Mock",
-      "model": "Model",
+      "mock": "Mock test",
+      "model": "Model paper",
       "pyq": "PYQ",
       "series": "Series",
       "live": "Live",
@@ -1392,8 +1393,8 @@
       "average": "Average"
     },
     "kind": {
-      "mock": "Mock",
-      "model": "Model",
+      "mock": "Mock test",
+      "model": "Model paper",
       "pyq": "PYQ",
       "series": "Series",
       "live": "Live",
@@ -1524,9 +1525,9 @@
     "loginAttempts": "Wrong passwords before lock",
     "loginLockMinutes": "Lock for (minutes)",
     "readiness": "Readiness score",
-    "readinessHint": "The three weights of spec §9.4: concept accuracy, recent full mocks, syllabus covered.",
+    "readinessHint": "The three weights of spec §9.4: concept accuracy, recent mock tests, syllabus covered.",
     "weightConcepts": "Concept accuracy",
-    "weightMocks": "Full mocks",
+    "weightMocks": "Mock tests",
     "weightSyllabus": "Syllabus covered",
     "weightsOk": "The weights add up to 1.",
     "weightsOff": "The weights add up to {total}, not 1. That is allowed, but the score will not reach 100."
@@ -1657,7 +1658,7 @@
       "series": "Test series"
     },
     "boardPattern": "Board pattern",
-    "mockTitle": "Full mock · {stream}",
+    "mockTitle": "Mock test · {stream}",
     "mockDescription": "A full 80-mark paper drawn fresh from the question bank, in the exact board pattern. Q1–Q6 are checked the moment you submit; Q7 and Q8 by your teacher.",
     "buildYourOwn": "Build your own",
     "start": "Start",
@@ -1678,7 +1679,7 @@
     "empty": {
       "papers": {
         "title": "No papers yet",
-        "body": "Model papers and previous year papers appear here as your teachers publish them."
+        "body": "Model papers and PYQs appear here as your teachers publish them."
       },
       "series": {
         "title": "No test series for your class",
@@ -1697,8 +1698,9 @@
     "shortBank": "This paper cannot be built yet: the question bank is short. Tell your IT teacher.",
     "cannotStart": "This paper cannot be started right now.",
     "backToTests": "Back to Tests",
-    "buildTitle": "Build your own mock",
-    "buildSubtitle": "Pick chapters and the paper is sized the way the board weights them."
+    "buildTitle": "Build your own mock test",
+    "buildSubtitle": "Pick chapters and the paper is sized the way the board weights them.",
+    "downloadPdf": "Original PDF"
   },
   "join": {
     "title": "Join a live exam",
@@ -1814,5 +1816,93 @@
   "courseSwitcher": {
     "label": "Course",
     "all": "All courses"
+  },
+  "papers": {
+    "title": "Papers",
+    "subtitle": "Model papers and PYQs for this course. The Mock test is generated for each student, so it is not listed here.",
+    "downloadTemplate": "Download template",
+    "upload": "Upload a paper",
+    "columnTitle": "Title",
+    "columnType": "Type",
+    "columnDuration": "Duration",
+    "columnMarks": "Marks",
+    "columnStatus": "Status",
+    "columnAttempts": "Attempts",
+    "columnActions": "Actions",
+    "columnSection": "Section",
+    "columnQuestions": "Questions",
+    "columnCheck": "Against the blueprint",
+    "columnSheet": "Sheet",
+    "columnRow": "Row",
+    "columnProblem": "Problem",
+    "questionCount": "{count, plural, one {# question} other {# questions}}",
+    "hasPdf": "original PDF",
+    "kind": {
+      "MODEL": "Model paper",
+      "PYQ": "PYQ",
+      "PYQyear": "PYQ {year}"
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "PUBLISHED": "Published"
+    },
+    "minutes": "{minutes} min",
+    "hours": "{hours} h {minutes}",
+    "preview": "Preview",
+    "publish": "Publish",
+    "unpublish": "Unpublish",
+    "editDetails": "Edit details",
+    "delete": "Delete",
+    "deleteBlocked": "Students have sat this paper. Unpublish it instead.",
+    "deleteTitle": "Delete {title}?",
+    "deleteBody": "Its questions stay in the Question bank. This can’t be undone.",
+    "cancel": "Cancel",
+    "back": "Back",
+    "save": "Save",
+    "failed": "That did not work. Try again.",
+    "published": "{title} is published: students see it under Tests → Papers.",
+    "unpublished": "{title} is hidden from students again.",
+    "deleted": "{title} was deleted.",
+    "saved": "Details saved.",
+    "created": "{title} was created as a draft. Preview it, then publish.",
+    "emptyTitle": "No papers yet",
+    "emptyBody": "Upload a model paper or a PYQ with the template.",
+    "uploadTitle": "Upload a model paper or PYQ",
+    "reviewTitle": "Check {title}",
+    "fieldType": "Type",
+    "fieldTitle": "Title",
+    "fieldYear": "Year",
+    "fieldYearPlaceholder": "March 2023",
+    "fieldDuration": "Duration (min)",
+    "fieldFile": "Question file",
+    "fieldFileHint": "The question bank template with a Section column (Q1–Q7, Q8A, Q8B).",
+    "fieldPdf": "Original paper (PDF)",
+    "fieldPdfHint": "Students can download it from the paper’s card.",
+    "marksNote": "Marks always come from the subject’s blueprint, never from the file.",
+    "inPractice": "Also use these questions in Practice?",
+    "inPracticeHint": "On: they join the Question bank, Practice and mock tests. Off: they stay in this paper and the bank only.",
+    "check": "Check the file",
+    "create": "Create paper",
+    "foundOf": "{found} of {expected}",
+    "sectionOk": "Fits",
+    "readyTitle": "Ready: {count} questions, {marks} marks, every section as the blueprint asks.",
+    "notReadyTitle": "This file does not make the paper yet. Fix the rows below and check again.",
+    "editTitle": "Edit details",
+    "backToPapers": "Papers",
+    "previewMeta": "{marks} marks · {minutes} min",
+    "downloadPdf": "Download original PDF",
+    "questionMeta": "{marks, plural, one {# mark} other {# marks}} · {concept}",
+    "answer": "Answer: {answer}",
+    "section": {
+      "Q1": "Q1 · Fill in the blanks",
+      "Q2": "Q2 · True or false",
+      "Q3": "Q3 · One correct answer",
+      "Q4": "Q4 · Two correct answers",
+      "Q5": "Q5 · Three correct answers",
+      "Q6": "Q6 · Match the following",
+      "Q7": "Q7 · Short answers",
+      "Q8A": "Q8A · Code (one of two)",
+      "Q8B": "Q8B · Code (one of two)"
+    }
   }
 }
