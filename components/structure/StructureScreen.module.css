@@ -67,3 +67,17 @@
   min-width: 220px;
   flex: 1;
 }
+
+/* The delete dialog's impact list and its blocker links (D-124). */
+.impactList {
+  margin: 0;
+  padding-left: var(--spacing-5);
+  display: grid;
+  gap: var(--spacing-1);
+}
+
+.blockLink {
+  color: var(--color-text-primary);
+  font-weight: 600;
+  text-decoration: underline;
+}

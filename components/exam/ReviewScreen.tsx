@@ -6,6 +6,7 @@ import {Card} from '@astryxdesign/core/Card';
 import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
+import {BackButton} from '@/components/shell/BackButton';
 import styles from './Result.module.css';
 import type {ReviewQuestionView} from './review-types';
 
@@ -18,13 +19,26 @@ import type {ReviewQuestionView} from './review-types';
  * screen, not here.
  */
 
-export function ReviewScreen({title, questions}: {title: string; questions: ReviewQuestionView[]}) {
+export function ReviewScreen({
+  title,
+  questions,
+  attemptId,
+}: {
+  title: string;
+  questions: ReviewQuestionView[];
+  /** The result this review belongs to, which is its back button (D-127). */
+  attemptId: string;
+}) {
   const t = useTranslations('exam');
+  const back = useTranslations('back');
 
   return (
     <Stack gap={5} className={styles.page}>
       <Stack gap={1}>
-        <Heading level={1}>{t('reviewTitle')}</Heading>
+        <HStack gap={3} vAlign="center" wrap="wrap">
+          <BackButton href={`/s/result/${attemptId}`} label={back('result')} />
+          <Heading level={1}>{t('reviewTitle')}</Heading>
+        </HStack>
         <Text color="secondary">{title}</Text>
       </Stack>
 

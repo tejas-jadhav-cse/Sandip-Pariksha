@@ -1,7 +1,7 @@
 import {getFormatter, getTranslations} from 'next-intl/server';
 import {requireAction} from '@/lib/auth/current-user';
 import {lastBackupAt, listBackups} from '@/lib/analytics/backups';
-import {prisma} from '@/lib/prisma';
+import {storedBytes} from '@/lib/s3';
 import {BackupsScreen, type BackupsView} from '@/components/admin/BackupsScreen';
 import {requestBackupAction} from './actions';
 
@@ -13,11 +13,7 @@ export default async function BackupsPage() {
   const t = await getTranslations('backups');
   const format = await getFormatter();
 
-  const [files, last, storage] = await Promise.all([
-    listBackups(),
-    lastBackupAt(),
-    prisma.contentItem.aggregate({_sum: {sizeBytes: true}}),
-  ]);
+  const [files, last, storage] = await Promise.all([listBackups(), lastBackupAt(), storedBytes()]);
 
   const mb = (bytes: number) =>
     `${format.number(bytes / 1024 / 1024, {maximumFractionDigits: 1})} MB`;
@@ -42,7 +38,7 @@ export default async function BackupsPage() {
         minute: '2-digit',
       }),
     })),
-    storageMb: mb(storage._sum.sizeBytes ?? 0),
+    storageMb: mb(storage),
     canRunNow: true,
   };
 

@@ -86,7 +86,7 @@ const READ_ME: readonly string[] = [
   'A chapter or topic that appears under two different spellings is reported as a problem rather than imported twice.',
   'The file is imported into a DRAFT version. Nothing changes for students until you review the tree and press Activate.',
   'Activating a version retires the one before it. Earlier versions are kept, so a past paper still knows the syllabus it was written against.',
-  'Content slots (mind maps, notes, explanations) are not listed here. Every chapter and concept gets its slots automatically; faculty fill them in Syllabus content.',
+  'Study material is not listed here. Faculty upload a roadmap per chapter on the Roadmaps screen, and the roadmap adds any topics and concepts it lists.',
 ];
 
 export async function buildSyllabusTemplate(): Promise<Uint8Array> {

@@ -4,14 +4,17 @@ import {ComingSoon} from '@/components/syllabus/ComingSoon';
 import type {ChapterView} from '@/components/syllabus/student-types';
 import {requireUser} from '@/lib/auth/current-user';
 import {studentSyllabus} from '@/lib/syllabus/student';
+import {prisma} from '@/lib/prisma';
+import {READABLE} from '@/lib/roadmaps/readable';
 
 /**
- * One chapter, with its topics, concepts and published content (spec §12.2).
+ * One chapter, with its topics and concepts (spec §12.2). Its files went with
+ * the faculty content uploads (D-123); a chapter's study material is its
+ * roadmap.
  *
  * The chapter is looked up inside the student's OWN syllabus rather than by
  * code across the database. A Commerce student opening `/s/syllabus/SCI-3`
- * gets a 404, not a glimpse of the Science tree — and the route that serves
- * the bytes checks the same thing again (`lib/content/access.ts`).
+ * gets a 404, not a glimpse of the Science tree.
  *
  * `?concept=<code>` opens a particular concept, which is what search results
  * and the search pop-up link to.
@@ -40,6 +43,10 @@ export default async function StudentChapterPage({
   if (!chapter) notFound();
 
   const {concept} = await searchParams;
+  const roadmap = await prisma.roadmapAsset.findFirst({
+    where: {chapterId: chapter.id, ...READABLE},
+    select: {id: true},
+  });
 
   const view: ChapterView = {
     id: chapter.id,
@@ -52,9 +59,6 @@ export default async function StudentChapterPage({
       marks: entry.marks,
       optional: entry.optional,
     })),
-    mindMap: chapter.mindMap,
-    notes: chapter.notes,
-    practical: chapter.practical,
     topics: chapter.topics,
     conceptCount: chapter.conceptCount,
     doneCount: chapter.doneCount,
@@ -65,6 +69,7 @@ export default async function StudentChapterPage({
       chapter={view}
       streamName={syllabus.streamName}
       initialConceptCode={concept ?? null}
+      roadmapHref={roadmap ? `/s/roadmap/${roadmap.id}` : null}
     />
   );
 }

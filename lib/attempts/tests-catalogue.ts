@@ -24,6 +24,8 @@ export interface FixedPaperCard {
   lastPending: boolean;
   /** An attempt already open on it, to resume rather than restart. */
   inProgressId: string | null;
+  /** The teacher uploaded the original paper as a PDF (D-126). */
+  hasPdf: boolean;
 }
 
 export async function fixedPapers(context: StudentContext): Promise<FixedPaperCard[]> {
@@ -43,6 +45,7 @@ export async function fixedPapers(context: StudentContext): Promise<FixedPaperCa
       totalMarks: true,
       settings: true,
       createdAt: true,
+      pdfKey: true,
     },
   });
   if (papers.length === 0) return [];
@@ -67,6 +70,7 @@ export async function fixedPapers(context: StudentContext): Promise<FixedPaperCa
         : null,
       lastPending: mine?.submitted?.manualPending ?? false,
       inProgressId: mine?.inProgressId ?? null,
+      hasPdf: Boolean(paper.pdfKey),
     };
   });
 }

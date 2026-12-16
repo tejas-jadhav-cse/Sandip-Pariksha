@@ -241,7 +241,7 @@ export async function FacultyDashboardScreen({view}: {view: FacultyDashboardView
                 key={chapter.code}
                 label={chapter.name}
                 value={chapter.slots}
-                caption={`${Math.round(chapter.slots * 100)}%`}
+                caption={chapter.slots > 0 ? t('roadmapUp') : t('roadmapMissing')}
                 trailing={t('questions', {count: chapter.questions})}
               />
             ))}

@@ -1,5 +1,5 @@
 import {AttemptStatus, LiveState, PubStatus, VersionStatus} from '@prisma/client';
-import {CHAPTER_SLOTS, CONCEPT_SLOTS} from '../content/slots';
+import {READABLE} from '../roadmaps/readable';
 import {prisma} from '../prisma';
 import {chapterBoardMarks, type Blueprint} from '../engine/blueprint';
 import {checkingQueue} from '../checking/service';
@@ -8,7 +8,7 @@ import {checkingQueue} from '../checking/service';
  * The faculty dashboard's numbers (spec §12.3,
  * design/FacultyDashboard.dc.html).
  *
- * Four tiles, today's live exam, the alerts, the checking queue and content
+ * Four tiles, today's live exam, the alerts, the checking queue and roadmap
  * coverage. The alerts are the point of the page: a teacher opens this to
  * find out what needs them today, and everything else is context for that.
  *
@@ -22,7 +22,7 @@ export interface CoverageRow {
   streamCode: string;
   streamName: string;
   boardMarks: number;
-  /** Content slots filled, 0–1. */
+  /** 1 when the chapter has a roadmap students can read, else 0 (D-123). */
   slots: number;
   approvedQuestions: number;
 }
@@ -204,19 +204,11 @@ export async function facultyDashboard(): Promise<FacultyDashboard> {
 }
 
 /**
- * Slots filled and approved questions, per chapter.
+ * A readable roadmap and approved questions, per chapter.
  *
- * "Slots" is the content kinds of spec §7 `ContentSlot`: three per chapter
- * (mind map, notes, practical) and two per concept (explanation, extra
- * reading) since the per-concept mind map was removed (D-106). A chapter with
- * its own files but nothing on its concepts is a small fraction covered,
- * which is the true picture even though the chapter itself looks done.
- *
- * Counted from `CHAPTER_SLOTS` and `CONCEPT_SLOTS` rather than written out.
- * They were written out, as 2 and 3, and the 2 was wrong: there have always
- * been three chapter slots, so every chapter's coverage read higher than it
- * was. A number that has to be kept in step with a list is a number that
- * will not be.
+ * The roadmap is the only study material faculty upload (D-123), so a
+ * chapter is covered when its roadmap is up — not when a set of PDF slots is
+ * filled, which is what this counted before.
  */
 async function coverageByChapter(
   streams: readonly {id: string; code: string; name: string; standardId: string}[],
@@ -252,17 +244,13 @@ async function coverageByChapter(
           code: true,
           number: true,
           name: true,
-          _count: {select: {content: {where: {status: PubStatus.PUBLISHED}}}},
           topics: {
             select: {
               concepts: {
                 select: {
                   id: true,
                   _count: {
-                    select: {
-                      content: {where: {status: PubStatus.PUBLISHED}},
-                      questions: {where: {status: PubStatus.PUBLISHED}},
-                    },
+                    select: {questions: {where: {status: PubStatus.PUBLISHED}}},
                   },
                 },
               },
@@ -273,17 +261,17 @@ async function coverageByChapter(
     ]);
 
     const blueprint = (blueprintRow?.data ?? null) as Blueprint | null;
+    const withRoadmap = new Set(
+      (
+        await prisma.roadmapAsset.findMany({
+          where: {chapterId: {in: chapters.map((chapter) => chapter.id)}, ...READABLE},
+          select: {chapterId: true},
+        })
+      ).map((row) => row.chapterId),
+    );
 
     for (const chapter of chapters) {
       const concepts = chapter.topics.flatMap((topic) => topic.concepts);
-
-      const possible = CHAPTER_SLOTS.length + concepts.length * CONCEPT_SLOTS.length;
-      const filled =
-        Math.min(chapter._count.content, CHAPTER_SLOTS.length) +
-        concepts.reduce(
-          (sum, concept) => sum + Math.min(concept._count.content, CONCEPT_SLOTS.length),
-          0,
-        );
 
       rows.push({
         code: chapter.code,
@@ -291,7 +279,7 @@ async function coverageByChapter(
         streamCode: stream.code,
         streamName: stream.name,
         boardMarks: blueprint ? chapterBoardMarks(blueprint, chapter.code) : 0,
-        slots: possible > 0 ? filled / possible : 0,
+        slots: withRoadmap.has(chapter.id) ? 1 : 0,
         approvedQuestions: concepts.reduce((sum, concept) => sum + concept._count.questions, 0),
       });
     }

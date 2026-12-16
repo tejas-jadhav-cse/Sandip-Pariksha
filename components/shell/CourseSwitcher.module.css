@@ -1,0 +1,18 @@
+/* The shared course tabs (D-122). Astryx tokens only. */
+@layer app {
+  .tabs {
+    min-width: 0;
+  }
+
+  .content {
+    display: contents;
+  }
+
+  /* A quiet "working on it": the old course's content stays, dimmed, until
+     the new one replaces it in a single commit. Nothing outside moves. */
+  .content[data-pending='true'] > * {
+    opacity: 0.55;
+    pointer-events: none;
+    transition: opacity var(--duration-fast, 175ms) var(--ease-entrance, ease-out);
+  }
+}

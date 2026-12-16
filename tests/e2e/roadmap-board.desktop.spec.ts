@@ -11,10 +11,10 @@ import {processRoadmapIngest} from '../../worker/processors/roadmap-ingest';
  * question a teacher has is "which chapters still have none" — so the test
  * checks the empty rows as carefully as the full ones.
  *
- * The seeding half is where the care is. A chapter carries a question bank
- * and a year of student answers, so the diff is shown before anything is
- * written and **nothing is ever deleted**: what a new poster no longer
- * mentions is reported, not removed.
+ * The seeding half is where the care is. It runs by itself when a chapter's
+ * roadmap goes live (D-123), and a chapter carries a question bank and a year
+ * of student answers — so it adds and renames, and removes only what the
+ * poster no longer lists **and** nothing is tagged to.
  */
 
 test.describe.configure({mode: 'serial'});
@@ -65,9 +65,8 @@ test('a chapter with no roadmap offers Upload, not Replace', async ({page}) => {
   await expect(page.getByText('None yet').first()).toBeVisible();
   await expect(page.getByRole('button', {name: 'Upload', exact: true}).first()).toBeVisible();
   await expect(page.getByRole('button', {name: 'Replace', exact: true})).toHaveCount(0);
-  // Nothing to preview or seed from.
+  // Nothing to preview.
   await expect(page.getByRole('link', {name: 'Preview'})).toHaveCount(0);
-  await expect(page.getByRole('button', {name: 'Seed syllabus'})).toHaveCount(0);
 });
 
 test('uploading a poster puts it on the board and in front of students', async ({page}) => {
@@ -95,94 +94,100 @@ test('uploading a poster puts it on the board and in front of students', async (
   await db().roadmapAsset.deleteMany({where: {subjectId: subject.id}});
 });
 
-test('seeding a syllabus shows the diff first and deletes nothing', async ({page}) => {
+test('a chapter roadmap fills in its syllabus by itself, and keeps every concept with questions', async () => {
   test.slow();
 
-  // Set up on **Commerce**, which nothing else uses, and clean up after.
-  //
-  // Seeding is by nature a one-way change: run it on a shared chapter and
-  // the second run has nothing to add, so the test passes once and then
-  // fails for ever on a button it cannot click. A chapter this test owns
-  // outright is the only way to assert the whole path every time.
+  // On **Commerce**, which nothing else uploads roadmaps to, and cleaned up
+  // after: the seed is a one-way change, so a test that shares a chapter
+  // passes once and then has nothing left to add (D-123).
   const commerce = await db().stream.findUniqueOrThrow({where: {code: 'COM'}});
   const subject = await db().subject.findFirstOrThrow({where: {courseId: commerce.id}});
   const chapter = await db().chapter.findFirstOrThrow({
     where: {subjectId: subject.id, number: 1},
-    select: {id: true},
+    select: {id: true, versionId: true},
   });
 
   await db().roadmapAsset.deleteMany({where: {subjectId: subject.id}});
-  const topicsBefore = await db().topic.findMany({
-    where: {chapterId: chapter.id},
-    select: {id: true},
+  const before = await db().concept.findMany({
+    where: {topic: {chapterId: chapter.id}},
+    select: {id: true, name: true, _count: {select: {questions: true}}},
   });
-  const conceptNamesBefore = (
-    await db().concept.findMany({
-      where: {topic: {chapterId: chapter.id}},
-      select: {name: true},
-    })
-  ).map((row) => row.name);
+  const topicsBefore = new Set(
+    (await db().topic.findMany({where: {chapterId: chapter.id}, select: {id: true}})).map(
+      (topic) => topic.id,
+    ),
+  );
+
+  // A topic the poster does not list, with one concept nobody tagged a
+  // question to: the seed may take it away. The tagged ones must stay.
+  const probeTopic = await db().topic.create({
+    data: {
+      versionId: chapter.versionId,
+      chapterId: chapter.id,
+      number: '1.99',
+      name: 'Probe topic',
+    },
+  });
+  await db().concept.create({
+    data: {
+      versionId: chapter.versionId,
+      topicId: probeTopic.id,
+      number: '1.99.1',
+      code: 'COM-1.99.1',
+      name: 'Probe concept nobody uses',
+    },
+  });
 
   const faculty = await db().user.findFirstOrThrow({where: {role: 'FACULTY'}});
-  const accepted = await acceptRoadmapUpload(faculty.id, {
-    subjectId: subject.id,
-    chapterId: chapter.id,
-    fileName: 'XII-Sci-Ch1.html',
-    bytes: new Uint8Array(await readFile('fixtures/roadmaps/html/XII-Sci-Ch1.html')),
-  });
-  await processRoadmapIngest({
-    data: {assetId: accepted.assetId, revision: accepted.revision},
-    attemptsMade: 1,
-    opts: {attempts: 2},
-  } as never);
+  const upload = async () => {
+    const accepted = await acceptRoadmapUpload(faculty.id, {
+      subjectId: subject.id,
+      chapterId: chapter.id,
+      fileName: 'XII-Sci-Ch1.html',
+      bytes: new Uint8Array(await readFile('fixtures/roadmaps/html/XII-Sci-Ch1.html')),
+    });
+    await processRoadmapIngest({
+      data: {assetId: accepted.assetId, revision: accepted.revision},
+      attemptsMade: 1,
+      opts: {attempts: 2},
+    } as never);
+  };
 
   try {
-    await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
-    await page.goto(`/f/roadmaps?course=${commerce.id}`);
+    await upload();
 
-    const row = page.getByRole('listitem').filter({hasText: 'Chapter 1'});
-    await row.getByRole('button', {name: 'Seed syllabus'}).click();
+    const after = await db().concept.findMany({
+      where: {topic: {chapterId: chapter.id}},
+      select: {id: true, name: true},
+    });
+    // Added to: the poster lists far more than the sample syllabus.
+    expect(after.length).toBeGreaterThan(before.length);
+    // Every concept with a question is still there, by id.
+    const ids = new Set(after.map((concept) => concept.id));
+    for (const concept of before.filter((entry) => entry._count.questions > 0)) {
+      expect(ids.has(concept.id), `${concept.name} survived`).toBe(true);
+    }
+    // The unused probe, and its now-empty topic, went.
+    expect(after.some((concept) => concept.name === 'Probe concept nobody uses')).toBe(false);
+    expect(await db().topic.count({where: {id: probeTopic.id}})).toBe(0);
 
-    // What it would do, before it does it.
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toContainText('New topics');
-    await expect(dialog).toContainText('In the syllabus, not on this roadmap');
-    await expect(dialog).toContainText('removing them is your decision');
+    // A second upload of the same poster changes nothing: a seed that keeps
+    // adding the same rows is one whose writes are silently failing.
+    await upload();
+    expect(await db().concept.count({where: {topic: {chapterId: chapter.id}}})).toBe(after.length);
 
-    await dialog.getByRole('button', {name: 'Add these to the syllabus'}).click();
-    await expect(page.getByTestId('roadmap-outcome')).toContainText('Added', {timeout: 30_000});
-
-    // Added to, never cut down: every concept that was there is still there
-    // by name, with whatever questions and answers hang off it.
-    const after = (
-      await db().concept.findMany({
-        where: {topic: {chapterId: chapter.id}},
-        select: {name: true},
-      })
-    ).map((entry) => entry.name);
-    expect(after.length).toBeGreaterThan(conceptNamesBefore.length);
-    for (const name of conceptNamesBefore) expect(after, `${name} survived`).toContain(name);
-
-    // And running it again proposes nothing. A diff that keeps offering the
-    // same rows is one whose writes are silently failing — which happened:
-    // new concepts were numbered from 1, collided with the existing codes,
-    // and were skipped for ever.
-    await page.reload();
-    await page
-      .getByRole('listitem')
-      .filter({hasText: 'Chapter 1'})
-      .getByRole('button', {name: 'Seed syllabus'})
-      .click();
-    await expect(page.getByRole('dialog')).toContainText('already matches');
+    const entry = await db().auditLog.findFirst({
+      where: {action: 'roadmap.syllabus_seeded', entityId: chapter.id},
+      orderBy: {at: 'desc'},
+    });
+    expect(entry).not.toBeNull();
   } finally {
     // Only what this test made: the chapter's own seeded rows stay.
-    const keep = new Set(topicsBefore.map((topic) => topic.id));
-    const mine = (await db().topic.findMany({where: {chapterId: chapter.id}, select: {id: true}}))
-      .filter((topic) => !keep.has(topic.id))
-      .map((topic) => topic.id);
-
-    await db().concept.deleteMany({where: {topicId: {in: mine}}});
-    await db().topic.deleteMany({where: {id: {in: mine}}});
+    const keepConcepts = new Set(before.map((concept) => concept.id));
+    await db().concept.deleteMany({
+      where: {topic: {chapterId: chapter.id}, id: {notIn: [...keepConcepts]}},
+    });
+    await db().topic.deleteMany({where: {chapterId: chapter.id, id: {notIn: [...topicsBefore]}}});
     await db().roadmapAsset.deleteMany({where: {subjectId: subject.id}});
   }
 });

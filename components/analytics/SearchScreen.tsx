@@ -10,6 +10,7 @@ import {Card} from '@astryxdesign/core/Card';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {BackButton} from '@/components/shell/BackButton';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {Search as SearchIcon, SearchX} from 'lucide-react';
@@ -39,7 +40,6 @@ export interface SearchView {
     chapterName: string;
     topicNumber: string;
   }[];
-  notes: {id: string; title: string; chapterCode: string | null}[];
   /**
    * Hits on the roadmap posters.
    *
@@ -62,6 +62,7 @@ export interface SearchView {
 
 export function SearchScreen({view}: {view: SearchView}) {
   const t = useTranslations('search');
+  const back = useTranslations('back');
   const router = useRouter();
   const [query, setQuery] = useState(view.query);
 
@@ -73,7 +74,10 @@ export function SearchScreen({view}: {view: SearchView}) {
   return (
     <Stack gap={5} className={styles.page}>
       <Stack gap={1}>
-        <Heading level={1}>{t('title')}</Heading>
+        <HStack gap={3} vAlign="center" wrap="wrap">
+          <BackButton href="/s" label={back('home')} />
+          <Heading level={1}>{t('title')}</Heading>
+        </HStack>
         <Text color="secondary">{t('subtitle')}</Text>
       </Stack>
 
@@ -97,7 +101,7 @@ export function SearchScreen({view}: {view: SearchView}) {
           title={t('startTitle')}
           description={t('startBody')}
         />
-      ) : view.concepts.length + view.notes.length + view.roadmaps.length === 0 ? (
+      ) : view.concepts.length + view.roadmaps.length === 0 ? (
         <EmptyState
           icon={<SearchX size={32} aria-hidden="true" />}
           title={t('noneTitle', {query: view.query})}
@@ -110,11 +114,10 @@ export function SearchScreen({view}: {view: SearchView}) {
             <Badge
               variant="neutral"
               label={t('countAll', {
-                count: view.concepts.length + view.notes.length + view.roadmaps.length,
+                count: view.concepts.length + view.roadmaps.length,
               })}
             />
             <Badge variant="neutral" label={t('countConcepts', {count: view.concepts.length})} />
-            <Badge variant="neutral" label={t('countNotes', {count: view.notes.length})} />
             <Badge variant="neutral" label={t('countRoadmaps', {count: view.roadmaps.length})} />
           </HStack>
 
@@ -169,28 +172,6 @@ export function SearchScreen({view}: {view: SearchView}) {
                       variant="secondary"
                       label={t('open')}
                     />
-                  </div>
-                ))}
-              </Card>
-            </Stack>
-          ) : null}
-
-          {view.notes.length > 0 ? (
-            <Stack gap={2}>
-              <span className={styles.kpiLabel}>{t('notes')}</span>
-              <Card padding={0}>
-                {view.notes.map((note) => (
-                  <div key={note.id} className={styles.resultRow}>
-                    <Text weight="semibold">{note.title}</Text>
-                    {note.chapterCode ? (
-                      <Button
-                        as={Link}
-                        href={`/s/syllabus/${note.chapterCode}`}
-                        size="sm"
-                        variant="secondary"
-                        label={t('open')}
-                      />
-                    ) : null}
                   </div>
                 ))}
               </Card>

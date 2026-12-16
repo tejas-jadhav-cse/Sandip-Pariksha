@@ -125,10 +125,6 @@ silently skipped — each line says who or what unblocks it.
       chapter (spec §20). The super admin's import (§13.1) is what loads the
       real tree; until the college supplies it, every chapter screen shows
       sample concepts with `[Sample]` summaries.
-- [ ] **Who uploaded this** — design/StudentChapter.dc.html captions the mind
-      map "Chapter mind map PDF · uploaded by Prof. Deshmukh". `ContentItem` records
-      `uploadedById`, so it is a join away; left out of M4 because nothing else
-      on the student side names a teacher yet.
 - [ ] **The super admin's sidebar footer shows the email twice** — the app
       shell draws name over login id, and for the super admin both are the
       email address. It should say "Super admin" underneath. M10's polish pass
@@ -249,8 +245,8 @@ A checklist, not a backlog: these are run each time, not finished once.
       somebody has to remember.
 - [ ] **The context bar is a label, not a picker** — M10A §2.1 asks for a
       School › Class › Course › Subject picker. The bar now says where you
-      are on the question bank, syllabus content and roadmap screens, and
-      each keeps its own course switcher. Making the bar itself the picker
+      are on the question bank and roadmap screens, and each has the shared
+      course tabs (D-122). Making the bar itself the picker
       waits for a course to have a second subject, which none has.
 - [ ] **The roadmap board does not poll** — a row that is rendering says so,
       with the step and a bar, but only refreshes when the page does. A
@@ -263,17 +259,20 @@ A checklist, not a backlog: these are run each time, not finished once.
       syllabus as a separate unit flagged "Practicals — not in board paper".
       It needs no blueprint and no question-bank chapter, so it can never
       reach a paper or a practice set.
-- [ ] **A chapter's syllabus is seeded once, by hand** — `Seed syllabus` on
-      the board reads a chapter's concept list off its poster and adds what
-      is missing. Nothing does it automatically on upload, deliberately: a
-      teacher sees the diff and decides. XII Science is seeded (42 topics,
-      192 concepts); Commerce has no roadmaps yet.
-- [ ] **No `/f/papers` or `/f/announcements` screen** — both had a sidebar item
-      pointing at a route that does not exist, which told a teacher the screen
-      was there. The items are removed until the screens are built. Papers
-      should be **per subject** when it arrives (M10A §2.1), listing the
-      subject's model papers, PYQ papers and test series; announcements are
-      Phase 2 in the build spec.
+- [x] **A chapter's syllabus is seeded once, by hand** — done in D-123: the
+      seed runs by itself whenever a chapter roadmap goes live, and removes
+      only rows with no question tagged to them.
+- [x] **`/f/papers`** — built in D-126: model papers and PYQs per course
+      (upload, preview, publish, edit, delete, original PDF).
+- [ ] **No faculty screen for test series** — `TestSeries` rows and the
+      student's Tests → Test series tab exist (D-126 kept both), but nothing
+      creates a series except the seed or a script. Spec §3.2 puts the
+      scheduling UI in Phase 2.
+- [ ] **No `/f/announcements` screen** — Phase 2 in the build spec.
+- [ ] **A paper-only question cannot be switched into Practice later** — the
+      upload asks once ("Also use these questions in Practice?"); flipping
+      `Question.inPractice` afterwards needs a control in the Question bank
+      editor.
 - [ ] **The import button stays disabled after the work is done** — the
       students screen shows "18 students created" while the button is still
       pending through the revalidation. Nothing is lost and the message is up,

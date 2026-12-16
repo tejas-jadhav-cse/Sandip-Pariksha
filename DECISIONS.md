@@ -2373,3 +2373,331 @@ Every section title is one H2 style; sections are separated by one large gap
   source; no scratch copy was written into the repo.
 - **Tests.** `@axe-core/playwright` was added as a dev dependency for the
   accessibility check.
+
+## D-122 — the course tabs: the URL is the only source of truth
+
+**The flicker, confirmed before fixing.** On Syllabus content the "General |
+Commerce | Science" control was an Astryx SegmentedControl whose `value` was
+the server's answer (`data.streamId`) while `onChange` called
+`router.push`. A per-frame trace of a click showed two places holding the
+selection: the control's motion layer moved the highlight to the clicked
+course at once, the control then re-rendered with the server's old `value`
+and the highlight slid back, and only when the round trip landed did it
+move forward again — new → old → new. A second cause sat on the server:
+when the requested course had nothing to show, the page silently fell back
+to another course, so the screen could land on a tab nobody clicked. The
+Roadmaps chips had the second problem and a lag instead of the first; the
+Question bank and Students used dropdowns.
+
+**The fix is one shared component,** `components/shell/CourseSwitcher.tsx`:
+`CourseSwitch` (state), `CourseTabs` (Astryx TabList, `role="tablist"`, so
+every tab carries `aria-selected`) and `CourseContent` (the tab panel).
+
+- `?course=` is read by the server and obeyed exactly — by id, or by code
+  (`?course=SCI`). An unknown or missing value falls to a default; a known
+  course with nothing in it shows empty, never another course.
+- A click highlights the tab at once and switches with `router.replace`
+  inside `startTransition`. The optimistic value is let go only when the
+  transition is no longer pending, which is the same commit that brings the
+  last navigation's content — so however fast the clicks, an older tab is
+  never drawn again.
+- While a switch is in flight the content area dims (`aria-busy`); the
+  header, the tabs and the actions do not move.
+- Course labels come from one helper (`lib/structure/courses.ts`), so every
+  screen says "12th Science", not "Science" on one and "XII Science" on
+  another.
+
+Used on Question bank (`?stream=` still accepted for old links), Roadmaps
+and Students. On Students the first tab is "All courses" and is the default;
+picking a course scopes the roll on the server, and the filters under it
+stay in the browser as D-27 describes, so a selection still survives them
+— but not a change of course. The Std and Stream dropdowns there went: the
+tab says both. Checking keeps its course dropdown, because there it is one
+filter among batch, paper kind and date, not the screen's subject.
+
+The test (`tests/e2e/course-tabs.desktop.spec.ts`) records every change of
+`aria-selected` with a MutationObserver while General → Commerce → Science
+→ General are clicked as fast as Playwright can, and asserts the record only
+ever moves forward through those clicks and ends on the final tab's
+content.
+
+## D-123 — faculty upload four things; the syllabus comes from the roadmaps
+
+Owner's rule (16 Dec 2026): faculty upload only students (and batches),
+roadmaps, questions and papers. Everything a student needs to know about the
+syllabus comes from the roadmaps.
+
+**Removed.** The faculty content screen (`/f/content`, its nav item, server
+actions, upload/bulk/download routes under `/api/content`), the PDF-slot
+model (`ContentItem`, `ContentSlot` — dropped in migration
+`20261216100000_remove_content_uploads`, development data), the worker job
+that read text out of those PDFs, the strings and the tests. `/f/content`
+redirects to `/f/roadmaps`. On the student side the chapter page loses its
+"Chapter mind map" and "Quick notes PDF" buttons and the concept's
+explanation viewer and extra-reading link; it gains a "Chapter roadmap"
+button when one is up. No button called "Official syllabus PDF" existed in
+the code or its history (D-85 already noted there was no such file); these
+slot files were the student-facing syllabus PDFs, so they are what went.
+Search no longer lists "notes"; the dashboard's "Content coverage" is now
+"Roadmap coverage" (a chapter is covered when its roadmap is up); storage
+used on the health and backups screens is measured from object storage,
+since nothing records upload sizes any more.
+
+The stored files are not reachable from SQL. `pnpm content:sweep-orphans
+--delete` removes everything under `content/`.
+
+**Chapters and concepts still exist**, because questions are tagged to them.
+They are no longer edited on a syllabus screen:
+
+- Chapters are added under Structure, as before. The complete-syllabus
+  roadmap creates none: its bands do not map one-to-one onto the blueprint's
+  chapters (the Science map has a seventh, practicals), and a chapter is
+  where marks live.
+- **Topics and concepts come from each chapter's roadmap, automatically,**
+  every time it goes live — first upload or replacement. The worker runs the
+  existing seed (`applySeed`) right after the render. The manual "Seed
+  syllabus" dialog went. The seed adds and renames; what the poster no
+  longer lists is removed **only if no question is tagged to it** (a topic
+  only once it is empty). A seed that fails is logged and leaves the roadmap
+  live.
+- **Rename and merge** live under the concept picker in the Question bank's
+  editor. Merge is within one chapter, in one transaction: questions and the
+  students' per-concept results move to the target, the source is deleted.
+  Both are audited (`concept.renamed`, `concept.merged`). A renamed concept
+  keeps its questions; if a later poster still uses the old name, the seed
+  adds that name as a new, empty concept, which the next upload removes if
+  nobody tags a question to it.
+
+Both kinds of roadmap stay: the complete-syllabus map and one per chapter.
+CLAUDE.md §0.3, §12.3 and the two faculty design files lost the old screen's
+name so `rg -i "syllabus content|syllabusPdf|official syllabus"` is empty
+outside migrations and this file.
+
+## D-124 — Structure: a real delete at every level
+
+Faculty can delete any Class, Course, Subject or Chapter **they created**;
+the super admin can delete any of them; a School stays the super admin's and
+is never deleted from this screen. Four server actions — `deleteClass`,
+`deleteCourse`, `deleteSubject`, `deleteChapter` — each check the role and
+ownership again (a page prop is not a check), run in one transaction and
+write a `structure.deleted` audit entry naming the item and its counts.
+
+**Ownership needed two columns.** Only Subject recorded who made it.
+`createdById` was added to Standard, Stream and Chapter (migration
+`20261216110000_structure_ownership`) and is set on every add. Rows that
+predate it — the whole seeded tree — have no creator, so only the super
+admin deletes them; a teacher cannot delete the college's 12th Science by
+accident. "Another school's item" needed a school for a teacher:
+`FacultyProfile.schoolId`, where null means the first school, which is every
+teacher today. A teacher's item in another school is refused even though
+they made it.
+
+**What goes with it** (counted first, shown in the dialog, deleted in one
+transaction): the children down the tree; their roadmaps (rows in the
+transaction, stored HTML, PDFs, raster, thumbnail and upload removed after
+the commit, best effort and logged); topics, concepts (and their per-student
+roll-ups) and questions (and their image files); papers and test series that
+belong only to it; blueprint entries (a deleted chapter's row is taken out of
+its subject's blueprints; a subject's blueprints go with it); practice
+session summaries; a course's now-empty batches; a class's syllabus
+versions. "Belongs only to it" means: a course's own papers, or a paper
+every question of which is in the deleted part. A generated paper (one
+student's mock) that touches it and was never sat is disposable and goes
+too.
+
+**What blocks it**, with a link to where it can be dealt with:
+
+- enrolled students under the item ("Move or remove the 62 students in 12th
+  Science first", linking to Students with that course selected);
+- results: a submitted paper or a live exam on any paper it would delete
+  ("This course has 14 submitted papers and 1 live exam; results can't be
+  deleted from here");
+- a paper being written right now;
+- a faculty-built paper that also uses questions from elsewhere — deleting
+  would leave it with holes, so the teacher edits or deletes it under Papers
+  first.
+
+**Confirming** is an Astryx Dialog (not AlertDialog, which has no room for
+an input) with a destructive Delete: the title "Delete 12th Science?", the
+impact counts, the blockers if any, "This can't be undone.", and the name to
+type. Delete wakes up only when the typed text is exactly the name, and the
+server checks the typed name again. Deleting the last item at a level is
+allowed. The old "delete only when empty" path went.
+
+## D-125 — Question bank → Practice: counts and a chosen session size
+
+The path already existed — a chapter's practice bundle is its PUBLISHED Q1–Q6
+questions — but a student could not see what a chapter held or choose how
+long a session was. Now:
+
+- **Each Practice chapter card shows its count** ("124 questions · untimed"),
+  counted from the same rows a session draws: PUBLISHED, Q1–Q6, this
+  subject's live syllabus, a match pair counted as one question (as the
+  Question bank counts it). A chapter with none says **"No questions yet"**
+  and its Start button is disabled.
+- **The student picks 10, 20 or 30**, each capped at what one session can
+  show: every single question plus one match question when there are at
+  least two pairs, and never more than 30. Twelve questions offer "10 · 12";
+  seven offer only "7". The choice is `&count=` on the session URL; the
+  session page clamps it to 1–30 and the picker draws exactly that many
+  displayed questions where the bank allows (`pickBatch`'s `size`, unit
+  tested). Checking stays in the browser, unchanged (v2 §4).
+- Approving is the switch: nothing else gates a question into Practice. (The
+  Papers upload in D-126 adds a per-question "also use in Practice" choice.)
+
+The end-to-end test makes a chapter of its own, uploads twelve questions,
+approves them, sees "No questions yet" become "12 questions", and runs a
+10-question session whose every question is one of the twelve.
+
+## D-126 — faculty Papers: model papers and PYQs per course
+
+**What existed before.** (1) *Generated papers*: the Mock test and the
+custom "build your own" mock are drawn per student from the blueprint when
+they press Start (`lib/attempts/service.ts`, items as JSON per D-117) — never
+listed in advance. (2) *Live-exam paper import*: `/f/live/new` uploads the
+§13.3 workbook (a "Paper" cover sheet plus the bank's sheets with an OR
+group column on Q8) through `/api/papers/upload`, previews it against the
+blueprint (`lib/importers/paper.ts`) and creates a LIVE paper with RESERVED
+questions (`lib/live/paper-import.ts`); MODEL and PYQ kinds were supported
+by that code but no screen ever created one. (3) *Test series*: the
+`TestSeries` model and the student's Tests → Test series tab exist; no
+faculty screen creates one (Phase 2). (4) *Student Tests → Papers* already
+listed every PUBLISHED model paper and PYQ of the student's course, with a
+"Model paper" or "PYQ 2023" badge. (5) TODO.md recorded that `/f/papers` had
+been removed from the menu because the route did not exist.
+
+**What was built on it.** `/f/papers` (nav item "Papers"), with the shared
+course tabs (D-122) and the Class › Course › Subject context bar. One table:
+title, type badge, duration, marks, status (Draft / Published), attempts,
+and Preview · Publish/Unpublish · Edit details · Delete.
+
+- **Upload** is a dialog: type (Model paper, or PYQ plus its year), title,
+  duration (starting at the blueprint's 150), the question file, and an
+  optional original PDF. The file is the question bank template with a
+  **Section** column in front of every sheet (Q1–Q7, Q8A, Q8B; "Download
+  template" builds it from the same definition the importer reads). Every
+  row goes through the bank's own validation; then the Section must be
+  present, must be a section of the paper, and must hold that sheet's kind
+  of question — a true-or-false row marked Q3 is refused, not filed as Q3.
+  Last, the file is held against the subject's blueprint, section by
+  section. **Marks always come from the blueprint**, never the file. Check
+  first, create second: nothing becomes a paper until it fits.
+- Created papers are **Drafts**, so a teacher previews before students see
+  them; Publish shows the paper in Tests → Papers with its badge, Unpublish
+  hides it. Preview is a read-only page of every section with its answers.
+- The questions go into the bank PUBLISHED, with source Model paper / PYQ,
+  the PYQ year and their concepts, linked to the paper by its items. The
+  dialog asks **"Also use these questions in Practice?"** (on by default for
+  both types). Off sets the new `Question.inPractice = false`: the question
+  stays in its paper and the bank but practice sessions, practice counts and
+  generated mock tests never draw it.
+- The optional PDF is stored privately and streamed by
+  `/api/papers/[id]/pdf` — faculty always, a student only for a published
+  paper of their own course. The student's paper card shows "Original PDF".
+- **Delete** is refused once any student has an attempt (the button is
+  disabled and the server says "Unpublish it instead; their results stay"),
+  and while a live exam uses the paper. A deleted paper's questions stay in
+  the bank.
+- Live-exam papers are not listed here: they are made and run from Live
+  exams.
+
+**One set of names on both sides:** Mock test (auto-generated), Model paper,
+PYQ (with its year), Test series. "Full mock", "past paper" and the bare
+"Mock"/"Model" badges were changed in en and mr, and generated papers are now
+titled "Mock test · Science" (existing rows keep their old titles).
+
+Migration `20261216120000_papers` adds `Question.inPractice` and
+`Paper.pdfKey`. The fixture helper `aScienceFullMock` now falls back to the
+published bank when no mock has been drawn yet, so the Tests specs pass on a
+fresh database.
+
+## D-127 — one back button everywhere
+
+`components/shell/BackButton.tsx` (`href`, `label`, optional `isCompact`) is
+the only way back: an Astryx secondary Button, size md, with a leading
+lucide `ArrowLeft`, rendered as a Next `Link` (so middle-click and "open in
+new tab" work), 44 px tall below 768 px, and with `isCompact` icon-only below
+480 px with its label as the accessible name. It sits at the left of the page
+header, before the title, and carries `data-testid="back-button"`.
+
+Its href is the page's **real parent**, never `router.back()` — a student
+who opened a bookmark has no history, and the parent is where they belong —
+and its label names that parent:
+
+| Page | Back to |
+| --- | --- |
+| `/f/students/[id]` | Students |
+| `/f/checking/[paperId]/[questionId]`, `/f/checking/q/[questionId]` | All submissions |
+| `/f/live/new`, `/f/live/[id]` (control room) | Live exams |
+| `/f/roadmaps/[assetId]` | All roadmaps (that roadmap's course) |
+| `/f/papers/[id]` | Papers (that paper's course) |
+| `/s/roadmap/[assetId]` | All roadmaps |
+| `/s/syllabus/[chapterCode]` | All roadmaps (the syllabus index only redirects there) |
+| `/s/tests/build` | Tests |
+| `/s/practice/session` | Practice |
+| `/s/search` | Home |
+| `/s/result/[attemptId]` | Tests, or Live exam for a live paper |
+| `/s/review/[attemptId]` | Result |
+
+The roadmap viewer's own "All roadmaps" button was the model and is now this
+component; `AllRoadmapsButton` went. The "← Students", "← Checking queue",
+"← Live exams" text links, the builder's ghost "Back to Tests" and the paper
+preview's plain button were replaced. The super-admin area has no page with
+a parent. The live exam screen and the exam lobby keep no back button. What
+remains with the word "Back" is not navigation in a header: "Back to full
+screen" in the exam, and the "Back to practice" / "Back to home" actions in
+an empty or refused state.
+
+Also: the worker-down warnings no longer mention PDF jobs (gone in D-123);
+they say roadmap rendering is paused.
+
+## D-128 — Integrity flags on every screen size
+
+`/f/flags` is rebuilt for 1440 to 360 px with Astryx components only. No
+data or flow change: the same events, the same filters in the URL, the same
+review-with-a-note per event. What changed is the presentation.
+
+- **One row per student per paper** (the attempt), not per event: "who, in
+  which exam, how often" is the question. The row holds name and PRN, the
+  exam, chips per type ("Switched tab × 4"), the first and last flag time,
+  the status ("6 to review" or "Reviewed"), and Timeline. The events are in
+  the timeline, each still reviewed with its own note.
+- **≥1024 px**: a table whose header stays put while the list scrolls under
+  it (the table scrolls in its own box; the page never scrolls sideways).
+  Long names and exam titles truncate with a tooltip; times and counts use
+  tabular numbers.
+- **768–1023 px**: the times and the per-type breakdown fold into an
+  expandable row (Astryx `useTableRowExpansion`), so student, exam, total,
+  status and Timeline fit without horizontal scroll.
+- **<768 px**: a card per row — name and PRN, exam, a total badge (red at
+  three or more warnings, the default warning limit, else amber), the type
+  chips, the status, and full-width 44 px buttons. Tapping a card opens the
+  timeline in an Astryx BottomSheet; on wider screens it opens in a Drawer.
+- **Filters** (exam, type, status, and a search by name or PRN, which runs
+  over the rows already loaded): a row from 768 px; on a phone a "Filters"
+  button opens a sheet, and the active filters show as removable chips.
+- Times are formatted in Asia/Kolkata explicitly, and the timeline says so.
+- While a filter change loads, the results area shows Skeleton rows; an
+  exam with no events says "No integrity flags for this exam".
+- The back button (D-127) goes to the Dashboard, whose alert links here, or
+  to the live exam's control room when the list is filtered to one exam.
+
+Tested at 1440, 1024, 768, 390 and 360 for no sideways page scroll and the
+right layout, the phone sheet and filter chips, and an axe check (WCAG 2 A
+and AA) of the page's main region at 1440 and 390. `@axe-core/playwright`
+was added for it (the main checkout has the same dependency uncommitted).
+
+## D-129 — the faculty menu after the eight changes
+
+The owner's list, in the owner's order, and nothing else:
+
+**Dashboard · Students · Batches · Structure · Roadmaps · Question bank ·
+Papers · Live exams · Checking · Analytics.**
+
+Every item exists. "Syllabus content" is gone (D-123) and "Papers" is new
+(D-126). "Q7/Q8 checking" and "Student analytics" are shortened to the
+owner's "Checking" and "Analytics" in the menu (the pages keep their full
+headings). **Integrity flags** is not in the owner's list, so it left the
+menu; it is reached from the dashboard's "unreviewed flags" alert and from
+each live exam's control room ("All flags for this exam"), and its back
+button returns there (D-128). A unit test pins the list.

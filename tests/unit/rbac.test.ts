@@ -38,7 +38,6 @@ const TABLE: [Action, boolean, boolean, boolean][] = [
   ['students.setClass', true, true, false],
   ['students.issuePassword', true, true, false],
   ['batches.manage', true, true, false],
-  ['content.manage', true, true, false],
   // Students read the published roadmaps; faculty also see their own drafts,
   // which the routes check separately on the document's status.
   ['structure.manage', true, true, false],

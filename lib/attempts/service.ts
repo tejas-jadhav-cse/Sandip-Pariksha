@@ -345,7 +345,7 @@ async function buildPaper(
         ? {
             ok: true,
             kind: PaperKind.FULL_MOCK,
-            title: `Full mock · ${context.streamName}`,
+            title: `Mock test · ${context.streamName}`,
             ...made.paper,
           }
         : {ok: false, reason: 'short', shortCells: made.shortCells};

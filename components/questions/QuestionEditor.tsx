@@ -17,6 +17,7 @@ import {
   saveQuestionAction,
 } from '@/app/f/questions/actions';
 import {OPTION_LETTERS, QUESTION_TYPES} from '@/lib/questions/definition';
+import {ConceptTools} from './ConceptTools';
 import {QuestionPreview} from './QuestionPreview';
 import styles from './QuestionsScreen.module.css';
 import type {
@@ -240,6 +241,13 @@ export function QuestionEditor({
           }))}
           width="100%"
         />
+        {form.conceptId ? (
+          <ConceptTools
+            conceptId={form.conceptId}
+            options={options}
+            onMerged={(intoId) => set('conceptId', intoId)}
+          />
+        ) : null}
 
         <TextArea
           label={

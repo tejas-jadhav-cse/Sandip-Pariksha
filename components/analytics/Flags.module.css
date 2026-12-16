@@ -1,0 +1,157 @@
+/* Integrity flags on every screen size (D-128). Astryx tokens only. */
+@layer app {
+  .page {
+    width: 100%;
+    max-width: 1360px;
+    min-width: 0;
+  }
+
+  .results {
+    min-width: 0;
+  }
+
+  /* --- filters: a row from 768px, a sheet below it ----------------------- */
+
+  .filterRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-3);
+    align-items: flex-end;
+  }
+
+  .filterSheetBar {
+    display: none;
+  }
+
+  .sheetBody {
+    padding: var(--spacing-2) var(--spacing-1) var(--spacing-4);
+  }
+
+  /* --- the three layouts ------------------------------------------------- */
+
+  .wide {
+    display: block;
+  }
+
+  .medium,
+  .narrow {
+    display: none;
+  }
+
+  @media (max-width: 1023px) {
+    .wide {
+      display: none;
+    }
+
+    .medium {
+      display: block;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .medium {
+      display: none;
+    }
+
+    .narrow {
+      display: flex;
+    }
+
+    .filterRow {
+      display: none;
+    }
+
+    .filterSheetBar {
+      display: flex;
+    }
+
+    .filterSheetBar button {
+      min-height: 44px;
+    }
+  }
+
+  /*
+   * The sticky header. The table scrolls inside this box, not the page, so
+   * its header can stay put while a long list moves under it.
+   */
+  .stickyScroll {
+    max-height: calc(100dvh - 280px);
+    min-height: 240px;
+    overflow: auto;
+  }
+
+  .stickyScroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-background-card);
+    box-shadow: inset 0 -1px 0 var(--color-border);
+  }
+
+  /* --- cells ------------------------------------------------------------- */
+
+  .minZero {
+    min-width: 0;
+  }
+
+  .clip {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .studentLink {
+    color: var(--color-text-primary);
+    font-weight: 600;
+    text-decoration: none;
+    min-width: 0;
+  }
+
+  .studentLink:hover {
+    text-decoration: underline;
+  }
+
+  .number {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* --- phone cards ------------------------------------------------------- */
+
+  .narrow {
+    flex-direction: column;
+  }
+
+  .cardActions a,
+  .cardActions button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  /* --- the timeline ------------------------------------------------------ */
+
+  .timeline {
+    padding: var(--spacing-2) var(--spacing-1) var(--spacing-6);
+  }
+
+  .events {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--spacing-3);
+  }
+
+  .event {
+    padding: var(--spacing-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-container);
+  }
+
+  @media (max-width: 767px) {
+    .touchRow button {
+      min-height: 44px;
+    }
+  }
+}

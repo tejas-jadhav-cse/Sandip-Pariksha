@@ -96,15 +96,10 @@ test('a second subject in a course does not leak into the first one', async ({pa
     // says so: School › Class › Course › Subject (M10A §2.1).
     const whereAmI = page.getByRole('navigation', {name: 'Where you are'});
 
-    await page.goto('/f/questions?stream=SCI');
+    await page.goto('/f/questions?course=SCI');
     await expect(page.getByRole('heading', {name: 'Question bank'})).toBeVisible();
     await expect(whereAmI).toContainText('Information Technology');
     await expect(whereAmI).toContainText('Science');
-    await expect(page.getByText(CHAPTER.name)).toHaveCount(0);
-
-    // So is the syllabus content tree.
-    await page.goto('/f/content?stream=SCI');
-    await expect(whereAmI).toContainText('Information Technology');
     await expect(page.getByText(CHAPTER.name)).toHaveCount(0);
 
     // And the roadmap board, which is new in H6.

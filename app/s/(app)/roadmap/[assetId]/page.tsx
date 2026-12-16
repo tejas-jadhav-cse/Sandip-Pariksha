@@ -6,7 +6,7 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {requireUser} from '@/lib/auth/current-user';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
 import {RoadmapViewer} from '@/components/roadmaps/RoadmapViewer';
-import {AllRoadmapsButton} from '@/components/roadmaps/AllRoadmapsButton';
+import {BackButton} from '@/components/shell/BackButton';
 import {RoadmapJumpStrip} from '@/components/roadmaps/RoadmapJumpStrip';
 import {jumpTargets, roadmapForStudent} from '@/lib/roadmaps/viewer';
 import styles from './page.module.css';
@@ -56,6 +56,7 @@ export default async function RoadmapPage({
   const where = await searchParams;
   const user = await requireUser(`/s/roadmap/${assetId}`);
   const t = await getTranslations('roadmap');
+  const back = await getTranslations('back');
 
   const student = user.student;
   if (!student || !student.standardIsLive) {
@@ -70,7 +71,7 @@ export default async function RoadmapPage({
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <AllRoadmapsButton />
+        <BackButton href="/s/roadmap" label={back('allRoadmaps')} isCompact />
         <Heading level={1}>{roadmap.title}</Heading>
         {roadmap.chapterCode ? (
           // The roadmap is for reading; the chapter page is where the quick

@@ -12,6 +12,8 @@ export interface ChapterRow {
   code: string;
   name: string;
   counts: {questions: number; roadmaps: number};
+  /** This person may delete it: they made it, or they are the super admin (D-124). */
+  canDelete: boolean;
 }
 
 export interface SubjectRow {
@@ -20,6 +22,7 @@ export interface SubjectRow {
   code: string | null;
   archived: boolean;
   hasBlueprint: boolean;
+  canDelete: boolean;
   chapters: ChapterRow[];
 }
 
@@ -28,6 +31,7 @@ export interface CourseRow {
   code: string;
   name: string;
   students: number;
+  canDelete: boolean;
   subjects: SubjectRow[];
 }
 
@@ -36,6 +40,7 @@ export interface ClassRow {
   name: string;
   number: number;
   comingSoon: boolean;
+  canDelete: boolean;
   courses: CourseRow[];
 }
 
@@ -56,5 +61,4 @@ export type StructureAction =
   | {kind: 'addSubject'; courseId: string; name: string; code?: string}
   | {kind: 'addChapter'; subjectId: string; number: number; name: string}
   | {kind: 'rename'; level: StructureLevelCode; id: string; name: string}
-  | {kind: 'archive'; level: 'class' | 'subject'; id: string; archived: boolean}
-  | {kind: 'delete'; level: StructureLevelCode; id: string};
+  | {kind: 'archive'; level: 'class' | 'subject'; id: string; archived: boolean};

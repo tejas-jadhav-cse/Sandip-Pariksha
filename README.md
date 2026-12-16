@@ -253,23 +253,23 @@ whiteboard, the same Map and List, deliberately, because a preview that shows
 something else is not a preview. Drag to pan, scroll or pinch to zoom, **Width**
 and **Fit** to get back.
 
-### Seeding the syllabus from a roadmap
+### The syllabus comes from the roadmaps
 
-**Seed syllabus** reads the chapter's concept list off the poster and offers it
-as topics and concepts. It shows you what it would change **before** it changes
-anything:
+Every time a chapter's roadmap goes live — first upload or replacement — its
+concept list is read off the poster and becomes that chapter's topics and
+concepts, which is what questions are tagged to (DECISIONS.md D-123). There is
+no syllabus screen to keep in step by hand:
 
-- **New topics** and **New concepts** — what would be added;
-- **Renamed** — a topic whose name the poster now words differently;
-- **In the syllabus, not on this roadmap** — rows the new poster no longer
-  mentions.
+- topics and concepts the poster lists are **added**, and a topic the poster
+  now words differently is **renamed**;
+- one the poster no longer lists is **removed only when no question is tagged
+  to it**. A concept with even one question keeps its questions, its student
+  answers and its place, and so does its topic.
 
-That last group is **left exactly as it is**. Those rows may carry questions
-and a year of student answers, and removing them is a decision for a person,
-not for a drawing. Nothing here ever deletes.
-
-Running it again when nothing has changed says so and offers nothing: a diff
-that keeps proposing the same rows would mean the writes were failing.
+Uploading the same poster twice changes nothing. Chapters themselves are added
+under Structure; the complete-syllabus map creates none. To tidy a concept —
+a name the poster got wrong, two entries that are one — use **Rename concept**
+or **Merge into…** under the concept picker in the Question bank's editor.
 
 Two things the extractor leaves out on purpose, because they are not what
 anybody is examined on: the bullet points under "Advantages", "Pros and cons"
@@ -299,7 +299,7 @@ pnpm roadmaps:dev
 Without it the poster frame is empty. In Docker the `roadmaps` service covers
 it.
 
-## Loading the syllabus and its content
+## Loading the syllabus
 
 Nothing about the syllabus is hard-coded (spec §0.3). Chapters, topics and
 concepts come from a spreadsheet the super admin imports at `/sa/syllabus`, one
@@ -322,37 +322,14 @@ card is what opens it, and until then every learning page says "Coming soon"
 question type, adding up while you type, refusing to save a paper pattern that
 does not come to 80.
 
-Faculty fill the content slots at `/f/content`: three per chapter (mind map,
-quick notes, practical) and two per concept (explanation, extra reading).
-There is no per-concept mind map — the roadmap is the map now (DECISIONS.md
-D-106). One file at a time, or a ZIP named after what each file belongs to
-(spec §13.4):
+Faculty upload four things: students (and batches), roadmaps, questions and
+papers. The per-chapter and per-concept PDF uploads are gone (DECISIONS.md
+D-123); a chapter's study material is its roadmap. Files the old uploads left
+in object storage are removed with:
 
+```bash
+pnpm content:sweep-orphans --delete
 ```
-SCI-3_chapter-notes.pdf   SCI-3.2.1_explanation.pdf   SCI-3.2.1_extra.pdf
-```
-
-Every file in the archive is reported, including the ones that could not be
-placed and why — a silent skip is how a chapter turns up without its notes in
-February. Uploading into a full slot keeps the old file as an earlier version
-and inherits its published and download settings (DECISIONS.md D-38).
-
-A PDF is then handed to the worker, which pulls its text into `extractedText`
-for the coverage view and, in Phase 2, search. Run it with `pnpm worker:dev`.
-The upload does not wait for it, and a file whose text never arrives shows as
-"no text found" on the slot rather than failing.
-
-### Who can read an uploaded file
-
-Files are private. `/api/content/[id]` checks the session and the student's own
-stream on **every** request, and streams the bytes itself rather than
-redirecting to the object store (DECISIONS.md D-33). A draft is invisible to
-students, another stream's file answers 404 rather than 403, and a signed-out
-request answers 401.
-
-**Allow download** is a courtesy, not a control: it decides whether the route
-offers the file as an attachment. A browser's own PDF viewer has a save button
-either way, and nothing served to a screen can stop a screenshot.
 
 ## Filling the question bank
 

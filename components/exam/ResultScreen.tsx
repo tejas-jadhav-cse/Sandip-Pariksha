@@ -7,6 +7,7 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import type {ExamResultView} from '@/lib/attempts/exam';
+import {BackButton} from '@/components/shell/BackButton';
 import styles from './Result.module.css';
 
 /**
@@ -23,6 +24,7 @@ import styles from './Result.module.css';
 
 export async function ResultScreen({result}: {result: ExamResultView}) {
   const t = await getTranslations('exam');
+  const back = await getTranslations('back');
 
   const chapterColour = (percent: number): string =>
     percent < 50
@@ -36,7 +38,7 @@ export async function ResultScreen({result}: {result: ExamResultView}) {
       <Stack gap={1}>
         <Text color="secondary">
           {t('resultEyebrow', {
-            // The paper's own title already names the stream — "Full mock ·
+            // The paper's own title already names the stream — "Mock test ·
             // XII Science" — so printing it again read "XII Science · XII
             // Science". It is added only when the title has not said it.
             title: result.title.includes(result.stream)
@@ -50,7 +52,13 @@ export async function ResultScreen({result}: {result: ExamResultView}) {
               : '',
           })}
         </Text>
-        <Heading level={1}>{t('resultTitle')}</Heading>
+        <HStack gap={3} vAlign="center" wrap="wrap">
+          <BackButton
+            href={result.isLive ? '/s/live' : '/s/tests'}
+            label={result.isLive ? back('liveExam') : back('tests')}
+          />
+          <Heading level={1}>{t('resultTitle')}</Heading>
+        </HStack>
       </Stack>
 
       <div className={styles.heroRow}>

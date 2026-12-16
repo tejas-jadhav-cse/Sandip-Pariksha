@@ -57,7 +57,7 @@ export default async function ReviewPage({params}: {params: Promise<{attemptId: 
     };
   });
 
-  return <ReviewScreen title={view.title} questions={questions} />;
+  return <ReviewScreen title={view.title} questions={questions} attemptId={attemptId} />;
 }
 
 type Translate = Awaited<ReturnType<typeof getTranslations<'exam'>>>;

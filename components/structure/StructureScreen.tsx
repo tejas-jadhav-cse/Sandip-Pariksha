@@ -11,6 +11,7 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import {DeleteDialog, type DeleteTarget} from './DeleteDialog';
 import styles from './StructureScreen.module.css';
 import type {StructureAction, StructureLevelCode, StructureView} from './types';
 
@@ -21,9 +22,10 @@ import type {StructureAction, StructureLevelCode, StructureView} from './types';
  * anything else exists: a roadmap, a question and a paper all hang off a
  * subject, and a subject has to be made before any of them can be.
  *
- * Deleting is offered only where nothing would be lost. Everywhere else the
- * answer is Archive, which hides a thing from students and leaves every
- * question, attempt and mark exactly where it was.
+ * Delete is offered on what this person added (D-124) and opens a dialog
+ * that counts what would go with it, refuses while students or results hang
+ * off it, and wants the name typed. Archive is still the gentler answer: it
+ * hides a thing from students and leaves everything where it was.
  */
 
 export function StructureScreen({
@@ -38,6 +40,17 @@ export function StructureScreen({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
+
+  const deleteButton = (target: DeleteTarget) => (
+    <Button
+      size="sm"
+      variant="ghost"
+      label={t('delete')}
+      isDisabled={pending}
+      onClick={() => setDeleting(target)}
+    />
+  );
 
   const run = (action: StructureAction) => {
     setError(null);
@@ -106,6 +119,9 @@ export function StructureScreen({
                           })
                         }
                       />
+                      {klass.canDelete
+                        ? deleteButton({level: 'class', id: klass.id, label: klass.name})
+                        : null}
                     </span>
                   </div>
 
@@ -137,6 +153,13 @@ export function StructureScreen({
                             isDisabled={pending}
                             onClick={() => setOpen(`subject:${course.id}`)}
                           />
+                          {course.canDelete
+                            ? deleteButton({
+                                level: 'course',
+                                id: course.id,
+                                label: `${klass.name} ${course.name}`,
+                              })
+                            : null}
                         </span>
                       </div>
 
@@ -204,6 +227,13 @@ export function StructureScreen({
                                   })
                                 }
                               />
+                              {subject.canDelete
+                                ? deleteButton({
+                                    level: 'subject',
+                                    id: subject.id,
+                                    label: subject.name,
+                                  })
+                                : null}
                             </span>
                           </div>
 
@@ -252,18 +282,13 @@ export function StructureScreen({
                                   isDisabled={pending}
                                   onClick={() => rename('chapter', chapter.id, chapter.name)}
                                 />
-                                {/* Only when nothing would be lost. */}
-                                {chapter.counts.questions === 0 && chapter.counts.roadmaps === 0 ? (
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    label={t('delete')}
-                                    isDisabled={pending}
-                                    onClick={() =>
-                                      run({kind: 'delete', level: 'chapter', id: chapter.id})
-                                    }
-                                  />
-                                ) : null}
+                                {chapter.canDelete
+                                  ? deleteButton({
+                                      level: 'chapter',
+                                      id: chapter.id,
+                                      label: chapter.name,
+                                    })
+                                  : null}
                               </span>
                             </div>
                           ))}
@@ -337,6 +362,15 @@ export function StructureScreen({
           </Stack>
         </Card>
       ))}
+
+      <DeleteDialog
+        target={deleting}
+        onClose={() => setDeleting(null)}
+        onDeleted={() => {
+          setDeleting(null);
+          router.refresh();
+        }}
+      />
     </Stack>
   );
 }

@@ -11,7 +11,7 @@ next-env.d.ts
 
 # build output
 dist/
-build/
+/build/
 *.tsbuildinfo
 
 # env

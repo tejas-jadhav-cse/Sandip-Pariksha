@@ -3,6 +3,8 @@ import type {CurrentUser} from '../auth/current-user';
 import {CHAPTER_TEST_MATCH} from '../engine/paper';
 import {prisma} from '../prisma';
 import {type StudentContext} from './context';
+import {MATCH_PAIRS, SESSION_MAX} from '../practice/batch';
+import {PRACTICE_TYPES} from '../practice/bundle';
 
 /**
  * What a student is offered on `/s/practice` (spec §12.2).
@@ -28,6 +30,12 @@ export interface CatalogueCard {
   marks: number;
   /** Where a card is measured in questions rather than marks. */
   questionCount: number | null;
+  /**
+   * A practice chapter: the most questions one session can show — every
+   * single question, plus one match question when there are pairs to match,
+   * and never more than a session's maximum (D-125).
+   */
+  sessionCapacity?: number;
   durationMin: number | null;
   /** 0–100 where there is history, else null. */
   accuracyPercent: number | null;
@@ -60,9 +68,10 @@ export async function practiceCatalogue(
     }),
   ]);
 
-  const [conceptChapter, matchPairs] = await Promise.all([
+  const [conceptChapter, matchPairs, practiceCounts] = await Promise.all([
     chapterOfConcept(context),
     countMatchPairs(context),
+    countPracticeQuestions(context),
   ]);
 
   /** chapterCode → [attempts, correct] */
@@ -78,6 +87,7 @@ export async function practiceCatalogue(
 
   for (const chapter of context.chapters) {
     const [attempts, correct] = byChapter.get(chapter.code) ?? [0, 0];
+    const bank = practiceCounts.get(chapter.code) ?? {singles: 0, pairs: 0};
     practice.push({
       id: `chapter:${chapter.code}`,
       kind: PaperKind.CHAPTER,
@@ -85,7 +95,12 @@ export async function practiceCatalogue(
       descriptionKey: 'chapterTest',
       descriptionValues: {},
       marks: objectiveMarks(context, chapter.code, matchPairs.get(chapter.code) ?? 0),
-      questionCount: null,
+      // What the bank holds for practice, the way the Question bank counts it.
+      questionCount: bank.singles + bank.pairs,
+      sessionCapacity: Math.min(
+        SESSION_MAX,
+        bank.singles + (bank.pairs >= MATCH_PAIRS.min ? 1 : 0),
+      ),
       durationMin: null,
       accuracyPercent: attempts > 0 ? Math.round((correct / attempts) * 100) : null,
       bestMarks: null,
@@ -99,7 +114,7 @@ export async function practiceCatalogue(
       {
         id: 'full-mock',
         kind: PaperKind.FULL_MOCK,
-        title: `Full mock · ${context.streamName}`,
+        title: `Mock test · ${context.streamName}`,
         descriptionKey: 'fullMock',
         descriptionValues: {},
         marks: context.blueprint.totalMarks,
@@ -140,6 +155,7 @@ async function countMatchPairs(context: StudentContext): Promise<Map<string, num
   const pairs = await prisma.question.findMany({
     where: {
       status: PubStatus.PUBLISHED,
+      inPractice: true,
       type: QType.MATCH,
       concept: {
         versionId: context.versionId,
@@ -153,6 +169,37 @@ async function countMatchPairs(context: StudentContext): Promise<Map<string, num
   for (const pair of pairs) {
     const code = pair.concept.topic.chapter.code;
     counts.set(code, (counts.get(code) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/**
+ * Approved practice questions per chapter (D-125): the same rows a session
+ * draws from — PUBLISHED, Q1 to Q6, of this subject's live syllabus.
+ */
+async function countPracticeQuestions(
+  context: StudentContext,
+): Promise<Map<string, {singles: number; pairs: number}>> {
+  const rows = await prisma.question.findMany({
+    where: {
+      status: PubStatus.PUBLISHED,
+      inPractice: true,
+      type: {in: [...PRACTICE_TYPES]},
+      concept: {
+        versionId: context.versionId,
+        topic: {chapter: {subjectId: context.subjectId}},
+      },
+    },
+    select: {type: true, concept: {select: {topic: {select: {chapter: {select: {code: true}}}}}}},
+  });
+
+  const counts = new Map<string, {singles: number; pairs: number}>();
+  for (const row of rows) {
+    const code = row.concept.topic.chapter.code;
+    const entry = counts.get(code) ?? {singles: 0, pairs: 0};
+    if (row.type === QType.MATCH) entry.pairs += 1;
+    else entry.singles += 1;
+    counts.set(code, entry);
   }
   return counts;
 }

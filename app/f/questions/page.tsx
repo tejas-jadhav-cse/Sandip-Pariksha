@@ -14,6 +14,8 @@ import type {
 import {requireAction} from '@/lib/auth/current-user';
 import {structureContext} from '@/lib/structure/context';
 import {subjectForCourse} from '@/lib/structure/subject';
+import {courseChoices, resolveCourse} from '@/lib/structure/courses';
+import {CourseSwitch} from '@/components/shell/CourseSwitcher';
 import {prisma} from '@/lib/prisma';
 import {chapterCoverage, listQuestions, readQuestionImport} from '@/lib/questions/service';
 
@@ -31,6 +33,8 @@ import {chapterCoverage, listQuestions, readQuestionImport} from '@/lib/question
 const PAGE_SIZE = 500;
 
 interface Search {
+  course?: string;
+  /** The old name for `course`, so a link someone saved still opens. */
   stream?: string;
   chapter?: string;
   concept?: string;
@@ -45,19 +49,10 @@ export default async function QuestionsPage({searchParams}: {searchParams: Promi
   await requireAction('questions.manage');
   const query = await searchParams;
 
-  const streams = await prisma.stream.findMany({
-    where: {standard: {versions: {some: {status: VersionStatus.ACTIVE}}}},
-    include: {standard: true},
-    orderBy: [{standard: {number: 'asc'}}, {code: 'asc'}],
-  });
-
-  // By id, which is what the dropdown writes, or by code, which is what a
-  // person can type: everything else in this app addresses a stream as SCI or
-  // COM, so `/f/questions?stream=SCI` ought to work too.
-  const streamId =
-    streams.find((stream) => stream.id === query.stream || stream.code === query.stream)?.id ??
-    streams[0]?.id ??
-    '';
+  // The course tabs (D-122): by id, which is what the tabs write, or by code,
+  // which is what a person can type — `/f/questions?course=SCI` works too.
+  const courses = await courseChoices();
+  const streamId = resolveCourse(courses, query.course ?? query.stream)?.id ?? '';
 
   // The bank belongs to a **subject**, not to a course (M10A §2.1). Until
   // the context bar lets a teacher pick one, it is the course's first
@@ -94,7 +89,7 @@ export default async function QuestionsPage({searchParams}: {searchParams: Promi
   const conceptId = concepts.find((concept) => concept.id === query.concept)?.id;
 
   const options: FilterOptions = {
-    streams: streams.map((stream) => ({id: stream.id, code: stream.code, name: stream.name})),
+    streams: courses.map((course) => ({id: course.id, code: course.code, name: course.label})),
     chapters: chapters.map((chapter) => ({
       id: chapter.id,
       streamId: chapter.streamId,
@@ -128,23 +123,25 @@ export default async function QuestionsPage({searchParams}: {searchParams: Promi
   const job = query.import ? await readQuestionImport(query.import) : null;
 
   return (
-    <QuestionsScreen
-      questions={rows as QuestionRowView[]}
-      coverage={coverage as CoverageRowView[]}
-      context={context}
-      options={options}
-      selected={{
-        stream: streamId,
-        chapter: chapterId ?? null,
-        concept: conceptId ?? null,
-        type: query.type ?? null,
-        difficulty: query.difficulty ?? null,
-        source: query.source ?? null,
-        status: query.status ?? null,
-      }}
-      importJob={job ? toImportView(job) : null}
-      pageSize={PAGE_SIZE}
-    />
+    <CourseSwitch value={streamId} clear={['chapter', 'concept', 'import']}>
+      <QuestionsScreen
+        questions={rows as QuestionRowView[]}
+        coverage={coverage as CoverageRowView[]}
+        context={context}
+        options={options}
+        selected={{
+          stream: streamId,
+          chapter: chapterId ?? null,
+          concept: conceptId ?? null,
+          type: query.type ?? null,
+          difficulty: query.difficulty ?? null,
+          source: query.source ?? null,
+          status: query.status ?? null,
+        }}
+        importJob={job ? toImportView(job) : null}
+        pageSize={PAGE_SIZE}
+      />
+    </CourseSwitch>
   );
 }
 

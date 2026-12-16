@@ -32,6 +32,7 @@ import {AddStudentDialog} from './AddStudentDialog';
 import {ImportDialog, ImportPanel} from './ImportPanel';
 import {SlipPanel} from './SlipPanel';
 import styles from './StudentsScreen.module.css';
+import {CourseContent, CourseTabs, type CourseOption} from '@/components/shell/CourseSwitcher';
 import type {FilterOptions, ImportView, SlipBrandingView, StudentView} from './types';
 
 /**
@@ -54,12 +55,15 @@ type BulkAction = (previous: ActionState, formData: FormData) => Promise<ActionS
 const EMPTY: ActionState = {ok: true};
 
 export function StudentsScreen({
+  courses,
   students,
   options,
   importJob,
   branding,
   mayIssuePasswords,
 }: {
+  /** The course tabs above the roll (D-122). */
+  courses: CourseOption[];
   students: StudentView[];
   options: FilterOptions;
   importJob: ImportView | null;
@@ -70,8 +74,6 @@ export function StudentsScreen({
   const router = useRouter();
 
   const [search, setSearch] = useState('');
-  const [standard, setStandard] = useState<string | null>(null);
-  const [stream, setStream] = useState<string | null>(null);
   const [division, setDivision] = useState<string | null>(null);
 
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
@@ -83,12 +85,10 @@ export function StudentsScreen({
     const term = search.trim().toLowerCase();
     return students.filter((student) => {
       if (term && !`${student.prn} ${student.fullName}`.toLowerCase().includes(term)) return false;
-      if (standard && student.standard !== Number(standard)) return false;
-      if (stream && student.streamCode !== stream) return false;
       if (division && student.division !== division) return false;
       return true;
     });
-  }, [students, search, standard, stream, division]);
+  }, [students, search, division]);
 
   const {selectionConfig, selectionState} = useTableSelectionState({
     data: visible,
@@ -213,151 +213,130 @@ export function StudentsScreen({
 
       <ImportPanel job={importJob} />
 
-      <HStack gap={4} wrap="wrap" className={styles.columns}>
-        <Stack className={styles.tableColumn}>
-          <Card padding={0}>
-            <HStack gap={2} wrap="wrap" vAlign="center" className={styles.filters}>
-              <TextInput
-                label={t('searchLabel')}
-                isLabelHidden
-                placeholder={t('searchPlaceholder')}
-                value={search}
-                onChange={setSearch}
-                size="sm"
-                width={220}
-              />
-              <Selector
-                label={t('filterStandard')}
-                isLabelHidden
-                variant="secondary"
-                size="sm"
-                hasClear
-                placeholder={t('filterStandard')}
-                value={standard}
-                onChange={setStandard}
-                options={options.standards.map((number) => ({
-                  value: String(number),
-                  label: t('standardOption', {number}),
-                }))}
-              />
-              <Selector
-                label={t('filterStream')}
-                isLabelHidden
-                variant="secondary"
-                size="sm"
-                hasClear
-                placeholder={t('filterStream')}
-                value={stream}
-                onChange={setStream}
-                options={options.streams.map((item) => ({value: item.code, label: item.name}))}
-              />
-              <Selector
-                label={t('filterDivision')}
-                isLabelHidden
-                variant="secondary"
-                size="sm"
-                hasClear
-                placeholder={t('filterDivision')}
-                value={division}
-                onChange={setDivision}
-                options={options.divisions.map((item) => ({
-                  value: item,
-                  label: t('divisionOption', {division: item}),
-                }))}
-              />
-            </HStack>
+      <CourseTabs courses={courses} withAll />
 
-            {selectionState.hasSelection ? (
-              <Stack className={styles.selectionBar}>
-                <TableSelectionToolbar
-                  selection={selectionState}
-                  renderSelectionLabel={(count) => t('selected', {count})}
-                  clearLabel={t('clearSelection')}
-                  label={t('bulkActions')}
-                  startContent={
-                    <HStack gap={1} wrap="wrap" vAlign="center">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        label={t('setClass')}
-                        isDisabled={pending}
-                        onClick={() => setDialog('class')}
-                      />
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        label={t('moveToBatch')}
-                        isDisabled={pending || options.batches.length === 0}
-                        onClick={() => setDialog('batch')}
-                      />
-                      {mayIssuePasswords ? (
+      <CourseContent>
+        <HStack gap={4} wrap="wrap" className={styles.columns}>
+          <Stack className={styles.tableColumn}>
+            <Card padding={0}>
+              <HStack gap={2} wrap="wrap" vAlign="center" className={styles.filters}>
+                <TextInput
+                  label={t('searchLabel')}
+                  isLabelHidden
+                  placeholder={t('searchPlaceholder')}
+                  value={search}
+                  onChange={setSearch}
+                  size="sm"
+                  width={220}
+                />
+                <Selector
+                  label={t('filterDivision')}
+                  isLabelHidden
+                  variant="secondary"
+                  size="sm"
+                  hasClear
+                  placeholder={t('filterDivision')}
+                  value={division}
+                  onChange={setDivision}
+                  options={options.divisions.map((item) => ({
+                    value: item,
+                    label: t('divisionOption', {division: item}),
+                  }))}
+                />
+              </HStack>
+
+              {selectionState.hasSelection ? (
+                <Stack className={styles.selectionBar}>
+                  <TableSelectionToolbar
+                    selection={selectionState}
+                    renderSelectionLabel={(count) => t('selected', {count})}
+                    clearLabel={t('clearSelection')}
+                    label={t('bulkActions')}
+                    startContent={
+                      <HStack gap={1} wrap="wrap" vAlign="center">
                         <Button
                           variant="ghost"
                           size="sm"
-                          label={t('resetPasswords')}
+                          label={t('setClass')}
                           isDisabled={pending}
-                          onClick={() => setDialog('reset')}
+                          onClick={() => setDialog('class')}
                         />
-                      ) : null}
-                      {anyLocked ? (
                         <Button
                           variant="ghost"
                           size="sm"
-                          label={t('unlock')}
-                          isDisabled={pending}
-                          onClick={() => run(unlockAction)}
+                          label={t('moveToBatch')}
+                          isDisabled={pending || options.batches.length === 0}
+                          onClick={() => setDialog('batch')}
                         />
-                      ) : null}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        label={allBlocked ? t('unblock') : t('block')}
-                        isDisabled={pending}
-                        onClick={() =>
-                          allBlocked
-                            ? run(setBlockedAction, {blocked: 'false'})
-                            : setDialog('block')
-                        }
-                      />
-                    </HStack>
-                  }
+                        {mayIssuePasswords ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            label={t('resetPasswords')}
+                            isDisabled={pending}
+                            onClick={() => setDialog('reset')}
+                          />
+                        ) : null}
+                        {anyLocked ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            label={t('unlock')}
+                            isDisabled={pending}
+                            onClick={() => run(unlockAction)}
+                          />
+                        ) : null}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          label={allBlocked ? t('unblock') : t('block')}
+                          isDisabled={pending}
+                          onClick={() =>
+                            allBlocked
+                              ? run(setBlockedAction, {blocked: 'false'})
+                              : setDialog('block')
+                          }
+                        />
+                      </HStack>
+                    }
+                  />
+                </Stack>
+              ) : null}
+
+              <Stack className={styles.tableScroll}>
+                <Table
+                  data={visible}
+                  columns={columns}
+                  idKey="userId"
+                  density="compact"
+                  hasHover
+                  textOverflow="truncate"
+                  plugins={{selection: selectionPlugin}}
+                  emptyState={<Text color="secondary">{t('noneMatch')}</Text>}
                 />
               </Stack>
-            ) : null}
-
-            <Stack className={styles.tableScroll}>
-              <Table
-                data={visible}
-                columns={columns}
-                idKey="userId"
-                density="compact"
-                hasHover
-                textOverflow="truncate"
-                plugins={{selection: selectionPlugin}}
-                emptyState={<Text color="secondary">{t('noneMatch')}</Text>}
-              />
-            </Stack>
-          </Card>
-        </Stack>
-
-        <Stack gap={3} className={styles.aside}>
-          <SlipPanel
-            selected={selected}
-            branding={branding}
-            slipToken={state.slipToken}
-            issuedCount={state.count}
-            mayIssuePasswords={mayIssuePasswords}
-            isPending={pending}
-            onPrint={() => setDialog('reset')}
-          />
-
-          {state.ok === false && state.message ? (
-            <Card padding={3} variant="red">
-              <Text>{state.message}</Text>
             </Card>
-          ) : null}
-        </Stack>
-      </HStack>
+          </Stack>
+
+          <Stack gap={3} className={styles.aside}>
+            <SlipPanel
+              selected={selected}
+              branding={branding}
+              slipToken={state.slipToken}
+              issuedCount={state.count}
+              mayIssuePasswords={mayIssuePasswords}
+              isPending={pending}
+              onPrint={() => setDialog('reset')}
+            />
+
+            {state.ok === false && state.message ? (
+              <Card padding={3} variant="red">
+                <Text>{state.message}</Text>
+              </Card>
+            ) : null}
+          </Stack>
+        </HStack>
+      </CourseContent>
 
       <BulkDialogs
         open={dialog}

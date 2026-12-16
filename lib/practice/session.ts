@@ -44,6 +44,7 @@ export interface PracticeBatch {
 export async function startPracticeSession(
   context: StudentContext,
   scope: PracticeScope,
+  options: {size?: number} = {},
 ): Promise<PracticeBatch | null> {
   const rng = mulberry32(newShuffleSeed());
   let pool: BundleQuestion[] = [];
@@ -90,7 +91,7 @@ export async function startPracticeSession(
     }
   }
 
-  const items = pickBatch(pool, rng);
+  const items = pickBatch(pool, rng, {size: options.size});
   if (items.length === 0) {
     return {
       scope,

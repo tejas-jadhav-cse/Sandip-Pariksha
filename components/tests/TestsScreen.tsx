@@ -43,6 +43,8 @@ export interface PaperCardView {
   meta: string;
   last: string | null;
   resume: boolean;
+  /** The original paper as a PDF, to download (D-126). */
+  hasPdf: boolean;
 }
 
 export interface SeriesItemView {
@@ -195,7 +197,7 @@ function FixedPaperCard({paper}: {paper: PaperCardView}) {
   const {start, pending, problem} = useStart();
 
   return (
-    <Card padding={5} className={styles.paperCard}>
+    <Card padding={5} className={styles.paperCard} data-testid="paper-card">
       <Stack gap={3}>
         <HStack gap={2} vAlign="center" hAlign="between" wrap="wrap">
           {paper.kind === 'PYQ' ? (
@@ -220,13 +222,23 @@ function FixedPaperCard({paper}: {paper: PaperCardView}) {
           <Text weight="semibold" type="supporting">
             {paper.last ?? t('notAttempted')}
           </Text>
-          <Button
-            variant="primary"
-            size="sm"
-            label={paper.resume ? t('resume') : t('start')}
-            onClick={() => start({kind: 'PAPER', paperId: paper.id})}
-            isDisabled={pending}
-          />
+          <HStack gap={2} wrap="wrap">
+            {paper.hasPdf ? (
+              <Button
+                href={`/api/papers/${paper.id}/pdf`}
+                variant="secondary"
+                size="sm"
+                label={t('downloadPdf')}
+              />
+            ) : null}
+            <Button
+              variant="primary"
+              size="sm"
+              label={paper.resume ? t('resume') : t('start')}
+              onClick={() => start({kind: 'PAPER', paperId: paper.id})}
+              isDisabled={pending}
+            />
+          </HStack>
         </HStack>
       </Stack>
     </Card>

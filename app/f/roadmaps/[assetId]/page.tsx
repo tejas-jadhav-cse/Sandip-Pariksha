@@ -4,7 +4,8 @@ import {getTranslations} from 'next-intl/server';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Heading} from '@astryxdesign/core/Heading';
 import {requireAction} from '@/lib/auth/current-user';
-import {AllRoadmapsButton} from '@/components/roadmaps/AllRoadmapsButton';
+import {BackButton} from '@/components/shell/BackButton';
+import {prisma} from '@/lib/prisma';
 import {RoadmapViewer} from '@/components/roadmaps/RoadmapViewer';
 import {roadmapForFaculty} from '@/lib/roadmaps/viewer';
 import styles from './page.module.css';
@@ -40,14 +41,24 @@ export default async function RoadmapPreview({params}: {params: Promise<{assetId
   const {assetId} = await params;
   await requireAction('roadmaps.manage');
   const t = await getTranslations('roadmapBoard');
+  const back = await getTranslations('back');
 
   const roadmap = await roadmapForFaculty(assetId);
   if (!roadmap) notFound();
+  // Back to this roadmap's own course on the board, not whichever opens first.
+  const asset = await prisma.roadmapAsset.findUnique({
+    where: {id: assetId},
+    select: {subjectId: true},
+  });
+  const subject = asset
+    ? await prisma.subject.findUnique({where: {id: asset.subjectId}, select: {courseId: true}})
+    : null;
+  const backHref = subject ? `/f/roadmaps?course=${subject.courseId}` : '/f/roadmaps';
 
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <AllRoadmapsButton href="/f/roadmaps" />
+        <BackButton href={backHref} label={back('allRoadmaps')} isCompact />
         <div className={styles.headline}>
           <Heading level={1}>{roadmap.title}</Heading>
           <Badge label={t('previewBadge')} variant="info" />

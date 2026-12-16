@@ -5,8 +5,6 @@
 export const QUEUE = {
   /** Student / syllabus / question / paper spreadsheet imports (spec §13). */
   IMPORT: 'import',
-  /** Extract text from uploaded PDFs into ContentItem.extractedText (spec §13.4). */
-  PDF_TEXT: 'pdf-text',
   /** Login slips, credential lists, result sheets (spec §13.6). */
   PDF_RENDER: 'pdf-render',
   /** ConceptStat / TypeStat roll-ups after a submission (spec §9.3). */

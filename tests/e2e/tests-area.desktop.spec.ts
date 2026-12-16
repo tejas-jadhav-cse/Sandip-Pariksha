@@ -66,7 +66,7 @@ test('Mock test is the default tab and Build your own opens the builder', async 
     'true',
   );
   await expect(page.getByRole('button', {name: 'Mock test'})).toBeVisible();
-  await expect(page.getByRole('heading', {name: /^Full mock · /})).toBeVisible();
+  await expect(page.getByRole('heading', {name: /^Mock test · /})).toBeVisible();
 
   await page.getByRole('link', {name: 'Build your own'}).click();
   await expect(page).toHaveURL(/\/s\/tests\/build$/);

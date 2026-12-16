@@ -36,7 +36,13 @@ const nextConfig: NextConfig = {
    * address lands on My progress rather than a 404.
    */
   async redirects() {
-    return [{source: '/s/bookmarks', destination: '/s/progress', permanent: false}];
+    return [
+      {source: '/s/bookmarks', destination: '/s/progress', permanent: false},
+      // The faculty content uploads went (D-123): a teacher's study material
+      // is the roadmap, so an old bookmark lands there.
+      {source: '/f/content', destination: '/f/roadmaps', permanent: false},
+      {source: '/f/content/:rest*', destination: '/f/roadmaps', permanent: false},
+    ];
   },
   /*
    * BullMQ ships optional drivers (valkey-glide and friends) that it never

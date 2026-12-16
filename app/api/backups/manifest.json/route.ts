@@ -1,6 +1,7 @@
 import {userForAction} from '@/lib/http';
 import {lastBackupAt, listBackups, BACKUP_DIR} from '@/lib/analytics/backups';
 import {prisma} from '@/lib/prisma';
+import {storedBytes} from '@/lib/s3';
 
 /**
  * What a restore would need (spec §12.4, §19).
@@ -16,13 +17,13 @@ export async function GET(): Promise<Response> {
   const {refusal} = await userForAction('settings.manage');
   if (refusal) return refusal;
 
-  const [files, last, students, questions, attempts, content] = await Promise.all([
+  const [files, last, students, questions, attempts, bytes] = await Promise.all([
     listBackups(),
     lastBackupAt(),
     prisma.studentProfile.count(),
     prisma.question.count(),
     prisma.attempt.count(),
-    prisma.contentItem.aggregate({_count: {_all: true}, _sum: {sizeBytes: true}}),
+    storedBytes(),
   ]);
 
   const manifest = {
@@ -35,7 +36,8 @@ export async function GET(): Promise<Response> {
       at: file.at.toISOString(),
     })),
     database: {students, questions, attempts},
-    uploads: {files: content._count._all, bytes: content._sum.sizeBytes ?? 0},
+    // Everything in object storage: roadmaps, question images, papers.
+    uploads: {bytes},
   };
 
   return new Response(JSON.stringify(manifest, null, 2), {

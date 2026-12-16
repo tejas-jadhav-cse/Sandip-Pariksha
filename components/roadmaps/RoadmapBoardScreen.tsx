@@ -9,10 +9,10 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
 import {Text} from '@astryxdesign/core/Text';
 import {useTranslations} from 'next-intl';
-import {Dialog} from '@astryxdesign/core/Dialog';
-import {confirmSeed, previewSeed} from '@/app/f/roadmaps/actions';
-import type {SeedPlan} from '@/lib/roadmaps/seed-syllabus-types';
 import {ContextBar, type StructureContext} from '@/components/structure/ContextBar';
+import {CourseContent, CourseTabs, type CourseOption} from '@/components/shell/CourseSwitcher';
+import {EmptyState} from '@astryxdesign/core/EmptyState';
+import {Network} from 'lucide-react';
 import type {RoadmapBoard, RoadmapRow} from '@/lib/roadmaps/faculty';
 import {targetFromFileName} from '@/lib/roadmaps/file-names';
 import styles from './RoadmapBoardScreen.module.css';
@@ -31,9 +31,10 @@ import styles from './RoadmapBoardScreen.module.css';
  */
 
 interface Props {
-  board: RoadmapBoard;
-  courses: {id: string; label: string}[];
-  context: StructureContext;
+  /** Null when the course has no subject to hang roadmaps on yet. */
+  board: RoadmapBoard | null;
+  courses: CourseOption[];
+  context: StructureContext | null;
 }
 
 interface Outcome {
@@ -47,45 +48,9 @@ export function RoadmapBoardScreen({board, courses, context}: Props) {
   const [busy, setBusy] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const bulkInput = useRef<HTMLInputElement>(null);
-  const [plan, setPlan] = useState<SeedPlan | null>(null);
-  const [seeding, setSeeding] = useState(false);
-
-  /**
-   * Shows what seeding this chapter's syllabus would change, before it does.
-   *
-   * The chapter already carries a question bank and a year of answers, so
-   * the diff is the point: a teacher sees exactly what is added and renamed,
-   * and what the new poster no longer mentions is reported rather than
-   * deleted.
-   */
-  const openSeed = async (chapterId: string) => {
-    setOutcome(null);
-    const result = await previewSeed(chapterId);
-    if (result.ok) setPlan(result.plan);
-    else setOutcome({tone: 'error', text: result.message});
-  };
-
-  const applyPlan = async () => {
-    if (!plan) return;
-    setSeeding(true);
-    const result = await confirmSeed(plan.chapterId);
-    setSeeding(false);
-    setPlan(null);
-    setOutcome(
-      result.ok
-        ? {
-            tone: 'success',
-            text: t('seeded', {
-              topics: result.result.topicsCreated,
-              concepts: result.result.conceptsCreated,
-            }),
-          }
-        : {tone: 'error', text: result.message},
-    );
-    router.refresh();
-  };
 
   const upload = async (row: RoadmapRow, file: File) => {
+    if (!board) return;
     setBusy(row.chapterId ?? 'complete');
     setOutcome(null);
 
@@ -118,6 +83,7 @@ export function RoadmapBoardScreen({board, courses, context}: Props) {
    * than one not filed at all, and the teacher can place it in its own row.
    */
   const uploadMany = async (files: FileList) => {
+    if (!board) return;
     setBusy('bulk');
     setOutcome(null);
 
@@ -157,8 +123,9 @@ export function RoadmapBoardScreen({board, courses, context}: Props) {
     <div className={styles.page}>
       <header className={styles.header}>
         <div>
-          <ContextBar context={context} />
+          {context ? <ContextBar context={context} /> : null}
           <Heading level={1}>{t('title')}</Heading>
+          <Text color="secondary">{t('seedNote')}</Text>
         </div>
 
         <div className={styles.headerActions}>
@@ -178,165 +145,45 @@ export function RoadmapBoardScreen({board, courses, context}: Props) {
             variant="primary"
             label={t('uploadMany')}
             isLoading={busy === 'bulk'}
+            isDisabled={!board}
             onClick={() => bulkInput.current?.click()}
           />
         </div>
       </header>
 
-      {courses.length > 1 ? (
-        <nav className={styles.courses} aria-label={t('course')}>
-          {courses.map((course) => (
-            <Link
-              key={course.id}
-              href={`/f/roadmaps?course=${course.id}`}
-              className={styles.courseChip}
-              data-current={course.id === board.courseId ? 'true' : undefined}
-            >
-              {course.label}
-            </Link>
-          ))}
-        </nav>
-      ) : null}
+      <CourseTabs courses={courses} />
 
-      {outcome ? (
-        <p
-          className={styles.outcome}
-          data-tone={outcome.tone}
-          role="status"
-          data-testid="roadmap-outcome"
-        >
-          {outcome.text}
-        </p>
-      ) : null}
+      <CourseContent>
+        {outcome ? (
+          <p
+            className={styles.outcome}
+            data-tone={outcome.tone}
+            role="status"
+            data-testid="roadmap-outcome"
+          >
+            {outcome.text}
+          </p>
+        ) : null}
 
-      <ul className={styles.rows}>
-        {board.rows.map((row) => (
-          <RoadmapSlot
-            key={row.chapterId ?? 'complete'}
-            row={row}
-            busy={busy === (row.chapterId ?? 'complete')}
-            onPick={(file) => void upload(row, file)}
-            onSeed={row.chapterId ? () => void openSeed(row.chapterId!) : undefined}
-          />
-        ))}
-      </ul>
-
-      {plan ? (
-        <Dialog
-          isOpen
-          onOpenChange={(open) => {
-            if (!open) setPlan(null);
-          }}
-          purpose="form"
-          width={560}
-        >
-          <Heading level={3}>
-            {t('seedTitle', {chapter: plan.chapterNumber, name: plan.chapterName})}
-          </Heading>
-          <SeedDiff plan={plan} />
-          <div className={styles.dialogActions}>
-            <Button variant="secondary" label={t('cancel')} onClick={() => setPlan(null)} />
-            <Button
-              variant="primary"
-              label={t('seedConfirm')}
-              isLoading={seeding}
-              isDisabled={
-                plan.diff.topicsAdded.length +
-                  plan.diff.topicsRenamed.length +
-                  plan.diff.conceptsAdded.length ===
-                0
-              }
-              onClick={() => void applyPlan()}
+        <ul className={styles.rows}>
+          {(board?.rows ?? []).map((row) => (
+            <RoadmapSlot
+              key={row.chapterId ?? 'complete'}
+              row={row}
+              busy={busy === (row.chapterId ?? 'complete')}
+              onPick={(file) => void upload(row, file)}
             />
-          </div>
-        </Dialog>
-      ) : null}
-    </div>
-  );
-}
+          ))}
+        </ul>
 
-/** What the seed would change, in the order a teacher cares about. */
-function SeedDiff({plan}: {plan: SeedPlan}) {
-  const t = useTranslations('roadmapBoard');
-  const {diff} = plan;
-  const added = diff.conceptsAdded.reduce((sum, group) => sum + group.concepts.length, 0);
-
-  // The summary says what is left to **do**, which is not the same as
-  // whether there is anything to say. A chapter can be fully seeded and
-  // still have rows the new poster no longer mentions, and those are listed
-  // below either way.
-  const toDo = diff.topicsAdded.length + diff.topicsRenamed.length + diff.conceptsAdded.length;
-
-  return (
-    <div className={styles.diff}>
-      <Text>
-        {toDo === 0
-          ? t('seedNothing')
-          : t('seedSummary', {
-              topics: diff.topicsAdded.length,
-              concepts:
-                added + diff.topicsAdded.reduce((sum, topic) => sum + topic.concepts.length, 0),
-              renamed: diff.topicsRenamed.length,
-            })}
-      </Text>
-
-      {diff.topicsAdded.length > 0 ? (
-        <section>
-          <Text weight="semibold">{t('seedNewTopics')}</Text>
-          <ul className={styles.diffList}>
-            {diff.topicsAdded.map((topic) => (
-              <li key={topic.number}>
-                {topic.number} {topic.name}
-                <span className={styles.diffCount}>
-                  {t('seedConceptCount', {count: topic.concepts.length})}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {diff.conceptsAdded.length > 0 ? (
-        <section>
-          <Text weight="semibold">{t('seedNewConcepts')}</Text>
-          <ul className={styles.diffList}>
-            {diff.conceptsAdded.map((group) => (
-              <li key={group.topicNumber}>
-                {group.topicNumber}: {group.concepts.map((concept) => concept.name).join(', ')}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {diff.topicsRenamed.length > 0 ? (
-        <section>
-          <Text weight="semibold">{t('seedRenamed')}</Text>
-          <ul className={styles.diffList}>
-            {diff.topicsRenamed.map((renamed) => (
-              <li key={renamed.number}>
-                {renamed.number}: {renamed.from} → {renamed.to}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {diff.topicsOrphaned.length + diff.conceptsOrphaned.length > 0 ? (
-        <section>
-          <Text weight="semibold">{t('seedOrphans')}</Text>
-          {/* Reported, never deleted: these carry questions and a year of
-              student answers, and a drawing does not get to remove them. */}
-          <Text type="supporting">{t('seedOrphansWhy')}</Text>
-          <ul className={styles.diffList}>
-            {[...diff.topicsOrphaned, ...diff.conceptsOrphaned].map((row) => (
-              <li key={`${row.number}-${row.name}`}>
-                {row.number} {row.name}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+        {board ? null : (
+          <EmptyState
+            icon={<Network size={32} aria-hidden="true" />}
+            title={t('noSubject')}
+            description={t('noSubjectHint')}
+          />
+        )}
+      </CourseContent>
     </div>
   );
 }
@@ -354,13 +201,11 @@ function RoadmapSlot({
   row,
   busy,
   onPick,
-  onSeed,
 }: {
   row: RoadmapRow;
   busy: boolean;
   onPick: (file: File) => void;
   /** Absent for the complete map, which is not one chapter's syllabus. */
-  onSeed?: () => void;
 }) {
   const t = useTranslations('roadmapBoard');
   const input = useRef<HTMLInputElement>(null);
@@ -411,10 +256,6 @@ function RoadmapSlot({
           <Link href={`/f/roadmaps/${row.assetId}`} className={styles.preview}>
             {t('preview')}
           </Link>
-        ) : null}
-
-        {onSeed && row.state === 'LIVE' ? (
-          <Button variant="ghost" size="sm" label={t('seed')} onClick={onSeed} />
         ) : null}
 
         <input

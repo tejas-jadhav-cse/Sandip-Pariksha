@@ -1,6 +1,5 @@
-import {PubStatus, VersionStatus} from '@prisma/client';
+import {VersionStatus} from '@prisma/client';
 import type {CurrentUser} from '../auth/current-user';
-import {CHAPTER_SLOTS, CONCEPT_SLOTS} from '../content/slots';
 import {
   type Blueprint,
   SECTION_CODES,
@@ -14,21 +13,10 @@ import {prisma} from '../prisma';
  *
  * Everything here is scoped to the signed-in student's own stream and to the
  * ACTIVE version of their standard. That scoping is not a convenience: it is
- * the rule that keeps a Commerce student out of the Science tree, and it is
- * repeated — not trusted from the page — in `lib/content/access.ts` whenever
- * bytes are actually served.
+ * the rule that keeps a Commerce student out of the Science tree.
  *
- * Only PUBLISHED content is ever named. A draft a teacher is still working on
- * must not even show up as a greyed-out row, or students will ask for it.
+ * No files: a chapter's study material is its roadmap (D-123).
  */
-
-/** A published file a student may open, and what it is. */
-export interface StudentFile {
-  id: string;
-  mime: string;
-  title: string;
-  allowDownload: boolean;
-}
 
 export interface StudentConcept {
   id: string;
@@ -36,9 +24,6 @@ export interface StudentConcept {
   number: string;
   name: string;
   summary: string | null;
-  /** Published slot content, by slot. */
-  explanation: StudentFile | null;
-  extra: StudentFile | null;
   /** The design's status dots; "now" is whichever one is open (D-36). */
   state: 'done' | 'todo';
 }
@@ -59,9 +44,6 @@ export interface StudentChapter {
   boardMarks: number;
   /** "Q1 2 · Q2 2 · Q8A 5 (+5 OR)" — only the sections it appears in. */
   sectionBreakdown: {section: SectionCode; marks: number; optional: number}[];
-  mindMap: StudentFile | null;
-  notes: StudentFile | null;
-  practical: StudentFile | null;
   topics: StudentTopic[];
   conceptCount: number;
   doneCount: number;
@@ -114,34 +96,6 @@ export async function studentSyllabus(user: CurrentUser): Promise<StudentSyllabu
     stats.map((stat) => [stat.conceptId, stat.attempts > 0 ? stat.correct / stat.attempts : 0]),
   );
 
-  const chapterIds = chapters.map((chapter) => chapter.id);
-  const conceptIds = chapters.flatMap((chapter) =>
-    chapter.topics.flatMap((topic) => topic.concepts.map((concept) => concept.id)),
-  );
-
-  // Published only, and newest version of each slot wins.
-  const items = await prisma.contentItem.findMany({
-    where: {
-      status: PubStatus.PUBLISHED,
-      OR: [{chapterId: {in: chapterIds}}, {conceptId: {in: conceptIds}}],
-    },
-    orderBy: {version: 'desc'},
-  });
-
-  const fileIn = (ownerId: string, slot: string): StudentFile | null => {
-    const item = items.find(
-      (candidate) =>
-        (candidate.chapterId === ownerId || candidate.conceptId === ownerId) &&
-        candidate.slot === slot,
-    );
-    return item
-      ? {id: item.id, mime: item.mime, title: item.title, allowDownload: item.allowDownload}
-      : null;
-  };
-
-  const [chapterMindMap, chapterNotes, chapterPractical] = CHAPTER_SLOTS;
-  const [conceptExplanation, conceptExtra] = CONCEPT_SLOTS;
-
   return {
     versionLabel: version.label,
     streamName: stream.name,
@@ -157,8 +111,6 @@ export async function studentSyllabus(user: CurrentUser): Promise<StudentSyllabu
           number: concept.number,
           name: concept.name,
           summary: concept.summary,
-          explanation: fileIn(concept.id, conceptExplanation),
-          extra: fileIn(concept.id, conceptExtra),
           state: (accuracy.get(concept.id) ?? 0) >= DONE_ACCURACY ? 'done' : 'todo',
         })),
       }));
@@ -172,9 +124,6 @@ export async function studentSyllabus(user: CurrentUser): Promise<StudentSyllabu
         name: chapter.name,
         boardMarks: blueprint ? chapterBoardMarks(blueprint, chapter.code) : 0,
         sectionBreakdown: breakdownFor(blueprint, chapter.code),
-        mindMap: fileIn(chapter.id, chapterMindMap),
-        notes: fileIn(chapter.id, chapterNotes),
-        practical: fileIn(chapter.id, chapterPractical),
         topics,
         conceptCount: allConcepts.length,
         doneCount: allConcepts.filter((concept) => concept.state === 'done').length,

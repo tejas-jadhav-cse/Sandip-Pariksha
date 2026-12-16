@@ -1,6 +1,7 @@
 import {LiveState} from '@prisma/client';
 import {prisma, pingDatabase} from '../prisma';
 import {getRedis, pingRedis} from '../redis';
+import {storedBytes} from '../s3';
 import {readWorkerStatus, type WorkerStatus} from '../worker-health';
 import {getEnv} from '../env';
 import {logger} from '../logger';
@@ -76,7 +77,7 @@ export async function systemHealth(): Promise<SystemHealth> {
       prisma.liveExam.count({
         where: {state: {in: [LiveState.LIVE, LiveState.PAUSED, LiveState.LOBBY]}},
       }),
-      prisma.contentItem.aggregate({_sum: {sizeBytes: true}}),
+      storedBytes(),
       prisma.setting.findUnique({where: {key: 'backup.lastAt'}}),
       prisma.studentProfile.count(),
       prisma.facultyProfile.count(),
@@ -89,7 +90,7 @@ export async function systemHealth(): Promise<SystemHealth> {
   return {
     onlineNow: online,
     liveExamsRunning: running,
-    storageBytes: storage._sum.sizeBytes ?? 0,
+    storageBytes: storage,
     lastBackupAt: lastBackupAt && !Number.isNaN(lastBackupAt.getTime()) ? lastBackupAt : null,
     services: [
       {key: 'database', up: true, detail: null},

@@ -1,44 +1,36 @@
-import {prisma} from '../../lib/prisma';
+import {loadDotEnv} from '../../lib/load-dotenv';
 import {deleteObject, listKeys} from '../../lib/s3';
 
 /**
- * Finds stored content files no `ContentItem` row points at any more.
+ * Removes the files the old content uploads left in object storage.
  *
- * A migration can drop rows; it cannot reach object storage. Removing the
- * per-concept mind map (D-106) deleted its rows and left its PDFs behind, and
- * so would any future removal — so this is the sweep, and it is a separate
- * command on purpose: deleting a teacher's uploads is not something a
- * migration should do while nobody is looking.
+ * The per-chapter and per-concept PDF slots were removed (D-123), and their
+ * table with them. A migration can drop rows; it cannot reach object
+ * storage — so this is the sweep, and it is a separate command on purpose:
+ * deleting uploads is not something a migration should do while nobody is
+ * looking. Every object under `content/` is unreferenced now.
  *
- *   pnpm content:sweep-orphans            # lists what is unreferenced
+ *   pnpm content:sweep-orphans            # lists what is there
  *   pnpm content:sweep-orphans --delete   # and removes it
- *
- * Listing is the default because the answer is the interesting part. A file
- * that is unreferenced because a row was deleted is rubbish; a file that is
- * unreferenced because a *migration went wrong* is evidence, and deleting it
- * by reflex would destroy the only copy.
  */
+
+loadDotEnv();
 
 const PREFIX = 'content/';
 const remove = process.argv.includes('--delete');
 
 const keys = await listKeys(PREFIX);
-const referenced = new Set(
-  (await prisma.contentItem.findMany({select: {fileKey: true}})).map((row) => row.fileKey),
-);
 
-const orphans = keys.filter((key) => !referenced.has(key));
+console.log(`${keys.length} stored under ${PREFIX}, none referenced (D-123).`);
 
-console.log(`${keys.length} stored, ${referenced.size} referenced, ${orphans.length} orphaned.`);
-
-if (orphans.length === 0) {
+if (keys.length === 0) {
   console.log('Nothing to sweep.');
 } else {
-  for (const key of orphans) console.log(`  ${remove ? 'deleting' : 'orphan  '} ${key}`);
+  for (const key of keys) console.log(`  ${remove ? 'deleting' : 'orphan  '} ${key}`);
 
   if (remove) {
     let gone = 0;
-    for (const key of orphans) {
+    for (const key of keys) {
       try {
         await deleteObject(key);
         gone += 1;
@@ -48,11 +40,10 @@ if (orphans.length === 0) {
         );
       }
     }
-    console.log(`\nDeleted ${gone} of ${orphans.length}.`);
+    console.log(`\nDeleted ${gone} of ${keys.length}.`);
   } else {
     console.log('\nRun again with --delete to remove them.');
   }
 }
 
-await prisma.$disconnect();
 process.exit(0);

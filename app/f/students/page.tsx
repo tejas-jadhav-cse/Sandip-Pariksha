@@ -5,6 +5,8 @@ import {requireAction} from '@/lib/auth/current-user';
 import {slipBranding} from '@/lib/branding';
 import {can} from '@/lib/rbac';
 import {listStudents, readImportJob, studentFilterOptions} from '@/lib/students/service';
+import {courseChoices} from '@/lib/structure/courses';
+import {ALL_COURSES, CourseSwitch} from '@/components/shell/CourseSwitcher';
 
 export const metadata: Metadata = {title: 'Students'};
 
@@ -19,13 +21,18 @@ export const metadata: Metadata = {title: 'Students'};
 export default async function StudentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{import?: string}>;
+  searchParams: Promise<{import?: string; course?: string}>;
 }) {
   const me = await requireAction('students.manage');
-  const {import: importJobId} = await searchParams;
+  const {import: importJobId, course} = await searchParams;
+
+  // The course tabs (D-122): no `?course=` is "All courses"; a course in the
+  // URL scopes the roll, and the filters below it stay in the browser (D-27).
+  const courses = await courseChoices();
+  const scoped = course ? courses.find((c) => c.id === course || c.code === course) : undefined;
 
   const [students, options, branding] = await Promise.all([
-    listStudents(),
+    listStudents(scoped ? {streamCode: scoped.code} : {}),
     studentFilterOptions(),
     slipBranding(),
   ]);
@@ -51,24 +58,27 @@ export default async function StudentsPage({
     : null;
 
   return (
-    <StudentsScreen
-      students={students.map((student) => ({
-        userId: student.userId,
-        prn: student.prn,
-        fullName: student.fullName,
-        className: student.className,
-        streamCode: student.streamCode,
-        standard: student.standard,
-        division: student.division,
-        batchNames: student.batchNames,
-        lastLoginAt: student.lastLoginAt?.toISOString() ?? null,
-        status: student.status,
-        isLocked: student.isLocked,
-      }))}
-      options={options}
-      importJob={importView}
-      branding={branding}
-      mayIssuePasswords={can(me, 'students.issuePassword')}
-    />
+    <CourseSwitch value={scoped?.id ?? ALL_COURSES}>
+      <StudentsScreen
+        courses={courses.map(({id, label}) => ({id, label}))}
+        students={students.map((student) => ({
+          userId: student.userId,
+          prn: student.prn,
+          fullName: student.fullName,
+          className: student.className,
+          streamCode: student.streamCode,
+          standard: student.standard,
+          division: student.division,
+          batchNames: student.batchNames,
+          lastLoginAt: student.lastLoginAt?.toISOString() ?? null,
+          status: student.status,
+          isLocked: student.isLocked,
+        }))}
+        options={options}
+        importJob={importView}
+        branding={branding}
+        mayIssuePasswords={can(me, 'students.issuePassword')}
+      />
+    </CourseSwitch>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import {useState} from 'react';
 import Link from 'next/link';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
@@ -7,6 +8,7 @@ import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Heading} from '@astryxdesign/core/Heading';
+import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {PencilLine} from 'lucide-react';
@@ -77,9 +79,14 @@ function PaperList({papers}: {papers: PaperCardView[]}) {
 
 function PaperCard({paper}: {paper: PaperCardView}) {
   const t = useTranslations('practice');
+  const sizes = paper.sessionSizes;
+  const [size, setSize] = useState<number | null>(sizes?.[0] ?? null);
+  // A chapter with nothing approved cannot be started (D-125).
+  const isEmpty = sizes !== undefined && sizes.length === 0;
+  const href = paper.href && size !== null && sizes ? `${paper.href}&count=${size}` : paper.href;
 
   return (
-    <Card padding={5} className={styles.paperCard}>
+    <Card padding={5} className={styles.paperCard} data-testid="practice-card">
       <Stack gap={3}>
         <HStack gap={2} vAlign="center" hAlign="between" wrap="wrap">
           <Badge variant={KIND_VARIANT[paper.kind]} label={t(`kind.${paper.kind}`)} />
@@ -91,17 +98,42 @@ function PaperCard({paper}: {paper: PaperCardView}) {
         <Heading level={3}>{paper.title}</Heading>
         <Text color="secondary">{paper.description}</Text>
 
+        {sizes && sizes.length > 1 ? (
+          <SegmentedControl
+            label={t('sessionSize')}
+            size="sm"
+            value={String(size)}
+            onChange={(value) => setSize(Number(value))}
+          >
+            {sizes.map((option) => (
+              <SegmentedControlItem
+                key={option}
+                value={String(option)}
+                label={t('sessionSizeOption', {count: option})}
+              />
+            ))}
+          </SegmentedControl>
+        ) : sizes && sizes.length === 1 ? (
+          <Text type="supporting" color="secondary">
+            {t('sessionSizeOnly', {count: sizes[0]!})}
+          </Text>
+        ) : null}
+
         <HStack gap={2} vAlign="center" hAlign="between" className={styles.cardFoot}>
           <Text weight="semibold" type="supporting">
             {paper.best}
           </Text>
-          <Button
-            as={Link}
-            href={paper.href ?? '/s/practice'}
-            variant="primary"
-            label={t('start')}
-            size="sm"
-          />
+          {isEmpty ? (
+            <Button variant="primary" label={t('start')} size="sm" isDisabled />
+          ) : (
+            <Button
+              as={Link}
+              href={href ?? '/s/practice'}
+              variant="primary"
+              label={t('start')}
+              size="sm"
+            />
+          )}
         </HStack>
       </Stack>
     </Card>

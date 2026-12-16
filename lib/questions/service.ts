@@ -20,7 +20,7 @@ import {prisma} from '../prisma';
 import {paperHasQuestion} from '../attempts/paper-items';
 import {subjectForCourse} from '../structure/subject';
 import {deleteObject, getObject, putObject} from '../s3';
-import {mimeForFile} from '../content/slots';
+import {mimeForFile} from '../files';
 import type {QuestionTypeCode} from './definition';
 import {marksForType, sectionsInOrder} from './sections';
 
@@ -285,7 +285,13 @@ export async function commitQuestionImport(
 export async function createQuestionsFrom(
   actorId: string,
   drafts: readonly DraftQuestion[],
-  overrides: {status?: PubStatus; source?: QSource; pyqYear?: string | null} = {},
+  overrides: {
+    status?: PubStatus;
+    source?: QSource;
+    pyqYear?: string | null;
+    /** False keeps them out of Practice and generated mock tests (D-126). */
+    inPractice?: boolean;
+  } = {},
 ): Promise<{ids: string[]}> {
   if (drafts.length === 0) return {ids: []};
 
@@ -297,6 +303,7 @@ export async function createQuestionsFrom(
           ...(overrides.status ? {status: overrides.status} : {}),
           ...(overrides.source ? {source: overrides.source} : {}),
           ...(overrides.pyqYear !== undefined ? {pyqYear: overrides.pyqYear} : {}),
+          ...(overrides.inPractice !== undefined ? {inPractice: overrides.inPractice} : {}),
         },
         select: {id: true},
       }),

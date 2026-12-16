@@ -92,7 +92,7 @@ test.describe('a teacher', () => {
       page.locator('#astryx-app-shell-main').getByText('Students', {exact: true}),
     ).toBeVisible();
     await expect(page.getByRole('heading', {name: 'Alerts'})).toBeVisible();
-    await expect(page.getByRole('heading', {name: 'Content coverage'})).toBeVisible();
+    await expect(page.getByRole('heading', {name: 'Roadmap coverage'})).toBeVisible();
   });
 
   test('sees the same readiness the student sees', async ({page, browser}) => {
@@ -142,9 +142,13 @@ test.describe('a teacher', () => {
     await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
     await page.goto('/f/flags?reviewed=no');
 
-    await page.getByRole('button', {name: 'Review'}).first().click();
-    await page.getByRole('textbox', {name: 'What you make of it'}).fill('Screen glare, checked.');
-    await page.getByRole('button', {name: 'Save', exact: true}).click();
+    // One row per student per paper; each event is reviewed in its timeline
+    // (D-128).
+    await page.getByTestId('flags-table').getByRole('button', {name: 'Timeline'}).first().click();
+    const timeline = page.getByTestId('flag-timeline');
+    await timeline.getByRole('button', {name: 'Review'}).first().click();
+    await timeline.getByRole('textbox', {name: 'What you make of it'}).fill('Screen glare, checked.');
+    await timeline.getByRole('button', {name: 'Save', exact: true}).click();
 
     // Which row the table happens to show first is not the point; that one
     // fewer is unreviewed afterwards is.

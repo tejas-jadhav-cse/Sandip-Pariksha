@@ -68,7 +68,8 @@ export async function chapterBundle(
   if (hit && now - hit.at < BUNDLE_TTL_MS) return hit.questions;
 
   const rows = await prisma.question.findMany({
-    where: {...where, status: PubStatus.PUBLISHED},
+    // A paper-only question stays out of practice (D-126).
+    where: {...where, status: PubStatus.PUBLISHED, inPractice: true},
     select: {
       id: true,
       type: true,

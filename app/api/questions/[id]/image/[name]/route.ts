@@ -1,5 +1,5 @@
 import {getCurrentUser} from '@/lib/auth/current-user';
-import {mimeForFile} from '@/lib/content/slots';
+import {mimeForFile} from '@/lib/files';
 import {baseName} from '@/lib/importers/questions';
 import {questionImageForViewer} from '@/lib/questions/access';
 import {questionImageKey} from '@/lib/questions/service';

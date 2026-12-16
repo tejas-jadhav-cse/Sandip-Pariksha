@@ -4,14 +4,15 @@ import {RoadmapBoardScreen} from '@/components/roadmaps/RoadmapBoardScreen';
 import {prisma} from '@/lib/prisma';
 import {roadmapBoard} from '@/lib/roadmaps/faculty';
 import {structureContext} from '@/lib/structure/context';
-import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Network} from 'lucide-react';
+import {CourseSwitch} from '@/components/shell/CourseSwitcher';
+import {courseChoices} from '@/lib/structure/courses';
 
 /**
  * Putting roadmaps up (M10A §7).
  *
- * `?course=<id>` picks which course's board to show; without it, the first
- * one that has a subject behind it.
+ * `?course=<id>` picks which course's board to show, and it is obeyed exactly:
+ * a course with nothing behind it shows as empty rather than quietly opening
+ * another (D-122). Without it, the best default below.
  */
 export const dynamic = 'force-dynamic';
 
@@ -28,10 +29,8 @@ export default async function RoadmapsPage({
     orderBy: [{standard: {number: 'asc'}}, {code: 'asc'}],
   });
 
-  const options = courses.map((course) => ({
-    id: course.id,
-    label: `${course.standard.number}th ${course.name}`,
-  }));
+  const choices = await courseChoices();
+  const options = choices.map(({id, label}) => ({id, label}));
 
   // Which board to open on, when nobody asked for one.
   //
@@ -61,21 +60,16 @@ export default async function RoadmapsPage({
     return score(a) - score(b);
   });
 
-  const candidates = wanted ? [wanted, ...ranked.map((c) => c.id)] : ranked.map((c) => c.id);
-
-  for (const courseId of candidates) {
-    const board = await roadmapBoard(courseId);
-    const context = board ? await structureContext(courseId) : null;
-    if (board && context) {
-      return <RoadmapBoardScreen board={board} courses={options} context={context} />;
-    }
-  }
+  const courseId =
+    choices.find((choice) => choice.id === wanted || choice.code === wanted)?.id ??
+    ranked[0]?.id ??
+    '';
+  const board = courseId ? await roadmapBoard(courseId) : null;
+  const context = courseId ? await structureContext(courseId) : null;
 
   return (
-    <EmptyState
-      icon={<Network size={32} aria-hidden="true" />}
-      title="No subject to put roadmaps against"
-      description="Add a course and a subject under Structure first."
-    />
+    <CourseSwitch value={courseId}>
+      <RoadmapBoardScreen board={board} courses={options} context={context} />
+    </CourseSwitch>
   );
 }
