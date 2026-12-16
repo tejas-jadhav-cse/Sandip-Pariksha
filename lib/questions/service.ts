@@ -20,7 +20,7 @@ import {prisma} from '../prisma';
 import {paperHasQuestion} from '../attempts/paper-items';
 import {subjectForCourse} from '../structure/subject';
 import {deleteObject, getObject, putObject} from '../s3';
-import {mimeForFile} from '../content/slots';
+import {mimeForFile} from '../files';
 import type {QuestionTypeCode} from './definition';
 import {marksForType, sectionsInOrder} from './sections';
 

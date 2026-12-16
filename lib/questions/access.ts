@@ -6,8 +6,7 @@ import {can} from '../rbac';
 /**
  * Who may open a picture that belongs to a question (spec §13.2, §16).
  *
- * The same shape as `lib/content/access.ts`, and the same reason for having it
- * in one function: a diagram inside an unapproved Q4 is the answer to a
+ * One function, for the same reason the practice scope is one function: a diagram inside an unapproved Q4 is the answer to a
  * question that has not been asked yet.
  *
  *  1. Nobody signed out.

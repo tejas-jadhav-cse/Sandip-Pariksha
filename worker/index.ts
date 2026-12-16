@@ -3,7 +3,6 @@ import {loadDotEnv} from '../lib/load-dotenv';
 import {getEnv} from '../lib/env';
 import {createQueueConnection} from '../lib/redis';
 import {logger} from '../lib/logger';
-import type {PdfTextJob} from '../lib/content/queue';
 import type {ExamDeadlineJob} from '../lib/attempts/queue';
 import type {RoadmapIngestJob} from '../lib/roadmaps/queue';
 import {SWEEP_EVERY_MS, sweepExpiredAttempts} from '../lib/attempts/sweep';
@@ -11,7 +10,6 @@ import {runRetention} from '../lib/retention';
 import {HEARTBEAT_EVERY_MS, writeHeartbeat} from '../lib/worker-health';
 import {ALL_QUEUES, QUEUE, type QueueName} from './queues';
 import {processExamDeadline} from './processors/exam-deadline';
-import {processPdfText} from './processors/pdf-text';
 import {processRoadmapIngest} from './processors/roadmap-ingest';
 
 // Must run before getEnv(), which reads process.env lazily on first call.
@@ -24,7 +22,7 @@ getEnv();
  * A worker per queue. A queue with no processor yet still gets one, with a
  * handler that fails loudly: a job quietly sitting in a queue nobody consumes
  * is far harder to notice than a job that errors. Processors arrive with the
- * features that need them — PDF text in M4, auto-submit in M7, analytics
+ * features that need them — auto-submit in M7, analytics
  * roll-ups in M10.
  */
 const connection = createQueueConnection();
@@ -32,7 +30,6 @@ const connection = createQueueConnection();
 type Processor = (job: Job) => Promise<void>;
 
 const PROCESSORS: Partial<Record<QueueName, Processor>> = {
-  [QUEUE.PDF_TEXT]: (job) => processPdfText(job as Job<PdfTextJob>),
   [QUEUE.EXAM_DEADLINE]: (job) => processExamDeadline(job as Job<ExamDeadlineJob>),
   [QUEUE.ROADMAP_INGEST]: (job) => processRoadmapIngest(job as Job<RoadmapIngestJob>),
 };

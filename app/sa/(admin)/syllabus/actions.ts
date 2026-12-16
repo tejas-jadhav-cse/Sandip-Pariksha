@@ -103,7 +103,7 @@ export async function activateVersionAction(
   try {
     await activateVersion(me.id, versionId);
     revalidatePath('/sa/syllabus');
-    revalidatePath('/f/content');
+    revalidatePath('/f/questions');
     return {ok: true, versionId};
   } catch (error) {
     return fail(error instanceof Error ? error.message : 'That version could not be activated');

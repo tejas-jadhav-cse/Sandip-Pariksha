@@ -8,7 +8,6 @@ import {
   DatabaseBackup,
   FileText,
   Flag,
-  FolderOpen,
   House,
   Layers,
   LayoutDashboard,
@@ -69,7 +68,6 @@ export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
     {labelKey: 'batches', href: '/f/batches', icon: Layers},
     {labelKey: 'structure', href: '/f/structure', icon: Network},
     {labelKey: 'roadmaps', href: '/f/roadmaps', icon: Map},
-    {labelKey: 'content', href: '/f/content', icon: FolderOpen},
     {labelKey: 'questions', href: '/f/questions', icon: ListChecks},
     // Papers and announcements had items here with no route behind them.
     // A sidebar entry that lands on "Not built yet" is worse than no entry:

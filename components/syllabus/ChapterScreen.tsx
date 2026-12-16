@@ -14,14 +14,14 @@ import {Text} from '@astryxdesign/core/Text';
 import {ConceptPracticeCard} from '../practice/ConceptPracticeCard';
 import {useIsPhone} from '../useIsPhone';
 import styles from './ChapterScreen.module.css';
-import type {ChapterView, ConceptView, FileView} from './student-types';
+import type {ChapterView, ConceptView} from './student-types';
 
 /**
  * Chapter and concept — design/StudentChapter.dc.html on a desktop,
  * design/ConceptMobile.dc.html on a phone.
  *
- * Desktop shows the explanation together with the quick test
- * under them. A phone has no room for that, so the same three sections become
+ * Desktop shows the concept together with the quick test under it. The
+ * chapter's study material is its roadmap (D-123), linked from the header. A phone has no room for that, so the same three sections become
  * tabs. It is the one layout in this project that cannot be a media query:
  * tabs have to know which section is showing.
  *
@@ -35,10 +35,13 @@ export function ChapterScreen({
   chapter,
   streamName,
   initialConceptCode,
+  roadmapHref,
 }: {
   chapter: ChapterView;
   streamName: string;
   initialConceptCode: string | null;
+  /** This chapter's roadmap, when one is up. */
+  roadmapHref: string | null;
 }) {
   const t = useTranslations('syllabus');
   const isPhone = useIsPhone();
@@ -98,21 +101,8 @@ export function ChapterScreen({
         </Stack>
 
         <HStack gap={2} wrap="wrap">
-          {chapter.mindMap ? (
-            <Button
-              variant="secondary"
-              href={`/api/content/${chapter.mindMap.id}`}
-              target="_blank"
-              label={t('chapterMindMap')}
-            />
-          ) : null}
-          {chapter.notes ? (
-            <Button
-              variant="secondary"
-              href={`/api/content/${chapter.notes.id}`}
-              target="_blank"
-              label={t('chapterNotes')}
-            />
+          {roadmapHref ? (
+            <Button variant="secondary" href={roadmapHref} label={t('chapterRoadmap')} />
           ) : null}
           {/* Live since M6 built chapter tests; it was a disabled M4
               placeholder until the engine behind it existed. */}
@@ -247,21 +237,6 @@ function ConceptPanel({
             ) : (
               <Text color="secondary">{t('noSummary')}</Text>
             )}
-
-            {concept.explanation ? (
-              <Viewer file={concept.explanation} label={t('explanationViewer')} />
-            ) : null}
-
-            {concept.extra ? (
-              <HStack>
-                <Button
-                  variant="ghost"
-                  href={`/api/content/${concept.extra.id}`}
-                  target="_blank"
-                  label={t('extraReading')}
-                />
-              </HStack>
-            ) : null}
           </Stack>
         </Card>
       ) : null}
@@ -271,29 +246,4 @@ function ConceptPanel({
       ) : null}
     </Stack>
   );
-}
-
-/**
- * The in-app viewer.
- *
- * A PDF goes in an iframe pointed at `/api/content/<id>`, which is where the
- * session check lives — so the browser's own viewer renders it and nothing
- * about the file is reachable without signing in. An image is just an image;
- * the mime comes from the database rather than from sniffing the response,
- * because the element has to be chosen before the bytes arrive.
- *
- * The browser's viewer has a save button, whatever `allowDownload` says. That
- * setting decides whether the route offers an attachment; it was never going
- * to stop a determined student, and the README says so.
- */
-function Viewer({file, label}: {file: FileView; label: string}) {
-  if (file.mime !== 'application/pdf') {
-    // A plain <img>, not next/image: the bytes come from our own route behind
-    // a session check, which the image optimiser cannot pass — and if it
-    // could, it would keep a private file in a shared cache.
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img className={styles.viewerImage} src={`/api/content/${file.id}`} alt={label} />;
-  }
-
-  return <iframe className={styles.viewer} src={`/api/content/${file.id}`} title={label} />;
 }

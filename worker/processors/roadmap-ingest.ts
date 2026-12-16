@@ -15,6 +15,7 @@ import {
   singleFileBundle,
 } from '../../lib/roadmaps/bundle';
 import {clearProgress, setProgress} from '../../lib/roadmaps/progress';
+import {applySeed} from '../../lib/roadmaps/seed-service';
 import type {RoadmapIngestJob} from '../../lib/roadmaps/queue';
 import {renderRoadmap} from '../../lib/roadmaps/render';
 import {replaceRevision, revisionPrefix} from '../../lib/roadmaps/revisions';
@@ -277,6 +278,23 @@ export async function processRoadmapIngest(job: Job<RoadmapIngestJob>): Promise<
         warnings: rendered.warnings,
       },
     });
+
+    // The chapter's topics and concepts come from its roadmap, every time
+    // one goes live (D-123): there is no syllabus screen to keep in step.
+    // A seed that fails leaves the roadmap live — students can read it —
+    // and says so in the log rather than failing a render that worked.
+    if (chapter) {
+      try {
+        const seeded = await applySeed(asset.uploadedById, chapter.id);
+        logger.info('roadmap.syllabus_seeded', {assetId, chapterId: chapter.id, ...seeded});
+      } catch (error: unknown) {
+        logger.warn('roadmap.syllabus_seed_failed', {
+          assetId,
+          chapterId: chapter.id,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     logger.error('roadmap.ingest_threw', {assetId, revision, error: message});

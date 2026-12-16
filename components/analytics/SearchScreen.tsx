@@ -39,7 +39,6 @@ export interface SearchView {
     chapterName: string;
     topicNumber: string;
   }[];
-  notes: {id: string; title: string; chapterCode: string | null}[];
   /**
    * Hits on the roadmap posters.
    *
@@ -97,7 +96,7 @@ export function SearchScreen({view}: {view: SearchView}) {
           title={t('startTitle')}
           description={t('startBody')}
         />
-      ) : view.concepts.length + view.notes.length + view.roadmaps.length === 0 ? (
+      ) : view.concepts.length + view.roadmaps.length === 0 ? (
         <EmptyState
           icon={<SearchX size={32} aria-hidden="true" />}
           title={t('noneTitle', {query: view.query})}
@@ -110,11 +109,10 @@ export function SearchScreen({view}: {view: SearchView}) {
             <Badge
               variant="neutral"
               label={t('countAll', {
-                count: view.concepts.length + view.notes.length + view.roadmaps.length,
+                count: view.concepts.length + view.roadmaps.length,
               })}
             />
             <Badge variant="neutral" label={t('countConcepts', {count: view.concepts.length})} />
-            <Badge variant="neutral" label={t('countNotes', {count: view.notes.length})} />
             <Badge variant="neutral" label={t('countRoadmaps', {count: view.roadmaps.length})} />
           </HStack>
 
@@ -169,28 +167,6 @@ export function SearchScreen({view}: {view: SearchView}) {
                       variant="secondary"
                       label={t('open')}
                     />
-                  </div>
-                ))}
-              </Card>
-            </Stack>
-          ) : null}
-
-          {view.notes.length > 0 ? (
-            <Stack gap={2}>
-              <span className={styles.kpiLabel}>{t('notes')}</span>
-              <Card padding={0}>
-                {view.notes.map((note) => (
-                  <div key={note.id} className={styles.resultRow}>
-                    <Text weight="semibold">{note.title}</Text>
-                    {note.chapterCode ? (
-                      <Button
-                        as={Link}
-                        href={`/s/syllabus/${note.chapterCode}`}
-                        size="sm"
-                        variant="secondary"
-                        label={t('open')}
-                      />
-                    ) : null}
                   </div>
                 ))}
               </Card>

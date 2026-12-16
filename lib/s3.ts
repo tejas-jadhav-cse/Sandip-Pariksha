@@ -100,6 +100,31 @@ export async function listKeys(prefix: string): Promise<string[]> {
 }
 
 /**
+ * Bytes held in object storage, everything in the bucket.
+ *
+ * It used to be the sum of the content uploads' recorded sizes; those went
+ * (D-123), and the roadmaps that replaced them record no size, so the answer
+ * comes from storage itself. Zero when storage cannot be reached — the health
+ * screen reports that separately.
+ */
+export async function storedBytes(prefix = ''): Promise<number> {
+  let total = 0;
+  let token: string | undefined;
+  try {
+    do {
+      const response = await getS3().send(
+        new ListObjectsV2Command({Bucket: getBucket(), Prefix: prefix, ContinuationToken: token}),
+      );
+      for (const item of response.Contents ?? []) total += item.Size ?? 0;
+      token = response.IsTruncated ? response.NextContinuationToken : undefined;
+    } while (token);
+  } catch {
+    return 0;
+  }
+  return total;
+}
+
+/**
  * Removes an object.
  *
  * A missing object is not an error: the only caller deletes a database row and

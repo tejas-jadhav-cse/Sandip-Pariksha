@@ -97,7 +97,7 @@ a{color:var(--color-text-info);text-decoration:none}a:hover{color:var(--color-on
 class Component extends DCLogic {
   renderVals() {
     const items = [['Dashboard', 'FacultyDashboard.dc.html'], ['Students', 'FacultyStudents.dc.html'], ['Batches', 'FacultyStudents.dc.html'],
-      ['Syllabus content', 'FacultyDashboard.dc.html'], ['Question bank', 'FacultyDashboard.dc.html'], ['Papers and test series', 'FacultyDashboard.dc.html'],
+      ['Question bank', 'FacultyDashboard.dc.html'], ['Papers and test series', 'FacultyDashboard.dc.html'],
       ['Live exams', 'FacultyLiveExam.dc.html', '1 live'], ['Q7/Q8 checking', 'FacultyChecking.dc.html', '42'], ['Student analytics', 'FacultyStudentProfile.dc.html'],
       ['Integrity flags', 'FacultyLiveExam.dc.html', '3'], ['Announcements', 'FacultyDashboard.dc.html']];
     const nav = items.map(([label, href, badge], i) => ({ label, href, badge: badge || '', bc: label === 'Live exams' ? 'var(--color-text-error)' : 'var(--color-text-secondary)',

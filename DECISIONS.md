@@ -2364,3 +2364,55 @@ The test (`tests/e2e/course-tabs.desktop.spec.ts`) records every change of
 → General are clicked as fast as Playwright can, and asserts the record only
 ever moves forward through those clicks and ends on the final tab's
 content.
+
+## D-123 — faculty upload four things; the syllabus comes from the roadmaps
+
+Owner's rule (16 Dec 2026): faculty upload only students (and batches),
+roadmaps, questions and papers. Everything a student needs to know about the
+syllabus comes from the roadmaps.
+
+**Removed.** The faculty content screen (`/f/content`, its nav item, server
+actions, upload/bulk/download routes under `/api/content`), the PDF-slot
+model (`ContentItem`, `ContentSlot` — dropped in migration
+`20261216100000_remove_content_uploads`, development data), the worker job
+that read text out of those PDFs, the strings and the tests. `/f/content`
+redirects to `/f/roadmaps`. On the student side the chapter page loses its
+"Chapter mind map" and "Quick notes PDF" buttons and the concept's
+explanation viewer and extra-reading link; it gains a "Chapter roadmap"
+button when one is up. No button called "Official syllabus PDF" existed in
+the code or its history (D-85 already noted there was no such file); these
+slot files were the student-facing syllabus PDFs, so they are what went.
+Search no longer lists "notes"; the dashboard's "Content coverage" is now
+"Roadmap coverage" (a chapter is covered when its roadmap is up); storage
+used on the health and backups screens is measured from object storage,
+since nothing records upload sizes any more.
+
+The stored files are not reachable from SQL. `pnpm content:sweep-orphans
+--delete` removes everything under `content/`.
+
+**Chapters and concepts still exist**, because questions are tagged to them.
+They are no longer edited on a syllabus screen:
+
+- Chapters are added under Structure, as before. The complete-syllabus
+  roadmap creates none: its bands do not map one-to-one onto the blueprint's
+  chapters (the Science map has a seventh, practicals), and a chapter is
+  where marks live.
+- **Topics and concepts come from each chapter's roadmap, automatically,**
+  every time it goes live — first upload or replacement. The worker runs the
+  existing seed (`applySeed`) right after the render. The manual "Seed
+  syllabus" dialog went. The seed adds and renames; what the poster no
+  longer lists is removed **only if no question is tagged to it** (a topic
+  only once it is empty). A seed that fails is logged and leaves the roadmap
+  live.
+- **Rename and merge** live under the concept picker in the Question bank's
+  editor. Merge is within one chapter, in one transaction: questions and the
+  students' per-concept results move to the target, the source is deleted.
+  Both are audited (`concept.renamed`, `concept.merged`). A renamed concept
+  keeps its questions; if a later poster still uses the old name, the seed
+  adds that name as a new, empty concept, which the next upload removes if
+  nobody tags a question to it.
+
+Both kinds of roadmap stay: the complete-syllabus map and one per chapter.
+CLAUDE.md §0.3, §12.3 and the two faculty design files lost the old screen's
+name so `rg -i "syllabus content|syllabusPdf|official syllabus"` is empty
+outside migrations and this file.

@@ -1,14 +1,12 @@
-import {PubStatus} from '@prisma/client';
 import {prisma} from '../prisma';
 import type {StudentContext} from '../attempts/context';
 
 /**
  * Topic search (spec §12.2 `/s/search?q=`, design/SearchMobile.dc.html).
  *
- * Phase 1 is names and summaries, which is what §3.1 scopes it to; full-text
- * inside uploaded PDFs is Phase 2. Content already carries `extractedText`
- * from M4's worker, so notes are matched on their titles here and the deeper
- * search is a widening of the same query later, not a rewrite.
+ * Names and summaries of concepts. There are no uploaded notes to search any
+ * more: a chapter's study material is its roadmap (D-123), which has its own
+ * search beside this one.
  *
  * Scoped to the student's own stream and active syllabus version. A Commerce
  * student searching "JavaScript" should find nothing rather than six Science
@@ -24,18 +22,9 @@ export interface ConceptHit {
   topicNumber: string;
 }
 
-export interface NoteHit {
-  id: string;
-  title: string;
-  chapterCode: string | null;
-  conceptCode: string | null;
-  mime: string;
-}
-
 export interface SearchResults {
   query: string;
   concepts: ConceptHit[];
-  notes: NoteHit[];
   total: number;
 }
 
@@ -46,58 +35,32 @@ export async function searchSyllabus(
   rawQuery: string,
 ): Promise<SearchResults> {
   const query = rawQuery.trim().slice(0, 120);
-  if (query.length < 2) return {query, concepts: [], notes: [], total: 0};
+  if (query.length < 2) return {query, concepts: [], total: 0};
 
   const where = {
     topic: {chapter: {versionId: context.versionId, streamId: context.streamId}},
   } as const;
 
-  const [concepts, notes] = await Promise.all([
-    prisma.concept.findMany({
-      where: {
-        ...where,
-        OR: [
-          {name: {contains: query, mode: 'insensitive'}},
-          {summary: {contains: query, mode: 'insensitive'}},
-          {code: {contains: query, mode: 'insensitive'}},
-        ],
+  const concepts = await prisma.concept.findMany({
+    where: {
+      ...where,
+      OR: [
+        {name: {contains: query, mode: 'insensitive'}},
+        {summary: {contains: query, mode: 'insensitive'}},
+        {code: {contains: query, mode: 'insensitive'}},
+      ],
+    },
+    take: LIMIT,
+    orderBy: {number: 'asc'},
+    select: {
+      code: true,
+      name: true,
+      summary: true,
+      topic: {
+        select: {number: true, chapter: {select: {code: true, name: true}}},
       },
-      take: LIMIT,
-      orderBy: {number: 'asc'},
-      select: {
-        code: true,
-        name: true,
-        summary: true,
-        topic: {
-          select: {number: true, chapter: {select: {code: true, name: true}}},
-        },
-      },
-    }),
-    prisma.contentItem.findMany({
-      where: {
-        // Only what a student may actually open.
-        status: PubStatus.PUBLISHED,
-        title: {contains: query, mode: 'insensitive'},
-        OR: [
-          {chapter: {versionId: context.versionId, streamId: context.streamId}},
-          {
-            concept: {
-              topic: {chapter: {versionId: context.versionId, streamId: context.streamId}},
-            },
-          },
-        ],
-      },
-      take: LIMIT,
-      orderBy: {updatedAt: 'desc'},
-      select: {
-        id: true,
-        title: true,
-        mime: true,
-        chapter: {select: {code: true}},
-        concept: {select: {code: true, topic: {select: {chapter: {select: {code: true}}}}}},
-      },
-    }),
-  ]);
+    },
+  });
 
   const conceptHits: ConceptHit[] = concepts.map((concept) => ({
     code: concept.code,
@@ -108,18 +71,9 @@ export async function searchSyllabus(
     topicNumber: concept.topic.number,
   }));
 
-  const noteHits: NoteHit[] = notes.map((note) => ({
-    id: note.id,
-    title: note.title,
-    chapterCode: note.chapter?.code ?? note.concept?.topic.chapter.code ?? null,
-    conceptCode: note.concept?.code ?? null,
-    mime: note.mime,
-  }));
-
   return {
     query,
     concepts: conceptHits,
-    notes: noteHits,
-    total: conceptHits.length + noteHits.length,
+    total: conceptHits.length,
   };
 }

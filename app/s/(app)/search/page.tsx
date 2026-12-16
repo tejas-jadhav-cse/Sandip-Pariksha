@@ -32,11 +32,6 @@ export default async function SearchPage({searchParams}: {searchParams: Promise<
       view={{
         query: results.query,
         concepts: results.concepts,
-        notes: results.notes.map((note) => ({
-          id: note.id,
-          title: note.title,
-          chapterCode: note.chapterCode,
-        })),
         roadmaps,
       }}
     />

@@ -6,7 +6,7 @@ import {logger} from './logger';
  * Audit trail (spec §7, §16).
  *
  * Every create, update and delete of a User, StudentProfile, Batch,
- * ContentItem, Question, Paper, Blueprint, LiveExam, answer check or Setting
+ * Question, Paper, Blueprint, LiveExam, answer check or Setting
  * goes through here, as does every sign-in, sign-out, lockout and password
  * change. Entries are kept for at least two academic years.
  *
@@ -139,19 +139,13 @@ export const AUDIT = {
   facultyUpdated: 'faculty.updated',
   facultyPasswordReset: 'faculty.password.reset',
 
-  // M4 — syllabus, content slots, uploads
+  // M4 — syllabus (the content-slot uploads went in D-123; old rows keep
+  // their action strings, which is all an audit entry needs)
   syllabusPreviewed: 'syllabus.import.previewed',
   syllabusImported: 'syllabus.import.committed',
   syllabusActivated: 'syllabus.version.activated',
   standardVisibilityChanged: 'standard.visibility.changed',
   blueprintSaved: 'blueprint.saved',
-  contentUploaded: 'content.uploaded',
-  /** A new file in a slot that already had one: the old becomes version n-1. */
-  contentReplaced: 'content.replaced',
-  contentPublished: 'content.published',
-  contentArchived: 'content.archived',
-  contentDownloadChanged: 'content.download.changed',
-  contentTextExtracted: 'content.text.extracted',
 
   // M10A — roadmaps
   roadmapUploaded: 'roadmap.uploaded',
@@ -179,4 +173,7 @@ export const AUDIT = {
   questionApproved: 'question.approved',
   questionArchived: 'question.archived',
   questionDeleted: 'question.deleted',
+  /** From the Question bank's tag picker; there is no syllabus screen (D-123). */
+  conceptRenamed: 'concept.renamed',
+  conceptMerged: 'concept.merged',
 } as const;

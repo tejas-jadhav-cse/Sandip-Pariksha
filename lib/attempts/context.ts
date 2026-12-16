@@ -11,7 +11,7 @@ import {subjectForCourse} from '../structure/subject';
  * stream, which blueprint.
  *
  * It is repeated here rather than passed down from a page, for the same reason
- * `lib/content/access.ts` repeats it: a Commerce student must not be able to
+ * the question-image route repeats it: a Commerce student must not be able to
  * reach a Science question by posting a concept id, and a page prop is not a
  * check. Everything downstream — the bank, the generators, the answer path —
  * works inside what this returns.

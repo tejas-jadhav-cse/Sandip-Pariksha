@@ -31,11 +31,6 @@ async function cleanUp(): Promise<void> {
   const ids = versions.map((version) => version.id);
   if (ids.length === 0) return;
 
-  await db().contentItem.deleteMany({
-    where: {
-      OR: [{chapter: {versionId: {in: ids}}}, {concept: {versionId: {in: ids}}}],
-    },
-  });
   await db().concept.deleteMany({where: {versionId: {in: ids}}});
   await db().topic.deleteMany({where: {versionId: {in: ids}}});
   await db().blueprint.deleteMany({where: {versionId: {in: ids}}});

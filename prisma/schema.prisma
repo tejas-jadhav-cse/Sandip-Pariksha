@@ -43,14 +43,6 @@ enum YearStatus {
   CLOSED
 }
 
-enum ContentSlot {
-  CHAPTER_MINDMAP
-  CHAPTER_NOTES
-  CHAPTER_PRACTICAL
-  CONCEPT_EXPLANATION
-  CONCEPT_EXTRA
-}
-
 enum PubStatus {
   DRAFT
   IN_REVIEW
@@ -311,8 +303,7 @@ model Chapter {
   code      String
   name      String
 
-  topics  Topic[]
-  content ContentItem[]
+  topics Topic[]
 
   @@unique([versionId, code])
   @@index([versionId, streamId, number])
@@ -354,37 +345,11 @@ model Concept {
   /// 2–5 lines, shown in search results and on the concept card.
   summary   String?
 
-  content   ContentItem[]
   questions Question[]
   stats     ConceptStat[]
 
   @@unique([versionId, code])
   @@index([topicId, number])
-}
-
-model ContentItem {
-  id            String      @id @default(cuid())
-  slot          ContentSlot
-  chapterId     String?
-  chapter       Chapter?    @relation(fields: [chapterId], references: [id], onDelete: Cascade)
-  conceptId     String?
-  concept       Concept?    @relation(fields: [conceptId], references: [id], onDelete: Cascade)
-  title         String
-  /// Object-storage key. Files are private; served through signed URLs.
-  fileKey       String
-  mime          String
-  sizeBytes     Int
-  /// Filled by the worker's PDF text-extraction job.
-  extractedText String?
-  allowDownload Boolean     @default(false)
-  status        PubStatus   @default(DRAFT)
-  version       Int         @default(1)
-  uploadedById  String
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
-
-  @@index([chapterId, slot, status])
-  @@index([conceptId, slot, status])
 }
 
 // ---------------------------------------------------------------------------
@@ -643,27 +608,27 @@ model Attempt {
   liveExamId String?
   liveExam   LiveExam? @relation(fields: [liveExamId], references: [id])
 
-  status        AttemptStatus @default(IN_PROGRESS)
-  startedAt     DateTime      @default(now())
-  deadlineAt    DateTime?
-  submittedAt   DateTime?
-  submitReason  SubmitReason?
+  status         AttemptStatus @default(IN_PROGRESS)
+  startedAt      DateTime      @default(now())
+  deadlineAt     DateTime?
+  submittedAt    DateTime?
+  submitReason   SubmitReason?
   /// Seeds the mulberry32 PRNG that derives this attempt's display order.
-  shuffleSeed   Int
-  scoreAuto     Float?
-  scoreManual   Float?
-  scoreTotal    Float?
-  manualPending Boolean       @default(false)
+  shuffleSeed    Int
+  scoreAuto      Float?
+  scoreManual    Float?
+  scoreTotal     Float?
+  manualPending  Boolean       @default(false)
   /// Faculty preview — never counted in analytics (spec §6).
-  isPreview     Boolean       @default(false)
+  isPreview      Boolean       @default(false)
   /// The answers once the attempt is submitted and fully scored (v2 §7):
   /// `[{q, a, c, m, t, v?, r?, by?, at?, rm?}]`, see lib/attempts/packed.ts.
   /// Null while the per-answer Response rows are still the record.
-  answers       Json?
+  answers        Json?
   /// Integrity events pruned after the retention period (v2 §7): the
   /// attempt keeps how many there were, and how many were warnings.
-  prunedEvents   Int          @default(0)
-  prunedWarnings Int          @default(0)
+  prunedEvents   Int           @default(0)
+  prunedWarnings Int           @default(0)
 
   responses Response[]
   events    IntegrityEvent[]
@@ -725,24 +690,24 @@ model IntegrityEvent {
 /// the page is closed). Counts only: the answers feed the concept and type
 /// roll-ups when the summary arrives and are not kept (D-118).
 model PracticeSession {
-  id                 String   @id @default(cuid())
+  id         String   @id @default(cuid())
   /// Made by the browser, so a beacon and a normal post of the same session
   /// land once.
-  clientId           String   @unique
-  userId             String
-  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId   String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// The course (stream) and subject the session was in.
-  streamId           String
-  subjectId          String
+  streamId   String
+  subjectId  String
   /// CHAPTER | CONCEPT | TYPE
-  kind               String
-  chapterId          String?
-  conceptId          String?
-  attempted          Int
-  correct            Int
-  timeTakenS         Int
-  startedAt          DateTime
-  endedAt            DateTime @default(now())
+  kind       String
+  chapterId  String?
+  conceptId  String?
+  attempted  Int
+  correct    Int
+  timeTakenS Int
+  startedAt  DateTime
+  endedAt    DateTime @default(now())
 
   @@index([userId, endedAt])
 }

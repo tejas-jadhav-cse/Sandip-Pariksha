@@ -122,7 +122,6 @@ async function facultyShots(): Promise<Shot[]> {
     {name: 'student-profile', route: `/f/students/${student.id}`},
     {name: 'batches', route: '/f/batches'},
     {name: 'structure', route: '/f/structure'},
-    {name: 'content', route: '/f/content'},
     {name: 'roadmaps', route: '/f/roadmaps'},
     {name: 'questions', route: '/f/questions'},
     {name: 'live', route: '/f/live'},

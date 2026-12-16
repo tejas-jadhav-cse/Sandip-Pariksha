@@ -14,6 +14,7 @@ import {
   setQuestionStatus,
 } from '@/lib/questions/service';
 import type {QuestionDetailView} from '@/components/questions/types';
+import {ConceptError, mergeConcepts, renameConcept} from '@/lib/questions/concepts';
 
 /**
  * Everything the question bank posts (spec §12.3, §13.2).
@@ -42,7 +43,6 @@ function fail(message: string): QuestionActionState {
 
 function refreshed(): void {
   revalidatePath('/f/questions');
-  revalidatePath('/f/content');
 }
 
 export async function confirmQuestionImport(
@@ -258,4 +258,38 @@ function lines(text: string | undefined): string[] {
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line !== '');
+}
+
+// ---------------------------------------------------------------------------
+// The tag picker: rename or merge a concept (D-123)
+// ---------------------------------------------------------------------------
+
+export async function renameConceptAction(
+  conceptId: string,
+  name: string,
+): Promise<QuestionActionState> {
+  const me = await requireAction('questions.manage');
+  try {
+    await renameConcept(me.id, conceptId, name);
+    refreshed();
+    return {ok: true};
+  } catch (error) {
+    if (error instanceof ConceptError) return fail(error.message);
+    throw error;
+  }
+}
+
+export async function mergeConceptAction(
+  fromId: string,
+  intoId: string,
+): Promise<QuestionActionState> {
+  const me = await requireAction('questions.manage');
+  try {
+    const {questionsMoved} = await mergeConcepts(me.id, fromId, intoId);
+    refreshed();
+    return {ok: true, count: questionsMoved};
+  } catch (error) {
+    if (error instanceof ConceptError) return fail(error.message);
+    throw error;
+  }
 }

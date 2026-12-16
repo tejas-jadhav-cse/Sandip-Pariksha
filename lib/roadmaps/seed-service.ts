@@ -69,17 +69,20 @@ export interface SeedResult {
   topicsCreated: number;
   topicsRenamed: number;
   conceptsCreated: number;
-  /** Left alone, for a human to decide about. */
+  /** Concepts and topics the roadmap no longer lists, removed because nothing hung off them. */
+  orphansRemoved: number;
+  /** Ones it no longer lists that carry questions: kept, for a human to decide about. */
   orphansLeft: number;
 }
 
 /**
- * Writes the plan.
+ * Writes the plan. Runs by itself every time a chapter's roadmap goes live
+ * (D-123), so there is no syllabus screen to keep in step by hand.
  *
- * Adds and renames; **never deletes**. A topic or concept the new poster no
- * longer mentions keeps its questions, its attempts and its place — the diff
- * reports it as orphaned and a teacher removes it themselves if that is
- * really what they want. A drawing does not get to delete a year of marks.
+ * Adds and renames. What the new poster no longer lists is removed **only
+ * when nothing hangs off it**: a concept with even one question keeps its
+ * questions, its attempts and its place, and so does the topic holding it.
+ * A drawing does not get to delete a year of marks.
  */
 export async function applySeed(actorId: string, chapterId: string): Promise<SeedResult | null> {
   const plan = await planSeed(chapterId);
@@ -170,11 +173,14 @@ export async function applySeed(actorId: string, chapterId: string): Promise<See
     }
   }
 
+  const pruned = await pruneUnused(chapterId, plan.diff);
+
   const result: SeedResult = {
     topicsCreated,
     topicsRenamed: plan.diff.topicsRenamed.length,
     conceptsCreated,
-    orphansLeft: plan.diff.topicsOrphaned.length + plan.diff.conceptsOrphaned.length,
+    orphansRemoved: pruned.removed,
+    orphansLeft: pruned.kept,
   };
 
   await audit({
@@ -186,4 +192,58 @@ export async function applySeed(actorId: string, chapterId: string): Promise<See
   });
 
   return result;
+}
+
+/**
+ * Removes what the roadmap no longer lists, where nothing hangs off it.
+ *
+ * A concept goes only with no question tagged to it — not a draft, not an
+ * archived one. A topic goes only once it holds no concept at all. Anything
+ * kept is counted, so the audit entry says how much a teacher may want to
+ * tidy by hand (rename or merge, from the Question bank's tag picker).
+ */
+async function pruneUnused(
+  chapterId: string,
+  diff: SyllabusDiff,
+): Promise<{removed: number; kept: number}> {
+  const orphanTopics = new Set(diff.topicsOrphaned.map((topic) => topic.number));
+  const orphanConcepts = new Set(diff.conceptsOrphaned.map((concept) => concept.number));
+  if (orphanTopics.size === 0 && orphanConcepts.size === 0) return {removed: 0, kept: 0};
+
+  const topics = await prisma.topic.findMany({
+    where: {chapterId},
+    select: {
+      id: true,
+      number: true,
+      concepts: {select: {id: true, number: true, _count: {select: {questions: true}}}},
+    },
+  });
+
+  let removed = 0;
+  let kept = 0;
+
+  for (const topic of topics) {
+    const wholeTopic = orphanTopics.has(topic.number);
+    const going = topic.concepts.filter(
+      (concept) => wholeTopic || orphanConcepts.has(concept.number),
+    );
+    const unused = going.filter((concept) => concept._count.questions === 0);
+    kept += going.length - unused.length;
+
+    if (unused.length > 0) {
+      await prisma.concept.deleteMany({where: {id: {in: unused.map((concept) => concept.id)}}});
+      removed += unused.length;
+    }
+
+    if (wholeTopic) {
+      if (going.length === unused.length && topic.concepts.length === going.length) {
+        await prisma.topic.delete({where: {id: topic.id}});
+        removed += 1;
+      } else {
+        kept += 1;
+      }
+    }
+  }
+
+  return {removed, kept};
 }

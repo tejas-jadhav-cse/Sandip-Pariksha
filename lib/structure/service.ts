@@ -454,14 +454,12 @@ export async function deleteNode(
     if (roadmaps > 0) return {ok: false, message: 'That subject still has a roadmap'};
     await prisma.subject.delete({where: {id}});
   } else {
-    const [questions, roadmaps, content] = await Promise.all([
+    const [questions, roadmaps] = await Promise.all([
       prisma.question.count({where: {concept: {topic: {chapterId: id}}}}),
       prisma.roadmapAsset.count({where: {chapterId: id}}),
-      prisma.contentItem.count({where: {chapterId: id}}),
     ]);
     if (questions > 0) return {ok: false, message: 'Questions are tagged to that chapter'};
     if (roadmaps > 0) return {ok: false, message: 'That chapter has a roadmap'};
-    if (content > 0) return {ok: false, message: 'That chapter has uploaded notes'};
     await prisma.chapter.delete({where: {id}});
   }
 

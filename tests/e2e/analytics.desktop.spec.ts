@@ -92,7 +92,7 @@ test.describe('a teacher', () => {
       page.locator('#astryx-app-shell-main').getByText('Students', {exact: true}),
     ).toBeVisible();
     await expect(page.getByRole('heading', {name: 'Alerts'})).toBeVisible();
-    await expect(page.getByRole('heading', {name: 'Content coverage'})).toBeVisible();
+    await expect(page.getByRole('heading', {name: 'Roadmap coverage'})).toBeVisible();
   });
 
   test('sees the same readiness the student sees', async ({page, browser}) => {

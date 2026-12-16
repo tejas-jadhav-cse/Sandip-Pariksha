@@ -37,7 +37,6 @@ const ROUTES = [
   '/f',
   '/f/students',
   '/f/batches',
-  '/f/content',
   '/f/questions',
   '/sa',
   '/sa/faculty',
@@ -51,9 +50,6 @@ const ROUTES = [
   '/api/templates/syllabus',
   '/api/templates/questions',
   '/api/students/slips/warm-up',
-  '/api/content/warm-up',
-  '/api/content/upload',
-  '/api/content/bulk',
   '/api/questions/upload',
   // The exam API. These are POST-only and answer 405 to a GET, which is all
   // this is for: the submit route pulls in the whole scoring engine and took
