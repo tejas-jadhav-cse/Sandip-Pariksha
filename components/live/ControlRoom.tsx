@@ -11,7 +11,7 @@ import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {Heading} from '@astryxdesign/core/Heading';
-import {Link as AstryxLink} from '@astryxdesign/core/Link';
+import {BackButton} from '@/components/shell/BackButton';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
@@ -62,6 +62,7 @@ export function ControlRoom({
   reservedQuestions: number;
 }) {
   const t = useTranslations('control');
+  const back = useTranslations('back');
   const router = useRouter();
 
   const [state, setState] = useState<AttendanceUpdate | null>(initial);
@@ -182,8 +183,8 @@ export function ControlRoom({
       <Stack gap={3} className={styles.controlHeader}>
         <HStack gap={4} vAlign="center" hAlign="between" wrap="wrap">
           <Stack gap={1}>
-            <AstryxLink href="/f/live">{t('backToList')}</AstryxLink>
-            <HStack gap={2} vAlign="center" wrap="wrap">
+            <HStack gap={3} vAlign="center" wrap="wrap">
+              <BackButton href="/f/live" label={back('liveExams')} />
               <Heading level={1}>{exam.title}</Heading>
               <Badge variant={stateVariant(state.state)} label={t(`state.${state.state}`)} />
             </HStack>

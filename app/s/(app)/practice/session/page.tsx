@@ -5,7 +5,8 @@ import {type QType} from '@prisma/client';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Stack} from '@astryxdesign/core/Stack';
+import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {BackButton} from '@/components/shell/BackButton';
 import {Inbox} from 'lucide-react';
 import {requireUser} from '@/lib/auth/current-user';
 import {studentContext} from '@/lib/attempts/context';
@@ -47,6 +48,7 @@ export default async function PracticeSessionPage({searchParams}: {searchParams:
   if (!scope) notFound();
 
   const t = await getTranslations('practice');
+  const back = await getTranslations('back');
   const batch = await startPracticeSession(context, scope, {size: sizeFrom(params.count)});
   if (!batch) notFound();
 
@@ -80,6 +82,9 @@ export default async function PracticeSessionPage({searchParams}: {searchParams:
 
   return (
     <Stack gap={4} className={styles.page}>
+      <HStack gap={3} vAlign="center">
+        <BackButton href="/s/practice" label={back('practice')} />
+      </HStack>
       <Card padding={6}>
         <SessionRunner
           title={title}

@@ -558,6 +558,8 @@ export interface ExamResultView {
   sections: SectionResult[];
   chapters: ChapterResult[];
   reviewReleased: boolean;
+  /** Sat in a live exam: its back button goes to Live exam, not Tests (D-127). */
+  isLive: boolean;
 }
 
 export async function examResult(
@@ -687,6 +689,7 @@ export async function examResult(
     sections,
     chapters: [...byChapter.values()].sort((a, b) => a.code.localeCompare(b.code)),
     reviewReleased: settings.showAnswersAfter,
+    isLive: attempt.liveExamId !== null,
   };
 }
 

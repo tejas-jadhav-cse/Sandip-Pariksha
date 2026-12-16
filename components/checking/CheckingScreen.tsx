@@ -10,11 +10,11 @@ import {Card} from '@astryxdesign/core/Card';
 import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Heading} from '@astryxdesign/core/Heading';
-import {Link as AstryxLink} from '@astryxdesign/core/Link';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {CircleCheck} from 'lucide-react';
 import {recheckAction, saveMarkAction} from '@/app/f/checking/actions';
+import {BackButton} from '@/components/shell/BackButton';
 import styles from './Checking.module.css';
 import type {CheckingScreenProps} from './types';
 
@@ -53,6 +53,7 @@ function labelFor(value: number): string {
 
 export function CheckingScreen({view}: CheckingScreenProps) {
   const t = useTranslations('checking');
+  const back = useTranslations('back');
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -141,8 +142,8 @@ export function CheckingScreen({view}: CheckingScreenProps) {
     <Stack gap={4} className={styles.page}>
       <Stack gap={3} className={styles.header}>
         <HStack gap={4} vAlign="center" hAlign="between" wrap="wrap">
-          <Stack gap={0}>
-            <AstryxLink href="/f/checking">{t('backToQueue')}</AstryxLink>
+          <HStack gap={3} vAlign="center" wrap="wrap">
+            <BackButton href="/f/checking" label={back('allSubmissions')} />
             <Heading level={1}>
               {t('heading', {
                 paper: view.paperTitle,
@@ -150,7 +151,7 @@ export function CheckingScreen({view}: CheckingScreenProps) {
                 marks: question.marks,
               })}
             </Heading>
-          </Stack>
+          </HStack>
 
           <HStack gap={4} vAlign="center" wrap="wrap">
             <Stack gap={1}>

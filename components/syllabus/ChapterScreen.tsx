@@ -7,11 +7,11 @@ import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Heading} from '@astryxdesign/core/Heading';
-import {Link} from '@astryxdesign/core/Link';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {ConceptPracticeCard} from '../practice/ConceptPracticeCard';
+import {BackButton} from '../shell/BackButton';
 import {useIsPhone} from '../useIsPhone';
 import styles from './ChapterScreen.module.css';
 import type {ChapterView, ConceptView} from './student-types';
@@ -44,6 +44,7 @@ export function ChapterScreen({
   roadmapHref: string | null;
 }) {
   const t = useTranslations('syllabus');
+  const back = useTranslations('back');
   const isPhone = useIsPhone();
 
   // The eyebrow names the topic a concept sits under, as the design does —
@@ -68,10 +69,13 @@ export function ChapterScreen({
 
   return (
     <Stack gap={5} className={styles.page}>
-      <Text color="secondary" type="supporting">
-        <Link href="/s/syllabus">{t('breadcrumbSyllabus')}</Link> / {streamName} /{' '}
-        {t('breadcrumbChapter', {number: chapter.number})}
-      </Text>
+      <HStack gap={3} vAlign="center" wrap="wrap">
+        {/* Its real parent: the syllabus index only redirects to the roadmaps. */}
+        <BackButton href="/s/roadmap" label={back('allRoadmaps')} isCompact />
+        <Text color="secondary" type="supporting">
+          {streamName} / {t('breadcrumbChapter', {number: chapter.number})}
+        </Text>
+      </HStack>
 
       <HStack justify="between" vAlign="end" wrap="wrap" gap={4}>
         <Stack gap={2}>

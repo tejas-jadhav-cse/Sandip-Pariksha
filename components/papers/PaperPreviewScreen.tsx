@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
@@ -10,6 +9,7 @@ import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import type {PaperPreviewView} from '@/lib/papers/service';
 import {KindBadge} from './PapersScreen';
+import {BackButton} from '@/components/shell/BackButton';
 import styles from './Papers.module.css';
 
 /**
@@ -19,19 +19,15 @@ import styles from './Papers.module.css';
  */
 export function PaperPreviewScreen({paper}: {paper: PaperPreviewView}) {
   const t = useTranslations('papers');
+  const back = useTranslations('back');
 
   return (
     <Stack gap={5} className={styles.page}>
       <Stack gap={2}>
-        <HStack gap={2}>
-          <Button
-            as={Link}
-            href={`/f/papers?course=${paper.courseId}`}
-            variant="secondary"
-            label={t('backToPapers')}
-          />
+        <HStack gap={3} vAlign="center" wrap="wrap">
+          <BackButton href={`/f/papers?course=${paper.courseId}`} label={back('papers')} />
+          <Heading level={1}>{paper.title}</Heading>
         </HStack>
-        <Heading level={1}>{paper.title}</Heading>
         <HStack gap={2} vAlign="center" wrap="wrap">
           <KindBadge paper={paper} />
           <Badge

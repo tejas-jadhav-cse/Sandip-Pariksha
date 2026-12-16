@@ -1,8 +1,7 @@
-import Link from 'next/link';
 import {getTranslations} from 'next-intl/server';
-import {Button} from '@astryxdesign/core/Button';
 import {Heading} from '@astryxdesign/core/Heading';
-import {Stack} from '@astryxdesign/core/Stack';
+import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {BackButton} from '@/components/shell/BackButton';
 import {Text} from '@astryxdesign/core/Text';
 import {requireUser} from '@/lib/auth/current-user';
 import {studentContext} from '@/lib/attempts/context';
@@ -24,12 +23,15 @@ export default async function BuildMockPage() {
     return <ComingSoon standardNumber={user.student?.standardNumber ?? 11} />;
   }
   const t = await getTranslations('tests');
+  const back = await getTranslations('back');
 
   return (
     <Stack gap={5} className={styles.page}>
-      <Stack gap={2} hAlign="start">
-        <Button as={Link} href="/s/tests" variant="ghost" size="sm" label={t('backToTests')} />
-        <Heading level={1}>{t('buildTitle')}</Heading>
+      <Stack gap={1}>
+        <HStack gap={3} vAlign="center" wrap="wrap">
+          <BackButton href="/s/tests" label={back('tests')} />
+          <Heading level={1}>{t('buildTitle')}</Heading>
+        </HStack>
         <Text color="secondary">{t('buildSubtitle')}</Text>
       </Stack>
       <CustomMockBuilder blueprint={context.blueprint} chapters={context.chapters} />

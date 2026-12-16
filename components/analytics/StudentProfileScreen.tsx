@@ -4,7 +4,7 @@ import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Heading} from '@astryxdesign/core/Heading';
-import {Link as AstryxLink} from '@astryxdesign/core/Link';
+import {BackButton} from '@/components/shell/BackButton';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import styles from './Analytics.module.css';
@@ -67,14 +67,15 @@ export async function StudentProfileScreen({
   saveNote: (userId: string, note: string) => Promise<{ok: boolean}>;
 }) {
   const t = await getTranslations('profile');
+  const back = await getTranslations('back');
 
   return (
     <Stack gap={4} className={styles.page}>
       <Stack gap={2}>
-        <AstryxLink href="/f/students">{t('back')}</AstryxLink>
         <HStack gap={4} hAlign="between" vAlign="center" wrap="wrap">
           <Stack gap={1}>
-            <HStack gap={2} vAlign="center" wrap="wrap">
+            <HStack gap={3} vAlign="center" wrap="wrap">
+              <BackButton href="/f/students" label={back('students')} />
               <Heading level={1}>{view.fullName}</Heading>
               {view.blocked ? <Badge variant="error" label={t('blocked')} /> : null}
             </HStack>

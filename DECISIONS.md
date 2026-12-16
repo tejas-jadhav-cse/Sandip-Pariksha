@@ -2554,3 +2554,43 @@ Migration `20261216120000_papers` adds `Question.inPractice` and
 `Paper.pdfKey`. The fixture helper `aScienceFullMock` now falls back to the
 published bank when no mock has been drawn yet, so the Tests specs pass on a
 fresh database.
+
+## D-127 — one back button everywhere
+
+`components/shell/BackButton.tsx` (`href`, `label`, optional `isCompact`) is
+the only way back: an Astryx secondary Button, size md, with a leading
+lucide `ArrowLeft`, rendered as a Next `Link` (so middle-click and "open in
+new tab" work), 44 px tall below 768 px, and with `isCompact` icon-only below
+480 px with its label as the accessible name. It sits at the left of the page
+header, before the title, and carries `data-testid="back-button"`.
+
+Its href is the page's **real parent**, never `router.back()` — a student
+who opened a bookmark has no history, and the parent is where they belong —
+and its label names that parent:
+
+| Page | Back to |
+| --- | --- |
+| `/f/students/[id]` | Students |
+| `/f/checking/[paperId]/[questionId]`, `/f/checking/q/[questionId]` | All submissions |
+| `/f/live/new`, `/f/live/[id]` (control room) | Live exams |
+| `/f/roadmaps/[assetId]` | All roadmaps (that roadmap's course) |
+| `/f/papers/[id]` | Papers (that paper's course) |
+| `/s/roadmap/[assetId]` | All roadmaps |
+| `/s/syllabus/[chapterCode]` | All roadmaps (the syllabus index only redirects there) |
+| `/s/tests/build` | Tests |
+| `/s/practice/session` | Practice |
+| `/s/search` | Home |
+| `/s/result/[attemptId]` | Tests, or Live exam for a live paper |
+| `/s/review/[attemptId]` | Result |
+
+The roadmap viewer's own "All roadmaps" button was the model and is now this
+component; `AllRoadmapsButton` went. The "← Students", "← Checking queue",
+"← Live exams" text links, the builder's ghost "Back to Tests" and the paper
+preview's plain button were replaced. The super-admin area has no page with
+a parent. The live exam screen and the exam lobby keep no back button. What
+remains with the word "Back" is not navigation in a header: "Back to full
+screen" in the exam, and the "Back to practice" / "Back to home" actions in
+an empty or refused state.
+
+Also: the worker-down warnings no longer mention PDF jobs (gone in D-123);
+they say roadmap rendering is paused.

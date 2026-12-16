@@ -431,7 +431,6 @@
     "sectionMarks": "{section} {marks}",
     "sectionMarksOr": "{section} {marks} (+{optional} OR)",
     "doneOf": "{done} / {total} done",
-    "breadcrumbSyllabus": "Syllabus",
     "breadcrumbChapter": "Chapter {number}",
     "chapterTest": "Chapter test",
     "topics": "Topics",
@@ -854,8 +853,8 @@
     "dismissNotice": "Dismiss"
   },
   "admin": {
-    "workerDownTitle": "Background worker not running — auto-submit and PDF jobs are paused",
-    "workerDownBody": "Papers still close when a student’s own screen or the next request reaches them, but a paper whose browser was closed will not be submitted until someone opens it. Uploaded PDFs are not being read for search. Start the worker before a live exam."
+    "workerDownTitle": "Background worker not running — auto-submit and roadmap rendering are paused",
+    "workerDownBody": "Papers still close when a student’s own screen or the next request reaches them, but a paper whose browser was closed will not be submitted until someone opens it. Uploaded roadmaps are not rendered. Start the worker before a live exam."
   },
   "checking": {
     "queueTitle": "Q7 and Q8 checking",
@@ -870,7 +869,6 @@
     "allChecked": "All checked",
     "check": "Check",
     "review": "Review",
-    "backToQueue": "← Checking queue",
     "heading": "{paper} · {label} · {marks, plural, one {1 mark} other {# marks}}",
     "checkedLabel": "Checked",
     "checkedOf": "{checked} of {total}",
@@ -1048,7 +1046,6 @@
   },
   "control": {
     "connecting": "Connecting to the exam server…",
-    "backToList": "← Live exams",
     "meta": "{batches} · {marks} marks · {minutes} min · code {code}",
     "timeLeft": "TIME LEFT",
     "startsIn": "STARTS IN",
@@ -1300,7 +1297,6 @@
     "roadmapMissing": "No roadmap"
   },
   "profile": {
-    "back": "← Students",
     "blocked": "Blocked",
     "meta": "PRN {prn} · {className} · {batches}",
     "lastActive": "Last signed in {at}",
@@ -1468,7 +1464,7 @@
       "realtime": "Realtime server"
     },
     "workerAlive": "Worker last reported {seconds}s ago.",
-    "workerDown": "The worker is not reporting. Auto-submit and PDF jobs are paused — start it before a live exam.",
+    "workerDown": "The worker is not reporting. Auto-submit and roadmap rendering are paused — start it before a live exam.",
     "counts": "In the database",
     "count": {
       "students": "Students",
@@ -1567,7 +1563,6 @@
     "branches": "{count, plural, one {# branch} other {# branches}}",
     "noneTitle": "No roadmaps yet",
     "noneBody": "Your teacher has not put up a roadmap for this subject yet.",
-    "allRoadmaps": "All roadmaps",
     "otherRoadmaps": "Other roadmaps",
     "panel": "Panel",
     "map": "Map",
@@ -1603,7 +1598,6 @@
     "uploadMany": "Upload a folder of roadmaps",
     "preview": "Preview",
     "previewBadge": "Teacher preview",
-    "backToBoard": "← All roadmaps",
     "live": "Live",
     "processing": "Rendering",
     "failed": "That upload could not be used",
@@ -1697,7 +1691,6 @@
     },
     "shortBank": "This paper cannot be built yet: the question bank is short. Tell your IT teacher.",
     "cannotStart": "This paper cannot be started right now.",
-    "backToTests": "Back to Tests",
     "buildTitle": "Build your own mock test",
     "buildSubtitle": "Pick chapters and the paper is sized the way the board weights them.",
     "downloadPdf": "Original PDF"
@@ -1888,7 +1881,6 @@
     "readyTitle": "Ready: {count} questions, {marks} marks, every section as the blueprint asks.",
     "notReadyTitle": "This file does not make the paper yet. Fix the rows below and check again.",
     "editTitle": "Edit details",
-    "backToPapers": "Papers",
     "previewMeta": "{marks} marks · {minutes} min",
     "downloadPdf": "Download original PDF",
     "questionMeta": "{marks, plural, one {# mark} other {# marks}} · {concept}",
@@ -1904,5 +1896,17 @@
       "Q8A": "Q8A · Code (one of two)",
       "Q8B": "Q8B · Code (one of two)"
     }
+  },
+  "back": {
+    "students": "Students",
+    "allSubmissions": "All submissions",
+    "liveExams": "Live exams",
+    "allRoadmaps": "All roadmaps",
+    "papers": "Papers",
+    "tests": "Tests",
+    "liveExam": "Live exam",
+    "result": "Result",
+    "practice": "Practice",
+    "home": "Home"
   }
 }

@@ -10,6 +10,7 @@ import {Card} from '@astryxdesign/core/Card';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {BackButton} from '@/components/shell/BackButton';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {Search as SearchIcon, SearchX} from 'lucide-react';
@@ -61,6 +62,7 @@ export interface SearchView {
 
 export function SearchScreen({view}: {view: SearchView}) {
   const t = useTranslations('search');
+  const back = useTranslations('back');
   const router = useRouter();
   const [query, setQuery] = useState(view.query);
 
@@ -72,7 +74,10 @@ export function SearchScreen({view}: {view: SearchView}) {
   return (
     <Stack gap={5} className={styles.page}>
       <Stack gap={1}>
-        <Heading level={1}>{t('title')}</Heading>
+        <HStack gap={3} vAlign="center" wrap="wrap">
+          <BackButton href="/s" label={back('home')} />
+          <Heading level={1}>{t('title')}</Heading>
+        </HStack>
         <Text color="secondary">{t('subtitle')}</Text>
       </Stack>
 

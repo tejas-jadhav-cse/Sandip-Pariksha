@@ -14,6 +14,7 @@ import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {commitPaperAction, createLiveExamAction} from '@/app/f/live/actions';
+import {BackButton} from '@/components/shell/BackButton';
 import styles from './Live.module.css';
 import type {BatchOption, PaperOption, UploadPreview} from './types';
 
@@ -29,6 +30,7 @@ import type {BatchOption, PaperOption, UploadPreview} from './types';
 
 export function CreateLiveExam({papers, batches}: {papers: PaperOption[]; batches: BatchOption[]}) {
   const t = useTranslations('live');
+  const back = useTranslations('back');
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -109,7 +111,10 @@ export function CreateLiveExam({papers, batches}: {papers: PaperOption[]; batche
   return (
     <Stack gap={5} className={styles.form}>
       <Stack gap={1}>
-        <Heading level={1}>{t('createTitle')}</Heading>
+        <HStack gap={3} vAlign="center" wrap="wrap">
+          <BackButton href="/f/live" label={back('liveExams')} />
+          <Heading level={1}>{t('createTitle')}</Heading>
+        </HStack>
         <Text color="secondary">{t('createSubtitle')}</Text>
       </Stack>
 
