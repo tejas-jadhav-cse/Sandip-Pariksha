@@ -10,6 +10,7 @@ import {Inbox} from 'lucide-react';
 import {requireUser} from '@/lib/auth/current-user';
 import {studentContext} from '@/lib/attempts/context';
 import {type PracticeScope, startPracticeSession} from '@/lib/practice/session';
+import {SESSION_MAX} from '@/lib/practice/batch';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
 import {SessionRunner} from '@/components/practice/SessionRunner';
 import styles from '@/components/practice/Practice.module.css';
@@ -24,11 +25,13 @@ import styles from '@/components/practice/Practice.module.css';
  *   ?chapter=SCI-3          a chapter
  *   ?concept=SCI-3.2.1      one concept, or several separated by commas
  *   ?type=MATCH             one question type across the subject
+ *   &count=10               how many questions: 10, 20 or 30 from the
+ *                           Practice card, capped at what the bank holds (D-125)
  */
 
 export const dynamic = 'force-dynamic';
 
-type Params = {chapter?: string; concept?: string; type?: string; mode?: string};
+type Params = {chapter?: string; concept?: string; type?: string; mode?: string; count?: string};
 
 export default async function PracticeSessionPage({searchParams}: {searchParams: Promise<Params>}) {
   const params = await searchParams;
@@ -44,7 +47,7 @@ export default async function PracticeSessionPage({searchParams}: {searchParams:
   if (!scope) notFound();
 
   const t = await getTranslations('practice');
-  const batch = await startPracticeSession(context, scope);
+  const batch = await startPracticeSession(context, scope, {size: sizeFrom(params.count)});
   if (!batch) notFound();
 
   const title =
@@ -92,6 +95,12 @@ export default async function PracticeSessionPage({searchParams}: {searchParams:
       </Card>
     </Stack>
   );
+}
+
+/** A requested session size, 1–30; anything else is the default. */
+function sizeFrom(raw: string | undefined): number | undefined {
+  const size = Number(raw);
+  return Number.isInteger(size) && size >= 1 && size <= SESSION_MAX ? size : undefined;
 }
 
 const OBJECTIVE: readonly string[] = ['FIB', 'TF', 'MCQ1', 'MCQ2', 'MCQ3', 'MATCH'];

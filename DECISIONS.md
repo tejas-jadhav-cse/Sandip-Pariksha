@@ -2467,3 +2467,28 @@ impact counts, the blockers if any, "This can't be undone.", and the name to
 type. Delete wakes up only when the typed text is exactly the name, and the
 server checks the typed name again. Deleting the last item at a level is
 allowed. The old "delete only when empty" path went.
+
+## D-125 — Question bank → Practice: counts and a chosen session size
+
+The path already existed — a chapter's practice bundle is its PUBLISHED Q1–Q6
+questions — but a student could not see what a chapter held or choose how
+long a session was. Now:
+
+- **Each Practice chapter card shows its count** ("124 questions · untimed"),
+  counted from the same rows a session draws: PUBLISHED, Q1–Q6, this
+  subject's live syllabus, a match pair counted as one question (as the
+  Question bank counts it). A chapter with none says **"No questions yet"**
+  and its Start button is disabled.
+- **The student picks 10, 20 or 30**, each capped at what one session can
+  show: every single question plus one match question when there are at
+  least two pairs, and never more than 30. Twelve questions offer "10 · 12";
+  seven offer only "7". The choice is `&count=` on the session URL; the
+  session page clamps it to 1–30 and the picker draws exactly that many
+  displayed questions where the bank allows (`pickBatch`'s `size`, unit
+  tested). Checking stays in the browser, unchanged (v2 §4).
+- Approving is the switch: nothing else gates a question into Practice. (The
+  Papers upload in D-126 adds a per-question "also use in Practice" choice.)
+
+The end-to-end test makes a chapter of its own, uploads twelve questions,
+approves them, sees "No questions yet" become "12 questions", and runs a
+10-question session whose every question is one of the twelve.

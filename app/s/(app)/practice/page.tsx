@@ -44,6 +44,7 @@ export default async function PracticePage({
    * than marks says so instead.
    */
   const metaFor = (card: CatalogueCard): string => {
+    if (card.questionCount === 0) return t('noQuestionsYet');
     if (card.questionCount !== null) return t('metaQuestions', {count: card.questionCount});
     if (card.durationMin === null) return t('metaUntimed', {marks: card.marks});
     return t('metaTimed', {marks: card.marks, duration: durationLabel(card.durationMin)});
@@ -73,10 +74,21 @@ export default async function PracticePage({
       ? `/s/practice/session?chapter=${encodeURIComponent(card.id.slice('chapter:'.length))}`
       : null,
     examScreen: card.examScreen,
+    sessionSizes:
+      card.sessionCapacity === undefined ? undefined : sessionSizes(card.sessionCapacity),
   });
 
   return <PracticeScreen papers={catalogue.practice.map(toCard)} streamName={context.streamName} />;
 }
+
+/** 10, 20 and 30 questions, each capped at what the chapter can show (D-125). */
+function sessionSizes(capacity: number): number[] {
+  return [...new Set(SESSION_SIZES.map((size) => Math.min(size, capacity)))].filter(
+    (size) => size > 0,
+  );
+}
+
+const SESSION_SIZES = [10, 20, 30] as const;
 
 /** Where each retired `?tab=` now lives. */
 const OLD_TABS: Record<string, string> = {

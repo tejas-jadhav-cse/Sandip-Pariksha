@@ -737,7 +737,11 @@
     "sessionNothing": "You ended before answering anything, so nothing was saved.",
     "sessionWrongNote": "{count, plural, one {One answer was wrong.} other {# answers were wrong.}} It counts towards your weak concepts on My progress.",
     "sessionAllRight": "Every answer right.",
-    "sessionSaveFailed": "This session could not be saved. Your answers were checked, but they will not count towards your progress."
+    "sessionSaveFailed": "This session could not be saved. Your answers were checked, but they will not count towards your progress.",
+    "noQuestionsYet": "No questions yet",
+    "sessionSize": "Questions in this session",
+    "sessionSizeOption": "{count}",
+    "sessionSizeOnly": "{count, plural, one {# question} other {# questions}} in this session"
   },
   "exam": {
     "paperLine": "{title} · {marks} marks · Sandip University Junior College",

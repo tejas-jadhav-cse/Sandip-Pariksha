@@ -96,6 +96,11 @@ export interface PaperCardView {
   href: string | null;
   /** True for the kinds that only open on a desktop (spec §1). */
   examScreen: boolean;
+  /**
+   * A practice chapter: the session sizes on offer — 10, 20 and 30, each
+   * capped at what the bank can show. Empty when it has no questions (D-125).
+   */
+  sessionSizes?: number[];
 }
 
 export interface CustomChapterView {
