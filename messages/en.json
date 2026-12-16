@@ -1240,7 +1240,7 @@
     },
     "notes": {
       "title": "Notes",
-      "openCount": "Open notes, {count, plural, =0 {none yet} one {# note} other {# notes}}",
+      "openCount": "Open notes, {count, plural, one {# note} other {# notes}}",
       "buttonCount": "Notes · {count}",
       "close": "Close notes",
       "boardMenu": "Notes options",
@@ -1705,7 +1705,6 @@
   },
   "palette": {
     "label": "Search",
-    "open": "Search roadmaps, concepts, questions and papers",
     "placeholder": "Search roadmaps, concepts, questions, papers",
     "group": {
       "roadmaps": "Roadmaps",

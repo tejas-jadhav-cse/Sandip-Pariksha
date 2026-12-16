@@ -102,11 +102,30 @@ function group(page: Page, name: 'To do' | 'Doing' | 'Done'): Locator {
   return page.getByRole('region', {name, exact: true});
 }
 
+/**
+ * The open rail. The drawer and the phone sheet keep their own (closed, hidden)
+ * copy of the board mounted, so a page-wide text lookup finds several.
+ */
+function rail(page: Page): Locator {
+  return page.getByRole('complementary', {name: 'Notes'});
+}
+
 function card(page: Page, text: string): Locator {
   return page
     .getByRole('complementary', {name: 'Notes'})
     .getByRole('listitem')
     .filter({hasText: text});
+}
+
+/**
+ * Opens the rail unless it is already open. Waits for the settled state
+ * first: the rail is remembered per student, and nothing is drawn until the
+ * provider has read it.
+ */
+async function ensureRailOpen(page: Page): Promise<void> {
+  const strip = page.getByRole('button', {name: /^Open notes/});
+  await expect(rail(page).or(strip)).toBeVisible();
+  if (await strip.isVisible()) await openRail(page);
 }
 
 async function openRail(page: Page): Promise<void> {
@@ -140,10 +159,10 @@ test.describe('notes', () => {
     await expect(page.getByRole('complementary', {name: 'Notes'})).toHaveCount(0);
     await openRail(page);
     await expect(
-      page.getByText('Jot down what to revise, doubts to ask, or tasks for today.'),
+      rail(page).getByText('Jot down what to revise, doubts to ask, or tasks for today.'),
     ).toBeVisible();
     await expect(
-      page.getByText('Notes are temporary and saved only on this device.'),
+      rail(page).getByText('Notes are temporary and saved only on this device.'),
     ).toBeVisible();
 
     // From here on, nothing about notes may reach the network.
@@ -174,10 +193,12 @@ test.describe('notes', () => {
     // Move by dragging into Doing.
     const source = card(page, 'Practise chapter 3 events');
     const from = (await source.boundingBox())!;
-    const to = (await group(page, 'Doing').boundingBox())!;
     await page.mouse.move(from.x + 20, from.y + 12);
     await page.mouse.down();
     await page.mouse.move(from.x + 24, from.y + 30, {steps: 4});
+    // Measured once the drag has started: the source group opens a drop slot
+    // and grows, which moves Doing down — a person aims where it is now.
+    const to = (await group(page, 'Doing').boundingBox())!;
     await page.mouse.move(to.x + to.width / 2, to.y + to.height - 8, {steps: 12});
     await page.mouse.up();
     await expect(
@@ -198,6 +219,13 @@ test.describe('notes', () => {
     await page.getByRole('button', {name: 'Undo'}).click();
     await expect(card(page, 'Second to do')).toBeVisible();
 
+    // Nothing so far reached the network. Checked before the reload, which is
+    // the test's own navigation and fetches the page as any reload does.
+    expect(
+      requests.filter((request) => !isDevServerNoise(request)).map((request) => request.url()),
+    ).toEqual([]);
+    page.off('request', listen);
+
     // Survives a reload on the same browser.
     await page.reload();
     await expect(page.getByRole('complementary', {name: 'Notes'})).toBeVisible(); // remembered open
@@ -206,7 +234,9 @@ test.describe('notes', () => {
       group(page, 'Doing').getByText('Practise chapter 3 events', {exact: true}),
     ).toBeVisible();
 
-    // Clear done, after a confirmation.
+    // Clear done, after a confirmation — and still nothing over the network.
+    requests.length = 0;
+    page.on('request', listen);
     await page.getByRole('button', {name: 'Clear done'}).click();
     await page.getByRole('alertdialog').getByRole('button', {name: 'Clear done'}).click();
     await expect(group(page, 'Done').getByRole('listitem')).toHaveCount(0);
@@ -220,7 +250,7 @@ test.describe('notes', () => {
     await page.getByRole('menuitem', {name: 'Clear all notes'}).click();
     await page.getByRole('alertdialog').getByRole('button', {name: 'Clear all notes'}).click();
     await expect(
-      page.getByText('Jot down what to revise, doubts to ask, or tasks for today.'),
+      rail(page).getByText('Jot down what to revise, doubts to ask, or tasks for today.'),
     ).toBeVisible();
   });
 
@@ -228,20 +258,20 @@ test.describe('notes', () => {
     test.slow();
     await signIn(page, DEMO.science.loginId, DEMO.science.password);
     await page.goto('/s');
-    if (await page.getByRole('button', {name: /^Open notes/}).isVisible()) await openRail(page);
+    await ensureRailOpen(page);
     await addNote(page, 'Aarav only: revise ERP');
 
     // Sign out keeps the notes; another student on this browser sees none.
     await signOut(page);
     await signIn(page, DEMO.commerce.loginId, DEMO.commerce.password);
     await page.goto('/s');
-    if (await page.getByRole('button', {name: /^Open notes/}).isVisible()) await openRail(page);
+    await ensureRailOpen(page);
     await expect(page.getByText('Aarav only: revise ERP')).toHaveCount(0);
 
     await signOut(page);
     await signIn(page, DEMO.science.loginId, DEMO.science.password);
     await page.goto('/s');
-    if (await page.getByRole('button', {name: /^Open notes/}).isVisible()) await openRail(page);
+    await ensureRailOpen(page);
     await expect(
       group(page, 'To do').getByText('Aarav only: revise ERP', {exact: true}),
     ).toBeVisible();
@@ -262,7 +292,7 @@ test.describe('accessibility', () => {
         .analyze();
 
     expect((await axe()).violations).toEqual([]);
-    if (await page.getByRole('button', {name: /^Open notes/}).isVisible()) await openRail(page);
+    await ensureRailOpen(page);
     expect((await axe()).violations).toEqual([]);
   });
 });

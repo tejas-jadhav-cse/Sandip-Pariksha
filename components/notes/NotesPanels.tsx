@@ -33,6 +33,11 @@ export function NotesRail() {
   const notes = useNotes();
   const count = notes.notes.length;
 
+  // Until storage has been read, the rail's remembered state is unknown:
+  // keep its place, but show neither the closed strip nor the rail, so a
+  // student whose rail was open never sees it flash shut first.
+  if (!notes.isReady) return <div className={styles.strip} aria-hidden="true" />;
+
   if (!notes.isRailOpen) {
     return (
       <div className={styles.strip}>

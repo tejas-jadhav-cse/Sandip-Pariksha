@@ -20,13 +20,16 @@ export function HomeSearchBar() {
       className={styles.bar}
       onClick={openSearchPalette}
       aria-haspopup="dialog"
-      aria-label={t('open')}
     >
       <Icon icon="search" color="secondary" size="sm" />
       <Text color="secondary" maxLines={1}>
         {t('placeholder')}
       </Text>
-      <Kbd keys="Ctrl+K" className={styles.kbd} />
+      {/* The button's name is its visible words (WCAG 2.5.3); the shortcut is
+          a hint for the eye, not part of what it is called. */}
+      <span aria-hidden="true" className={styles.kbd}>
+        <Kbd keys="Ctrl+K" />
+      </span>
     </button>
   );
 }

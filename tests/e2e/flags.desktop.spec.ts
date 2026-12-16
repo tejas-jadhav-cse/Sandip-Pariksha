@@ -161,8 +161,14 @@ test('on a phone the filters apply from a sheet and show as removable chips', as
   await page.goto(`/f/flags?exam=${examId}`);
   await expect(page.getByTestId('active-filters')).toContainText(EXAM);
 
-  await page.getByRole('button', {name: /^Filters/}).click();
   const sheet = page.getByRole('dialog', {name: 'Filters'});
+  // Under load the first tap can land before the page is interactive.
+  await expect(async () => {
+    await page.getByRole('button', {name: /^Filters/}).click();
+    await expect(sheet.getByRole('combobox', {name: 'What happened'})).toBeVisible({
+      timeout: 2_000,
+    });
+  }).toPass({timeout: 30_000});
   await sheet.getByRole('combobox', {name: 'What happened'}).click();
   await page.getByRole('option', {name: 'Left the window'}).click();
   await page.waitForURL(/type=WINDOW_BLUR/);

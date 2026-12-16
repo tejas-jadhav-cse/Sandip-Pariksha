@@ -35,8 +35,13 @@ test('a teacher can add a course, a subject and a chapter', async ({page}) => {
   await expect(page.getByText('Science', {exact: true}).first()).toBeVisible();
   await expect(page.getByText('Information Technology').first()).toBeVisible();
 
-  // The last "Add a course" belongs to the 12th, which is last by order.
-  await page.getByRole('button', {name: 'Add a course'}).last().click();
+  // The 12th's own "Add a course" — not simply the last one, because another
+  // spec may have a class of its own on the page for a moment (D-124).
+  await page
+    .getByText('12th', {exact: true})
+    .locator('xpath=ancestor::div[.//button[contains(., "Add a course")]][1]')
+    .getByRole('button', {name: 'Add a course'})
+    .click();
   let form = page.locator('form').last();
   await form.getByRole('textbox').nth(0).fill(COURSE.name);
   await form.getByRole('textbox').nth(1).fill(COURSE.code);
