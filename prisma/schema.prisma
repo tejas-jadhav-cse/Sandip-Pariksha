@@ -227,9 +227,11 @@ model Standard {
   order    Int     @default(0)
 
   /// Std 11 stays false until the NEP syllabus lands (spec §1, §2.5).
-  isLive   Boolean           @default(false)
-  streams  Stream[]
-  versions SyllabusVersion[]
+  isLive      Boolean           @default(false)
+  /// Who added it. Null for seeded rows, which only the super admin deletes (D-124).
+  createdById String?
+  streams     Stream[]
+  versions    SyllabusVersion[]
 }
 
 /// A **Course** in the UI: Science, Commerce, General.
@@ -243,6 +245,8 @@ model Stream {
   /// Board subject code: 97 Science, 99 Commerce.
   boardSubjectCode String?
   order            Int      @default(0)
+  /// Who added it. Null for seeded rows, which only the super admin deletes (D-124).
+  createdById      String?
 
   subjects Subject[]
   chapters Chapter[]
@@ -291,17 +295,19 @@ model SyllabusVersion {
 }
 
 model Chapter {
-  id        String          @id @default(cuid())
-  versionId String
-  version   SyllabusVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
-  streamId  String
-  stream    Stream          @relation(fields: [streamId], references: [id])
-  subjectId String
-  subject   Subject         @relation(fields: [subjectId], references: [id], onDelete: Cascade)
-  number    Int
+  id          String          @id @default(cuid())
+  versionId   String
+  version     SyllabusVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  streamId    String
+  stream      Stream          @relation(fields: [streamId], references: [id])
+  subjectId   String
+  subject     Subject         @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  number      Int
   /// "SCI-3"
-  code      String
-  name      String
+  code        String
+  name        String
+  /// Who added it. Null for seeded rows, which only the super admin deletes (D-124).
+  createdById String?
 
   topics Topic[]
 
@@ -400,6 +406,9 @@ model FacultyProfile {
   mobile     String?
   /// Empty = may manage every batch. Off at launch (spec §1).
   batchScope String[]
+  /// The school this teacher works in; null is the first school (D-124).
+  /// Faculty may change only their own school's structure.
+  schoolId   String?
 }
 
 model Batch {

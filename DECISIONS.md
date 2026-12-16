@@ -2416,3 +2416,54 @@ Both kinds of roadmap stay: the complete-syllabus map and one per chapter.
 CLAUDE.md §0.3, §12.3 and the two faculty design files lost the old screen's
 name so `rg -i "syllabus content|syllabusPdf|official syllabus"` is empty
 outside migrations and this file.
+
+## D-124 — Structure: a real delete at every level
+
+Faculty can delete any Class, Course, Subject or Chapter **they created**;
+the super admin can delete any of them; a School stays the super admin's and
+is never deleted from this screen. Four server actions — `deleteClass`,
+`deleteCourse`, `deleteSubject`, `deleteChapter` — each check the role and
+ownership again (a page prop is not a check), run in one transaction and
+write a `structure.deleted` audit entry naming the item and its counts.
+
+**Ownership needed two columns.** Only Subject recorded who made it.
+`createdById` was added to Standard, Stream and Chapter (migration
+`20261216110000_structure_ownership`) and is set on every add. Rows that
+predate it — the whole seeded tree — have no creator, so only the super
+admin deletes them; a teacher cannot delete the college's 12th Science by
+accident. "Another school's item" needed a school for a teacher:
+`FacultyProfile.schoolId`, where null means the first school, which is every
+teacher today. A teacher's item in another school is refused even though
+they made it.
+
+**What goes with it** (counted first, shown in the dialog, deleted in one
+transaction): the children down the tree; their roadmaps (rows in the
+transaction, stored HTML, PDFs, raster, thumbnail and upload removed after
+the commit, best effort and logged); topics, concepts (and their per-student
+roll-ups) and questions (and their image files); papers and test series that
+belong only to it; blueprint entries (a deleted chapter's row is taken out of
+its subject's blueprints; a subject's blueprints go with it); practice
+session summaries; a course's now-empty batches; a class's syllabus
+versions. "Belongs only to it" means: a course's own papers, or a paper
+every question of which is in the deleted part. A generated paper (one
+student's mock) that touches it and was never sat is disposable and goes
+too.
+
+**What blocks it**, with a link to where it can be dealt with:
+
+- enrolled students under the item ("Move or remove the 62 students in 12th
+  Science first", linking to Students with that course selected);
+- results: a submitted paper or a live exam on any paper it would delete
+  ("This course has 14 submitted papers and 1 live exam; results can't be
+  deleted from here");
+- a paper being written right now;
+- a faculty-built paper that also uses questions from elsewhere — deleting
+  would leave it with holes, so the teacher edits or deletes it under Papers
+  first.
+
+**Confirming** is an Astryx Dialog (not AlertDialog, which has no room for
+an input) with a destructive Delete: the title "Delete 12th Science?", the
+impact counts, the blockers if any, "This can't be undone.", and the name to
+type. Delete wakes up only when the typed text is exactly the name, and the
+server checks the typed name again. Deleting the last item at a level is
+allowed. The old "delete only when empty" path went.

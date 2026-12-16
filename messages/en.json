@@ -382,7 +382,47 @@
     "codeOptional": "Code (optional)",
     "chapterNumber": "No.",
     "chapterName": "Chapter name",
-    "failed": "That did not work"
+    "failed": "That did not work",
+    "deleteTitle": "Delete {name}?",
+    "deleteAlso": "Deleting it also deletes:",
+    "deleteNothingElse": "Nothing else is attached to it.",
+    "cantUndo": "This can’t be undone.",
+    "typeToConfirm": "Type {name} to confirm",
+    "deleteConfirm": "Delete",
+    "deleteProblem": {
+      "forbidden": "You can delete only what you added. Ask the super admin for anything else.",
+      "gone": "That has already been deleted.",
+      "confirm": "The name you typed does not match.",
+      "failed": "That did not work. Nothing was deleted."
+    },
+    "level": {
+      "class": "class",
+      "course": "course",
+      "subject": "subject",
+      "chapter": "chapter"
+    },
+    "impact": {
+      "courses": "{count, plural, one {# course} other {# courses}}",
+      "subjects": "{count, plural, one {# subject} other {# subjects}}",
+      "chapters": "{count, plural, one {# chapter} other {# chapters}}",
+      "concepts": "{count, plural, one {# concept} other {# concepts}}",
+      "questions": "{count, plural, one {# question} other {# questions}}",
+      "roadmaps": "{count, plural, one {# roadmap} other {# roadmaps}}",
+      "papers": "{count, plural, one {# paper} other {# papers}}",
+      "testSeries": "{count, plural, one {# test series} other {# test series}}",
+      "practiceSessions": "{count, plural, one {# practice session summary} other {# practice session summaries}}",
+      "batches": "{count, plural, one {# empty batch} other {# empty batches}}"
+    },
+    "blocked": {
+      "title": "It can’t be deleted yet",
+      "students": "Move or remove the {count, plural, one {# student} other {# students}} in {name} first.",
+      "results": "This {level} has {papers, plural, one {# submitted paper} other {# submitted papers}} and {live, plural, one {# live exam} other {# live exams}}; results can’t be deleted from here.",
+      "inProgress": "{count, plural, one {# paper is} other {# papers are}} being written right now.",
+      "shared": "{count, plural, one {# paper uses} other {# papers use}} these questions alongside others. Edit or delete those papers under Papers first.",
+      "openStudents": "Open Students",
+      "openLive": "Open Live exams",
+      "openPapers": "Open Papers"
+    }
   },
   "syllabus": {
     "chapterHeading": "Chapter {number} · {name}",

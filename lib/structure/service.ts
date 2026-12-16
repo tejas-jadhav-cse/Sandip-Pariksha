@@ -13,11 +13,10 @@ import {prisma} from '../prisma';
  * says Class and Course. The translation happens here rather than in each
  * screen, so there is one place to look when the two disagree.
  *
- * **Nothing is ever deleted while it holds anything.** A class with students,
- * a subject with questions, a chapter with a paper behind it — those are
- * archived, which hides them from students and leaves every mark, attempt and
- * question exactly where it was. A delete that quietly took a year of work
- * with it is not a convenience.
+ * Deleting is in `./delete.ts` (D-124): a real delete with everything under
+ * it, refused while students or anybody's results hang off it. Archiving is
+ * still here, and still the gentler answer — it hides a node from students
+ * and leaves every mark, attempt and question exactly where it was.
  */
 
 export interface ChapterNode {
@@ -25,8 +24,9 @@ export interface ChapterNode {
   number: number;
   code: string;
   name: string;
-  /** What is attached, and therefore what may not be deleted. */
+  /** What is attached. */
   counts: {questions: number; roadmaps: number};
+  createdById: string | null;
 }
 
 export interface SubjectNode {
@@ -36,6 +36,7 @@ export interface SubjectNode {
   order: number;
   archived: boolean;
   hasBlueprint: boolean;
+  createdById: string | null;
   chapters: ChapterNode[];
 }
 
@@ -45,6 +46,7 @@ export interface CourseNode {
   name: string;
   order: number;
   students: number;
+  createdById: string | null;
   subjects: SubjectNode[];
 }
 
@@ -55,6 +57,7 @@ export interface ClassNode {
   order: number;
   /** "Coming soon" for students; the mirror of the old `isLive`. */
   comingSoon: boolean;
+  createdById: string | null;
   courses: CourseNode[];
 }
 
@@ -80,6 +83,7 @@ export async function structureTree(): Promise<SchoolNode[]> {
           order: true,
           isLive: true,
           schoolId: true,
+          createdById: true,
           streams: {
             orderBy: [{order: 'asc'}, {name: 'asc'}],
             select: {
@@ -87,6 +91,7 @@ export async function structureTree(): Promise<SchoolNode[]> {
               code: true,
               name: true,
               order: true,
+              createdById: true,
               subjects: {
                 orderBy: [{order: 'asc'}, {name: 'asc'}],
                 select: {
@@ -95,11 +100,12 @@ export async function structureTree(): Promise<SchoolNode[]> {
                   code: true,
                   order: true,
                   archived: true,
+                  createdById: true,
                   blueprints: {select: {id: true}, take: 1},
                   chapters: {
                     where: {version: {status: VersionStatus.ACTIVE}},
                     orderBy: {number: 'asc'},
-                    select: {id: true, number: true, code: true, name: true},
+                    select: {id: true, number: true, code: true, name: true, createdById: true},
                   },
                 },
               },
@@ -155,12 +161,14 @@ export async function structureTree(): Promise<SchoolNode[]> {
       name: row.name || `${row.number}`,
       order: row.order,
       comingSoon: !row.isLive,
+      createdById: row.createdById,
       courses: row.streams.map((course) => ({
         id: course.id,
         code: course.code,
         name: course.name,
         order: course.order,
         students: studentsByCourse.get(course.id) ?? 0,
+        createdById: course.createdById,
         subjects: course.subjects.map((subject) => ({
           id: subject.id,
           name: subject.name,
@@ -168,6 +176,7 @@ export async function structureTree(): Promise<SchoolNode[]> {
           order: subject.order,
           archived: subject.archived,
           hasBlueprint: subject.blueprints.length > 0,
+          createdById: subject.createdById,
           chapters: subject.chapters.map((chapter) => ({
             id: chapter.id,
             number: chapter.number,
@@ -177,6 +186,7 @@ export async function structureTree(): Promise<SchoolNode[]> {
               questions: questionsByChapter.get(chapter.id) ?? 0,
               roadmaps: roadmapsByChapter.get(chapter.id) ?? 0,
             },
+            createdById: chapter.createdById,
           })),
         })),
       })),
@@ -217,6 +227,7 @@ export async function addClass(
       order: input.number,
       // A new class has no syllabus yet, so it is coming soon by default.
       isLive: false,
+      createdById: actor.id,
     },
   });
 
@@ -251,7 +262,13 @@ export async function addCourse(
   });
 
   const created = await prisma.stream.create({
-    data: {standardId: input.classId, name, code, order: (last?.order ?? -1) + 1},
+    data: {
+      standardId: input.classId,
+      name,
+      code,
+      order: (last?.order ?? -1) + 1,
+      createdById: actor.id,
+    },
   });
 
   await audit({
@@ -346,6 +363,7 @@ export async function addChapter(
       number: input.number,
       code,
       name,
+      createdById: actor.id,
     },
   });
 
@@ -419,65 +437,6 @@ export async function setArchived(
     after: {archived},
   });
   return {ok: true};
-}
-
-/**
- * Deletes a node, but only when it is empty.
- *
- * "Empty" is checked against what would actually be lost: students under a
- * course, questions or roadmaps under a subject, questions or papers under a
- * chapter. Anything else is offered Archive instead.
- */
-export async function deleteNode(
-  actor: CurrentUser,
-  level: StructureLevel,
-  id: string,
-): Promise<StructureOutcome> {
-  if (level === 'class') {
-    const courses = await prisma.stream.count({where: {standardId: id}});
-    if (courses > 0) return {ok: false, message: 'That class still has courses in it'};
-    await prisma.standard.delete({where: {id}});
-  } else if (level === 'course') {
-    const [students, subjects] = await Promise.all([
-      prisma.studentProfile.count({where: {streamId: id}}),
-      prisma.subject.count({where: {courseId: id}}),
-    ]);
-    if (students > 0) return {ok: false, message: 'Students are in that course'};
-    if (subjects > 0) return {ok: false, message: 'That course still has subjects in it'};
-    await prisma.stream.delete({where: {id}});
-  } else if (level === 'subject') {
-    const [chapters, roadmaps] = await Promise.all([
-      prisma.chapter.count({where: {subjectId: id}}),
-      prisma.roadmapAsset.count({where: {subjectId: id}}),
-    ]);
-    if (chapters > 0) return {ok: false, message: 'That subject still has chapters in it'};
-    if (roadmaps > 0) return {ok: false, message: 'That subject still has a roadmap'};
-    await prisma.subject.delete({where: {id}});
-  } else {
-    const [questions, roadmaps] = await Promise.all([
-      prisma.question.count({where: {concept: {topic: {chapterId: id}}}}),
-      prisma.roadmapAsset.count({where: {chapterId: id}}),
-    ]);
-    if (questions > 0) return {ok: false, message: 'Questions are tagged to that chapter'};
-    if (roadmaps > 0) return {ok: false, message: 'That chapter has a roadmap'};
-    await prisma.chapter.delete({where: {id}});
-  }
-
-  await audit({
-    actorId: actor.id,
-    action: AUDIT.structureDeleted,
-    entity: entityFor(level),
-    entityId: id,
-    before: {level},
-  });
-  return {ok: true};
-}
-
-function entityFor(level: StructureLevel): string {
-  if (level === 'class') return 'Standard';
-  if (level === 'course') return 'Stream';
-  if (level === 'subject') return 'Subject';
-  return 'Chapter';
 }
 
 async function write(

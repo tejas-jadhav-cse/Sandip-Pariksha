@@ -382,7 +382,47 @@
     "codeOptional": "कोड (ऐच्छिक)",
     "chapterNumber": "क्र.",
     "chapterName": "प्रकरणाचे नाव",
-    "failed": "हे झाले नाही"
+    "failed": "हे झाले नाही",
+    "deleteTitle": "{name} हटवायचे?",
+    "deleteAlso": "हे हटवल्याने हेही हटेल:",
+    "deleteNothingElse": "याला दुसरे काहीही जोडलेले नाही.",
+    "cantUndo": "हे पूर्ववत करता येत नाही.",
+    "typeToConfirm": "खात्री करण्यासाठी {name} टाइप करा",
+    "deleteConfirm": "हटवा",
+    "deleteProblem": {
+      "forbidden": "तुम्ही फक्त तुम्ही जोडलेलेच हटवू शकता. इतर काहीही हटवण्यासाठी सुपर ॲडमिनला विचारा.",
+      "gone": "ते आधीच हटवले गेले आहे.",
+      "confirm": "तुम्ही टाइप केलेले नाव जुळत नाही.",
+      "failed": "ते झाले नाही. काहीही हटवले नाही."
+    },
+    "level": {
+      "class": "इयत्ता",
+      "course": "अभ्यासक्रम",
+      "subject": "विषय",
+      "chapter": "प्रकरण"
+    },
+    "impact": {
+      "courses": "{count, plural, one {# अभ्यासक्रम} other {# अभ्यासक्रम}}",
+      "subjects": "{count, plural, one {# विषय} other {# विषय}}",
+      "chapters": "{count, plural, one {# प्रकरण} other {# प्रकरणे}}",
+      "concepts": "{count, plural, one {# संकल्पना} other {# संकल्पना}}",
+      "questions": "{count, plural, one {# प्रश्न} other {# प्रश्न}}",
+      "roadmaps": "{count, plural, one {# रोडमॅप} other {# रोडमॅप}}",
+      "papers": "{count, plural, one {# प्रश्नपत्रिका} other {# प्रश्नपत्रिका}}",
+      "testSeries": "{count, plural, one {# चाचणी मालिका} other {# चाचणी मालिका}}",
+      "practiceSessions": "{count, plural, one {# सराव सत्र सारांश} other {# सराव सत्र सारांश}}",
+      "batches": "{count, plural, one {# रिकामी बॅच} other {# रिकाम्या बॅच}}"
+    },
+    "blocked": {
+      "title": "हे अजून हटवता येत नाही",
+      "students": "आधी {name} मधील {count, plural, one {# विद्यार्थी} other {# विद्यार्थी}} हलवा किंवा काढा.",
+      "results": "या {level} मध्ये {papers, plural, one {# सबमिट केलेली प्रश्नपत्रिका} other {# सबमिट केलेल्या प्रश्नपत्रिका}} आणि {live, plural, one {# थेट परीक्षा} other {# थेट परीक्षा}} आहेत; निकाल येथून हटवता येत नाहीत.",
+      "inProgress": "{count, plural, one {# प्रश्नपत्रिका} other {# प्रश्नपत्रिका}} सध्या सोडवली जात आहे.",
+      "shared": "{count, plural, one {# प्रश्नपत्रिका} other {# प्रश्नपत्रिका}} हे प्रश्न इतरांसोबत वापरते. आधी Papers मध्ये त्या प्रश्नपत्रिका बदला किंवा हटवा.",
+      "openStudents": "Students उघडा",
+      "openLive": "Live exams उघडा",
+      "openPapers": "Papers उघडा"
+    }
   },
   "syllabus": {
     "chapterHeading": "प्रकरण {number} · {name}",
