@@ -13,6 +13,9 @@ import {Dialog} from '@astryxdesign/core/Dialog';
 import {confirmSeed, previewSeed} from '@/app/f/roadmaps/actions';
 import type {SeedPlan} from '@/lib/roadmaps/seed-syllabus-types';
 import {ContextBar, type StructureContext} from '@/components/structure/ContextBar';
+import {CourseContent, CourseTabs, type CourseOption} from '@/components/shell/CourseSwitcher';
+import {EmptyState} from '@astryxdesign/core/EmptyState';
+import {Network} from 'lucide-react';
 import type {RoadmapBoard, RoadmapRow} from '@/lib/roadmaps/faculty';
 import {targetFromFileName} from '@/lib/roadmaps/file-names';
 import styles from './RoadmapBoardScreen.module.css';
@@ -31,9 +34,10 @@ import styles from './RoadmapBoardScreen.module.css';
  */
 
 interface Props {
-  board: RoadmapBoard;
-  courses: {id: string; label: string}[];
-  context: StructureContext;
+  /** Null when the course has no subject to hang roadmaps on yet. */
+  board: RoadmapBoard | null;
+  courses: CourseOption[];
+  context: StructureContext | null;
 }
 
 interface Outcome {
@@ -86,6 +90,7 @@ export function RoadmapBoardScreen({board, courses, context}: Props) {
   };
 
   const upload = async (row: RoadmapRow, file: File) => {
+    if (!board) return;
     setBusy(row.chapterId ?? 'complete');
     setOutcome(null);
 
@@ -118,6 +123,7 @@ export function RoadmapBoardScreen({board, courses, context}: Props) {
    * than one not filed at all, and the teacher can place it in its own row.
    */
   const uploadMany = async (files: FileList) => {
+    if (!board) return;
     setBusy('bulk');
     setOutcome(null);
 
@@ -157,7 +163,7 @@ export function RoadmapBoardScreen({board, courses, context}: Props) {
     <div className={styles.page}>
       <header className={styles.header}>
         <div>
-          <ContextBar context={context} />
+          {context ? <ContextBar context={context} /> : null}
           <Heading level={1}>{t('title')}</Heading>
         </div>
 
@@ -178,48 +184,46 @@ export function RoadmapBoardScreen({board, courses, context}: Props) {
             variant="primary"
             label={t('uploadMany')}
             isLoading={busy === 'bulk'}
+            isDisabled={!board}
             onClick={() => bulkInput.current?.click()}
           />
         </div>
       </header>
 
-      {courses.length > 1 ? (
-        <nav className={styles.courses} aria-label={t('course')}>
-          {courses.map((course) => (
-            <Link
-              key={course.id}
-              href={`/f/roadmaps?course=${course.id}`}
-              className={styles.courseChip}
-              data-current={course.id === board.courseId ? 'true' : undefined}
-            >
-              {course.label}
-            </Link>
+      <CourseTabs courses={courses} />
+
+      <CourseContent>
+        {outcome ? (
+          <p
+            className={styles.outcome}
+            data-tone={outcome.tone}
+            role="status"
+            data-testid="roadmap-outcome"
+          >
+            {outcome.text}
+          </p>
+        ) : null}
+
+        <ul className={styles.rows}>
+          {(board?.rows ?? []).map((row) => (
+            <RoadmapSlot
+              key={row.chapterId ?? 'complete'}
+              row={row}
+              busy={busy === (row.chapterId ?? 'complete')}
+              onPick={(file) => void upload(row, file)}
+              onSeed={row.chapterId ? () => void openSeed(row.chapterId!) : undefined}
+            />
           ))}
-        </nav>
-      ) : null}
+        </ul>
 
-      {outcome ? (
-        <p
-          className={styles.outcome}
-          data-tone={outcome.tone}
-          role="status"
-          data-testid="roadmap-outcome"
-        >
-          {outcome.text}
-        </p>
-      ) : null}
-
-      <ul className={styles.rows}>
-        {board.rows.map((row) => (
-          <RoadmapSlot
-            key={row.chapterId ?? 'complete'}
-            row={row}
-            busy={busy === (row.chapterId ?? 'complete')}
-            onPick={(file) => void upload(row, file)}
-            onSeed={row.chapterId ? () => void openSeed(row.chapterId!) : undefined}
+        {board ? null : (
+          <EmptyState
+            icon={<Network size={32} aria-hidden="true" />}
+            title={t('noSubject')}
+            description={t('noSubjectHint')}
           />
-        ))}
-      </ul>
+        )}
+      </CourseContent>
 
       {plan ? (
         <Dialog

@@ -178,10 +178,8 @@
     "columnStatus": "Status",
     "searchLabel": "Search students",
     "searchPlaceholder": "Name or PRN",
-    "filterStandard": "Standard",
     "filterStream": "Stream",
     "filterDivision": "Division",
-    "standardOption": "Std {number}",
     "divisionOption": "Division {division}",
     "noneMatch": "No student matches these filters.",
     "selected": "{count} selected",
@@ -491,7 +489,6 @@
     "importButton": "Upload questions",
     "searchLabel": "Search questions",
     "searchPlaceholder": "Search the questions on this page",
-    "filterStream": "Stream",
     "filterChapter": "Chapter",
     "filterConcept": "Concept",
     "filterType": "Type",
@@ -1650,7 +1647,9 @@
     "seedOrphans": "In the syllabus, not on this roadmap",
     "seedOrphansWhy": "These are left exactly as they are. They may carry questions and student answers, so removing them is your decision, not the roadmap’s.",
     "lastUploadFailed": "Last upload failed",
-    "replacementFailed": "Students still see the previous roadmap. The replacement failed: {reason}"
+    "replacementFailed": "Students still see the previous roadmap. The replacement failed: {reason}",
+    "noSubject": "No subject to put roadmaps against",
+    "noSubjectHint": "Add a subject to this course under Structure first."
   },
   "activity": {
     "practice": "{n, plural, one {# practice session} other {# practice sessions}}",
@@ -1843,5 +1842,9 @@
     "weakEmpty": "Concepts you have answered at least 5 times appear here, weakest first.",
     "practiseThese": "Practise these",
     "trendCount": "{count, plural, one {Your 1 paper} other {Your last # papers}}"
+  },
+  "courseSwitcher": {
+    "label": "Course",
+    "all": "All courses"
   }
 }

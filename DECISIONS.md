@@ -2317,3 +2317,50 @@ tokens only; the exam palette's five colours (spec §10.3) are untouched.
 
 Before/after screenshots are produced by `pnpm polish:shots <area> <phase>`
 into `design/polish/` (gitignored: some 400 JPEGs do not belong in history).
+
+## D-122 — the course tabs: the URL is the only source of truth
+
+**The flicker, confirmed before fixing.** On Syllabus content the "General |
+Commerce | Science" control was an Astryx SegmentedControl whose `value` was
+the server's answer (`data.streamId`) while `onChange` called
+`router.push`. A per-frame trace of a click showed two places holding the
+selection: the control's motion layer moved the highlight to the clicked
+course at once, the control then re-rendered with the server's old `value`
+and the highlight slid back, and only when the round trip landed did it
+move forward again — new → old → new. A second cause sat on the server:
+when the requested course had nothing to show, the page silently fell back
+to another course, so the screen could land on a tab nobody clicked. The
+Roadmaps chips had the second problem and a lag instead of the first; the
+Question bank and Students used dropdowns.
+
+**The fix is one shared component,** `components/shell/CourseSwitcher.tsx`:
+`CourseSwitch` (state), `CourseTabs` (Astryx TabList, `role="tablist"`, so
+every tab carries `aria-selected`) and `CourseContent` (the tab panel).
+
+- `?course=` is read by the server and obeyed exactly — by id, or by code
+  (`?course=SCI`). An unknown or missing value falls to a default; a known
+  course with nothing in it shows empty, never another course.
+- A click highlights the tab at once and switches with `router.replace`
+  inside `startTransition`. The optimistic value is let go only when the
+  transition is no longer pending, which is the same commit that brings the
+  last navigation's content — so however fast the clicks, an older tab is
+  never drawn again.
+- While a switch is in flight the content area dims (`aria-busy`); the
+  header, the tabs and the actions do not move.
+- Course labels come from one helper (`lib/structure/courses.ts`), so every
+  screen says "12th Science", not "Science" on one and "XII Science" on
+  another.
+
+Used on Question bank (`?stream=` still accepted for old links), Roadmaps
+and Students. On Students the first tab is "All courses" and is the default;
+picking a course scopes the roll on the server, and the filters under it
+stay in the browser as D-27 describes, so a selection still survives them
+— but not a change of course. The Std and Stream dropdowns there went: the
+tab says both. Checking keeps its course dropdown, because there it is one
+filter among batch, paper kind and date, not the screen's subject.
+
+The test (`tests/e2e/course-tabs.desktop.spec.ts`) records every change of
+`aria-selected` with a MutationObserver while General → Commerce → Science
+→ General are clicked as fast as Playwright can, and asserts the record only
+ever moves forward through those clicks and ends on the final tab's
+content.

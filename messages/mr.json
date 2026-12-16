@@ -178,10 +178,8 @@
     "columnStatus": "स्थिती",
     "searchLabel": "विद्यार्थी शोधा",
     "searchPlaceholder": "नाव किंवा PRN",
-    "filterStandard": "इयत्ता",
     "filterStream": "शाखा",
     "filterDivision": "तुकडी",
-    "standardOption": "इयत्ता {number}",
     "divisionOption": "तुकडी {division}",
     "noneMatch": "या फिल्टरशी जुळणारा विद्यार्थी नाही.",
     "selected": "{count} निवडले",
@@ -491,7 +489,6 @@
     "importButton": "प्रश्न चढवा",
     "searchLabel": "प्रश्न शोधा",
     "searchPlaceholder": "या पानावरील प्रश्नांत शोधा",
-    "filterStream": "शाखा",
     "filterChapter": "प्रकरण",
     "filterConcept": "संकल्पना",
     "filterType": "प्रकार",
@@ -1650,7 +1647,9 @@
     "seedOrphans": "अभ्यासक्रमात आहे, या रोडमॅपवर नाही",
     "seedOrphansWhy": "हे जसेच्या तसे ठेवले आहेत. त्यांच्यासोबत प्रश्न आणि विद्यार्थ्यांची उत्तरे असू शकतात, म्हणून ते काढणे हा तुमचा निर्णय आहे, रोडमॅपचा नाही.",
     "lastUploadFailed": "शेवटचे अपलोड अयशस्वी",
-    "replacementFailed": "विद्यार्थ्यांना अजूनही मागील रोडमॅप दिसतो. बदली अयशस्वी: {reason}"
+    "replacementFailed": "विद्यार्थ्यांना अजूनही मागील रोडमॅप दिसतो. बदली अयशस्वी: {reason}",
+    "noSubject": "रोडमॅप लावण्यासाठी विषय नाही",
+    "noSubjectHint": "आधी Structure मध्ये या अभ्यासक्रमाला विषय जोडा."
   },
   "activity": {
     "practice": "{n, plural, one {# सराव सत्र} other {# सराव सत्रे}}",
@@ -1843,5 +1842,9 @@
     "weakEmpty": "किमान 5 वेळा सोडवलेल्या संकल्पना येथे, सर्वात कमकुवत आधी, दिसतील.",
     "practiseThese": "यांचा सराव करा",
     "trendCount": "{count, plural, one {तुमची 1 प्रश्नपत्रिका} other {तुमच्या शेवटच्या # प्रश्नपत्रिका}}"
+  },
+  "courseSwitcher": {
+    "label": "अभ्यासक्रम",
+    "all": "सर्व अभ्यासक्रम"
   }
 }
