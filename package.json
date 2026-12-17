@@ -28,6 +28,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "seed:prod": "tsx prisma/seed-prod.ts",
+    "admin:create": "tsx scripts/admin-create.ts",
     "db:reset": "prisma migrate reset --force",
     "db:studio": "prisma studio",
     "db:size": "tsx scripts/db-size.ts",
@@ -44,7 +46,9 @@
     "astryx:component": "astryx component",
     "roadmaps:fixtures": "tsx scripts/roadmaps/ingest-fixtures.mts",
     "roadmaps:lists": "tsx scripts/roadmaps/extracted-lists.mts",
-    "content:sweep-orphans": "tsx scripts/content/sweep-orphans.mts"
+    "content:sweep-orphans": "tsx scripts/content/sweep-orphans.mts",
+    "i18n:export": "tsx scripts/i18n-export.ts",
+    "i18n:import": "tsx scripts/i18n-import.ts"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.0",
