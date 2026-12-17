@@ -1,0 +1,110 @@
+import AxeBuilder from '@axe-core/playwright';
+import {type Page, expect, test} from '@playwright/test';
+import {DEMO, signIn, signInSuperAdmin, signOut} from './helpers/auth';
+
+/**
+ * The launch accessibility pass (Phase 2 §G1.5): axe on the screens a student
+ * and a teacher spend their time on. Serious and critical violations fail the
+ * build; moderate and minor ones are left to the review.
+ *
+ * Content inside the roadmap poster frame is a separate, sandboxed origin
+ * (M10A §6) made outside the platform, so it is excluded: the frame is
+ * checked, what the teacher uploaded into it is not.
+ */
+
+test.describe.configure({mode: 'serial'});
+// A dozen pages a test, each compiled on first visit by the dev server.
+test.setTimeout(300_000);
+
+async function seriousViolations(page: Page) {
+  const result = await new AxeBuilder({page})
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    // The dev server's own overlay is not part of the app.
+    .exclude('nextjs-portal')
+    .exclude('iframe')
+    .analyze();
+  return result.violations
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => ({
+      id: v.id,
+      impact: v.impact,
+      help: v.help,
+      nodes: v.nodes.slice(0, 5).map((n) => n.target.join(' ')),
+    }));
+}
+
+async function check(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.locator('h1').first()).toBeVisible();
+  // Let client effects (counts, charts) settle before reading the tree. A
+  // screen with a live socket never goes quiet, so this is bounded.
+  await page.waitForLoadState('networkidle', {timeout: 5_000}).catch(() => undefined);
+  expect(await seriousViolations(page), path).toEqual([]);
+}
+
+test('sign-in and About', async ({page}) => {
+  await signOut(page);
+  await check(page, '/login');
+  await check(page, '/about');
+});
+
+test('student screens', async ({page}) => {
+  await signIn(page, DEMO.science.loginId, DEMO.science.password);
+  await page.waitForURL(/\/s$/);
+  for (const path of ['/s', '/s/practice', '/s/tests', '/s/roadmap', '/s/progress']) {
+    await check(page, path);
+  }
+});
+
+test('the exam screen and the result page', async ({page}) => {
+  await signIn(page, DEMO.science.loginId, DEMO.science.password);
+  await page.goto('/s/tests');
+  await page.getByRole('button', {name: 'Start'}).first().click();
+  await page.waitForURL(/\/s\/exam\/[a-z0-9]+$/, {timeout: 60_000});
+  const attemptId = page.url().split('/').pop()!;
+
+  // The instructions page.
+  await check(page, `/s/exam/${attemptId}`);
+
+  await page.getByRole('checkbox', {name: 'I have read the instructions'}).click();
+  await page.getByRole('button', {name: 'Start the paper'}).click();
+  await expect(page.getByRole('heading', {name: /^Question /})).toBeVisible();
+  expect(await seriousViolations(page), 'exam screen').toEqual([]);
+
+  await page.getByRole('button', {name: 'Submit paper'}).click();
+  await expect(page.getByRole('heading', {name: 'Submit this paper?'})).toBeVisible();
+  // The dialog fades in; axe reading contrast mid-fade sees half-opaque text.
+  await page.waitForTimeout(600);
+  expect(await seriousViolations(page), 'submit dialog').toEqual([]);
+  await page.getByRole('button', {name: 'Submit paper', exact: true}).last().click();
+  await expect(page).toHaveURL(new RegExp(`/s/result/${attemptId}$`), {timeout: 60_000});
+  await check(page, `/s/result/${attemptId}`);
+});
+
+test('faculty screens', async ({page}) => {
+  await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
+  await page.waitForURL(/\/f$/);
+  for (const path of [
+    '/f',
+    '/f/students',
+    '/f/batches',
+    '/f/structure',
+    '/f/roadmaps',
+    '/f/questions',
+    '/f/papers',
+    '/f/live',
+    '/f/live/new',
+    '/f/checking',
+    '/f/analytics',
+    '/f/flags',
+  ]) {
+    await check(page, path);
+  }
+});
+
+test('super-admin screens, including the three added for launch', async ({page}) => {
+  await signInSuperAdmin(page);
+  for (const path of ['/sa', '/sa/years', '/sa/rules', '/sa/integrity', '/sa/settings']) {
+    await check(page, path);
+  }
+});

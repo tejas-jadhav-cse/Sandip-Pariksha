@@ -2718,3 +2718,42 @@ gets a summary card with the batch average on a ring, four KPI tiles
 and Bottom ten with rank numbers, and a per-paper average bar. Kept
 minimal and neutral at the owner's request: no status colours,
 accent and greys only.
+
+## D-132 — Phase 2 G1: closing Phase 1 for launch
+
+17 Dec 2026, Phase 2 brief §G1.
+
+- **Branding is resolved in one place** (`lib/branding.ts`): the super
+  admin's setting if not empty, else `APP_NAME` / `APP_SHORT_NAME` /
+  `APP_TAGLINE` / `APP_LOGO_PATH`, else the built-in name. The page title,
+  sign-in pages, sidebars, live-exam PDF, slips, PWA manifest and favicon all
+  read it. Without a logo the favicon and lockup draw the app's initials
+  (`/brand-icon`). The logo is a served path or an https URL — not an upload —
+  because the server has no image pipeline worth adding for one file. There
+  is no e-mail in the app, so there were no e-mails to brand.
+- **The creator credit is a constant**, not a setting: "Crafted by Tejas
+  Jadhav" on the sign-in footer, and the About page (`/about`, public) with
+  the version, the creator and the roadmap credits (Tejas Jadhav & Sai
+  Kannadkar). The version is `APP_VERSION` (stamped by the image build), else
+  `git describe`, else package.json.
+- **Production seed** `pnpm seed:prod` writes the structure down to chapters,
+  the year and syllabus versions, the blueprints and the settings defaults —
+  no people, questions, topics, concepts or roadmaps. Shared steps moved to
+  `prisma/seed/core.ts`. The development seed refuses `NODE_ENV=production`.
+- **The super admin comes from `pnpm admin:create --email`**: generated
+  password shown once, TOTP QR in the terminal, a live code confirmed before
+  anything is saved, `mustChangePassword` set. `--reset` re-issues both. It
+  needs a TTY. `SUPER_ADMIN_*` are now optional in `lib/env.ts`.
+- **Seeded settings = `SETTING_DEFAULTS`.** The old hand-written list had
+  drifted to keys nothing reads.
+- **A live attempt is held to `LiveExam.rules`** (`attemptSettings`), not the
+  paper's settings: integrity always on, the teacher's warning limit and
+  auto-submit, and answers released only when the exam has ENDED and the
+  teacher chose `releaseAnswers`. Found by the OWASP review.
+- **One device per student per live exam.** The same browser session coming
+  back takes its seat over (a reload or a dropped network must not lock a
+  student out); a different session is refused and recorded as
+  `SECOND_LOGIN` on the paper.
+- **`/sa/years`, `/sa/rules`, `/sa/integrity`** are built small: create and
+  close years (promotion is Phase 2), the four marking switches, and the
+  default live-exam rules.

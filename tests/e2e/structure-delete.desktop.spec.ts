@@ -300,11 +300,10 @@ test('a course with students, or a chapter with results, is blocked', async ({pa
   expect(await db().question.count({where: {id: filled.questionId}})).toBe(1);
 });
 
-test('another teacher’s item, or one in another school, cannot be deleted', async ({page}) => {
-  // Made by someone else: no Delete button, and the server refuses.
+test('another teacher’s item can be deleted; one in another school cannot', async ({page}) => {
+  // Made by someone else in the same school: D-130 lets any teacher there
+  // delete it, so the button is offered.
   const theirs = await makeTree(otherFaculty);
-  const refused = await deleteStructureItem(faculty, 'chapter', theirs.chapterId, 'Probe chapter');
-  expect(refused).toMatchObject({ok: false, reason: 'forbidden'});
 
   await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
   await page.goto('/f/structure');
@@ -313,7 +312,9 @@ test('another teacher’s item, or one in another school, cannot be deleted', as
     .first()
     .locator('xpath=ancestor::div[.//button][1]');
   await expect(row).toBeVisible();
-  await expect(row.getByRole('button', {name: 'Delete', exact: true})).toHaveCount(0);
+  await expect(row.getByRole('button', {name: 'Delete', exact: true})).toHaveCount(1);
+  const allowed = await deleteStructureItem(faculty, 'chapter', theirs.chapterId, 'Probe chapter');
+  expect(allowed).toMatchObject({ok: true});
 
   // Made by this teacher, but in another school.
   const school = await db().school.create({

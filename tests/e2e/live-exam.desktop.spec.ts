@@ -1,6 +1,7 @@
 import {type BrowserContext, type Page, expect, test} from '@playwright/test';
 import {hashPassword} from '../../lib/auth/password';
 import {DEMO, db, signIn} from './helpers/auth';
+import {emulateFullscreen} from './helpers/fullscreen';
 
 /**
  * A live exam, with four browsers (spec §15, §16).
@@ -187,6 +188,7 @@ test.describe('a live exam', () => {
     const students: Page[] = [];
     for (const prn of PRNS.slice(0, 3)) {
       const context = await browser.newContext();
+      await emulateFullscreen(context);
       contexts.push(context);
       students.push(await studentPage(context, prn));
     }
@@ -213,6 +215,8 @@ test.describe('a live exam', () => {
       // Straight to the paper: a live exam has no instructions page, because
       // every screen in the hall must turn over at the same moment (§15).
       await expect(page.getByRole('heading', {name: /^Question /})).toBeVisible();
+      // In full screen (emulated), so the paper is not hidden (Phase 2 G1).
+      await expect(page.getByRole('button', {name: 'Back to full screen'})).toHaveCount(0);
     }
 
     const attemptIds = students.map((page) => page.url().split('/').pop()!);

@@ -20,6 +20,9 @@ function dayFromToday(days: number): string {
 
 async function setExamDate(page: Page, value: string): Promise<void> {
   await page.goto('/sa/settings');
+  // A fill before hydration sets the DOM but not React's state, and the save
+  // then sends the old date. The form is ready once the page is quiet.
+  await page.waitForLoadState('networkidle');
   await page.getByLabel('HSC IT exam date').fill(value);
   await page.getByRole('button', {name: 'Save settings'}).click();
   await expect(page.getByText('Saved.')).toBeVisible({timeout: 20_000});
