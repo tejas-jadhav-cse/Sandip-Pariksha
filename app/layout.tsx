@@ -3,17 +3,24 @@ import {NextIntlClientProvider} from 'next-intl';
 import {getLocale, getMessages, getTranslations} from 'next-intl/server';
 import {Theme} from '@astryxdesign/core/theme';
 import {defaultThemeSlug, themes} from '@/astryx-themes';
+import {getBranding} from '@/lib/branding';
 import './globals.css';
 
+/** Every name here comes from the branding (Phase 2 §G1.3), never a literal. */
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('common');
+  const branding = await getBranding();
+  const icon = branding.logoPath ?? '/brand-icon';
   return {
     title: {
-      default: `${t('appName')} · ${t('collegeName')}`,
-      template: `%s · ${t('appName')}`,
+      default: `${branding.appName} · ${t('collegeName')}`,
+      template: `%s · ${branding.appName}`,
     },
-    description: t('subjectBadge'),
+    applicationName: branding.appName,
+    description: branding.tagline,
     robots: {index: false, follow: false},
+    icons: {icon, apple: icon},
+    appleWebApp: {title: branding.shortName},
   };
 }
 

@@ -31,7 +31,16 @@ export const SETTING_DEFAULTS = {
   'security.sessionTimeoutHours': 12,
   /** Printed on login slips and credential lists (spec §13.6). */
   'branding.collegeName': 'Sandip University JC',
-  'branding.appName': 'IT Practice',
+  /**
+   * The product's names (Phase 2 §G1.3). Empty means "use the environment"
+   * (APP_NAME, APP_SHORT_NAME, APP_TAGLINE, APP_LOGO_PATH), and the
+   * environment falls back to the built-in names — see lib/branding.ts. The
+   * creator line is deliberately not here: it is not a setting.
+   */
+  'branding.appName': '',
+  'branding.shortName': '',
+  'branding.tagline': '',
+  'branding.logoPath': '',
   'security.forcePasswordChangeOnFirstLogin': false,
   'i18n.defaultLanguage': 'en',
 
@@ -74,8 +83,27 @@ export const SETTING_DEFAULTS = {
   'retention.auditMonths': 24,
   /** Show a student their rank in the batch (spec §12.4). */
   'analytics.showRank': false,
-  'branding.logoKey': '',
+
+  /**
+   * What a new live exam starts with (spec §12.4 `/sa/integrity`). A teacher
+   * can still change each one per exam; this is only the starting point.
+   */
+  'liveExam.defaultRules': {
+    warningLimit: 3,
+    autoSubmitOnLimit: true,
+    shuffle: true,
+    releaseAnswers: false,
+    releaseQ7Q8: true,
+  } as LiveRuleDefaults,
 } as const;
+
+export interface LiveRuleDefaults {
+  warningLimit: number;
+  autoSubmitOnLimit: boolean;
+  shuffle: boolean;
+  releaseAnswers: boolean;
+  releaseQ7Q8: boolean;
+}
 
 type SettingKey = keyof typeof SETTING_DEFAULTS;
 

@@ -1,5 +1,6 @@
 import {AccessDenied} from '@/components/auth/AccessDenied';
 import {RoleShell} from '@/components/shell/RoleShell';
+import {getBranding} from '@/lib/branding';
 import {guardArea} from '@/lib/auth/guard';
 
 /**
@@ -11,7 +12,11 @@ export default async function StudentLayout({children}: {children: React.ReactNo
   if (!guard.allowed) return <AccessDenied user={guard.user} />;
 
   return (
-    <RoleShell role="student" user={{name: guard.user.name, loginId: guard.user.loginId}}>
+    <RoleShell
+      appName={(await getBranding()).appName}
+      role="student"
+      user={{name: guard.user.name, loginId: guard.user.loginId}}
+    >
       {children}
     </RoleShell>
   );

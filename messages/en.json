@@ -1,12 +1,7 @@
 {
   "common": {
-    "appName": "IT Practice",
-    "appFullName": "IT Practice LMS",
-    "university": "Sandip University",
-    "college": "Junior College, Nashik",
     "collegeName": "Sandip University · Junior College, Nashik",
     "subjectBadge": "HSC · Information Technology",
-    "logoSlot": "Logo",
     "signIn": "Sign in",
     "signOut": "Sign out",
     "language": "Language",
@@ -20,7 +15,9 @@
     "close": "Close",
     "signOutTitle": "Sign out?",
     "signOutBodyStudent": "You'll need your PRN and password to sign in again.",
-    "signOutBodyStaff": "You'll need your login ID and password to sign in again."
+    "signOutBodyStaff": "You'll need your login ID and password to sign in again.",
+    "craftedBy": "Crafted by {name}",
+    "about": "About"
   },
   "login": {
     "cardTitle": "Sign in",
@@ -789,6 +786,7 @@
     "keepWriting": "Keep writing",
     "submitConfirm": "Submit paper",
     "warningBanner": "Warning {number} of {limit}. You left the paper at {at}. This has been reported to your teacher. After {limit} warnings your paper is submitted.",
+    "notFullscreen": "The paper is hidden until you return to full screen.",
     "backToFullScreen": "Back to full screen",
     "instructionsBlurb": "This paper opens the way the board’s own exam software does. Read the rules below, then start.",
     "integrityOn": "Monitored",
@@ -1608,7 +1606,13 @@
     "weightMocks": "Mock tests",
     "weightSyllabus": "Syllabus covered",
     "weightsOk": "The weights add up to 1.",
-    "weightsOff": "The weights add up to {total}, not 1. That is allowed, but the score will not reach 100."
+    "weightsOff": "The weights add up to {total}, not 1. That is allowed, but the score will not reach 100.",
+    "appNameHint": "Leave empty to use APP_NAME from the server's environment. The creator credit is not a setting.",
+    "shortName": "Short name",
+    "shortNameHint": "Under the icon on a phone's home screen. Empty uses the application name.",
+    "tagline": "Tagline",
+    "logoPath": "Logo",
+    "logoPathHint": "A path such as /branding/logo.png, or an https:// address. Empty shows the app's initials."
   },
   "backups": {
     "title": "Backups and export",
@@ -1990,5 +1994,65 @@
     "practice": "Practice",
     "home": "Home",
     "dashboard": "Dashboard"
+  },
+  "about": {
+    "title": "About",
+    "version": "Version",
+    "creator": "Created by",
+    "roadmaps": "Roadmaps by",
+    "college": "For",
+    "back": "Back to sign in",
+    "roadmapNames": "{first} & {second}",
+    "home": "Back to home"
+  },
+  "adminRules": {
+    "title": "Answer-checking rules",
+    "subtitle": "How Q1–Q7 are marked when a paper is submitted.",
+    "mcqHeading": "Q4 and Q5 — more than one correct answer",
+    "wrongZeroes": "One wrong option scores the whole question 0",
+    "wrongZeroesHint": "The board's rule as the college reads it. Off: a wrong option only loses its own mark.",
+    "partialCredit": "One mark for each correct option chosen",
+    "partialCreditHint": "Off: full marks only when every correct option is chosen.",
+    "q7Heading": "Q7 — any five of eight",
+    "q7Label": "When a student answers more than five",
+    "q7First": "The first five answered count (in section order)",
+    "q7Best": "The best five count",
+    "q1Heading": "Q1 — fill in the blanks",
+    "trailingDot": "Ignore a full stop at the end of an answer",
+    "trailingDotHint": "Never for a file extension such as .jpg.",
+    "appliesFromNow": "A change applies to papers submitted from now on. Papers already marked keep their marks.",
+    "save": "Save rules",
+    "saved": "Rules saved.",
+    "saveFailed": "The rules could not be saved."
+  },
+  "adminIntegrity": {
+    "title": "Anti-cheating defaults",
+    "subtitle": "What every new live exam starts with. A teacher can still change them for one exam.",
+    "warningLimit": "Warnings before the paper is submitted",
+    "warningLimitHint": "Leaving full screen, switching tab and opening developer tools each count. 1 to 10.",
+    "autoSubmit": "Submit the paper automatically at the limit",
+    "autoSubmitHint": "Off: the paper is only flagged for the teacher.",
+    "shuffle": "Shuffle question and option order for each student",
+    "releaseAnswers": "Let students see the correct answers after the teacher releases them",
+    "releaseQ7Q8": "Show Q7 and Q8 marks to students as soon as they are checked",
+    "save": "Save defaults",
+    "saved": "Defaults saved.",
+    "saveFailed": "The defaults could not be saved."
+  },
+  "adminYears": {
+    "title": "Academic years",
+    "subtitle": "Students and batches belong to one academic year.",
+    "columnYear": "Year",
+    "columnStatus": "Status",
+    "columnStudents": "Students",
+    "columnBatches": "Batches",
+    "open": "Open",
+    "closed": "Closed",
+    "close": "Close year",
+    "reopen": "Reopen",
+    "newYear": "New academic year",
+    "newYearHint": "For example 2027-28.",
+    "create": "Add year",
+    "promotionLater": "Moving a class from 11th to 12th comes with the next phase."
   }
 }

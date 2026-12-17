@@ -1,15 +1,20 @@
 /* College / product lockup used on the sign-in screens
  * (design/Login.dc.html, design/LoginMobile.dc.html, design/AdminLogin.dc.html). */
 
+/* No logo configured: the app's initials on the accent colour. */
 .slot {
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  background: var(--color-background-gray);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-4xs);
-  /* Placeholder until the college supplies a logo file (TODO.md). */
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-sm);
+}
+
+.logo {
+  flex: none;
+  object-fit: contain;
 }
 
 .md {

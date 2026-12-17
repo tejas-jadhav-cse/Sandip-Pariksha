@@ -1,6 +1,7 @@
 import {AccessDenied} from '@/components/auth/AccessDenied';
 import {WorkerBanner} from '@/components/admin/WorkerBanner';
 import {RoleShell} from '@/components/shell/RoleShell';
+import {getBranding} from '@/lib/branding';
 import {Stack} from '@astryxdesign/core/Stack';
 import {guardArea} from '@/lib/auth/guard';
 
@@ -13,7 +14,11 @@ export default async function FacultyLayout({children}: {children: React.ReactNo
   if (!guard.allowed) return <AccessDenied user={guard.user} />;
 
   return (
-    <RoleShell role="faculty" user={{name: guard.user.name, loginId: guard.user.loginId}}>
+    <RoleShell
+      appName={(await getBranding()).appName}
+      role="faculty"
+      user={{name: guard.user.name, loginId: guard.user.loginId}}
+    >
       <Stack gap={4}>
         <WorkerBanner />
         {children}

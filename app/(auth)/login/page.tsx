@@ -6,6 +6,7 @@ import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Center} from '@astryxdesign/core/Center';
 import {Divider} from '@astryxdesign/core/Divider';
+import {Link as AstryxLink} from '@astryxdesign/core/Link';
 import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
@@ -14,6 +15,7 @@ import {LanguageSwitcher} from '@/components/LanguageSwitcher';
 import {FormBanner} from '@/components/auth/FormBanner';
 import {SignInForm} from '@/components/auth/SignInForm';
 import {getCurrentUser} from '@/lib/auth/current-user';
+import {CREATOR, getBranding} from '@/lib/branding';
 import {homePathFor} from '@/lib/rbac';
 import styles from './page.module.css';
 
@@ -45,13 +47,21 @@ export default async function LoginPage({
 
   const t = await getTranslations('login');
   const tCommon = await getTranslations('common');
+  const branding = await getBranding();
 
   return (
     <Center role="main" axis="both" padding={6} className={styles.page}>
       <Stack gap={5} hAlign="center" className={styles.column}>
         <Stack gap={3} hAlign="center">
-          <BrandMark title={tCommon('university')} subtitle={tCommon('college')} />
+          <BrandMark
+            title={branding.appName}
+            subtitle={tCommon('collegeName')}
+            logoPath={branding.logoPath}
+          />
           <Badge variant="neutral" label={tCommon('subjectBadge')} />
+          <Text color="secondary" display="block" className={styles.centred}>
+            {branding.tagline}
+          </Text>
         </Stack>
 
         <Card padding={8} width="100%" className={styles.card}>
@@ -86,6 +96,14 @@ export default async function LoginPage({
 
         <Text type="supporting" color="secondary" display="block" className={styles.centred}>
           {t('footerNote')} {t('mobileFooter')}
+        </Text>
+
+        {/* The creator credit is code, not a setting (Phase 2 §G1.3). */}
+        <Text type="supporting" color="secondary" display="block" className={styles.centred}>
+          {tCommon('craftedBy', {name: CREATOR})} ·{' '}
+          <AstryxLink href="/about" type="supporting">
+            {tCommon('about')}
+          </AstryxLink>
         </Text>
       </Stack>
     </Center>

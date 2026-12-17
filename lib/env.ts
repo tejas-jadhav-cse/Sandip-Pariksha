@@ -44,8 +44,21 @@ const schema = z.object({
   ROADMAP_ORIGIN: z.string().min(1).default('http://localhost:3101'),
   REALTIME_PORT: z.coerce.number().int().positive().default(4000),
 
-  SUPER_ADMIN_EMAIL: z.email(),
-  SUPER_ADMIN_INITIAL_PASSWORD: z.string().min(8),
+  // Development seed only. Production creates the super admin with
+  // `pnpm admin:create --email …`, which keeps no password in any file
+  // (Phase 2 §G1.4).
+  SUPER_ADMIN_EMAIL: z.email().optional(),
+  SUPER_ADMIN_INITIAL_PASSWORD: z.string().min(8).optional(),
+
+  // Branding (Phase 2 §G1.3). Each is the fallback for the super admin's
+  // setting of the same name; see lib/branding.ts. APP_LOGO_PATH is a path
+  // the web server serves (e.g. /branding/logo.png) or an https URL.
+  APP_NAME: z.string().trim().optional(),
+  APP_SHORT_NAME: z.string().trim().optional(),
+  APP_TAGLINE: z.string().trim().optional(),
+  APP_LOGO_PATH: z.string().trim().optional(),
+  // Stamped by the image build (git describe). Development reads git itself.
+  APP_VERSION: z.string().trim().optional(),
 
   TZ: z.string().default('Asia/Kolkata'),
   SEED_SAMPLE: z

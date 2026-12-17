@@ -12,6 +12,9 @@ export default async function AdminSettingsPage() {
   const [
     collegeName,
     appName,
+    shortName,
+    tagline,
+    logoPath,
     examDate,
     defaultLanguage,
     showRank,
@@ -25,6 +28,9 @@ export default async function AdminSettingsPage() {
   ] = await Promise.all([
     getSetting('branding.collegeName'),
     getSetting('branding.appName'),
+    getSetting('branding.shortName'),
+    getSetting('branding.tagline'),
+    getSetting('branding.logoPath'),
     getSetting('board.examDate'),
     getSetting('i18n.defaultLanguage'),
     getSetting('analytics.showRank'),
@@ -40,6 +46,9 @@ export default async function AdminSettingsPage() {
   const view: SettingsView = {
     collegeName,
     appName,
+    shortName,
+    tagline,
+    logoPath,
     examDate,
     defaultLanguage,
     showRank,

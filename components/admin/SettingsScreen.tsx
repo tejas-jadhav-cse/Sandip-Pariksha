@@ -29,6 +29,9 @@ import styles from '@/components/analytics/Analytics.module.css';
 export interface SettingsView {
   collegeName: string;
   appName: string;
+  shortName: string;
+  tagline: string;
+  logoPath: string;
   examDate: string;
   defaultLanguage: string;
   showRank: boolean;
@@ -87,6 +90,27 @@ export function SettingsScreen({
               label={t('appName')}
               value={values.appName}
               onChange={(value: string) => set('appName', value)}
+              description={t('appNameHint')}
+              width="100%"
+            />
+            <TextInput
+              label={t('shortName')}
+              value={values.shortName}
+              onChange={(value: string) => set('shortName', value)}
+              description={t('shortNameHint')}
+              width="100%"
+            />
+            <TextInput
+              label={t('tagline')}
+              value={values.tagline}
+              onChange={(value: string) => set('tagline', value)}
+              width="100%"
+            />
+            <TextInput
+              label={t('logoPath')}
+              value={values.logoPath}
+              onChange={(value: string) => set('logoPath', value)}
+              description={t('logoPathHint')}
               width="100%"
             />
             <Stack gap={1}>

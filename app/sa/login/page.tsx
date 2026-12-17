@@ -9,6 +9,7 @@ import {Text} from '@astryxdesign/core/Text';
 import {BrandMark} from '@/components/BrandMark';
 import {SuperAdminSignInForm} from '@/components/auth/SuperAdminSignInForm';
 import {getCurrentUser} from '@/lib/auth/current-user';
+import {getBranding} from '@/lib/branding';
 import {homePathFor} from '@/lib/rbac';
 import styles from './page.module.css';
 
@@ -24,7 +25,7 @@ export default async function SuperAdminLoginPage() {
   if (current?.role === 'SUPER_ADMIN') redirect(homePathFor(current.role));
 
   const t = await getTranslations('superAdminLogin');
-  const tCommon = await getTranslations('common');
+  const branding = await getBranding();
 
   return (
     <Stack as="main" className={styles.page} vAlign="center" hAlign="center">
@@ -33,7 +34,8 @@ export default async function SuperAdminLoginPage() {
           <BrandMark
             size="sm"
             titleWeight="bold"
-            title={tCommon('appFullName')}
+            title={branding.appName}
+            logoPath={branding.logoPath}
             subtitle={t('appSubtitle')}
           />
         </Stack>

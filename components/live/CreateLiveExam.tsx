@@ -16,6 +16,7 @@ import {TextInput} from '@astryxdesign/core/TextInput';
 import {commitPaperAction, createLiveExamAction} from '@/app/f/live/actions';
 import {BackButton} from '@/components/shell/BackButton';
 import styles from './Live.module.css';
+import type {LiveRuleDefaults} from '@/lib/settings';
 import type {BatchOption, PaperOption, UploadPreview} from './types';
 
 /**
@@ -28,7 +29,16 @@ import type {BatchOption, PaperOption, UploadPreview} from './types';
  * caught here rather than in the hall.
  */
 
-export function CreateLiveExam({papers, batches}: {papers: PaperOption[]; batches: BatchOption[]}) {
+export function CreateLiveExam({
+  papers,
+  batches,
+  defaults,
+}: {
+  papers: PaperOption[];
+  batches: BatchOption[];
+  /** The super admin's starting values (`/sa/integrity`). */
+  defaults: LiveRuleDefaults;
+}) {
   const t = useTranslations('live');
   const back = useTranslations('back');
   const router = useRouter();
@@ -40,13 +50,7 @@ export function CreateLiveExam({papers, batches}: {papers: PaperOption[]; batche
   const [scheduledAt, setScheduledAt] = useState(defaultSchedule());
   const [problem, setProblem] = useState<string | null>(null);
 
-  const [rules, setRules] = useState({
-    warningLimit: 3,
-    autoSubmitOnLimit: true,
-    shuffle: true,
-    releaseAnswers: false,
-    releaseQ7Q8: true,
-  });
+  const [rules, setRules] = useState<LiveRuleDefaults>({...defaults});
 
   const [upload, setUpload] = useState<UploadPreview | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -151,6 +155,7 @@ export function CreateLiveExam({papers, batches}: {papers: PaperOption[]; batche
             </Text>
             <input
               type="file"
+              aria-label={t('orUpload')}
               accept=".xlsx,.xls"
               disabled={uploading || pending}
               onChange={(event) => {

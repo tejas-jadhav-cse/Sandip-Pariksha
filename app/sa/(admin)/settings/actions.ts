@@ -5,6 +5,7 @@ import {audit} from '@/lib/audit';
 import {requireAction} from '@/lib/auth/current-user';
 import {prisma} from '@/lib/prisma';
 import {invalidateSettings} from '@/lib/settings';
+import {safeLogoPath} from '@/lib/branding';
 import type {SettingsView} from '@/components/admin/SettingsScreen';
 
 /**
@@ -18,6 +19,9 @@ import type {SettingsView} from '@/components/admin/SettingsScreen';
 const KEYS = {
   collegeName: 'branding.collegeName',
   appName: 'branding.appName',
+  shortName: 'branding.shortName',
+  tagline: 'branding.tagline',
+  logoPath: 'branding.logoPath',
   examDate: 'board.examDate',
   defaultLanguage: 'i18n.defaultLanguage',
   showRank: 'analytics.showRank',
@@ -36,8 +40,20 @@ export async function saveSettingsAction(
   const user = await requireAction('settings.manage');
 
   const collegeName = values.collegeName.trim();
-  const appName = values.appName.trim();
-  if (!collegeName || !appName) return {ok: false, message: 'A name cannot be empty.'};
+  if (!collegeName) return {ok: false, message: 'The college name cannot be empty.'};
+
+  // The product names may be left empty: empty means "use the environment
+  // value" (lib/branding.ts), which is how a deployment sets its own name.
+  const appName = values.appName.trim().slice(0, 60);
+  const shortName = values.shortName.trim().slice(0, 24);
+  const tagline = values.tagline.trim().slice(0, 140);
+  const logoPath = values.logoPath.trim();
+  if (logoPath && !safeLogoPath(logoPath)) {
+    return {
+      ok: false,
+      message: 'The logo must be a path like /branding/logo.png or an https:// address.',
+    };
+  }
 
   const examDate = values.examDate.trim();
   if (examDate && Number.isNaN(new Date(examDate).getTime())) {
@@ -64,6 +80,9 @@ export async function saveSettingsAction(
   const next: Record<string, unknown> = {
     [KEYS.collegeName]: collegeName,
     [KEYS.appName]: appName,
+    [KEYS.shortName]: shortName,
+    [KEYS.tagline]: tagline,
+    [KEYS.logoPath]: logoPath,
     [KEYS.examDate]: examDate,
     [KEYS.defaultLanguage]: language,
     [KEYS.showRank]: values.showRank,
@@ -95,7 +114,8 @@ export async function saveSettingsAction(
     after: next as never,
   });
 
-  revalidatePath('/sa/settings');
+  // The name is in every layout's title and sidebar.
+  revalidatePath('/', 'layout');
   return {ok: true};
 }
 

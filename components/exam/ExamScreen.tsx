@@ -164,6 +164,12 @@ export function ExamScreen({
       })();
     };
 
+    // A reload lands here without full screen, and the browser will not
+    // grant it without a click (TODO.md, closed in Phase 2 G1). Blur the paper
+    // and ask, the same as leaving full screen, but without a warning: a
+    // reload is a reconnect, which the server already records.
+    setOutOfFullscreen(!isFullscreen());
+
     return watchIntegrity({
       onEvent,
       onFullscreen: (full) => setOutOfFullscreen(!full),
@@ -299,9 +305,9 @@ export function ExamScreen({
         </div>
       </header>
 
-      {warningText ? (
+      {warningText || outOfFullscreen ? (
         <div className={styles.warning} role="alert">
-          <span>{warningText}</span>
+          <span>{warningText ?? t('notFullscreen')}</span>
           {outOfFullscreen ? (
             <button
               type="button"

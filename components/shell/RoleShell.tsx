@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {AppShell} from '@astryxdesign/core/AppShell';
+import {Link as AstryxLink} from '@astryxdesign/core/Link';
 import {SideNav, SideNavHeading, SideNavItem} from '@astryxdesign/core/SideNav';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
@@ -27,10 +28,13 @@ import styles from './RoleShell.module.css';
 export function RoleShell({
   role,
   user,
+  appName,
   children,
 }: {
   role: NavRole;
   user?: {name: string; loginId: string};
+  /** From lib/branding.ts, resolved by the layout (Phase 2 §G1.3). */
+  appName: string;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -48,7 +52,7 @@ export function RoleShell({
           header={
             <SideNavHeading
               as={Link}
-              heading={tCommon('appName')}
+              heading={appName}
               headingHref={items[0]?.href ?? '/'}
               subheading={tCommon('collegeName')}
             />
@@ -74,6 +78,9 @@ export function RoleShell({
                 <LanguageSwitcher />
                 {user ? <SignOutButton role={role} /> : null}
               </HStack>
+              <AstryxLink href="/about" type="supporting" color="secondary">
+                {tCommon('about')}
+              </AstryxLink>
             </Stack>
           }
         >

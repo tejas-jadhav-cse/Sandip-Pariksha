@@ -8,6 +8,7 @@ import {Text} from '@astryxdesign/core/Text';
 import {BrandMark} from '@/components/BrandMark';
 import {ChangePasswordForm} from '@/components/auth/ChangePasswordForm';
 import {getCurrentUser} from '@/lib/auth/current-user';
+import {getBranding} from '@/lib/branding';
 import styles from './page.module.css';
 
 export const metadata: Metadata = {title: 'Change password'};
@@ -25,11 +26,16 @@ export default async function ChangePasswordPage() {
 
   const t = await getTranslations('changePassword');
   const tCommon = await getTranslations('common');
+  const branding = await getBranding();
 
   return (
     <Stack as="main" className={styles.page} vAlign="center" hAlign="center">
       <Stack className={styles.cardWrap} gap={6}>
-        <BrandMark title={tCommon('university')} subtitle={tCommon('college')} />
+        <BrandMark
+          title={branding.appName}
+          subtitle={tCommon('collegeName')}
+          logoPath={branding.logoPath}
+        />
 
         <Card padding={0} elevation="med">
           <Stack className={styles.cardBody}>
