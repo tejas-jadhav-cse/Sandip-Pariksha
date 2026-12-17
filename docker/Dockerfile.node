@@ -32,6 +32,8 @@ COPY --from=deps --chown=app:nodejs /app/node_modules ./node_modules
 COPY --chown=app:nodejs package.json tsconfig.json ./
 COPY --chown=app:nodejs lib ./lib
 COPY --chown=app:nodejs realtime ./realtime
+# lib/attempts/queue.ts names the queues from worker/queues.ts.
+COPY --chown=app:nodejs worker ./worker
 COPY --chown=app:nodejs roadmaps ./roadmaps
 COPY --chown=app:nodejs prisma ./prisma
 
