@@ -42,6 +42,9 @@ It worked if the instance shows **Running** with a public IP address.
 
 > The Arm VM is `linux/arm64`. Every image in this project is built for both
 > amd64 and arm64, so nothing changes — the first build just takes longer.
+> The arm64 images were built and started in G2, but Chromium (roadmap
+> uploads) cannot be exercised under emulation: upload one roadmap right
+> after the first deploy and check it renders (step 12.3).
 
 ### B. The college's own server
 

@@ -126,6 +126,17 @@ Product, after launch:
 - **No roadmap design files were supplied** — the screens follow the spec's
   descriptions.
 
+Deployment:
+
+- **Chromium on arm64 is unverified.** The arm64 worker image builds and
+  carries Playwright's Chromium, but a browser under QEMU hangs, so it was
+  never launched. The first roadmap upload on the Oracle Arm VM is the test
+  (docs/deploy/server-setup.md step 12.3).
+- **Image sizes** — the worker is about 5 GB on disk, 2 GB of it Microsoft's
+  Playwright base; the node image is 1.3 GB because it shares the app's
+  production dependencies. Splitting `package.json` per service would halve
+  the node image; not worth it on a 200 GB disk.
+
 Development only:
 
 - **`pnpm db:reset` needs a person** — Prisma refuses `migrate reset` from an
