@@ -293,7 +293,8 @@ services:
       resources:
         limits: {memory: 512m}
     healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
+      # redis-cli exits 0 even when the reply is NOAUTH, so look for PONG.
+      test: ['CMD-SHELL', 'redis-cli ping | grep -q PONG']
       interval: 10s
       timeout: 5s
       retries: 10
