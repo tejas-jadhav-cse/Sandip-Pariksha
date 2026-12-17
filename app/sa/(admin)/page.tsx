@@ -1,6 +1,7 @@
 import {getFormatter, getTranslations} from 'next-intl/server';
 import {requireAction} from '@/lib/auth/current-user';
 import {systemHealth} from '@/lib/analytics/health';
+import {readBackupStatus} from '@/lib/backup-status';
 import {HealthScreen, type HealthView} from '@/components/admin/HealthScreen';
 
 /**
@@ -17,7 +18,8 @@ export default async function SuperAdminOverviewPage() {
   const t = await getTranslations('health');
   const format = await getFormatter();
 
-  const health = await systemHealth();
+  const [health, backup] = await Promise.all([systemHealth(), readBackupStatus()]);
+  const tBackups = await getTranslations('backups');
 
   const mb = (bytes: number | null) =>
     bytes === null ? '—' : `${format.number(bytes / 1024 / 1024, {maximumFractionDigits: 1})} MB`;
@@ -48,9 +50,9 @@ export default async function SuperAdminOverviewPage() {
               minute: '2-digit',
             })
           : t('tile.neverBackedUp'),
-        // Red when nothing has ever been backed up: that is the one tile
-        // here whose bad state is silent until the day it matters.
-        ok: health.lastBackupAt !== null,
+        // Red when the last backup failed or is over 26 hours old (G3.4):
+        // the one tile whose bad state is silent until the day it matters.
+        ok: backup.ok,
       },
     ],
     services: health.services.map((service) => ({
@@ -65,6 +67,15 @@ export default async function SuperAdminOverviewPage() {
       {key: 'questions', label: t('count.questions'), value: health.counts.questions},
       {key: 'attempts', label: t('count.attempts'), value: health.counts.attempts},
     ],
+    backupAlert: backup.ok
+      ? null
+      : {
+          title: tBackups(`state.${backup.state}.title`),
+          body:
+            backup.state === 'failed' && backup.lastRun?.error
+              ? `${tBackups('state.failed.body')} ${backup.lastRun.error}`
+              : tBackups(`state.${backup.state}.body`),
+        },
     workerNote: health.worker.alive
       ? t('workerAlive', {seconds: health.worker.ageSeconds ?? 0})
       : t('workerDown'),

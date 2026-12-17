@@ -43,7 +43,6 @@ x-app-env: &app-env
   APP_LOGO_PATH: ${APP_LOGO_PATH:-}
   NODE_ENV: production
   TZ: Asia/Kolkata
-  BACKUP_DIR: /backups
 
 services:
   caddy:
@@ -90,8 +89,6 @@ services:
       DATABASE_URL: '${DATABASE_URL_WEB:-postgresql://${POSTGRES_USER:-lms}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-lms}?connection_limit=20&pool_timeout=20}'
       NODE_OPTIONS: --max-old-space-size=1024
     volumes:
-      # Read-only: /sa/backups lists what is there and never writes.
-      - backups:/backups:ro
       # The college logo (APP_LOGO_PATH=/branding/logo.png). Optional.
       - ./branding:/app/public/branding:ro
     networks: [backend]
@@ -331,9 +328,17 @@ services:
       timeout: 5s
       retries: 10
 
-  # Nightly pg_dump and a tar of the uploads (G3 replaces this with restic).
+  # Backups (Phase 2 G3, docs/deploy/backups.md): nightly at BACKUP_AT and on
+  # demand from /sa/backups. pg_dump + an object-level mirror of the store,
+  # into an encrypted, incremental restic repository on the backups volume,
+  # then copied off the server if RESTIC_OFFSITE_REPOSITORY is set. On the
+  # edge network as well, because the off-site copy and the healthchecks.io
+  # ping leave the VM.
   backup:
-    image: postgres:16.11-alpine3.22
+    image: sujc-lms/backup:${APP_TAG:-dev}
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backup
     restart: unless-stopped
     logging: *logging
     environment:
@@ -341,27 +346,44 @@ services:
       PGUSER: ${POSTGRES_USER:-lms}
       PGPASSWORD: ${POSTGRES_PASSWORD}
       PGDATABASE: ${POSTGRES_DB:-lms}
-      BACKUP_DIR: /backups
-      UPLOADS_DIR: /uploads
-      RETENTION_DAYS: '30'
       BACKUP_AT: ${BACKUP_AT:-02:30}
       TZ: Asia/Kolkata
-    entrypoint: ['/bin/sh', '/backup.sh']
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD}
+      RESTIC_REPOSITORY: /backups/restic
+      RESTIC_OFFSITE_REPOSITORY: ${RESTIC_OFFSITE_REPOSITORY:-}
+      OFFSITE_AWS_ACCESS_KEY_ID: ${OFFSITE_AWS_ACCESS_KEY_ID:-}
+      OFFSITE_AWS_SECRET_ACCESS_KEY: ${OFFSITE_AWS_SECRET_ACCESS_KEY:-}
+      OFFSITE_AWS_REGION: ${OFFSITE_AWS_REGION:-}
+      BACKUP_PING_URL: ${BACKUP_PING_URL:-}
+      S3_BUCKET: ${S3_BUCKET:-lms}
+      # The object store, as rclone sees it (the mirror reads it over S3).
+      RCLONE_CONFIG_STORE_TYPE: s3
+      RCLONE_CONFIG_STORE_PROVIDER: SeaweedFS
+      RCLONE_CONFIG_STORE_ENDPOINT: http://storage:9000
+      RCLONE_CONFIG_STORE_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
+      RCLONE_CONFIG_STORE_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
+      RCLONE_CONFIG_STORE_FORCE_PATH_STYLE: 'true'
+      # For an rclone: off-site target (Google Drive and similar).
+      RCLONE_CONFIG: /config/rclone/rclone.conf
     volumes:
-      - ./backup.sh:/backup.sh:ro
       - backups:/backups
-      - storage-data:/uploads:ro
+      # Optional, git-ignored: rclone.conf for Google Drive, and an SSH key
+      # for an sftp: target. Empty directories when unused.
+      - ./backup-config/rclone:/config/rclone:ro
+      - ./backup-config/ssh:/root/.ssh:ro
     networks: [backend, edge]
     deploy:
       resources:
-        limits: {memory: 512m}
+        limits: {memory: 768m}
     healthcheck:
-      test: ['CMD-SHELL', 'pgrep -f backup.sh > /dev/null']
+      # The loop touches this every 30 s.
+      test: ['CMD-SHELL', 'find /tmp/alive -mmin -2 | grep -q alive']
       interval: 60s
       timeout: 5s
       retries: 3
     depends_on:
       postgres: {condition: service_healthy}
+      storage: {condition: service_healthy}
 
 networks:
   backend:

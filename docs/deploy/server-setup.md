@@ -227,6 +227,13 @@ In the editor, set `APP_DOMAIN`, `ROADMAP_DOMAIN` and `ACME_EMAIL`, and
 optionally the branding lines. Save with **Ctrl+O, Enter**, quit with
 **Ctrl+X**.
 
+Then make the backup encryption key. It is printed **once** — write it down
+and keep it offline (the restore guide needs it):
+
+```bash
+scripts/backup-key.sh
+```
+
 It worked if this prints nothing:
 
 ```bash
@@ -314,6 +321,25 @@ It worked if you land on the super admin's **Overview** page.
 4. **Students**: *Students* → *Import CSV or Excel* → print the login slips.
 
 It worked if a student can sign in with their slip and open a roadmap.
+
+---
+
+## 13. Backups off the server, and a first restore check
+
+Backups start by themselves every night at 02:30. Two things only you can do:
+
+1. Choose where the off-server copy goes — Oracle Object Storage, Google
+   Drive or another machine — and set it up with
+   [backups.md](backups.md#off-server-copies). Then take one now from
+   `/sa/backups` → **Back up now**.
+2. A few minutes later, prove it can be restored:
+
+   ```bash
+   scripts/restore-verify.sh
+   ```
+
+It worked if it ends with **VERIFIED**, and `/sa/backups` shows *Off-server
+copy: Copied* and *Last restore check: Passed*.
 
 ---
 

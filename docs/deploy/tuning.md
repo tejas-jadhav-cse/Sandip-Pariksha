@@ -23,12 +23,12 @@ taking the whole VM down with it.
 | storage  | 1 GB     | SeaweedFS master, volume, filer and S3 gateway                |
 | realtime | 768 MB   | Node, 512 MB heap; 350 sockets are about 100 MB               |
 | redis    | 512 MB   | 384 MB data ceiling                                           |
-| backup   | 512 MB   | `pg_dump` and `gzip`                                          |
+| backup   | 768 MB   | `pg_dump`, rclone and restic                                  |
 | caddy    | 256 MB   | TLS for two hosts                                             |
 | roadmaps | 256 MB   | Node, 192 MB heap; streams files, holds nothing               |
-| **Sum**  | **9.5 GB** | **2.5 GB left** for the kernel, Docker and the file cache  |
+| **Sum**  | **9.75 GB** | **2.25 GB left** for the kernel, Docker and the file cache |
 
-The 2.5 GB that is left is not waste: Postgres reads through the operating
+The 2.25 GB that is left is not waste: Postgres reads through the operating
 system's file cache, and so does SeaweedFS.
 
 ## Postgres

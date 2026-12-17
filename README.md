@@ -721,63 +721,36 @@ The super admin is created with `pnpm admin:create` (in production:
 and the structure with `seed:prod`. The development seed refuses to run with
 `NODE_ENV=production`.
 
-### Backups
+### Backups and restoring
 
-The `backup` container takes a `pg_dump` and a tar of the uploads every night
-at 02:00 IST (`BACKUP_AT` in `.env`), keeps 30 days, and writes into the
-`backups` volume. `/sa/backups` lists what is there, shows when the last one
-finished, and turns red when nothing has been written for a day and a half.
+Everything is in [docs/deploy/backups.md](docs/deploy/backups.md). In short:
+the `backup` service takes an encrypted, incremental restic snapshot of the
+database and every uploaded file at 02:30 IST, keeps 7 daily, 4 weekly and 6
+monthly, and copies it off the server (Oracle Object Storage, Google Drive or
+SFTP) if one is configured. `/sa` turns red and `/api/health/backup` answers
+503 when the last backup failed or is over 26 hours old.
 
-Copy them off the VM. A backup on the same disk as the database is not a
-backup:
-
-```powershell
-rsync -az --delete <vm>:/var/lib/docker/volumes/hsc-it-lms-prod_backups/_data/ /srv/it-practice-backups/
-```
-
-### Restoring a backup
-
-With the services stopped, so nothing writes while the database is being
-replaced. This is run on the server; there is deliberately no button for it.
-
-```powershell
-docker compose -f docker/compose.prod.yml stop web realtime worker backup
-```
-
-```powershell
-docker compose -f docker/compose.prod.yml exec -T postgres sh -c 'gunzip -c /backups/db-YYYYMMDD-HHMMSS.sql.gz | psql -U lms -d lms'
-```
-
-The dump is taken with `--clean --if-exists`, so it drops and recreates every
-object as it goes; the database does not need to be empty first.
-
-Then the uploads, if they are being restored too:
-
-```powershell
-docker compose -f docker/compose.prod.yml run --rm -v hsc-it-lms-prod_storage-data:/restore backup sh -c 'tar -xzf /backups/uploads-YYYYMMDD-HHMMSS.tar.gz -C /restore'
-```
-
-```powershell
-docker compose -f docker/compose.prod.yml start web realtime worker backup
-```
-
-Check `/sa/health` before telling anybody it is back: four services up, and
-the counts where you expect them.
+| Command (on the server) | What it does |
+| --- | --- |
+| `scripts/backup-key.sh` | Makes the encryption key, once, and prints it once |
+| `scripts/restore-verify.sh` (`pnpm restore:verify`) | Restores the latest snapshot into a temporary database and checks it; live data untouched |
+| `scripts/restore.sh <snapshot>` | Replaces the database and files with a snapshot (typed confirmation) |
+| `scripts/restore.sh latest --offsite` | The same, from the off-server copy — for a new server |
 
 ### Moving to the college's own servers
 
-The whole system is the database, the uploads and `.env`. Nothing else is
-state.
+The whole system is the database, the uploads, `.env.production` and the
+backup key. Nothing else is state.
 
-1. Take a fresh backup on the old VM and copy both files to the new one.
-2. Bring up the new host through **First deploy** above, but **stop before the
-   seed** — the restore brings the accounts with it.
-3. Restore both files through **Restoring a backup**.
-4. Run `prisma migrate deploy` again: the dump carries the schema it was taken
-   with, which may be older than the code you just deployed.
-5. Sign in as the super admin and check `/sa/health`.
-6. Only now switch DNS. Lower the TTL to 300 seconds a day beforehand so the
+1. Make sure an off-server copy is configured and recent (`/sa/backups`).
+2. On the new host, follow docs/deploy/server-setup.md steps 1–7, put back
+   `.env.production` (same key, same off-server target), and
+   `scripts/deploy.sh <same tag>`.
+3. `scripts/restore.sh latest --offsite`. It applies the deployed code's
+   migrations after loading the snapshot.
+4. Sign in as the super admin and check `/sa` and `/sa/backups`.
+5. Only now switch DNS. Lower the TTL to 300 seconds a day beforehand so the
    change takes minutes rather than hours.
-7. Keep the old VM running, untouched, for a week.
+6. Keep the old VM running, untouched, for a week.
 
 Do the move in a holiday week, never within a fortnight of a board exam.

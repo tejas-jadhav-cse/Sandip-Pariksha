@@ -1554,7 +1554,8 @@
     },
     "toAudit": "Audit log",
     "toBackups": "Backups",
-    "toProbe": "Raw health JSON"
+    "toProbe": "Raw health JSON",
+    "openBackups": "Open backups"
   },
   "audit": {
     "title": "Audit log",
@@ -1613,35 +1614,6 @@
     "tagline": "Tagline",
     "logoPath": "Logo",
     "logoPathHint": "A path such as /branding/logo.png, or an https:// address. Empty shows the app's initials."
-  },
-  "backups": {
-    "title": "Backups and export",
-    "subtitle": "A nightly dump of the database and the uploads, kept 30 days.",
-    "runNow": "Back up now",
-    "downloadManifest": "Download manifest",
-    "ran": "Requested. The backup container takes it on its next pass.",
-    "failed": "That could not be requested.",
-    "staleTitle": "No recent backup",
-    "staleBody": "Nothing has been backed up in the last day and a half. Check that the backup container is running before the next live exam.",
-    "lastBackup": "Last backup",
-    "never": "Never",
-    "neverNote": "Nothing has been backed up yet.",
-    "ageNote": "{hours, plural, =0 {less than an hour ago} one {1 hour ago} other {# hours ago}}",
-    "uploads": "Uploads",
-    "uploadsNote": "roadmaps, question images and papers",
-    "retention": "Retention",
-    "retentionValue": "30 days",
-    "retentionNote": "older dumps are rotated out nightly",
-    "files": "Files on the backup volume",
-    "noFiles": "No backup files are visible from here. On a development machine that is expected.",
-    "col": {
-      "file": "File",
-      "size": "Size",
-      "at": "Written"
-    },
-    "restoreTitle": "Restoring",
-    "restoreBody": "A restore is run on the server with the services stopped — it is not a button in a browser, and pretending otherwise would be the most expensive lie in this application.",
-    "restoreWhere": "The procedure is in README.md under “Restoring a backup”."
   },
   "roadmap": {
     "title": "Roadmaps",
@@ -2054,5 +2026,60 @@
     "newYearHint": "For example 2027-28.",
     "create": "Add year",
     "promotionLater": "Moving a class from 11th to 12th comes with the next phase."
+  },
+  "backups": {
+    "title": "Backups and export",
+    "subtitle": "Every night at 02:30: the database and every uploaded file, encrypted, kept 7 days, 4 weeks and 6 months.",
+    "runNow": "Back up now",
+    "requested": "Backup requested",
+    "downloadManifest": "Download inventory",
+    "ran": "Requested. The backup service starts it within half a minute; refresh this page in a few minutes.",
+    "failed": "That could not be requested.",
+    "state": {
+      "never": {
+        "title": "Nothing has been backed up yet",
+        "body": "The backup service has not finished a backup. Check that it is running (scripts/dc.sh ps) and that the backup key is set."
+      },
+      "stale": {
+        "title": "The last good backup is more than 26 hours old",
+        "body": "Last night's backup did not happen. Check the backup service before the next live exam."
+      },
+      "failed": {
+        "title": "The last backup failed",
+        "body": "The most recent backup did not finish."
+      }
+    },
+    "lastBackup": "Last good backup",
+    "never": "Never",
+    "neverNote": "Nothing has been backed up yet.",
+    "ageNote": "{hours, plural, =0 {less than an hour ago} one {1 hour ago} other {# hours ago}}",
+    "offsite": "Off-server copy",
+    "offsiteOk": "Copied",
+    "offsiteFailed": "Failed",
+    "offsiteOff": "Not set up",
+    "retentionNote": "7 daily, 4 weekly, 6 monthly",
+    "verify": "Last restore check",
+    "verifyOk": "Passed",
+    "verifyFailed": "Failed",
+    "verifyNever": "Never run",
+    "verifyHow": "Run scripts/restore-verify.sh on the server.",
+    "lastRun": "Last run",
+    "runOk": "Succeeded",
+    "runFailed": "Failed",
+    "runDetail": "{at} · {tag} · {seconds} s · database {database} · {added} new this time · uploads now {uploads}",
+    "snapshots": "Snapshots",
+    "noSnapshots": "No snapshots yet. On a development machine there is no backup service, so this stays empty.",
+    "col": {
+      "snapshot": "Snapshot",
+      "at": "Taken",
+      "kind": "Kind",
+      "size": "Size"
+    },
+    "verifyTitle": "Restore check of snapshot {snapshot}",
+    "checkOk": "OK",
+    "checkFailed": "Failed",
+    "restoreTitle": "Restoring",
+    "restoreBody": "A restore replaces the whole database and every uploaded file. It is run on the server, with the app stopped and a typed confirmation — not from a browser.",
+    "restoreWhere": "scripts/restore.sh for a restore, scripts/restore-verify.sh to prove a backup can be restored without touching live data. Both are explained in docs/deploy/backups.md."
   }
 }

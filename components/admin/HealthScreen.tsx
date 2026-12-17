@@ -1,5 +1,7 @@
 import {getTranslations} from 'next-intl/server';
 import {Badge} from '@astryxdesign/core/Badge';
+import {Banner} from '@astryxdesign/core/Banner';
+import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Link as AstryxLink} from '@astryxdesign/core/Link';
@@ -21,6 +23,8 @@ export interface HealthView {
   services: {key: string; label: string; up: boolean; detail: string | null}[];
   counts: {key: string; label: string; value: number}[];
   workerNote: string;
+  /** Red banner when the last backup failed or is stale (Phase 2 §G3.4). */
+  backupAlert: {title: string; body: string} | null;
 }
 
 export async function HealthScreen({view}: {view: HealthView}) {
@@ -32,6 +36,16 @@ export async function HealthScreen({view}: {view: HealthView}) {
         <Heading level={1}>{t('title')}</Heading>
         <Text color="secondary">{t('subtitle')}</Text>
       </Stack>
+
+      {view.backupAlert ? (
+        <Banner
+          status="error"
+          collapsible={false}
+          title={view.backupAlert.title}
+          description={view.backupAlert.body}
+          endContent={<Button href="/sa/backups" variant="secondary" size="sm" label={t('openBackups')} />}
+        />
+      ) : null}
 
       <div className={styles.grid4}>
         {view.tiles.map((tile) => (

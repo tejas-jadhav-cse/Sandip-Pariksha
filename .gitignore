@@ -67,3 +67,5 @@ docker/.env
 .deploy/
 docker/branding/*
 !docker/branding/.gitkeep
+docker/backup-config/*/*
+!docker/backup-config/*/.gitkeep

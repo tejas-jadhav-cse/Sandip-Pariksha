@@ -148,8 +148,8 @@ Development only:
   it against a production build.
 - **The roadmap viewer needs `pnpm roadmaps:dev` in a second terminal** —
   Docker runs it as a service.
-- **`/sa/backups` is empty on a laptop** — there is no backup volume; G3
-  replaces this screen's source anyway.
+- **`/sa/backups` says "Nothing has been backed up yet" on a laptop** — there
+  is no backup service in development. Expected, not broken.
 - **`prisma.config.ts`** — the `package.json#prisma` seed key is deprecated
   in Prisma 6 and removed in 7; move it when upgrading.
 

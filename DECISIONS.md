@@ -2795,3 +2795,38 @@ accent and greys only.
   the first unhealthy one. Migrations are not rolled back — they are
   additive by rule — and the pre-deploy dump is printed for the rare case.
   `pnpm audit` is advisory.
+
+## D-134 — Phase 2 G3: restic backups, off-server copies, restore and its check
+
+18 Dec 2026, Phase 2 brief §G3.
+
+- **One restic snapshot holds both halves**: a plain-SQL `pg_dump` (restic
+  compresses it, and unlike a `.gz` the unchanged parts dedupe) and an
+  object-level mirror of the bucket, read over the S3 API with rclone. Not
+  SeaweedFS's own volume files: an object mirror restores into any S3 store
+  and is consistent per object, at the cost of one local copy of the bucket
+  on the backups volume.
+- **Off-server = `restic copy`** into a second repository created with the
+  same chunker parameters, so only new chunks travel. `s3:` (Oracle Object
+  Storage, path-style + region), `rclone:` (Google Drive, config mounted from
+  `docker/backup-config/rclone`) and `sftp:` (key mounted from
+  `docker/backup-config/ssh`) are documented. Retention 7/4/6 on both sides.
+  A run whose off-site copy fails counts as failed: the alert is for the copy.
+- **The key is made by `scripts/backup-key.sh`**, written into
+  `.env.production`, printed once, never printed again, and never replaced.
+- **Status lives in Setting rows** written by the container
+  (`backup.lastRun`, `backup.lastAt`, `backup.snapshots`,
+  `backup.lastVerify`); the web image has no restic. Stale = no good backup
+  in 26 h, or the newest run failed.
+- **`/api/health` reports the backup but stays 200**, because Docker and
+  `deploy.sh` gate on it and a late backup must not block the deploy that
+  fixes it. **`/api/health/backup` is the 503** an uptime monitor watches.
+- **`restore:verify` checks a temporary database next to the live one**: the
+  migrations, the main tables' row counts against live, one submitted paper
+  *with answers*, and one *LIVE* roadmap's file. The first version checked the
+  newest attempt and the newest roadmap row and failed on development data
+  where those were a blank submission and a failed upload.
+- **`restore.sh` restores over the running stack** with the app stopped and
+  Caddy up, then applies the deployed code's migrations. Measured: full
+  restore from the off-server copy of the development data in 39 s, every
+  table and all 10,789 objects identical.

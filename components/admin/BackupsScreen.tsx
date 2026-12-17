@@ -14,24 +14,43 @@ import {Text} from '@astryxdesign/core/Text';
 import styles from '@/components/analytics/Analytics.module.css';
 
 /**
- * Backups and export (spec §12.4, §19).
+ * Backups and export (spec §12.4, Phase 2 §G3).
  *
- * The nightly backup is a cron container's job (docker/backup.sh); this page
- * says when it last ran and lets a super admin take one now — before a
- * migration, say, or before a live exam.
+ * What the backup container did, read from the database: the last good
+ * backup and its age, the last run (with its off-site copy), the last
+ * restore check, and the snapshots kept. "Back up now" asks the container
+ * for one; it does not run anything in the web process.
  *
- * It does not offer to restore. A restore is a command run on the server with
- * the services stopped, and a button that claims to do it from a browser
- * would be a lie about the hardest thing in the system. The README has the
- * procedure.
+ * It does not offer to restore. A restore replaces every answer every student
+ * ever gave; it is a command on the server with the app stopped and a typed
+ * confirmation (scripts/restore.sh), not a button.
  */
 
 export interface BackupsView {
-  lastBackupAt: string | null;
-  backupAgeHours: number | null;
-  files: {name: string; sizeMb: string; at: string}[];
+  state: 'ok' | 'stale' | 'failed' | 'never';
+  ageHours: number | null;
+  lastSuccessAt: string | null;
+  requested: boolean;
   storageMb: string;
-  canRunNow: boolean;
+  lastRun: {
+    at: string;
+    ok: boolean;
+    tag: string;
+    snapshot: string;
+    durationS: number;
+    databaseMb: string;
+    addedMb: string;
+    offsite: 'ok' | 'skipped' | 'failed';
+    error: string;
+  } | null;
+  verify: {
+    at: string;
+    ok: boolean;
+    snapshot: string;
+    durationS: number;
+    checks: {name: string; ok: boolean; detail: string}[];
+  } | null;
+  snapshots: {id: string; at: string; tag: string; size: string}[];
 }
 
 export function BackupsScreen({
@@ -46,7 +65,12 @@ export function BackupsScreen({
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const stale = view.backupAgeHours === null || view.backupAgeHours > 36;
+  const offsiteLabel =
+    view.lastRun?.offsite === 'ok'
+      ? t('offsiteOk')
+      : view.lastRun?.offsite === 'failed'
+        ? t('offsiteFailed')
+        : t('offsiteOff');
 
   return (
     <Stack gap={5} className={styles.page}>
@@ -64,8 +88,8 @@ export function BackupsScreen({
           />
           <Button
             variant="primary"
-            label={t('runNow')}
-            isDisabled={pending || !view.canRunNow}
+            label={view.requested ? t('requested') : t('runNow')}
+            isDisabled={pending || view.requested}
             onClick={() =>
               startTransition(async () => {
                 const result = await runNow();
@@ -79,12 +103,16 @@ export function BackupsScreen({
 
       {message ? <Banner status="info" collapsible={false} title={message} /> : null}
 
-      {stale ? (
+      {view.state !== 'ok' ? (
         <Banner
           status="error"
           collapsible={false}
-          title={t('staleTitle')}
-          description={t('staleBody')}
+          title={t(`state.${view.state}.title`)}
+          description={
+            view.state === 'failed' && view.lastRun?.error
+              ? `${t('state.failed.body')} ${view.lastRun.error}`
+              : t(`state.${view.state}.body`)
+          }
         />
       ) : null}
 
@@ -92,60 +120,86 @@ export function BackupsScreen({
         <Card padding={4}>
           <Stack gap={1}>
             <span className={styles.kpiLabel}>{t('lastBackup')}</span>
-            <span className={styles.kpiValueSm}>{view.lastBackupAt ?? t('never')}</span>
+            <span className={styles.kpiValueSm}>{view.lastSuccessAt ?? t('never')}</span>
             <Text type="supporting" color="secondary">
-              {view.backupAgeHours === null
-                ? t('neverNote')
-                : t('ageNote', {hours: view.backupAgeHours})}
+              {view.ageHours === null ? t('neverNote') : t('ageNote', {hours: view.ageHours})}
             </Text>
           </Stack>
         </Card>
         <Card padding={4}>
           <Stack gap={1}>
-            <span className={styles.kpiLabel}>{t('uploads')}</span>
-            <span className={styles.kpiValueSm}>{view.storageMb}</span>
-            <Text type="supporting" color="secondary">
-              {t('uploadsNote')}
-            </Text>
-          </Stack>
-        </Card>
-        <Card padding={4}>
-          <Stack gap={1}>
-            <span className={styles.kpiLabel}>{t('retention')}</span>
-            <span className={styles.kpiValueSm}>{t('retentionValue')}</span>
+            <span className={styles.kpiLabel}>{t('offsite')}</span>
+            <span className={styles.kpiValueSm}>{offsiteLabel}</span>
             <Text type="supporting" color="secondary">
               {t('retentionNote')}
             </Text>
           </Stack>
         </Card>
+        <Card padding={4}>
+          <Stack gap={1}>
+            <span className={styles.kpiLabel}>{t('verify')}</span>
+            <span className={styles.kpiValueSm}>
+              {view.verify ? (view.verify.ok ? t('verifyOk') : t('verifyFailed')) : t('verifyNever')}
+            </span>
+            <Text type="supporting" color="secondary">
+              {view.verify ? view.verify.at : t('verifyHow')}
+            </Text>
+          </Stack>
+        </Card>
       </div>
+
+      {view.lastRun ? (
+        <Card padding={5}>
+          <Stack gap={3}>
+            <HStack gap={2} vAlign="center" wrap="wrap">
+              <Heading level={2}>{t('lastRun')}</Heading>
+              <Badge
+                variant={view.lastRun.ok ? 'success' : 'error'}
+                label={view.lastRun.ok ? t('runOk') : t('runFailed')}
+              />
+            </HStack>
+            <Text color="secondary">
+              {t('runDetail', {
+                at: view.lastRun.at,
+                tag: view.lastRun.tag,
+                seconds: view.lastRun.durationS,
+                database: view.lastRun.databaseMb,
+                added: view.lastRun.addedMb,
+                uploads: view.storageMb,
+              })}
+            </Text>
+          </Stack>
+        </Card>
+      ) : null}
 
       <Card padding={5}>
         <Stack gap={3}>
-          <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
-            <Heading level={2}>{t('files')}</Heading>
-            {view.files.length > 0 ? (
-              <Badge variant="neutral" label={`${view.files.length}`} />
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            <Heading level={2}>{t('snapshots')}</Heading>
+            {view.snapshots.length > 0 ? (
+              <Badge variant="neutral" label={`${view.snapshots.length}`} />
             ) : null}
           </HStack>
-          {view.files.length === 0 ? (
-            <Text color="secondary">{t('noFiles')}</Text>
+          {view.snapshots.length === 0 ? (
+            <Text color="secondary">{t('noSnapshots')}</Text>
           ) : (
             <div className={styles.tableScroll}>
               <table className={styles.table}>
                 <thead>
                   <tr>
-                    <th>{t('col.file')}</th>
-                    <th>{t('col.size')}</th>
+                    <th>{t('col.snapshot')}</th>
                     <th>{t('col.at')}</th>
+                    <th>{t('col.kind')}</th>
+                    <th>{t('col.size')}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {view.files.map((file) => (
-                    <tr key={file.name}>
-                      <td className={styles.mono}>{file.name}</td>
-                      <td>{file.sizeMb}</td>
-                      <td className={styles.muted}>{file.at}</td>
+                  {view.snapshots.map((snapshot) => (
+                    <tr key={snapshot.id}>
+                      <td className={styles.mono}>{snapshot.id}</td>
+                      <td className={styles.muted}>{snapshot.at}</td>
+                      <td>{snapshot.tag}</td>
+                      <td>{snapshot.size}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -154,6 +208,26 @@ export function BackupsScreen({
           )}
         </Stack>
       </Card>
+
+      {view.verify ? (
+        <Card padding={5}>
+          <Stack gap={3}>
+            <Heading level={2}>{t('verifyTitle', {snapshot: view.verify.snapshot})}</Heading>
+            <Stack gap={2}>
+              {view.verify.checks.map((check) => (
+                <HStack key={check.name} gap={2} vAlign="center" wrap="wrap">
+                  <Badge
+                    variant={check.ok ? 'success' : 'error'}
+                    label={check.ok ? t('checkOk') : t('checkFailed')}
+                  />
+                  <Text weight="medium">{check.name}</Text>
+                  <Text color="secondary">{check.detail}</Text>
+                </HStack>
+              ))}
+            </Stack>
+          </Stack>
+        </Card>
+      ) : null}
 
       <Card padding={5}>
         <Stack gap={2}>

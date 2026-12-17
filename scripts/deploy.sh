@@ -29,7 +29,7 @@ ENV_FILE="${ENV_FILE:-$ROOT/.env.production}"
 COMPOSE_FILE="$ROOT/docker/compose.prod.yml"
 STATE_DIR="$ROOT/.deploy"
 SERVICES=(worker roadmaps realtime web caddy backup)
-IMAGES=(sujc-lms/web sujc-lms/node sujc-lms/worker)
+IMAGES=(sujc-lms/web sujc-lms/node sujc-lms/worker sujc-lms/backup)
 KEEP=3
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-240}"
 

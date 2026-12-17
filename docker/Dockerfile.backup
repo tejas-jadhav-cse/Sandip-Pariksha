@@ -1,0 +1,13 @@
+# syntax=docker/dockerfile:1
+# The backup service — Phase 2 §G3.
+#
+# Postgres's own client (pg_dump/psql, same major version as the server),
+# restic for encrypted, compressed, incremental snapshots, and rclone to
+# mirror the object store over its S3 API and to reach Google Drive and
+# friends for the off-server copy. Alpine packages, published for amd64 and
+# arm64.
+FROM postgres:16.11-alpine3.22
+RUN apk add --no-cache restic rclone jq curl openssh-client ca-certificates tzdata
+COPY docker/backup/*.sh /usr/local/bin/
+RUN chmod 0755 /usr/local/bin/*.sh
+ENTRYPOINT ["/usr/local/bin/backup-loop.sh"]
