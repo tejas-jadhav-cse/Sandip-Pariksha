@@ -697,82 +697,29 @@ then `messages/mr.json`; a unit test fails if the two drift apart.
 
 ## Deployment
 
-One Linux VM runs everything: 8 vCPU, 16 GB RAM, 200 GB SSD serves about a
-thousand students including two 300-student live exams (spec §19). Caddy
-terminates HTTPS, proxies `/rt/*` to the realtime server with the websocket
-upgrade intact, and everything else to the web app. Nothing but Caddy
-publishes a port.
+One Linux VM runs everything with Docker Compose: the app, the realtime server,
+the worker, the roadmap origin, Postgres, Redis, SeaweedFS and Caddy. It is
+sized for **2 vCPU / 12 GB** (the Oracle Cloud Always Free Arm VM, or a college
+server), and every image is built for both `linux/amd64` and `linux/arm64`.
+Caddy is the only thing that publishes a port; it gets HTTPS certificates for
+both domains on its own.
 
-### First deploy on a fresh VM
+| Document | What it is |
+| --- | --- |
+| [docs/deploy/server-setup.md](docs/deploy/server-setup.md) | From an empty VM to a working app, step by step, for someone who is not a sysadmin |
+| [docs/deploy/tuning.md](docs/deploy/tuning.md) | Every memory limit, pool size and Postgres setting, and why |
+| [.env.production.example](.env.production.example) | Every production variable, with a comment |
 
-Install Docker Engine and the compose plugin, point your DNS A record at the
-VM, then:
+Releases are git tags, and `scripts/deploy.sh <tag>` is the only way one
+reaches the server: it refuses during a live exam, backs up the database,
+migrates, restarts the services one at a time and rolls back by itself if one
+does not come up healthy. `scripts/dc.sh` is `docker compose` with the
+production files, for everything else.
 
-```powershell
-git clone <repo> /opt/it-practice && cd /opt/it-practice
-```
-
-```powershell
-cp .env.example .env
-```
-
-Fill in `.env`. Six values have no safe default and the stack will not work
-without them:
-
-| Variable                                             | What it is                                                 |
-| ---------------------------------------------------- | ---------------------------------------------------------- |
-| `APP_DOMAIN`                                         | the hostname Caddy gets a certificate for                  |
-| `APP_URL` / `REALTIME_URL`                           | `https://<domain>` and `wss://<domain>/rt`                 |
-| `POSTGRES_PASSWORD`                                  | the database password                                      |
-| `SESSION_SECRET`                                     | 32+ random bytes; rotating it signs everybody out          |
-| `TRUSTED_PROXY_SECRET`                               | shared with Caddy so the app can believe `X-Forwarded-For` |
-| `S3_ACCESS_KEY` / `S3_SECRET_KEY`                    | the storage credentials                                    |
-| `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_INITIAL_PASSWORD` | the first account                                          |
-
-```powershell
-docker compose -f docker/compose.prod.yml up -d --build
-```
-
-The first build pulls Microsoft's Playwright image for the `worker` service —
-roughly 2 GB, and only once. The worker opens a real browser to read an
-uploaded roadmap, which also means it wants a gigabyte of `/dev/shm` and a 2 GB
-ceiling; both are set in the compose file, and lowering them makes Chromium die
-part-way through a tall poster with no useful message (DECISIONS.md D-94).
-
-```powershell
-docker compose -f docker/compose.prod.yml exec web node_modules/.bin/prisma migrate deploy
-```
-
-```powershell
-docker compose -f docker/compose.prod.yml exec web node_modules/.bin/tsx prisma/seed.ts
-```
-
-The seed creates the super admin from `.env` and the standards, streams and
-blueprints. It does **not** create demo students outside development. Sign in
-at `https://<domain>/sa/login`, set up the authenticator, then change
-`SUPER_ADMIN_INITIAL_PASSWORD` in `.env` to something you have not typed into
-a terminal.
-
-Last, check the stack agrees with you:
-
-```powershell
-curl -fsS https://<domain>/api/health && curl -fsS https://<domain>/rt/health
-```
-
-### Updating
-
-```powershell
-git pull && docker compose -f docker/compose.prod.yml up -d --build
-```
-
-```powershell
-docker compose -f docker/compose.prod.yml exec web node_modules/.bin/prisma migrate deploy
-```
-
-Migrations run forward only and are additive; none of them drops a column.
-Take a backup first anyway — `/sa/backups` → **Back up now**, then wait for
-the timestamp to move. **Never update during an exam.** A rebuild restarts the
-realtime server, and every student in the hall reconnects at once.
+The super admin is created with `pnpm admin:create` (in production:
+`scripts/dc.sh run --rm worker node_modules/.bin/tsx scripts/admin-create.ts --email …`),
+and the structure with `seed:prod`. The development seed refuses to run with
+`NODE_ENV=production`.
 
 ### Backups
 

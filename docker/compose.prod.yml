@@ -1,140 +1,226 @@
-# Production stack for the college VM (spec §19).
+# Production stack — Phase 2 §G2.2. One Linux VM, 2 vCPU / 12 GB, amd64 or arm64.
 #
-#   cp .env.example .env     # fill in real secrets and APP_DOMAIN
-#   docker compose -f docker/compose.prod.yml up -d --build
+# Always run through scripts/deploy.sh, or by hand from the repository root:
 #
-# Nothing but Caddy publishes a port. The backup service writes nightly into
-# the backups volume; see README.md "Restoring a backup".
+#   docker compose --env-file .env.production -f docker/compose.prod.yml up -d
+#
+# Every number below is explained in docs/deploy/tuning.md.
+#
+# Networks:
+#   backend  internal: no route to the internet and no published port. Every
+#            service is on it; Postgres, Redis and SeaweedFS are ONLY on it.
+#   edge     the way out and in. Caddy (ports 80/443, certificates) and the
+#            backup service (off-site copies, G3) are the only members.
+# So the app, the worker's Chromium and the roadmap origin cannot open a
+# connection to anywhere outside this VM (SECURITY.md A10).
 
-name: hsc-it-lms-prod
+name: sujc-lms
 
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '5'
+
+# Exactly what the Node services need, and nothing for the roadmap origin
+# (see below). DATABASE_URL is assembled per service so each gets its own
+# connection pool size.
 x-app-env: &app-env
-  DATABASE_URL: ${DATABASE_URL}
-  REDIS_URL: ${REDIS_URL}
-  S3_ENDPOINT: ${S3_ENDPOINT}
-  S3_REGION: ${S3_REGION}
-  S3_BUCKET: ${S3_BUCKET}
+  REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+  S3_ENDPOINT: http://storage:9000
+  S3_REGION: us-east-1
+  S3_BUCKET: ${S3_BUCKET:-lms}
   S3_ACCESS_KEY: ${S3_ACCESS_KEY}
   S3_SECRET_KEY: ${S3_SECRET_KEY}
   SESSION_SECRET: ${SESSION_SECRET}
-  # Shared with Caddy so the app can tell a proxied request from a direct one
-  # and believe its X-Forwarded-For. See SECURITY.md.
   TRUSTED_PROXY_SECRET: ${TRUSTED_PROXY_SECRET}
-  APP_URL: ${APP_URL}
-  REALTIME_URL: ${REALTIME_URL}
-  SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL}
-  SUPER_ADMIN_INITIAL_PASSWORD: ${SUPER_ADMIN_INITIAL_PASSWORD}
+  APP_URL: https://${APP_DOMAIN}
+  REALTIME_URL: wss://${APP_DOMAIN}/rt
+  ROADMAP_ORIGIN: https://${ROADMAP_DOMAIN}
+  APP_NAME: ${APP_NAME:-}
+  APP_SHORT_NAME: ${APP_SHORT_NAME:-}
+  APP_TAGLINE: ${APP_TAGLINE:-}
+  APP_LOGO_PATH: ${APP_LOGO_PATH:-}
   NODE_ENV: production
   TZ: Asia/Kolkata
-  # Where /sa/backups looks for the dumps the backup service writes.
   BACKUP_DIR: /backups
 
 services:
   caddy:
-    image: caddy:2-alpine
+    image: caddy:2.10.2-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       APP_DOMAIN: ${APP_DOMAIN}
-      # Its own host name, not a path under APP_DOMAIN: the separation IS the
-      # sandbox (M10A §6).
       ROADMAP_DOMAIN: ${ROADMAP_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
       TRUSTED_PROXY_SECRET: ${TRUSTED_PROXY_SECRET}
     ports:
       - '80:80'
       - '443:443'
+      - '443:443/udp'
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+    networks: [edge, backend]
+    deploy:
+      resources:
+        limits: {memory: 256m}
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:2019/config/']
+      interval: 30s
+      timeout: 5s
+      retries: 3
     depends_on:
-      - web
-      - realtime
-      - roadmaps
+      web: {condition: service_healthy}
+      realtime: {condition: service_healthy}
+      roadmaps: {condition: service_healthy}
 
   web:
+    image: sujc-lms/web:${APP_TAG:-dev}
     build:
       context: ..
       dockerfile: docker/Dockerfile.web
+      args: {APP_VERSION: '${APP_TAG:-dev}'}
     restart: unless-stopped
-    environment: *app-env
-    # Read-only: /sa/backups lists what is there and never writes. Taking a
-    # backup is a request the backup service picks up, not something the web
-    # process does itself.
+    logging: *logging
+    environment:
+      <<: *app-env
+      DATABASE_URL: '${DATABASE_URL_WEB:-postgresql://${POSTGRES_USER:-lms}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-lms}?connection_limit=20&pool_timeout=20}'
+      NODE_OPTIONS: --max-old-space-size=1024
     volumes:
+      # Read-only: /sa/backups lists what is there and never writes.
       - backups:/backups:ro
+      # The college logo (APP_LOGO_PATH=/branding/logo.png). Optional.
+      - ./branding:/app/public/branding:ro
+    networks: [backend]
     deploy:
       resources:
-        limits:
-          memory: 2g
+        limits: {memory: 1536m}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      start_period: 40s
+      retries: 5
     depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      storage: {condition: service_healthy}
 
   realtime:
+    image: sujc-lms/node:${APP_TAG:-dev}
     build:
       context: ..
       dockerfile: docker/Dockerfile.node
+      args: {APP_VERSION: '${APP_TAG:-dev}'}
     command: ['node_modules/.bin/tsx', 'realtime/server.ts']
     restart: unless-stopped
+    logging: *logging
     environment:
       <<: *app-env
+      DATABASE_URL: '${DATABASE_URL_REALTIME:-postgresql://${POSTGRES_USER:-lms}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-lms}?connection_limit=10&pool_timeout=20}'
+      SERVICE_ROLE: realtime
       REALTIME_PORT: '4000'
-    # 300 sockets per exam, two concurrent exams (spec §15 Capacity).
+      NODE_OPTIONS: --max-old-space-size=512
+    networks: [backend]
     deploy:
       resources:
-        limits:
-          memory: 1g
+        limits: {memory: 768m}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
     depends_on:
-      redis:
-        condition: service_healthy
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
 
   # Uploaded roadmaps, on an origin of their own (M10A §6). It holds no
-  # session and touches no database — a signed ticket in the path says which
-  # asset the caller may read, and the files come straight from storage.
+  # session and touches no database: a signed ticket in the path says which
+  # asset may be read, and the files come from storage. So it gets the
+  # storage credentials and the ticket key — no database or Redis password
+  # (SECURITY.md A05). The two connection strings are syntactically valid and
+  # point nowhere, because the shared env check needs a value to parse.
   roadmaps:
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile.node
+    image: sujc-lms/node:${APP_TAG:-dev}
     command: ['node_modules/.bin/tsx', 'roadmaps/server.ts']
     restart: unless-stopped
+    logging: *logging
     environment:
-      <<: *app-env
+      SERVICE_ROLE: roadmaps
+      DATABASE_URL: postgresql://none@unused.invalid:5432/none
+      REDIS_URL: redis://unused.invalid:6379
+      S3_ENDPOINT: http://storage:9000
+      S3_REGION: us-east-1
+      S3_BUCKET: ${S3_BUCKET:-lms}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      SESSION_SECRET: ${SESSION_SECRET}
+      APP_URL: https://${APP_DOMAIN}
+      REALTIME_URL: wss://${APP_DOMAIN}/rt
+      ROADMAP_ORIGIN: https://${ROADMAP_DOMAIN}
       ROADMAP_PORT: '3101'
+      NODE_ENV: production
+      TZ: Asia/Kolkata
+      NODE_OPTIONS: --max-old-space-size=192
+    networks: [backend]
     deploy:
       resources:
-        limits:
-          memory: 512m
+        limits: {memory: 256m}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3101/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+    depends_on:
+      storage: {condition: service_healthy}
 
   worker:
+    image: sujc-lms/worker:${APP_TAG:-dev}
     build:
       context: ..
       dockerfile: docker/Dockerfile.worker
+      args: {APP_VERSION: '${APP_TAG:-dev}'}
     command: ['node_modules/.bin/tsx', 'worker/index.ts']
     restart: unless-stopped
-    environment: *app-env
-    # A browser needs somewhere to put its shared memory, and the 64 MB a
-    # container gets by default is not enough for a page several thousand
-    # pixels tall: Chromium dies mid-render with no useful message.
-    shm_size: 1gb
+    logging: *logging
+    environment:
+      <<: *app-env
+      DATABASE_URL: '${DATABASE_URL_WORKER:-postgresql://${POSTGRES_USER:-lms}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-lms}?connection_limit=5&pool_timeout=30}'
+      NODE_OPTIONS: --max-old-space-size=512
+      SERVICE_ROLE: worker
+      WORKER_CONCURRENCY: '4'
+    # Chromium's shared memory. Counted inside the memory limit below.
+    shm_size: 512m
+    networks: [backend]
     deploy:
       resources:
-        limits:
-          # Raised from 1g with roadmap ingest: one browser on a 1700x7900
-          # page, plus the full-page raster both PDFs are cut from. Ingest
-          # runs one at a time (worker/index.ts) so this is the ceiling for
-          # one, not for four.
-          memory: 2g
+        limits: {memory: 2304m}
     depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      storage: {condition: service_healthy}
 
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16.11-alpine3.22
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-lms}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -142,21 +228,41 @@ services:
       TZ: Asia/Kolkata
     volumes:
       - postgres-data:/var/lib/postgresql/data
-    # 600 concurrent exam takers saving every ten seconds (spec §16). The
-    # default 100 connections is enough for the pool sizes here; the shared
-    # buffers are not, on a 16 GB VM.
     command:
       - postgres
-      - '-c'
-      - 'shared_buffers=2GB'
-      - '-c'
-      - 'effective_cache_size=6GB'
-      - '-c'
-      - 'max_connections=200'
+      - -c
+      - shared_buffers=768MB
+      - -c
+      - effective_cache_size=4GB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - max_connections=80
+      - -c
+      - wal_buffers=16MB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
+      - -c
+      - max_worker_processes=4
+      - -c
+      - max_parallel_workers=2
+      - -c
+      - max_parallel_workers_per_gather=1
+      - -c
+      - checkpoint_completion_target=0.9
+      - -c
+      - log_min_duration_statement=500
+      - -c
+      - timezone=Asia/Kolkata
+    shm_size: 256m
+    networks: [backend]
     deploy:
       resources:
-        limits:
-          memory: 6g
+        limits: {memory: 2560m}
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-lms} -d ${POSTGRES_DB:-lms}']
       interval: 10s
@@ -164,24 +270,41 @@ services:
       retries: 10
 
   redis:
-    image: redis:7-alpine
+    image: redis:7.4.6-alpine
     restart: unless-stopped
-    command: ['redis-server', '--appendonly', 'yes']
+    logging: *logging
+    # noeviction: BullMQ's jobs must never be evicted to make room.
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD}
+      - --appendonly
+      - 'yes'
+      - --maxmemory
+      - 384mb
+      - --maxmemory-policy
+      - noeviction
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
     volumes:
       - redis-data:/data
+    networks: [backend]
+    deploy:
+      resources:
+        limits: {memory: 512m}
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 10s
       timeout: 5s
       retries: 10
 
-  # SeaweedFS, not MinIO — see DECISIONS.md D-19. The S3 identity file is
-  # written at start-up from the real credentials in .env, so no secret is
-  # ever committed. `$$VAR` is escaped so the container shell expands it,
-  # not compose.
+  # SeaweedFS, not MinIO (D-19). The S3 identity file is written at start-up
+  # from the real credentials, so no secret is ever committed. `$$VAR` is
+  # expanded by the container's shell, not by compose.
   storage:
     image: chrislusf/seaweedfs:4.57
     restart: unless-stopped
+    logging: *logging
     environment:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY}
       S3_SECRET_KEY: ${S3_SECRET_KEY}
@@ -197,21 +320,21 @@ services:
         exec weed server -dir=/data -s3 -s3.port=9000 -s3.config=/etc/seaweedfs/s3.json
     volumes:
       - storage-data:/data
+    networks: [backend]
+    deploy:
+      resources:
+        limits: {memory: 1g}
     healthcheck:
-      test: ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://localhost:9333/cluster/healthz']
+      test: ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:9333/cluster/healthz']
       interval: 10s
       timeout: 5s
       retries: 10
 
-  # Nightly pg_dump and a tar of the uploads, kept 30 days (spec §16, §19).
-  #
-  # A container on a loop rather than the host's cron: a VM that is rebuilt
-  # should not quietly lose its backups along with its crontab. It also takes
-  # the on-demand backups /sa/backups asks for, so one program is responsible
-  # for every backup this system has.
+  # Nightly pg_dump and a tar of the uploads (G3 replaces this with restic).
   backup:
-    image: postgres:16-alpine
+    image: postgres:16.11-alpine3.22
     restart: unless-stopped
+    logging: *logging
     environment:
       PGHOST: postgres
       PGUSER: ${POSTGRES_USER:-lms}
@@ -220,16 +343,29 @@ services:
       BACKUP_DIR: /backups
       UPLOADS_DIR: /uploads
       RETENTION_DAYS: '30'
-      BACKUP_AT: ${BACKUP_AT:-02:00}
+      BACKUP_AT: ${BACKUP_AT:-02:30}
       TZ: Asia/Kolkata
     entrypoint: ['/bin/sh', '/backup.sh']
     volumes:
       - ./backup.sh:/backup.sh:ro
       - backups:/backups
       - storage-data:/uploads:ro
+    networks: [backend, edge]
+    deploy:
+      resources:
+        limits: {memory: 512m}
+    healthcheck:
+      test: ['CMD-SHELL', 'pgrep -f backup.sh > /dev/null']
+      interval: 60s
+      timeout: 5s
+      retries: 3
     depends_on:
-      postgres:
-        condition: service_healthy
+      postgres: {condition: service_healthy}
+
+networks:
+  backend:
+    internal: true
+  edge: {}
 
 volumes:
   postgres-data:

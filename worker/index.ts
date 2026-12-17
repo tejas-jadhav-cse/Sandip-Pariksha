@@ -46,7 +46,12 @@ const CONCURRENCY: Partial<Record<QueueName, number>> = {
   [QUEUE.ROADMAP_INGEST]: 1,
 };
 
-const DEFAULT_CONCURRENCY = 4;
+/**
+ * Jobs per queue at once, except roadmap ingest (one Chromium at a time).
+ * WORKER_CONCURRENCY sets it; production uses 4: its jobs wait on the database, not the CPU
+ * (docs/deploy/tuning.md).
+ */
+const DEFAULT_CONCURRENCY = Math.max(1, Number(process.env.WORKER_CONCURRENCY) || 4);
 
 const workers = ALL_QUEUES.map((name: QueueName) => {
   const processor: Processor =

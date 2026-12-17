@@ -18,12 +18,12 @@ would close it; everything else was read and found to hold.
 | A02 | Cryptographic failures                     | OK, two low gaps            |
 | A03 | Injection                                  | OK                          |
 | A04 | Insecure design                            | Fixed in G1                 |
-| A05 | Security misconfiguration                  | Crash fixed; CSP is G2      |
+| A05 | Security misconfiguration                  | Fixed in G1 and G2          |
 | A06 | Vulnerable and outdated components         | OK, one low gap             |
 | A07 | Identification and authentication failures | Fixed in G1; two low gaps   |
 | A08 | Software and data integrity failures       | OK, accepted trade noted    |
 | A09 | Security logging and monitoring failures   | GAP (exports not audited)   |
-| A10 | Server-side request forgery                | Fixed in G1; network is G2  |
+| A10 | Server-side request forgery                | Fixed in G1 and G2          |
 
 ### A01 Broken access control
 
@@ -209,7 +209,12 @@ Gaps:
   wrap every handler and the middleware in `try`/`catch` (middleware calls
   `next(error)`), validate every payload with zod, decode the cookie inside a
   `try`, and log rather than exit on `unhandledRejection`.
-- **GAP (medium) — no Content-Security-Policy on the app's own origin.**
+- **FIXED in Phase 2 G2 (was GAP, medium) — no Content-Security-Policy on the app's own origin.**
+  `docker/Caddyfile` now sends one for the app: `'self'` for everything,
+  `'unsafe-inline'` only for scripts and styles (Next.js hydration data and
+  StyleX), frames only from the roadmap origin, `object-src 'none'`,
+  `base-uri 'self'`, `frame-ancestors 'none'`. A nonce-based policy would drop
+  `'unsafe-inline'` and is the next step if one is wanted. Original finding:
   Only the roadmap origin has one (`docker/Caddyfile:20-27` has none, and
   there is no `middleware.ts`). React's escaping is the only XSS defence. Fix:
   a nonce-based CSP from middleware, or at least `object-src 'none'`,
@@ -357,8 +362,9 @@ Gap:
   Fix: `context.route('**/*')` aborting everything that is not one of the
   bundle's own files, and put the worker on a Docker network that can reach
   only what it needs.
-  **Done:** the route block is in `renderRoadmap`; the restricted network
-  comes with `docker/compose.prod.yml` in Phase 2 G2.
+  **Done:** the route block is in `renderRoadmap` (G1), and in production the
+  worker is on the `backend` network, which is `internal: true` — no route
+  out of the VM at all (G2, `docker/compose.prod.yml`).
 
 ---
 

@@ -1,32 +1,68 @@
-# Production reverse proxy. Caddy obtains and renews the TLS certificate.
-# {$APP_DOMAIN} comes from the environment (docker/compose.prod.yml).
+# Production reverse proxy — Phase 2 §G2.3.
+#
+# Caddy obtains and renews certificates for both domains on its own, and
+# redirects every http:// request to https:// (automatic HTTPS). The domains
+# come from the environment (docker/compose.prod.yml, .env.production).
+
+{
+	email {$ACME_EMAIL}
+	# The admin API stays on the container's loopback; the health check uses it.
+	admin 127.0.0.1:2019
+	servers {
+		# Requests from the internet are not trusted to say who they are; the
+		# edge_headers snippet below sets X-Forwarded-For from the socket.
+		trusted_proxies static private_ranges
+	}
+}
 
 # What the app is allowed to believe about who is calling (SECURITY.md).
 #
-# X-Forwarded-For is REPLACED, never appended to: whatever a client sent is
-# thrown away and only the address Caddy actually accepted the connection from
-# survives. X-Edge-Token is stamped with the shared secret, which is how the
-# app tells a request that came through here from one that reached it directly.
-# Both are set with `header_up`, which overwrites, so neither can be forged.
+# X-Forwarded-For is REPLACED, never appended to: only the address Caddy
+# accepted the connection from survives. X-Edge-Token carries the shared
+# secret, which is how the app tells a request that came through here from one
+# that reached it directly. Both use `header_up`, which overwrites.
 (edge_headers) {
 	header_up X-Forwarded-For {remote_host}
 	header_up X-Edge-Token {$TRUSTED_PROXY_SECRET}
 }
 
+(common_headers) {
+	Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	X-Content-Type-Options "nosniff"
+	Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+	-Server
+	-X-Powered-By
+}
+
+# --- The app -------------------------------------------------------------------
 {$APP_DOMAIN} {
 	encode zstd gzip
 
-	# Security headers (spec §16).
-	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		X-Content-Type-Options "nosniff"
-		X-Frame-Options "DENY"
-		Referrer-Policy "same-origin"
-		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
-		-Server
+	# The largest legitimate upload is a question workbook with its image ZIP
+	# (25 MB + 100 MB). Anything bigger is refused here, before Node reads it.
+	request_body {
+		max_size 130MB
 	}
 
-	# Socket.IO for live exams. Caddy upgrades websockets automatically.
+	header {
+		import common_headers
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		# Content-Security-Policy for the app's own pages (SECURITY.md A05).
+		#   script/style 'unsafe-inline': Next.js inlines its hydration data and
+		#     Astryx/StyleX inline styles; no third-party script is ever loaded.
+		#   connect-src: the app itself, and the live-exam socket under /rt.
+		#   frame-src: the roadmap origin, the only thing the app frames.
+		#   img-src https: a logo may be an https URL (APP_LOGO_PATH).
+		#   worker-src blob: pdf.js runs its parser in a worker.
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' wss://{$APP_DOMAIN}; frame-src https://{$ROADMAP_DOMAIN}; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+	}
+
+	# Next.js fingerprints these; they never change under the same name.
+	@immutable path /_next/static/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+	# Socket.IO for live exams. Caddy upgrades websockets by itself.
 	handle /rt/* {
 		reverse_proxy realtime:4000 {
 			import edge_headers
@@ -38,41 +74,48 @@
 			import edge_headers
 		}
 	}
+
+	log {
+		output stdout
+		format json
+	}
 }
 
-# The roadmap origin (M10A §6).
+# --- The roadmap origin (M10A §6) ----------------------------------------------
 #
-# Uploaded roadmaps are somebody else's HTML and run their own scripts, so
-# they are served from a host of their own. Nothing of ours lives here: no
-# session cookie is ever sent to it, and the app frames it with
-# `sandbox="allow-scripts"` and nothing more.
+# Uploaded roadmaps are somebody else's HTML and run their own scripts, so they
+# are served from a host of their own. No session cookie is ever sent here, and
+# the app frames it with `sandbox="allow-scripts"` and nothing more. The
+# roadmap server sets its own CSP, framing and cache headers per file (H3);
+# Caddy adds only the transport ones and never overrides those.
 #
-# The access ticket is a path segment (`/r/<asset>/<rev>/<token>/…`), which is
-# the only way a page's relative asset URLs can carry it. That also means it
-# would otherwise be written into every log line, so it is masked here before
-# anything is written down. Needs Caddy 2.6+ for the regexp filter.
+# The access ticket is a path segment (`/r/<asset>/<rev>/<token>/…`), so it is
+# masked before anything is written to the log.
 {$ROADMAP_DOMAIN} {
 	encode zstd gzip
 
+	request_body {
+		max_size 1MB
+	}
+
+	header {
+		import common_headers
+		# The ticket is in the URL; nothing may hand it onward.
+		Referrer-Policy "no-referrer"
+	}
+
 	log {
+		output stdout
 		format filter {
-			wrap console
+			wrap json
 			fields {
 				request>uri regexp "(/r/[^/]+/[0-9]+/)[^/]+" "${1}<token>"
+				request>headers>Referer delete
 			}
 		}
 	}
 
-	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		X-Content-Type-Options "nosniff"
-		# The ticket is in the URL; nothing may hand it onward.
-		Referrer-Policy "no-referrer"
-		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
-		-Server
-	}
-
-	# No `edge_headers` import: this origin has no session, no user and no
-	# reason to be told who is calling.
+	# No `edge_headers`: this origin has no session, no user and no reason to
+	# be told who is calling.
 	reverse_proxy roadmaps:3101
 }

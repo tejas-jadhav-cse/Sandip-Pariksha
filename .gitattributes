@@ -1,2 +1,8 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Scripts and configs that run inside Linux containers or on the server must
+# keep LF even when checked out on Windows (Phase 2 G2).
+*.sh text eol=lf
+docker/Caddyfile text eol=lf
+docker/*.yml text eol=lf

@@ -2757,3 +2757,41 @@ accent and greys only.
 - **`/sa/years`, `/sa/rules`, `/sa/integrity`** are built small: create and
   close years (promotion is Phase 2), the four marking switches, and the
   default live-exam rules.
+
+## D-133 — Phase 2 G2: production build and deployment
+
+17 Dec 2026, Phase 2 brief §G2.
+
+- **Three images, pinned, multi-arch.** `web` (Next standalone, Alpine),
+  `node` (realtime and the roadmap origin, Alpine) and `worker` (Microsoft's
+  Playwright image — the only one with Chromium). Every base image is pinned
+  to an exact version and publishes amd64 and arm64; native packages are
+  installed for the platform the build runs on, so the same Dockerfiles build
+  on the Oracle Arm VM. pnpm is installed with npm, pinned, because the
+  Alpine image's corepack cannot run pnpm 12's package layout.
+- **The worker image is also the operations image**: migrations, `seed:prod`,
+  `admin:create` all run as `scripts/dc.sh run --rm worker …`. It has tsx and
+  the Prisma CLI; the web image has neither.
+- **Two networks.** `backend` is `internal: true`: no published port and no
+  route out of the VM. Postgres, Redis, SeaweedFS, the app, the worker and
+  the roadmap origin are only on it. `edge` is for Caddy and the backup
+  service. This is the Docker half of the SSRF fix (G1).
+- **The roadmap origin gets no database or Redis credentials**; it is given
+  syntactically valid addresses that resolve nowhere, because the shared env
+  schema parses them.
+- **Production refuses to start** on a placeholder (`change-me`,
+  `[LMS ADDRESS]`, the dev stack's secrets), a plain-http public address, a
+  roadmap origin on the app's host, `SEED_SAMPLE=true`, or a missing proxy
+  secret for web/realtime (`lib/env.ts`, `SERVICE_ROLE`). The web app checks
+  in `instrumentation.ts` at boot, not on the first request.
+- **CSP keeps `'unsafe-inline'` for scripts and styles.** Next's hydration
+  data and StyleX need it; a nonce needs middleware on every request. Every
+  other directive is `'self'` or narrower.
+- **Sized for 2 vCPU / 12 GB** with 9.5 GB of container limits;
+  docs/deploy/tuning.md explains each number.
+- **`deploy.sh` deploys tags only**, refuses during a live exam (lobby, live
+  or paused) unless `--force`, dumps the database before migrating, restarts
+  one service at a time and rolls every service back to `.deploy/current` on
+  the first unhealthy one. Migrations are not rolled back — they are
+  additive by rule — and the pre-deploy dump is printed for the rare case.
+  `pnpm audit` is advisory.

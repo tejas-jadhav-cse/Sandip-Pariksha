@@ -61,6 +61,8 @@ const schema = z.object({
   APP_VERSION: z.string().trim().optional(),
 
   TZ: z.string().default('Asia/Kolkata'),
+  /** Which process this is; decides what production insists on. */
+  SERVICE_ROLE: z.enum(['web', 'realtime', 'worker', 'roadmaps', 'cli']).default('web'),
   SEED_SAMPLE: z
     .enum(['true', 'false'])
     .default('false')
@@ -69,8 +71,85 @@ const schema = z.object({
 
 export type Env = z.infer<typeof schema>;
 
+/**
+ * Values that mean "nobody filled this in" (Phase 2 §G2.4). Matched
+ * case-insensitively anywhere in a value: the `[LMS ADDRESS]` placeholder,
+ * the `change-me` defaults, and the development stack's well-known secrets.
+ */
+const PLACEHOLDERS = [
+  '[lms address]',
+  '[app domain]',
+  'change-me',
+  'changeme',
+  'change_me',
+  'replace-me',
+  'dev-only',
+  'lms-dev-secret-key',
+  'minio12345',
+  'example.com',
+];
+
+/** Variables each production process cannot run without. */
+const REQUIRED_IN_PRODUCTION: Record<Env['SERVICE_ROLE'], (keyof Env)[]> = {
+  web: ['TRUSTED_PROXY_SECRET'],
+  realtime: ['TRUSTED_PROXY_SECRET'],
+  worker: [],
+  roadmaps: [],
+  cli: [],
+};
+
+/**
+ * What production refuses, beyond the shape checks: a placeholder left in,
+ * plain http for the public addresses, or a secret the process needs missing.
+ * Pure, so it is unit-tested (tests/unit/env.test.ts).
+ */
+export function productionProblems(env: Env): string[] {
+  const problems: string[] = [];
+
+  for (const [key, value] of Object.entries(env)) {
+    if (typeof value !== 'string') continue;
+    const lower = value.toLowerCase();
+    const found = PLACEHOLDERS.find((p) => lower.includes(p));
+    if (found) problems.push(`${key} still holds a placeholder ("${found}")`);
+  }
+
+  for (const key of ['APP_URL', 'ROADMAP_ORIGIN'] as const) {
+    if (!env[key].startsWith('https://')) problems.push(`${key} must be an https:// address`);
+  }
+  if (!/^wss:\/\//.test(env.REALTIME_URL)) problems.push('REALTIME_URL must be a wss:// address');
+  const appHost = hostOf(env.APP_URL);
+  const roadmapHost = hostOf(env.ROADMAP_ORIGIN);
+  if (!appHost) problems.push('APP_URL is not a valid address');
+  if (!roadmapHost) problems.push('ROADMAP_ORIGIN is not a valid address');
+  if (appHost && appHost === roadmapHost) {
+    problems.push('ROADMAP_ORIGIN must be a different host from APP_URL (it is the sandbox)');
+  }
+  if (env.S3_SECRET_KEY.length < 16) problems.push('S3_SECRET_KEY must be at least 16 characters');
+  if (env.SEED_SAMPLE) problems.push('SEED_SAMPLE must not be true in production');
+
+  for (const key of REQUIRED_IN_PRODUCTION[env.SERVICE_ROLE]) {
+    if (!env[key]) problems.push(`${key} is required for the ${env.SERVICE_ROLE} service`);
+  }
+
+  return problems;
+}
+
+function hostOf(value: string): string | null {
+  try {
+    return new URL(value).host;
+  } catch {
+    return null;
+  }
+}
+
 let cached: Env | undefined;
 
+/**
+ * The validated environment. Throws — and so stops the process at boot — on
+ * anything missing or malformed, and in production on anything left as a
+ * placeholder. The web app calls it from instrumentation.ts at start-up; the
+ * realtime server, worker and roadmap origin call it on their first line.
+ */
 export function getEnv(): Env {
   if (cached) return cached;
 
@@ -79,7 +158,16 @@ export function getEnv(): Env {
     const issues = parsed.error.issues
       .map((i) => `  - ${i.path.join('.') || '(root)'}: ${i.message}`)
       .join('\n');
-    throw new Error(`Invalid environment configuration:\n${issues}\n\nSee .env.example.`);
+    throw new Error(`Invalid environment configuration:\n${issues}\n\nSee .env.production.example.`);
+  }
+
+  if (parsed.data.NODE_ENV === 'production') {
+    const problems = productionProblems(parsed.data);
+    if (problems.length > 0) {
+      throw new Error(
+        `Refusing to start (${parsed.data.SERVICE_ROLE}):\n${problems.map((p) => `  - ${p}`).join('\n')}\n\nSee .env.production.example.`,
+      );
+    }
   }
 
   cached = parsed.data;

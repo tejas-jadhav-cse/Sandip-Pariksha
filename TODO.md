@@ -78,19 +78,24 @@ Launch and exams:
 
 Security, low (full detail in SECURITY.md):
 
-- **No Content-Security-Policy on the app origin** — G2.3 adds it in Caddy.
-- **No request-size limit; the roadmaps container receives every secret** —
-  both are `docker/compose.prod.yml` / Caddyfile work in G2.
-- **Zip bombs in faculty uploads** — faculty-only, and the worker's memory
-  limit (G2) caps the damage.
+- [x] ~~No CSP, no request-size limit, the roadmap origin holding every
+  secret, Redis without a password, the worker's browser able to reach the
+  internet~~ — closed in G2 (D-133): Caddy CSP and `request_body` limits;
+  the roadmap origin gets no database or Redis credentials; Redis has a
+  password; every service but Caddy and the backup sits on an internal
+  network with no route out.
+- **Zip bombs in faculty uploads** — faculty-only, and the container memory
+  limits (docs/deploy/tuning.md) cap the damage to a restart.
 - **TOTP secret in plain text; a code replayable in its 90 s window** — the
-  database is not reachable from outside (G2.2).
-- **Issued passwords in Redis for 15 minutes** — Redis gets a password and
-  no public port in G2.2.
+  database has no published port and is on an internal network.
+- **Issued passwords in Redis for 15 minutes** — Redis is password-protected
+  and unreachable from outside the VM.
 - **Exports write no audit row; route handlers ignore
   `mustChangePassword`; a socket outlives its session** — none exposes data
   to a person who should not have it; G4's logging pass picks up the first.
-- **Nothing runs `pnpm audit`** — G2's deploy script runs it.
+- **`pnpm audit` is advisory** — `deploy.sh` prints it on every deploy
+  but does not stop one; a high advisory in a dependency the app does not
+  reach should not block an exam-week fix.
 
 Product, after launch:
 

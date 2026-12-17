@@ -1,35 +1,43 @@
 # syntax=docker/dockerfile:1
-# Shared image for the two long-running Node processes: the Socket.IO realtime
-# server and the BullMQ worker. They differ only in their command, which
-# docker compose supplies (see DECISIONS.md D-05).
+# The realtime server (Socket.IO) and the roadmap origin — Phase 2 §G2.1.
+# They differ only in their command and health check, which compose supplies
+# (DECISIONS.md D-05). No browser here: that is the worker's image alone.
+#
+# Multi-arch (amd64 + arm64): see the note in Dockerfile.web.
+ARG NODE_IMAGE=node:22.21.1-alpine3.22
 
-FROM node:22-alpine AS base
-# openssl: the Prisma query engine links against it on Alpine.
-RUN apk add --no-cache openssl && corepack enable
+FROM ${NODE_IMAGE} AS base
+RUN apk add --no-cache openssl libc6-compat && npm install -g pnpm@12.26.0 --no-fund --no-audit --loglevel=error
 WORKDIR /app
 
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
 COPY prisma ./prisma
 RUN pnpm exec prisma generate
+# Neither service needs a dev dependency at run time (tsx is a dependency:
+# it is how they run). Pruning keeps the generated Prisma client.
+RUN pnpm prune --prod --config.ignore-scripts=true
 
-FROM base AS runner
+FROM ${NODE_IMAGE} AS runner
+RUN apk add --no-cache openssl libc6-compat
+WORKDIR /app
 ENV NODE_ENV=production
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION}
 RUN addgroup -g 1001 -S nodejs && adduser -S -u 1001 -G nodejs app
 
 COPY --from=deps --chown=app:nodejs /app/node_modules ./node_modules
-COPY --chown=app:nodejs package.json ./
+COPY --chown=app:nodejs package.json tsconfig.json ./
 COPY --chown=app:nodejs lib ./lib
 COPY --chown=app:nodejs realtime ./realtime
-COPY --chown=app:nodejs worker ./worker
+COPY --chown=app:nodejs roadmaps ./roadmaps
 COPY --chown=app:nodejs prisma ./prisma
-# Operational scripts: migrations, seed, the post-deploy blueprint check.
-COPY --chown=app:nodejs scripts ./scripts
 
 USER app
-EXPOSE 4000
+EXPOSE 4000 3101
 
 # Overridden per service in compose. tsx is invoked directly: pnpm is absent
-# from the runtime image and corepack cannot write to the app user's home.
-CMD ["node_modules/.bin/tsx", "worker/index.ts"]
+# from the runtime image.
+CMD ["node_modules/.bin/tsx", "realtime/server.ts"]

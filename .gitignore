@@ -60,3 +60,10 @@ Thumbs.db
 .rt-roadmaps.log
 .shots/
 design/polish/
+
+# production (Phase 2 G2): never commit real environment or deploy state
+.env.production
+docker/.env
+.deploy/
+docker/branding/*
+!docker/branding/.gitkeep
