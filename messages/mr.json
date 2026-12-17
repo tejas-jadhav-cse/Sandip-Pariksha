@@ -119,7 +119,8 @@
       "analytics": "विश्लेषण",
       "structure": "रचना",
       "roadmaps": "रोडमॅप",
-      "papers": "प्रश्नपत्रिका"
+      "papers": "प्रश्नपत्रिका",
+      "flags": "इंटिग्रिटी नोंदी"
     },
     "superAdmin": {
       "overview": "आढावा",
@@ -1452,7 +1453,13 @@
       "live": "लाइव्ह",
       "custom": "कस्टम",
       "practice": "सराव"
-    }
+    },
+    "eyebrow": "बॅच आढावा",
+    "heroNote": "या बॅचने दिलेल्या सर्व पेपरमधील सरासरी गुण",
+    "kpiStudents": "विद्यार्थी",
+    "kpiScored": "गुण मिळालेले",
+    "kpiInactive": "7 दिवस निष्क्रिय",
+    "kpiPapers": "दिलेले पेपर"
   },
   "flags": {
     "title": "नोंदी",

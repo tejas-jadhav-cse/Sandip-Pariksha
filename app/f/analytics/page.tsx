@@ -35,6 +35,8 @@ export default async function BatchAnalyticsPage({
     at ? format.dateTime(at, {day: 'numeric', month: 'short'}) : '—';
 
   const view: BatchAnalyticsView = {
+    students: data?.batch?.students ?? 0,
+    averageValue: data?.average ?? null,
     batches,
     selectedId,
     batchName: data?.batch?.name ?? null,
@@ -76,6 +78,8 @@ export default async function BatchAnalyticsPage({
         average:
           paper.average === null ? '—' : format.number(paper.average, {maximumFractionDigits: 0}),
         totalMarks: paper.totalMarks,
+        fraction:
+          paper.average === null || paper.totalMarks <= 0 ? null : paper.average / paper.totalMarks,
       })) ?? [],
   };
 

@@ -2708,3 +2708,13 @@ Owner request, 16 Dec 2026: faculty need Delete on every Class, Course,
 Subject and Chapter, including the seeded ones. D-124's "only what they
 created" rule is dropped; the school check, the blockers (enrolled students,
 results, live exams, shared papers) and the typed confirmation all stay.
+
+## D-131 — Integrity flags back in the faculty menu; batch analytics redesigned
+
+Owner request, 16 Dec 2026. **Integrity flags** returns to the faculty
+sidebar after Analytics (reverses that part of D-129). **Batch analytics**
+gets a summary card with the batch average on a ring, four KPI tiles
+(students, with a score, inactive, papers), the score distribution, Top
+and Bottom ten with rank numbers, and a per-paper average bar. Kept
+minimal and neutral at the owner's request: no status colours,
+accent and greys only.

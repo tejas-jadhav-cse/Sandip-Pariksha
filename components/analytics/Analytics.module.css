@@ -520,3 +520,110 @@
     gap: var(--spacing-2);
   }
 }
+
+/* --- Batch analytics (D-131): minimal, neutral ----------------------------- */
+
+.batchHero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-6);
+  flex-wrap: wrap;
+}
+
+.batchHeroTitle {
+  font-size: var(--font-size-2xl);
+  line-height: 32px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.heroRing {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.heroRingValue {
+  position: absolute;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tintTile {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+  border-radius: var(--radius-container);
+  border: 1px solid var(--color-border);
+  background: var(--color-background-card);
+}
+
+.tintIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-element);
+  background: var(--color-neutral);
+  color: var(--color-text-secondary);
+  flex: none;
+}
+
+.cardBand {
+  padding: var(--spacing-4) var(--spacing-4) 0;
+}
+
+.rankRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.rankRow:last-child {
+  border-bottom: none;
+}
+
+.rankNo {
+  width: 20px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  flex: none;
+}
+
+.rankName {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text-primary);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rankName:hover {
+  text-decoration: underline;
+}
+
+.avgCell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  min-width: 140px;
+}
+
+.avgTrack {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-background-gray);
+  overflow: hidden;
+}
+
+.avgFill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}

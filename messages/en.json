@@ -119,7 +119,8 @@
       "analytics": "Analytics",
       "structure": "Structure",
       "roadmaps": "Roadmaps",
-      "papers": "Papers"
+      "papers": "Papers",
+      "flags": "Integrity flags"
     },
     "superAdmin": {
       "overview": "Overview",
@@ -1452,7 +1453,13 @@
       "live": "Live",
       "custom": "Custom",
       "practice": "Practice"
-    }
+    },
+    "eyebrow": "BATCH OVERVIEW",
+    "heroNote": "Average score across every paper this batch has sat",
+    "kpiStudents": "Students",
+    "kpiScored": "With a score",
+    "kpiInactive": "Inactive 7 days",
+    "kpiPapers": "Papers sat"
   },
   "flags": {
     "title": "Integrity flags",
