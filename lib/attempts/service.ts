@@ -1,4 +1,4 @@
-import {AttemptStatus, PaperKind, PubStatus, SubmitReason} from '@prisma/client';
+import {AttemptStatus, LiveState, PaperKind, PubStatus, SubmitReason} from '@prisma/client';
 import type {CurrentUser} from '../auth/current-user';
 import type {SectionCode} from '../engine/blueprint';
 import {type ShortCell, generateCustomMock, generateFullMock} from '../engine/paper';
@@ -23,6 +23,7 @@ import {
 // browser's practice checker uses (v2 §4).
 export {toCanonicalAnswer};
 export type {AnswerInput, CorrectAnswerView, DisplayAnswer};
+import {liveRules} from '../live/service';
 import {prisma} from '../prisma';
 import type {QuestionTypeCode} from '../questions/definition';
 import {scoringRules} from '../scoring';
@@ -112,6 +113,39 @@ export function examSettings(value: unknown): ExamPaperSettings {
     // A generated practice mock releases its answers; a faculty-built paper
     // waits for the teacher to release them (spec §12.3, M9).
     showAnswersAfter: raw.showAnswersAfter !== false,
+  };
+}
+
+/**
+ * The settings an attempt is actually held to.
+ *
+ * For a live exam the exam's own rules win over the paper's (OWASP review,
+ * 17 Dec 2026, D-132): the paper may be a model or PYQ paper picked from the
+ * bank, whose settings say "no integrity, answers on submit" because it is
+ * also sat at home. In the hall:
+ *   - integrity is always on, with the teacher's warning limit and
+ *     auto-submit choice from `LiveExam.rules`;
+ *   - answers are shown only once the whole exam has ENDED and the teacher
+ *     chose to release them — never while classmates are still writing.
+ */
+export async function attemptSettings(
+  attempt: {liveExamId: string | null},
+  paper: {settings: unknown},
+): Promise<ExamPaperSettings> {
+  const base = examSettings(paper.settings);
+  if (!attempt.liveExamId) return base;
+
+  const exam = await prisma.liveExam.findUnique({
+    where: {id: attempt.liveExamId},
+    select: {rules: true, state: true},
+  });
+  const rules = liveRules(exam?.rules);
+  return {
+    ...base,
+    integrity: true,
+    warningLimit: rules.warningLimit,
+    autoSubmitOnLimit: rules.autoSubmitOnLimit,
+    showAnswersAfter: rules.releaseAnswers && exam?.state === LiveState.ENDED,
   };
 }
 
@@ -409,7 +443,8 @@ export async function practiceView(
   const {attempt, paper, items, questions, settings} = loaded;
 
   const released =
-    attempt.status === AttemptStatus.SUBMITTED && examSettings(paper.settings).showAnswersAfter;
+    attempt.status === AttemptStatus.SUBMITTED &&
+    (await attemptSettings(attempt, paper)).showAnswersAfter;
 
   const responses = await responsesOf(attempt);
 

@@ -24,7 +24,7 @@ import type {QuestionTypeCode} from '../questions/definition';
 import {
   type DisplayAnswer,
   type ExamPaperSettings,
-  examSettings,
+  attemptSettings,
   finishAttempt,
   loadAttemptFor,
   toCanonicalAnswer,
@@ -185,10 +185,7 @@ export async function examView(user: CurrentUser, attemptId: string): Promise<Ex
   // A live exam is monitored, whatever the paper's own settings say. The
   // paper may have been picked rather than uploaded, and a hall with an
   // invigilator in it is the one place integrity is not optional (spec §11).
-  const settings = {
-    ...examSettings(paper.settings),
-    ...(attempt.liveExamId ? {integrity: true} : {}),
-  };
+  const settings = await attemptSettings(attempt, paper);
 
   const [responses, warnings] = await Promise.all([
     responsesOf(attempt),
@@ -464,7 +461,7 @@ export async function recordIntegrityEvent(
   if (!loaded) return null;
 
   const {attempt, paper} = loaded;
-  const settings = examSettings(paper.settings);
+  const settings = await attemptSettings(attempt, paper);
   const countsAsWarning = settings.integrity && WARNING_EVENTS.includes(input.type);
 
   await prisma.integrityEvent.create({
@@ -662,7 +659,7 @@ export async function examResult(
   const manualPossible = Math.max(0, paper.totalMarks - autoPossible);
 
   const finishedAt = attempt.submittedAt ?? new Date();
-  const settings = examSettings(paper.settings);
+  const settings = await attemptSettings(attempt, paper);
 
   return {
     attemptId: attempt.id,

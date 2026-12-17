@@ -145,6 +145,19 @@ export async function renderRoadmap(
   });
   const page: Page = await context.newPage();
 
+  // The uploaded HTML runs here, inside the worker's network. It may load
+  // its own files and inline data, and nothing else: no other file on the
+  // worker's disk, no Postgres or Redis by name, no cloud metadata address
+  // (OWASP review, A10 SSRF). The `request` listener below still sees an
+  // outside request before it is refused, so the teacher is still told.
+  await context.route('**/*', (route) => {
+    const url = route.request().url();
+    if (isOwnResource(entryUrl, url, root) || /^(data|blob):/i.test(url)) {
+      return route.continue();
+    }
+    return route.abort('blockedbyclient');
+  });
+
   const missingAtRender = new Set<string>();
   const outside = new Set<string>();
 

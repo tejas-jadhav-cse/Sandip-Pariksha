@@ -38,7 +38,9 @@ const signInSchema = z.object({
 /** Only ever follow a same-site path, never an absolute URL from the form. */
 function safeNext(next: string | undefined, fallback: string): string {
   if (!next) return fallback;
-  if (!next.startsWith('/') || next.startsWith('//')) return fallback;
+  // "/\evil.com" is "//evil.com" to a browser, which treats a backslash as
+  // a slash (OWASP review, A01).
+  if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return fallback;
   return next;
 }
 

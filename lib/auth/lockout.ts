@@ -46,14 +46,21 @@ export async function recordFailedLogin(
   const limit = await getSetting('security.loginAttemptsBeforeLock');
   const minutes = await getSetting('security.loginLockMinutes');
 
-  const failed = user.failedLogins + 1;
-  const shouldLock = failed >= limit;
-  const lockedUntil = shouldLock ? new Date(Date.now() + minutes * 60_000) : user.lockedUntil;
-
-  await prisma.user.update({
+  // An atomic increment, not `user.failedLogins + 1`: guesses sent at the
+  // same moment each read the same stale count, and a burst of them got far
+  // more than `limit` tries (OWASP review, A07).
+  const {failedLogins: failed} = await prisma.user.update({
     where: {id: user.id},
-    data: {failedLogins: failed, lockedUntil},
+    data: {failedLogins: {increment: 1}},
+    select: {failedLogins: true},
   });
+  const shouldLock = failed >= limit;
+  if (shouldLock) {
+    await prisma.user.update({
+      where: {id: user.id},
+      data: {lockedUntil: new Date(Date.now() + minutes * 60_000)},
+    });
+  }
 
   return {
     isLocked: shouldLock,

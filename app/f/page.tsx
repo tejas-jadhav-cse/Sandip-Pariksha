@@ -1,6 +1,6 @@
 import {getFormatter, getTranslations} from 'next-intl/server';
 import {prisma} from '@/lib/prisma';
-import {requireUser} from '@/lib/auth/current-user';
+import {requireAction} from '@/lib/auth/current-user';
 import {facultyDashboard} from '@/lib/analytics/faculty';
 import {
   FacultyDashboardScreen,
@@ -18,7 +18,8 @@ import {
 export const dynamic = 'force-dynamic';
 
 export default async function FacultyDashboardPage() {
-  const user = await requireUser('/f');
+  // The layout checks the area; the page checks the action (OWASP review, A01).
+  const user = await requireAction('analytics.viewAll');
   const t = await getTranslations('faculty');
   const format = await getFormatter();
 

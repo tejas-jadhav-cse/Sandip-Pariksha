@@ -127,7 +127,16 @@ export async function readSessionFromCookieHeader(header: string | undefined) {
     .find((part) => part.startsWith(`${SESSION_COOKIE}=`))
     ?.slice(SESSION_COOKIE.length + 1);
 
-  return token ? sessionForToken(decodeURIComponent(token)) : null;
+  if (!token) return null;
+  // A malformed escape ("%") would throw here, and in the realtime server's
+  // connection middleware a throw is a crash (OWASP review, A04).
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(token);
+  } catch {
+    return null;
+  }
+  return sessionForToken(decoded);
 }
 
 /** The session row for the current request, or null. Expired rows are swept. */

@@ -1,5 +1,5 @@
 import {createServer} from 'node:http';
-import type {IntegrityType} from '@prisma/client';
+import {IntegrityType} from '@prisma/client';
 import {Server, type Socket} from 'socket.io';
 import {createAdapter} from '@socket.io/redis-adapter';
 import {loadDotEnv} from '../lib/load-dotenv';
@@ -115,6 +115,8 @@ interface SocketUser {
 interface LiveSocket extends Socket {
   data: {
     user?: SocketUser;
+    /** The browser session this socket came from: one device per student. */
+    sessionId?: string;
     liveExamId?: string;
     /** Set for a student, so a disconnect knows whose paper to mark. */
     studentOf?: string;
@@ -123,12 +125,15 @@ interface LiveSocket extends Socket {
 
 live.use((socket, next) => {
   void (async () => {
-    const session = await readSessionFromCookieHeader(socket.handshake.headers.cookie);
+    const session = await readSessionFromCookieHeader(socket.handshake.headers.cookie).catch(
+      () => null,
+    );
     if (!session || session.user.deletedAt || session.user.status === 'BLOCKED') {
       next(new Error('unauthenticated'));
       return;
     }
 
+    (socket as LiveSocket).data.sessionId = session.id;
     (socket as LiveSocket).data.user = {
       id: session.user.id,
       role: session.user.role,
@@ -157,6 +162,11 @@ live.on('connection', (raw) => {
       await openLobby(context);
       const fresh = (await liveContext(context.id))!;
 
+      if (!(await claimSeat(socket, fresh.id))) {
+        ack?.({ok: false, reason: 'second-login'});
+        return;
+      }
+
       const result = await joinLobby(fresh, {
         userId: user.id,
         device: payload.device ?? {ua: '', screen: ''},
@@ -182,6 +192,11 @@ live.on('connection', (raw) => {
       const context = await liveContext(payload?.liveExamId ?? '');
       if (!context) {
         ack?.({ok: false, reason: 'not-found'});
+        return;
+      }
+
+      if (!(await claimSeat(socket, context.id))) {
+        ack?.({ok: false, reason: 'second-login'});
         return;
       }
 
@@ -231,6 +246,9 @@ live.on('connection', (raw) => {
     void (async () => {
       const liveExamId = socket.data.studentOf;
       if (!liveExamId || !payload?.type) return;
+      // Only the event types the schema knows; anything else is a crafted
+      // payload, not a browser event (OWASP review, A04).
+      if (!Object.values(IntegrityType).includes(payload.type as IntegrityType)) return;
 
       const attempt = await prisma.attempt.findFirst({
         where: {liveExamId, userId: user.id},
@@ -479,6 +497,10 @@ live.on('connection', (raw) => {
       const liveExamId = socket.data.studentOf;
       if (!liveExamId) return;
 
+      // A reload or a reconnect from the same browser replaces this socket
+      // (claimSeat); the student is still here on the new one.
+      if (await otherSocketsOf(liveExamId, user.id, socket.id).then((s) => s.length > 0)) return;
+
       // Their paper and their clock carry on without them (spec §15).
       await markDisconnected(liveExamId, user.id);
       await broadcastAttendance(liveExamId);
@@ -486,6 +508,48 @@ live.on('connection', (raw) => {
     })();
   });
 });
+
+/** This student's other sockets in the exam room, on any instance. */
+async function otherSocketsOf(liveExamId: string, userId: string, exceptId: string) {
+  const sockets = await live.in(examRoom(liveExamId)).fetchSockets();
+  return sockets.filter(
+    (other) => other.id !== exceptId && (other.data as LiveSocket['data']).user?.id === userId,
+  );
+}
+
+/**
+ * One student, one device (spec §11 SECOND_LOGIN, OWASP review A07).
+ *
+ * The same browser session coming back — a reload, a reconnect after the
+ * network dropped — takes the seat over, and its stale socket is closed. A
+ * different session (a friend signed in on another PC) is refused, logged,
+ * and shown to the teacher as an integrity event on the student's paper.
+ */
+async function claimSeat(socket: LiveSocket, liveExamId: string): Promise<boolean> {
+  const user = socket.data.user!;
+  const others = await otherSocketsOf(liveExamId, user.id, socket.id);
+  const elsewhere = others.filter(
+    (other) => (other.data as LiveSocket['data']).sessionId !== socket.data.sessionId,
+  );
+
+  if (elsewhere.length > 0) {
+    logger.warn('realtime.second_login', {userId: user.id, liveExamId});
+    const attempt = await prisma.attempt.findFirst({
+      where: {liveExamId, userId: user.id},
+      select: {id: true},
+    });
+    if (attempt) {
+      await recordIntegrityEvent({id: user.id}, attempt.id, {
+        type: IntegrityType.SECOND_LOGIN,
+        meta: {ua: String(socket.handshake.headers['user-agent'] ?? '').slice(0, 200)},
+      });
+    }
+    return false;
+  }
+
+  for (const stale of others) stale.disconnect(true);
+  return true;
+}
 
 /** When a pause started, so resuming can give the time back. */
 const pausedAt = new Map<string, number>();
@@ -585,6 +649,16 @@ async function shutdown(signal: string): Promise<void> {
   await Promise.allSettled([pubClient.quit(), subClient.quit()]);
   process.exit(0);
 }
+
+// Every socket handler is an async function fired with `void`. One that
+// throws — a bad payload, a database blip — must cost that one event, not
+// the server every student in the exam is connected to. Without a handler,
+// Node 22 exits on an unhandled rejection.
+process.on('unhandledRejection', (reason: unknown) => {
+  logger.error('realtime.unhandled_rejection', {
+    error: reason instanceof Error ? reason.message : String(reason),
+  });
+});
 
 process.on('SIGTERM', () => void shutdown('SIGTERM'));
 process.on('SIGINT', () => void shutdown('SIGINT'));
