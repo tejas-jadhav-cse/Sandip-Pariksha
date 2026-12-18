@@ -277,29 +277,6 @@
   margin-top: 6px;
 }
 
-/* --- Join a live exam (v2 §5) ------------------------------------------- */
-
-.joinPage {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: var(--spacing-8);
-  align-items: start;
-  max-width: 1200px;
-}
-
-.codeInput {
-  flex: 1 1 260px;
-  font-family: var(--font-family-mono, monospace);
-  letter-spacing: 0.04em;
-}
-
-@media (max-width: 900px) {
-  .joinPage {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--spacing-5);
-  }
-}
-
 /* --- Live exam instructions (v2 §5) -------------------------------------- */
 
 .instructions {

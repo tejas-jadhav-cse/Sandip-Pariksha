@@ -59,7 +59,7 @@ test.use({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true});
 async function openChapterOne(page: Page) {
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
-  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
+  await page.getByRole('heading', {name: 'Advanced Web Designing', level: 3}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
   await expect(page.getByTestId('roadmap-stage')).toBeVisible();
 }

@@ -59,6 +59,22 @@ each with one line on why it can wait. Nothing is silently skipped.
 
 ## Can wait — and why
 
+UI (D-137, Astryx templates):
+
+- **Faculty, super-admin and sign-in pages are not on the page frame yet.**
+  The student area is; the others follow in that order, with `BackButton`
+  replaced by `BackLink` as each faculty screen moves.
+- **Dev-mode hydration warning on student Home and Result.** On some loads
+  React generates a different id for a `ProgressBar` label on the server and
+  in the browser. Both the label and its `aria-labelledby` keep the server's
+  id, so the name still works; faculty pages and the other student pages are
+  clean, and pinning the frame's media query or wrapping the bar did not
+  change it. Check against a production build (`next build` preloads the
+  client chunks a dev load fetches during hydration) before chasing further.
+- **The sidebar does not collapse.** The left-sidebar template's collapse
+  button clipped our footer (name, PRN, language, sign out), which has no
+  icon form yet.
+
 Launch and exams:
 
 - **Every autosave reads the whole paper.** 53 ms p95 at 100 students (D-66);

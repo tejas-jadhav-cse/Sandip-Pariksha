@@ -1,17 +1,18 @@
 'use client';
 
 import {useCallback, useEffect, useMemo, useRef, useState, useTransition} from 'react';
-import Link from 'next/link';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
+import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
+import {Divider} from '@astryxdesign/core/Divider';
 import {Heading} from '@astryxdesign/core/Heading';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {ProgressBar} from '@astryxdesign/core/ProgressBar';
+import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {type AnswerInput, type KeyedQuestion, checkShown} from '@/lib/engine/check';
 import type {ScoringRules} from '@/lib/engine/score';
 import type {ViewQuestion} from '@/lib/engine/view';
-import styles from './Practice.module.css';
 import {QuestionCard} from './QuestionCard';
 import type {Draft, RunnerQuestion, RunnerResult} from './types';
 
@@ -24,10 +25,14 @@ import type {Draft, RunnerQuestion, RunnerResult} from './types';
  * practice", the last question, or the tab closing) the answers not yet sent
  * are posted — by `navigator.sendBeacon` if the page is going away — keyed by
  * a session id made here, so every part adds to one session.
+ *
+ * Laid out as the Astryx form-wizard template's step (D-137): the page frame
+ * holds the title, then a progress track, one question with no card around
+ * it, and the actions under a divider — leaving on the left, going on to the
+ * right.
  */
 
 export interface SessionRunnerProps {
-  title: string;
   kind: 'CHAPTER' | 'CONCEPT' | 'TYPE';
   chapterId: string | null;
   conceptId: string | null;
@@ -157,35 +162,45 @@ export function SessionRunner(props: SessionRunnerProps) {
 
   if (finished) {
     return (
-      <Stack gap={4} className={styles.runner}>
-        <Heading level={2}>{t('sessionDone')}</Heading>
-        <HStack gap={3} wrap="wrap">
-          <Badge variant="neutral" label={t('sessionAttempted', {count: finished.attempted})} />
-          <Badge variant="success" label={t('sessionCorrect', {count: finished.correct})} />
-          {finished.wrong > 0 ? (
-            <Badge variant="error" label={t('sessionWrong', {count: finished.wrong})} />
+      <VStack gap={6}>
+        <VStack gap={4}>
+          <VStack gap={1}>
+            <Heading level={2}>{t('sessionDone')}</Heading>
+            <Text color="secondary">
+              {finished.attempted === 0
+                ? t('sessionNothing')
+                : finished.wrong > 0
+                  ? t('sessionWrongNote', {count: finished.wrong})
+                  : t('sessionAllRight')}
+            </Text>
+          </VStack>
+          {finished.attempted > 0 ? (
+            <ProgressBar
+              label={t('finishedScore', {marks: finished.marks, total: finished.possible})}
+              value={finished.marks}
+              max={finished.possible}
+              variant={finished.wrong > 0 ? 'accent' : 'success'}
+            />
           ) : null}
-        </HStack>
-        <Text size="lg" weight="semibold">
-          {t('finishedScore', {marks: finished.marks, total: finished.possible})}
-        </Text>
-        <Text color="secondary">
-          {finished.attempted === 0
-            ? t('sessionNothing')
-            : finished.wrong > 0
-              ? t('sessionWrongNote', {count: finished.wrong})
-              : t('sessionAllRight')}
-        </Text>
+          <HStack gap={2} wrap="wrap">
+            <Badge variant="neutral" label={t('sessionAttempted', {count: finished.attempted})} />
+            <Badge variant="success" label={t('sessionCorrect', {count: finished.correct})} />
+            {finished.wrong > 0 ? (
+              <Badge variant="error" label={t('sessionWrong', {count: finished.wrong})} />
+            ) : null}
+          </HStack>
+        </VStack>
+
         {saveState === 'failed' ? (
-          <Text color="secondary" type="supporting">
-            {t('sessionSaveFailed')}
-          </Text>
+          <Banner status="warning" collapsible={false} title={t('sessionSaveFailed')} />
         ) : null}
-        <HStack gap={2} wrap="wrap">
-          <Button as={Link} href={props.againHref} variant="primary" label={t('again')} />
-          <Button as={Link} href="/s/practice" variant="secondary" label={t('backToPractice')} />
+
+        <Divider />
+        <HStack gap={2} hAlign="end" wrap="wrap">
+          <Button href="/s/practice" variant="secondary" label={t('backToPractice')} />
+          <Button href={props.againHref} variant="primary" label={t('again')} />
         </HStack>
-      </Stack>
+      </VStack>
     );
   }
 
@@ -215,60 +230,50 @@ export function SessionRunner(props: SessionRunnerProps) {
   };
 
   return (
-    <Stack gap={3} className={styles.runner}>
-      <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
-        <Heading level={2}>{props.title}</Heading>
-        <Text color="secondary" type="supporting">
-          {t('questionOf', {
-            number: index + 1,
-            count: questions.length,
-            section: question.section,
-          })}
-        </Text>
-      </HStack>
-
-      <HStack gap={1} className={styles.progressTrack}>
-        {questions.map((entry, at) => (
-          <Stack
-            key={entry.questionId}
-            as="span"
-            className={`${styles.progressStep} ${
-              entry.result !== null || at < index ? styles.progressDone : ''
-            }`}
-          />
-        ))}
-      </HStack>
+    <VStack gap={6}>
+      {/* Where the student is: the bar's own label is the "Question 3 of 20"
+          line, so the count is said once and the bar is named by it. */}
+      <ProgressBar
+        label={t('questionOf', {
+          number: index + 1,
+          count: questions.length,
+          section: question.section,
+        })}
+        value={index + (hasAnswer ? 1 : 0)}
+        max={questions.length}
+      />
 
       <QuestionCard question={question} draft={draft} onDraft={setDraft} isBusy={false} />
 
-      <HStack gap={2} vAlign="center" hAlign="between" wrap="wrap">
-        <HStack gap={2} vAlign="center" wrap="wrap">
-          <Badge
-            variant={answered.length > 0 ? 'success' : 'neutral'}
-            label={t('sessionScore', {
-              correct: answered.filter((e) => e.result?.isCorrect).length,
-              count: answered.length,
-            })}
-          />
-          <Button variant="secondary" size="sm" label={t('endPractice')} onClick={end} />
+      <VStack gap={4}>
+        <Divider />
+        <HStack gap={3} vAlign="center" wrap="wrap">
+          <Button variant="secondary" label={t('endPractice')} onClick={end} />
+          <StackItem size="fill">
+            <Text type="supporting" color="secondary">
+              {t('sessionScore', {
+                correct: answered.filter((e) => e.result?.isCorrect).length,
+                count: answered.length,
+              })}
+            </Text>
+          </StackItem>
+          {hasAnswer ? (
+            <Button
+              variant="primary"
+              label={isLast ? t('finish') : t('nextQuestion')}
+              onClick={isLast ? end : () => setIndex(index + 1)}
+            />
+          ) : (
+            <Button
+              variant="primary"
+              label={t('checkAnswer')}
+              onClick={check}
+              isDisabled={!isAnswered(draft)}
+            />
+          )}
         </HStack>
-
-        {hasAnswer ? (
-          <Button
-            variant="primary"
-            label={isLast ? t('finish') : t('nextQuestion')}
-            onClick={isLast ? end : () => setIndex(index + 1)}
-          />
-        ) : (
-          <Button
-            variant="primary"
-            label={t('checkAnswer')}
-            onClick={check}
-            isDisabled={!isAnswered(draft)}
-          />
-        )}
-      </HStack>
-    </Stack>
+      </VStack>
+    </VStack>
   );
 }
 

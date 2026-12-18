@@ -1,15 +1,16 @@
 import type {Viewport} from 'next';
-import Link from 'next/link';
 import {notFound} from 'next/navigation';
+import {BackLink} from '@/components/layout/BackLink';
 import {getTranslations} from 'next-intl/server';
+import {Button} from '@astryxdesign/core/Button';
 import {Heading} from '@astryxdesign/core/Heading';
+import {Layout, LayoutContent} from '@astryxdesign/core/Layout';
+import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {requireUser} from '@/lib/auth/current-user';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
 import {RoadmapViewer} from '@/components/roadmaps/RoadmapViewer';
-import {BackButton} from '@/components/shell/BackButton';
 import {RoadmapJumpStrip} from '@/components/roadmaps/RoadmapJumpStrip';
 import {jumpTargets, roadmapForStudent} from '@/lib/roadmaps/viewer';
-import styles from './page.module.css';
 
 /** Where a search result asked the viewer to open, if it did. */
 function regionFrom(query: {x?: string; y?: string; w?: string; h?: string}) {
@@ -60,7 +61,12 @@ export default async function RoadmapPage({
 
   const student = user.student;
   if (!student || !student.standardIsLive) {
-    return <ComingSoon standardNumber={student?.standardNumber ?? 11} />;
+    return (
+      <ComingSoon
+        title={(await getTranslations('nav.student'))('roadmap')}
+        standardNumber={student?.standardNumber ?? 11}
+      />
+    );
   }
 
   const roadmap = await roadmapForStudent(student.streamCode, assetId);
@@ -68,23 +74,46 @@ export default async function RoadmapPage({
 
   const targets = await jumpTargets(student.streamCode);
 
+  /*
+   * An Astryx Layout with no pinned header (D-137). This is a full-window
+   * tool: the back link, chapter strip and title scroll with the page, as
+   * they did before, so on a phone the map gets the screen instead of sitting
+   * under about 290px of fixed header. On a desktop the viewer sizes itself
+   * to the window less 140px (RoadmapViewer.module.css), and the 12px edges
+   * and the title block above it fit inside that.
+   */
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <BackButton href="/s/roadmap" label={back('allRoadmaps')} isCompact />
-        <Heading level={1}>{roadmap.title}</Heading>
-        {roadmap.chapterCode ? (
-          // The roadmap is for reading; the chapter page is where the quick
-          // tests are (D-85). Neither is a dead end.
-          <Link href={`/s/syllabus/${roadmap.chapterCode}`} className={styles.practise}>
-            {t('practiseChapter')}
-          </Link>
-        ) : null}
+    <Layout
+      height="fill"
+      content={
+        <LayoutContent padding={3}>
+          <VStack gap={3}>
+            <VStack gap={2}>
+              <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
+                <BackLink href="/s/roadmap" label={back('allRoadmaps')} />
+                <RoadmapJumpStrip targets={targets} currentChapter={roadmap.chapterNumber} />
+              </HStack>
 
-        <RoadmapJumpStrip targets={targets} currentChapter={roadmap.chapterNumber} />
-      </header>
+              <HStack gap={3} vAlign="center" wrap="wrap">
+                <StackItem size="fill">
+                  <Heading level={1}>{roadmap.title}</Heading>
+                </StackItem>
+                {roadmap.chapterCode ? (
+                  // The roadmap is for reading; the chapter page is where the
+                  // quick tests are (D-85). Neither is a dead end.
+                  <Button
+                    href={`/s/syllabus/${roadmap.chapterCode}`}
+                    variant="primary"
+                    label={t('practiseChapter')}
+                  />
+                ) : null}
+              </HStack>
+            </VStack>
 
-      <RoadmapViewer roadmap={roadmap} lookAt={regionFrom(where)} />
-    </div>
+            <RoadmapViewer roadmap={roadmap} lookAt={regionFrom(where)} />
+          </VStack>
+        </LayoutContent>
+      }
+    />
   );
 }

@@ -238,7 +238,7 @@ test('a roadmap offers the chapterâ€™s practice, and the preview is the studentâ
   test.slow();
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
-  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
+  await page.getByRole('heading', {name: 'Advanced Web Designing', level: 3}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
 
   // Neither is a dead end: reading here, practising there.

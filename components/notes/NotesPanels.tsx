@@ -2,58 +2,92 @@
 
 import {useTranslations} from 'next-intl';
 import {BottomSheet} from '@astryxdesign/core/BottomSheet';
-import {Button} from '@astryxdesign/core/Button';
 import {Drawer} from '@astryxdesign/core/Drawer';
 import {IconButton} from '@astryxdesign/core/IconButton';
+import {LayoutPanel} from '@astryxdesign/core/Layout';
+import {useMediaQuery} from '@astryxdesign/core/hooks';
 import {NotebookPen, PanelRightClose} from 'lucide-react';
 import {NotesBoard} from './NotesBoard';
 import {useNotes} from './NotesProvider';
-import styles from './Notes.module.css';
 
 /**
- * Where the notes board lives at each width (D-121). Which one shows is pure
- * CSS (Notes.module.css), so the server render and the first client render
- * agree:
+ * Where Home's notes live (D-121, D-137). One small button in the page
+ * header's right corner opens them at every width; what it opens depends on
+ * the room:
  *
- * - desktop, 1280px and up: `NotesRail`, a 300px rail beside Home's main
- *   column that folds to a 48px strip — closed until the student opens it,
- *   and remembered;
- * - tablet, 768–1279px: `NotesHeaderButton`, which opens the board in a
- *   drawer over the page from the right;
- * - phone, under 768px: `NotesFab`, a floating button above the tab bar that
- *   opens the board in a bottom sheet at 85% height.
+ * - desktop, 1280px and up: `NotesPanel`, a `LayoutPanel` in the page frame's
+ *   end slot, the Astryx detail-page template's side panel. Open until the
+ *   student hides it, and remembered; the button only shows while it is
+ *   hidden.
+ * - tablet, 768–1279px: a drawer over the page from the right.
+ * - phone, under 768px: a bottom sheet at 85% height.
  */
 
-function openLabel(t: ReturnType<typeof useTranslations>, count: number) {
-  return t('openCount', {count});
-}
+const DESKTOP = '(min-width: 1280px)';
+const PHONE = '(max-width: 767px)';
 
-export function NotesRail() {
+export function NotesAction() {
   const t = useTranslations('home.notes');
   const notes = useNotes();
-  const count = notes.notes.length;
+  const isDesktop = useMediaQuery(DESKTOP);
+  const isPhone = useMediaQuery(PHONE);
 
-  // Until storage has been read, the rail's remembered state is unknown:
-  // show nothing rather than flash the wrong one.
+  // Until storage has been read, whether the panel is open is unknown: show
+  // nothing rather than a button that is about to disappear.
   if (!notes.isReady) return null;
+  if (isDesktop && notes.isRailOpen) return null;
 
-  // Hidden: one small button in the top-right corner, nothing else.
-  if (!notes.isRailOpen) {
-    return (
-      <div className={styles.corner}>
-        <IconButton
-          variant="secondary"
-          label={openLabel(t, count)}
-          tooltip={openLabel(t, count)}
-          icon={<NotebookPen size={16} aria-hidden="true" />}
-          onClick={() => notes.setRailOpen(true)}
-        />
-      </div>
-    );
-  }
+  const label = t('openCount', {count: notes.notes.length});
+  const open = () => {
+    if (isDesktop) notes.setRailOpen(true);
+    else if (isPhone) notes.setSheetOpen(true);
+    else notes.setDrawerOpen(true);
+  };
 
   return (
-    <aside className={styles.rail} aria-label={t('title')}>
+    <>
+      <IconButton
+        variant="secondary"
+        label={label}
+        tooltip={label}
+        icon={<NotebookPen size={16} aria-hidden="true" />}
+        onClick={open}
+      />
+      {isDesktop ? null : isPhone ? (
+        <BottomSheet
+          isOpen={notes.isSheetOpen}
+          onOpenChange={notes.setSheetOpen}
+          label={t('title')}
+          height="85dvh"
+          padding={4}
+        >
+          <NotesBoard />
+        </BottomSheet>
+      ) : (
+        <Drawer
+          isOpen={notes.isDrawerOpen}
+          onOpenChange={notes.setDrawerOpen}
+          label={t('title')}
+          width={320}
+          padding={4}
+        >
+          <NotesBoard />
+        </Drawer>
+      )}
+    </>
+  );
+}
+
+/** The desktop panel, for the page frame's `end` slot. */
+export function NotesPanel() {
+  const t = useTranslations('home.notes');
+  const notes = useNotes();
+  const isDesktop = useMediaQuery(DESKTOP);
+
+  if (!isDesktop || !notes.isReady || !notes.isRailOpen) return null;
+
+  return (
+    <LayoutPanel width={320} padding={4} hasDivider role="complementary" label={t('title')}>
       <NotesBoard
         headerEnd={
           <IconButton
@@ -65,56 +99,6 @@ export function NotesRail() {
           />
         }
       />
-    </aside>
-  );
-}
-
-export function NotesHeaderButton() {
-  const t = useTranslations('home.notes');
-  const notes = useNotes();
-  return (
-    <>
-      <Button
-        variant="secondary"
-        icon={<NotebookPen size={16} aria-hidden="true" />}
-        label={t('buttonCount', {count: notes.notes.length})}
-        onClick={() => notes.setDrawerOpen(true)}
-      />
-      <Drawer
-        isOpen={notes.isDrawerOpen}
-        onOpenChange={notes.setDrawerOpen}
-        label={t('title')}
-        width={320}
-        padding={4}
-      >
-        <NotesBoard />
-      </Drawer>
-    </>
-  );
-}
-
-export function NotesFab() {
-  const t = useTranslations('home.notes');
-  const notes = useNotes();
-  return (
-    <div className={styles.fab}>
-      <IconButton
-        size="lg"
-        variant="secondary"
-        elevation="med"
-        label={openLabel(t, notes.notes.length)}
-        icon={<NotebookPen size={20} aria-hidden="true" />}
-        onClick={() => notes.setSheetOpen(true)}
-      />
-      <BottomSheet
-        isOpen={notes.isSheetOpen}
-        onOpenChange={notes.setSheetOpen}
-        label={t('title')}
-        height="85dvh"
-        padding={4}
-      >
-        <NotesBoard />
-      </BottomSheet>
-    </div>
+    </LayoutPanel>
   );
 }

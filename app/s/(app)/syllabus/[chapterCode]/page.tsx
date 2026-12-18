@@ -1,3 +1,4 @@
+import {getTranslations} from 'next-intl/server';
 import {notFound} from 'next/navigation';
 import {ChapterScreen} from '@/components/syllabus/ChapterScreen';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
@@ -31,11 +32,22 @@ export default async function StudentChapterPage({
   const {chapterCode} = await params;
 
   if (!student || !student.standardIsLive) {
-    return <ComingSoon standardNumber={student?.standardNumber ?? 11} />;
+    return (
+      <ComingSoon
+        title={(await getTranslations('nav.student'))('roadmap')}
+        standardNumber={student?.standardNumber ?? 11}
+      />
+    );
   }
 
   const syllabus = await studentSyllabus(user);
-  if (!syllabus) return <ComingSoon standardNumber={student.standardNumber} />;
+  if (!syllabus)
+    return (
+      <ComingSoon
+        title={(await getTranslations('nav.student'))('roadmap')}
+        standardNumber={student.standardNumber}
+      />
+    );
 
   const chapter = syllabus.chapters.find(
     (candidate) => candidate.code.toLowerCase() === decodeURIComponent(chapterCode).toLowerCase(),

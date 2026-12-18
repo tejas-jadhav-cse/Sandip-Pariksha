@@ -19,7 +19,12 @@ export default async function TestsPage({searchParams}: {searchParams: Promise<{
   const user = await requireUser('/s/tests');
   const context = await studentContext(user);
   if (!context || !context.standardIsLive) {
-    return <ComingSoon standardNumber={user.student?.standardNumber ?? 11} />;
+    return (
+      <ComingSoon
+        title={(await getTranslations('nav.student'))('tests')}
+        standardNumber={user.student?.standardNumber ?? 11}
+      />
+    );
   }
 
   const t = await getTranslations('tests');

@@ -1,20 +1,17 @@
-import Link from 'next/link';
 import {notFound, redirect} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {type QType} from '@prisma/client';
 import {Button} from '@astryxdesign/core/Button';
-import {Card} from '@astryxdesign/core/Card';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
-import {BackButton} from '@/components/shell/BackButton';
+import {BackLink} from '@/components/layout/BackLink';
 import {Inbox} from 'lucide-react';
 import {requireUser} from '@/lib/auth/current-user';
 import {studentContext} from '@/lib/attempts/context';
 import {type PracticeScope, startPracticeSession} from '@/lib/practice/session';
 import {SESSION_MAX} from '@/lib/practice/batch';
+import {PageFrame} from '@/components/layout/PageFrame';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
 import {SessionRunner} from '@/components/practice/SessionRunner';
-import styles from '@/components/practice/Practice.module.css';
 
 /**
  * A practice session (v2 §4).
@@ -22,6 +19,9 @@ import styles from '@/components/practice/Practice.module.css';
  * Rendering this page IS the one request that starts it: the batch — 20 to
  * 30 questions with their answers and explanations — comes down with the
  * page, and the browser checks every answer itself.
+ *
+ * In the shared frame (D-137) at the reading width: the back button and the
+ * session's title in the header, one question at a time underneath.
  *
  *   ?chapter=SCI-3          a chapter
  *   ?concept=SCI-3.2.1      one concept, or several separated by commas
@@ -39,7 +39,12 @@ export default async function PracticeSessionPage({searchParams}: {searchParams:
   const user = await requireUser('/s/practice/session');
   const context = await studentContext(user);
   if (!context || !context.standardIsLive) {
-    return <ComingSoon standardNumber={user.student?.standardNumber ?? 11} />;
+    return (
+      <ComingSoon
+        title={(await getTranslations('nav.student'))('practice')}
+        standardNumber={user.student?.standardNumber ?? 11}
+      />
+    );
   }
 
   // Old `?mode=` links went to lists that no longer exist (D-118).
@@ -61,18 +66,19 @@ export default async function PracticeSessionPage({searchParams}: {searchParams:
           : t('sessionConcepts', {count: batch.conceptNames.length})
         : t('sessionType', {type: t(`typeName.${scope.type}`)});
 
+  const backButton = <BackLink href="/s/practice" label={back('practice')} />;
+
   if (batch.questions.length === 0) {
     return (
-      <Stack gap={4} className={styles.page}>
+      <PageFrame before={backButton} title={title} width="narrow">
         <EmptyState
           icon={<Inbox size={32} aria-hidden="true" />}
-          title={title}
+          headingLevel={2}
+          title={t('empty.practice.title')}
           description={t('sessionEmpty')}
-          actions={
-            <Button as={Link} href="/s/practice" variant="secondary" label={t('backToPractice')} />
-          }
+          actions={<Button href="/s/practice" variant="secondary" label={t('backToPractice')} />}
         />
-      </Stack>
+      </PageFrame>
     );
   }
 
@@ -81,24 +87,18 @@ export default async function PracticeSessionPage({searchParams}: {searchParams:
   ).toString();
 
   return (
-    <Stack gap={4} className={styles.page}>
-      <HStack gap={3} vAlign="center">
-        <BackButton href="/s/practice" label={back('practice')} />
-      </HStack>
-      <Card padding={6}>
-        <SessionRunner
-          title={title}
-          kind={scope.kind}
-          chapterId={batch.chapterId}
-          conceptId={batch.conceptId}
-          seed={batch.seed}
-          questions={batch.questions}
-          keys={batch.keys}
-          rules={batch.rules}
-          againHref={`/s/practice/session?${query}`}
-        />
-      </Card>
-    </Stack>
+    <PageFrame before={backButton} title={title} width="narrow">
+      <SessionRunner
+        kind={scope.kind}
+        chapterId={batch.chapterId}
+        conceptId={batch.conceptId}
+        seed={batch.seed}
+        questions={batch.questions}
+        keys={batch.keys}
+        rules={batch.rules}
+        againHref={`/s/practice/session?${query}`}
+      />
+    </PageFrame>
   );
 }
 

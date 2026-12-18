@@ -85,7 +85,10 @@ test.describe('quick start', () => {
       ['Open roadmaps', /\/s\/roadmap$/],
     ] as const) {
       await page.goto('/s');
-      await page.getByRole('link', {name, exact: true}).click();
+      // Each tile is an Astryx ClickableCard: its link is a hidden anchor for
+      // keyboards and screen readers, and a pointer clicks the card (D-137).
+      await expect(page.getByRole('link', {name, exact: true})).toHaveCount(1);
+      await page.getByRole('heading', {name, exact: true, level: 3}).click();
       await expect(page).toHaveURL(url);
     }
   });

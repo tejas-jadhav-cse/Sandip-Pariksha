@@ -34,7 +34,8 @@ test('a student opens a chapter roadmap and the poster loads', async ({page}) =>
   expect(titles[1]).toBe('Advanced Web Designing');
   expect(titles).toHaveLength(7);
 
-  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
+  // A ClickableCard (D-137): a pointer clicks the card, here on its title.
+  await page.getByRole('heading', {name: 'Advanced Web Designing', level: 3}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
 
   const frame = page.locator('iframe');
@@ -74,7 +75,7 @@ test('the concept list moves the map, and the poster is never redrawn', async ({
   test.slow();
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
-  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
+  await page.getByRole('heading', {name: 'Advanced Web Designing', level: 3}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
 
   const stage = page.getByTestId('roadmap-stage');
@@ -95,7 +96,7 @@ test('search finds a concept and lands on it', async ({page}) => {
   test.slow();
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
-  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
+  await page.getByRole('heading', {name: 'Advanced Web Designing', level: 3}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
 
   const stage = page.getByTestId('roadmap-stage');
@@ -120,7 +121,7 @@ test('a student of another course cannot open this roadmap', async ({page}) => {
   // id in a URL is guessable.
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
-  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
+  await page.getByRole('heading', {name: 'Advanced Web Designing', level: 3}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
   const scienceUrl = page.url();
 
@@ -135,7 +136,7 @@ test('the three print actions each hand back a PDF', async ({page}) => {
   test.slow();
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
-  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
+  await page.getByRole('heading', {name: 'Advanced Web Designing', level: 3}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
   const assetId = page.url().split('/').pop()!;
 
@@ -183,7 +184,7 @@ test('another course cannot fetch this roadmap’s files', async ({page}) => {
   test.slow();
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
-  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
+  await page.getByRole('heading', {name: 'Advanced Web Designing', level: 3}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
   const assetId = page.url().split('/').pop()!;
 
@@ -202,7 +203,7 @@ test('a zoom gesture zooms the roadmap and never the page', async ({page}) => {
   test.slow();
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
-  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
+  await page.getByRole('heading', {name: 'Advanced Web Designing', level: 3}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
 
   const stage = page.getByTestId('roadmap-stage');
@@ -280,7 +281,7 @@ test('the jump strip says where you are, and moves you', async ({page}) => {
   test.slow();
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
-  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
+  await page.getByRole('heading', {name: 'Advanced Web Designing', level: 3}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
 
   const strip = page.getByRole('navigation', {name: 'Roadmaps in this subject'});
@@ -314,7 +315,7 @@ test('All roadmaps is a button, and a real link', async ({page}) => {
   test.slow();
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
-  await page.getByRole('link', {name: /Advanced Web Designing/}).click();
+  await page.getByRole('heading', {name: 'Advanced Web Designing', level: 3}).click();
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
 
   // A link rendered as a button, not a button that navigates: middle-click,

@@ -1,24 +1,28 @@
 'use client';
 
 import {useTranslations} from 'next-intl';
+import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
-import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
+import {CheckboxList, CheckboxListItem} from '@astryxdesign/core/CheckboxList';
+import {Grid} from '@astryxdesign/core/Grid';
+import {Icon} from '@astryxdesign/core/Icon';
+import {List, ListItem} from '@astryxdesign/core/List';
 import {RadioList, RadioListItem} from '@astryxdesign/core/RadioList';
 import {Selector} from '@astryxdesign/core/Selector';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
-import styles from './Practice.module.css';
 import type {Draft, RunnerQuestion} from './types';
 
 /**
  * One question, as a student answers it (design/StudentChapter.dc.html).
  *
  * Two states, and they are deliberately different controls. While the question
- * is open it is a real Astryx input — radio list, checkboxes, a text box — so
- * it is keyboard-usable and labelled. Once it has been answered it stops being
- * a control at all and becomes a marked-up reading of what happened: the right
- * option outlined in green, a wrong choice in red, the explanation underneath.
+ * is open it is a real Astryx input — radio list, checkbox list, a text box —
+ * so it is keyboard-usable and labelled. Once it has been answered it stops
+ * being a control at all and becomes a marked-up reading of what happened: a
+ * divided list with the right option ticked, a wrong choice crossed, the
+ * explanation in a banner underneath (D-137: no coloured borders).
  *
  * Nothing on this screen knows the answer until the server has said so. The
  * `result` prop is the browser's own check of that one question (v2 §4).
@@ -39,8 +43,12 @@ export function QuestionCard({
   const result = question.result;
 
   return (
-    <Stack gap={3}>
-      {question.type === 'MATCH' ? null : <Text size="lg">{question.body}</Text>}
+    <VStack gap={5}>
+      {question.type === 'MATCH' ? null : (
+        <Text type="large" display="block">
+          {question.body}
+        </Text>
+      )}
 
       {result ? (
         <Marked question={question} draft={draft} />
@@ -60,7 +68,7 @@ export function QuestionCard({
           description={result.explanation ?? undefined}
         />
       ) : null}
-    </Stack>
+    </VStack>
   );
 }
 
@@ -99,7 +107,6 @@ function Live({
       return (
         <RadioList
           label={t('yourAnswer')}
-          isLabelHidden
           value={draft.kind === 'bool' && draft.value !== null ? String(draft.value) : ''}
           onChange={(value: string) => onDraft({kind: 'bool', value: value === 'true'})}
           isDisabled={isBusy}
@@ -113,7 +120,6 @@ function Live({
       return (
         <RadioList
           label={t('yourAnswer')}
-          isLabelHidden
           value={
             draft.kind === 'choice' && draft.indexes.length > 0 ? String(draft.indexes[0]) : ''
           }
@@ -131,31 +137,33 @@ function Live({
       const limit = question.type === 'MCQ2' ? 2 : 3;
       const chosen = draft.kind === 'choice' ? draft.indexes : [];
       return (
-        <Stack gap={2}>
-          <Text color="secondary" type="supporting">
-            {t('selectExactly', {count: limit})}
-          </Text>
-          <Stack gap={2} className={styles.optionGrid}>
-            {options.map((option, index) => (
-              <CheckboxInput
-                key={index}
-                label={option}
-                value={chosen.includes(index)}
-                // The board's own limit, enforced where a student meets it
-                // rather than only where the marks are worked out (spec §10.1).
-                isDisabled={isBusy || (!chosen.includes(index) && chosen.length >= limit)}
-                onChange={(on: boolean) =>
-                  onDraft({
-                    kind: 'choice',
-                    indexes: on
-                      ? [...chosen, index].slice(0, limit)
-                      : chosen.filter((entry) => entry !== index),
-                  })
-                }
-              />
-            ))}
-          </Stack>
-        </Stack>
+        <CheckboxList
+          label={t('yourAnswer')}
+          description={t('selectExactly', {count: limit})}
+          value={chosen.map(String)}
+          onChange={(values: string[]) => {
+            // Kept in the order they were ticked, as before, and never past
+            // the board's limit.
+            const next = values.map(Number);
+            const kept = chosen.filter((entry) => next.includes(entry));
+            const added = next.filter((entry) => !chosen.includes(entry));
+            onDraft({kind: 'choice', indexes: [...kept, ...added].slice(0, limit)});
+          }}
+          isDisabled={isBusy}
+        >
+          {options.map((option, index) => (
+            <CheckboxListItem
+              key={index}
+              value={String(index)}
+              // A node, not a string: a list row cuts a string label to one
+              // line, and an option is read whole.
+              label={<Text>{option}</Text>}
+              // The board's own limit, enforced where a student meets it
+              // rather than only where the marks are worked out (spec §10.1).
+              isDisabled={!chosen.includes(index) && chosen.length >= limit}
+            />
+          ))}
+        </CheckboxList>
       );
     }
 
@@ -163,30 +171,31 @@ function Live({
       const picks = draft.kind === 'match' ? draft.picks : {};
       const right = question.rightColumn ?? [];
       return (
-        <Stack gap={3}>
-          <Text color="secondary" type="supporting">
-            {t('matchHint')}
-          </Text>
-          {(question.pairs ?? []).map((pair) => (
-            <Stack key={pair.questionId} gap={2} className={styles.matchRow}>
-              <Text>{pair.left}</Text>
-              <Selector
-                label={t('matchWith')}
-                isLabelHidden
-                value={picks[pair.questionId] === null ? '' : String(picks[pair.questionId])}
-                onChange={(value: string) =>
-                  onDraft({
-                    kind: 'match',
-                    picks: {...picks, [pair.questionId]: value === '' ? null : Number(value)},
-                  })
-                }
-                isDisabled={isBusy}
-                placeholder={t('choose')}
-                options={right.map((item, index) => ({value: String(index), label: item}))}
-              />
-            </Stack>
-          ))}
-        </Stack>
+        <VStack gap={4}>
+          <Text color="secondary">{t('matchHint')}</Text>
+          <VStack gap={3}>
+            {(question.pairs ?? []).map((pair) => (
+              <Grid key={pair.questionId} columns={{minWidth: 220, max: 2}} gap={3} align="center">
+                <Text>{pair.left}</Text>
+                <Selector
+                  label={t('matchWith')}
+                  isLabelHidden
+                  value={picks[pair.questionId] === null ? '' : String(picks[pair.questionId])}
+                  onChange={(value: string) =>
+                    onDraft({
+                      kind: 'match',
+                      picks: {...picks, [pair.questionId]: value === '' ? null : Number(value)},
+                    })
+                  }
+                  isDisabled={isBusy}
+                  placeholder={t('choose')}
+                  options={right.map((item, index) => ({value: String(index), label: item}))}
+                  width="100%"
+                />
+              </Grid>
+            ))}
+          </VStack>
+        </VStack>
       );
     }
 
@@ -205,6 +214,13 @@ function Live({
 // Once it has been answered
 // ---------------------------------------------------------------------------
 
+/** A tick for the right answer, a cross for a wrong one, nothing otherwise. */
+function Mark({tone, label}: {tone: 'right' | 'wrong' | null; label?: string}) {
+  if (tone === 'right') return <Icon icon="success" color="success" label={label} />;
+  if (tone === 'wrong') return <Icon icon="error" color="error" label={label} />;
+  return null;
+}
+
 function Marked({question, draft}: {question: RunnerQuestion; draft: Draft}) {
   const t = useTranslations('practice');
   const correct = question.result?.correct ?? {};
@@ -213,30 +229,31 @@ function Marked({question, draft}: {question: RunnerQuestion; draft: Draft}) {
     const picks = draft.kind === 'match' ? draft.picks : {};
     const right = question.rightColumn ?? [];
     return (
-      <Stack gap={2}>
+      <List hasDividers edge="flush">
         {(question.pairs ?? []).map((pair) => {
           const wanted = correct.pairs?.find((entry) => entry.questionId === pair.questionId);
           const got = picks[pair.questionId];
           const hit = wanted !== undefined && got === wanted.rightIndex;
           return (
-            <Stack
+            <ListItem
               key={pair.questionId}
-              gap={1}
-              className={`${styles.option} ${hit ? styles.optionCorrect : styles.optionWrong}`}
-            >
-              <Text weight="semibold">{pair.left}</Text>
-              <Text color="secondary" type="supporting">
-                {hit
-                  ? right[wanted.rightIndex]
-                  : t('youSaid', {
-                      said: got === null || got === undefined ? '—' : (right[got] ?? '—'),
-                      answer: wanted ? (right[wanted.rightIndex] ?? '—') : '—',
-                    })}
-              </Text>
-            </Stack>
+              align="first-line"
+              label={<Text weight="semibold">{pair.left}</Text>}
+              description={
+                <Text type="supporting" color="secondary">
+                  {hit
+                    ? right[wanted.rightIndex]
+                    : t('youSaid', {
+                        said: got === null || got === undefined ? '—' : (right[got] ?? '—'),
+                        answer: wanted ? (right[wanted.rightIndex] ?? '—') : '—',
+                      })}
+                </Text>
+              }
+              endContent={<Mark tone={hit ? 'right' : 'wrong'} />}
+            />
           );
         })}
-      </Stack>
+      </List>
     );
   }
 
@@ -244,15 +261,19 @@ function Marked({question, draft}: {question: RunnerQuestion; draft: Draft}) {
     // What the student wrote, marked. The right answer is in the banner
     // underneath, so saying it here too would be the same sentence twice.
     const said = draft.kind === 'text' ? draft.value : '';
+    const isRight = question.result?.isCorrect === true;
     return (
-      <Stack
-        gap={0}
-        className={`${styles.option} ${
-          question.result?.isCorrect ? styles.optionCorrect : styles.optionWrong
-        }`}
-      >
-        <Text>{said || '—'}</Text>
-      </Stack>
+      <List hasDividers edge="flush">
+        <ListItem
+          label={<Text>{said || '—'}</Text>}
+          endContent={
+            <HStack gap={2} vAlign="center">
+              <Badge variant={isRight ? 'success' : 'error'} label={t('yourPick')} />
+              <Mark tone={isRight ? 'right' : 'wrong'} />
+            </HStack>
+          }
+        />
+      </List>
     );
   }
 
@@ -269,23 +290,30 @@ function Marked({question, draft}: {question: RunnerQuestion; draft: Draft}) {
         : [];
 
   return (
-    <Stack gap={2} className={question.type === 'TF' ? undefined : styles.optionGrid}>
+    <List hasDividers edge="flush">
       {options.map((option, index) => {
         const isRight = rightIndexes.includes(index);
         const isChosen = chosen.includes(index);
-        const tone = isRight ? styles.optionCorrect : isChosen ? styles.optionWrong : '';
         return (
-          <HStack key={index} gap={2} vAlign="center" className={`${styles.option} ${tone}`}>
-            <Text>{option}</Text>
-            {isChosen ? (
-              <Text color="secondary" type="supporting">
-                {t('yourPick')}
-              </Text>
-            ) : null}
-          </HStack>
+          <ListItem
+            key={index}
+            align="first-line"
+            label={<Text>{option}</Text>}
+            endContent={
+              <HStack gap={2} vAlign="center">
+                {isChosen ? (
+                  <Badge variant={isRight ? 'success' : 'error'} label={t('yourPick')} />
+                ) : null}
+                <Mark
+                  tone={isRight ? 'right' : isChosen ? 'wrong' : null}
+                  label={isRight ? t('correct') : undefined}
+                />
+              </HStack>
+            }
+          />
         );
       })}
-    </Stack>
+    </List>
   );
 }
 

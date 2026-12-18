@@ -4,8 +4,8 @@ import {DEMO, signIn} from './helpers/auth';
 
 /**
  * The redesigned student Home on a phone (D-121): nothing scrolls sideways at
- * 390 or 360 wide, and the notes open in a bottom sheet from the floating
- * button.
+ * 390 or 360 wide, and the notes open in a bottom sheet from the button in
+ * the page header's corner (D-137).
  */
 
 test.beforeEach(async ({page}) => {
@@ -24,7 +24,7 @@ for (const width of [390, 360]) {
   });
 }
 
-test('notes open in a bottom sheet from the floating button', async ({page}) => {
+test('notes open in a bottom sheet from the header button', async ({page}) => {
   await page.setViewportSize({width: 390, height: 800});
   await page.goto('/s');
   await page.getByRole('button', {name: /^Open notes/}).click();

@@ -1,5 +1,6 @@
 {
   "common": {
+    "menu": "Menu",
     "collegeName": "Sandip University · Junior College, Nashik",
     "subjectBadge": "HSC · Information Technology",
     "signIn": "Sign in",
@@ -741,6 +742,7 @@
     "sessionSizeOnly": "{count, plural, one {# question} other {# questions}} in this session"
   },
   "exam": {
+    "timeUsedLabel": "Time used",
     "paperLine": "{title} · {marks} marks · Sandip University Junior College",
     "prn": "PRN {prn}",
     "timeLeft": "TIME LEFT",
@@ -1283,6 +1285,7 @@
     }
   },
   "search": {
+    "filterLabel": "Filter results",
     "title": "Search",
     "subtitle": "Concepts and roadmaps from your own syllabus.",
     "label": "Search a topic",

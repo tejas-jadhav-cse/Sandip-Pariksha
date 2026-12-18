@@ -1,22 +1,33 @@
-import Link from 'next/link';
 import {getTranslations} from 'next-intl/server';
 import {Badge} from '@astryxdesign/core/Badge';
+import {BackLink} from '@/components/layout/BackLink';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {Grid} from '@astryxdesign/core/Grid';
+import {ProgressBar} from '@astryxdesign/core/ProgressBar';
+import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import type {ExamResultView} from '@/lib/attempts/exam';
-import {BackButton} from '@/components/shell/BackButton';
-import styles from './Result.module.css';
+import {PageFrame, PageSection} from '@/components/layout/PageFrame';
+import {StatTile} from '@/components/layout/StatTile';
 
 /**
- * The result, straight after submitting (design/ExamResult.dc.html, spec §12.2).
+ * The result, straight after submitting (spec §12.2), on the Astryx
+ * detail-page / dashboard-scorecard templates (D-137).
  *
- * The hero says two things at once on purpose: what the machine has already
- * marked, and what is still with a teacher. A single score out of 80 would be
- * a lie for the next day or two — Q7 and Q8 are twenty of those marks and a
- * person has to read them (spec §1).
+ * The scorecard says two things at once on purpose: what the machine has
+ * already marked, and what is still with a teacher. A single score out of 80
+ * would be a lie for the next day or two — Q7 and Q8 are twenty of those
+ * marks and a person has to read them (spec §1). The second tile is where
+ * the total appears once they have.
  *
  * A server component: there is nothing interactive here, and the numbers are
  * the ones the database already holds.
@@ -26,206 +37,161 @@ export async function ResultScreen({result}: {result: ExamResultView}) {
   const t = await getTranslations('exam');
   const back = await getTranslations('back');
 
-  const chapterColour = (percent: number): string =>
-    percent < 50
-      ? 'var(--color-error)'
-      : percent < 70
-        ? 'var(--color-warning)'
-        : 'var(--color-success)';
+  const backHref = result.isLive ? '/s/live' : '/s/tests';
 
   return (
-    <Stack gap={5} className={styles.page}>
-      <Stack gap={1}>
-        <Text color="secondary">
-          {t('resultEyebrow', {
-            // The paper's own title already names the stream — "Mock test ·
-            // XII Science" — so printing it again read "XII Science · XII
-            // Science". It is added only when the title has not said it.
-            title: result.title.includes(result.stream)
-              ? result.title
-              : `${result.title} · ${result.stream}`,
-            at: result.submittedAt
-              ? new Date(result.submittedAt).toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })
-              : '',
-          })}
-        </Text>
-        <HStack gap={3} vAlign="center" wrap="wrap">
-          <BackButton
-            href={result.isLive ? '/s/live' : '/s/tests'}
-            label={result.isLive ? back('liveExam') : back('tests')}
+    <PageFrame
+      before={
+        // The page's real parent (D-127). The wrapper keeps the test hook the
+        // shared back button carried.
+        <BackLink href={backHref} label={result.isLive ? back('liveExam') : back('tests')} />
+      }
+      title={t('resultTitle')}
+      subtitle={t('resultEyebrow', {
+        // The paper's own title already names the stream — "Mock test · XII
+        // Science" — so printing it again read "XII Science · XII Science".
+        // It is added only when the title has not said it.
+        title: result.title.includes(result.stream)
+          ? result.title
+          : `${result.title} · ${result.stream}`,
+        at: result.submittedAt
+          ? new Date(result.submittedAt).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+            })
+          : '',
+      })}
+      actions={
+        <>
+          <Button href="/s/practice" variant="secondary" label={t('practiseWeak')} />
+          {result.reviewReleased ? (
+            <Button
+              href={`/s/review/${result.attemptId}`}
+              variant="primary"
+              label={t('reviewAnswers')}
+            />
+          ) : null}
+        </>
+      }
+    >
+      {/* --- The scorecard ------------------------------------------------ */}
+      <Grid columns={{minWidth: 220, max: 4}} gap={4}>
+        <StatTile
+          label={t('autoChecked')}
+          value={result.autoMarks}
+          unit={`/ ${result.autoPossible}`}
+        />
+
+        {result.manualPossible > 0 ? (
+          <StatTile
+            label={t('manualLabel', {marks: result.manualPossible})}
+            value={result.manualPending ? '—' : (result.scoreTotal ?? '—')}
+            unit={`/ ${result.totalMarks}`}
+            hint={
+              result.manualPending ? t('totalAppearsHere', {total: result.totalMarks}) : undefined
+            }
           />
-          <Heading level={1}>{t('resultTitle')}</Heading>
-        </HStack>
-      </Stack>
+        ) : null}
 
-      <div className={styles.heroRow}>
-        <Card padding={6} className={styles.hero}>
-          <div className={styles.heroInner}>
-            <Stack gap={1}>
-              <Text type="supporting" weight="semibold" className={styles.heroLabel}>
-                {t('autoChecked')}
-              </Text>
-              <div className={styles.bigScore}>
-                {result.autoMarks}
-                <span className={styles.outOf}> / {result.autoPossible}</span>
-              </div>
-            </Stack>
+        <StatTile
+          label={t('timeUsedLabel')}
+          value={
+            result.durationMin === null
+              ? t('minutes', {minutes: result.minutesUsed})
+              : result.minutesUsed
+          }
+          unit={
+            result.durationMin === null
+              ? undefined
+              : `/ ${t('minutes', {minutes: result.durationMin})}`
+          }
+          hint={result.durationMin === null ? t('untimed') : undefined}
+        />
 
-            {result.manualPossible > 0 ? (
-              <>
-                <div className={styles.heroRule} aria-hidden="true" />
-                <Stack gap={2}>
-                  <Text type="supporting" weight="semibold" className={styles.heroLabel}>
-                    {t('manualLabel', {marks: result.manualPossible})}
-                  </Text>
-                  {result.manualPending ? (
-                    <>
-                      <HStack>
-                        <Badge variant="warning" label={t('awaitingCheck')} />
-                      </HStack>
-                      <Text type="supporting" className={styles.heroLabel}>
-                        {t('totalAppearsHere', {total: result.totalMarks})}
-                      </Text>
-                    </>
-                  ) : (
-                    <div className={styles.bigScore}>
-                      {result.scoreTotal}
-                      <span className={styles.outOf}> / {result.totalMarks}</span>
-                    </div>
-                  )}
-                </Stack>
-              </>
-            ) : null}
-          </div>
-        </Card>
+        <StatTile
+          label={t('integrityTitle')}
+          value={
+            result.warnings > 0 ? t('warningsRecorded', {count: result.warnings}) : t('noWarnings')
+          }
+          hint={result.events.length > 0 ? t('teacherCanSee') : undefined}
+        />
+      </Grid>
 
-        <Card padding={5}>
-          <Stack gap={2}>
-            <Text type="supporting" color="secondary" weight="semibold">
-              {t('integrityTitle')}
-            </Text>
-            <HStack gap={2} vAlign="center">
-              <span
-                className={styles.dot}
-                style={{
-                  background: result.warnings > 0 ? 'var(--color-warning)' : 'var(--color-success)',
-                }}
-                aria-hidden="true"
-              />
-              <Text weight="semibold">
-                {result.warnings > 0
-                  ? t('warningsRecorded', {count: result.warnings})
-                  : t('noWarnings')}
-              </Text>
-            </HStack>
-            {result.events.length > 0 ? (
-              <Text color="secondary" type="supporting">
-                {t('teacherCanSee')}
-              </Text>
-            ) : null}
-            <Text type="supporting" color="secondary" className={styles.timeUsed}>
-              {result.durationMin === null
-                ? t('timeUsedUntimed', {minutes: result.minutesUsed})
-                : t('timeUsed', {minutes: result.minutesUsed, of: result.durationMin})}
-            </Text>
-          </Stack>
-        </Card>
-      </div>
-
-      <div className={styles.twoUp}>
-        <Card padding={5}>
-          <Stack gap={3}>
-            <Heading level={2}>{t('bySection')}</Heading>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>
-                    <Text type="supporting" color="secondary" weight="semibold">
-                      {t('section')}
-                    </Text>
-                  </th>
-                  <th>
-                    <Text type="supporting" color="secondary" weight="semibold">
-                      {t('attempted')}
-                    </Text>
-                  </th>
-                  <th className={styles.right}>
-                    <Text type="supporting" color="secondary" weight="semibold">
-                      {t('marksColumn')}
-                    </Text>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+      <Grid columns={{minWidth: 360, max: 2}} gap={6}>
+        {/* --- By section ------------------------------------------------- */}
+        <PageSection title={t('bySection')}>
+          <Card padding={2}>
+            <Table density="compact" dividers="rows">
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell>{t('section')}</TableHeaderCell>
+                  <TableHeaderCell>{t('attempted')}</TableHeaderCell>
+                  <TableHeaderCell>
+                    <HStack hAlign="end">{t('marksColumn')}</HStack>
+                  </TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {result.sections.map((section) => (
-                  <tr key={section.code}>
-                    <td>
-                      <Text type="supporting">
+                  <TableRow key={section.code}>
+                    <TableCell>
+                      <Text>
                         {section.code} {section.name}
                       </Text>
-                    </td>
-                    <td>
-                      <Text type="supporting" color="secondary">
+                    </TableCell>
+                    <TableCell>
+                      <Text color="secondary" hasTabularNumbers>
                         {section.attempted} / {section.shown}
                       </Text>
-                    </td>
-                    <td className={styles.right}>
-                      <Text
-                        type="supporting"
-                        weight="semibold"
-                        color={section.marks === null ? 'secondary' : 'primary'}
-                      >
-                        {section.marks === null
-                          ? t('awaitingCheck')
-                          : `${section.marks} / ${section.possible}`}
-                      </Text>
-                    </td>
-                  </tr>
+                    </TableCell>
+                    <TableCell>
+                      <HStack hAlign="end">
+                        {section.marks === null ? (
+                          <Badge variant="warning" label={t('awaitingCheck')} />
+                        ) : (
+                          <Text weight="semibold" hasTabularNumbers>
+                            {section.marks} / {section.possible}
+                          </Text>
+                        )}
+                      </HStack>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </Stack>
-        </Card>
+              </TableBody>
+            </Table>
+          </Card>
+        </PageSection>
 
-        <Card padding={5}>
-          <Stack gap={3}>
-            <Heading level={2}>{t('byChapter')}</Heading>
-            {result.chapters.map((chapter) => {
-              const percent =
-                chapter.possible > 0 ? Math.round((chapter.marks / chapter.possible) * 100) : 0;
-              return (
-                <div key={chapter.code} className={styles.chapterRow}>
-                  <Text type="supporting">{chapter.name}</Text>
-                  <div className={styles.barTrack}>
-                    <div
-                      className={styles.barFill}
-                      style={{width: `${percent}%`, background: chapterColour(percent)}}
+        {/* --- By chapter (Q1–Q6) ----------------------------------------- */}
+        <PageSection title={t('byChapter')}>
+          <Card padding={5}>
+            <VStack gap={4}>
+              {result.chapters.map((chapter) => {
+                const percent =
+                  chapter.possible > 0 ? Math.round((chapter.marks / chapter.possible) * 100) : 0;
+                return (
+                  <VStack key={chapter.code} gap={1}>
+                    <HStack gap={3} vAlign="center">
+                      <StackItem size="fill">
+                        <Text>{chapter.name}</Text>
+                      </StackItem>
+                      <Text weight="semibold" hasTabularNumbers>
+                        {chapter.marks} / {chapter.possible}
+                      </Text>
+                    </HStack>
+                    <ProgressBar
+                      label={chapter.name}
+                      value={percent}
+                      variant={percent < 50 ? 'error' : percent < 70 ? 'warning' : 'success'}
+                      isLabelHidden
                     />
-                  </div>
-                  <Text type="supporting" weight="semibold" className={styles.right}>
-                    {chapter.marks} / {chapter.possible}
-                  </Text>
-                </div>
-              );
-            })}
-
-            <HStack gap={2} wrap="wrap">
-              {result.reviewReleased ? (
-                <Button
-                  as={Link}
-                  href={`/s/review/${result.attemptId}`}
-                  variant="primary"
-                  label={t('reviewAnswers')}
-                />
-              ) : null}
-              <Button as={Link} href="/s/practice" variant="secondary" label={t('practiseWeak')} />
-            </HStack>
-          </Stack>
-        </Card>
-      </div>
-    </Stack>
+                  </VStack>
+                );
+              })}
+            </VStack>
+          </Card>
+        </PageSection>
+      </Grid>
+    </PageFrame>
   );
 }

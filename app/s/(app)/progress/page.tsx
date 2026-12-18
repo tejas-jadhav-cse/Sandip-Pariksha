@@ -21,7 +21,12 @@ export default async function ProgressPage() {
   const user = await requireUser('/s/progress');
   const context = await studentContext(user);
   if (!context || !context.standardIsLive) {
-    return <ComingSoon standardNumber={user.student?.standardNumber ?? 11} />;
+    return (
+      <ComingSoon
+        title={(await getTranslations('nav.student'))('progress')}
+        standardNumber={user.student?.standardNumber ?? 11}
+      />
+    );
   }
 
   const started = performance.now();

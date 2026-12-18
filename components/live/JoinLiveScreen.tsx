@@ -8,19 +8,19 @@ import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Heading} from '@astryxdesign/core/Heading';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
-import {Text} from '@astryxdesign/core/Text';
+import {List, ListItem} from '@astryxdesign/core/List';
+import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {CalendarClock} from 'lucide-react';
 import {joinLiveAction} from '@/app/s/(app)/live/actions';
 import {isTypedCodeComplete} from '@/lib/live/code-format';
-import styles from './Live.module.css';
+import {PageFrame, PageSection} from '@/components/layout/PageFrame';
 
 /**
- * "Join a live exam" (v2 §5), laid out like a meeting's start screen: the
- * code box on the left, today's exams for the class on the right (stacked on
- * a phone). Join stays disabled until the code is a whole code.
+ * "Join a live exam" (v2 §5), a small form on the Astryx page frame (D-137):
+ * the code box and its Join button under the title, then today's exams for
+ * the class as one list of rows. Join stays disabled until the code is a
+ * whole code.
  */
 
 export interface TodayRow {
@@ -64,23 +64,18 @@ export function JoinLiveScreen({
   };
 
   return (
-    <div className={styles.joinPage}>
-      <Stack gap={4}>
-        <Stack gap={1}>
-          <Heading level={1}>{t('title')}</Heading>
-          <Text color="secondary">{t('hint')}</Text>
-        </Stack>
+    <PageFrame title={t('title')} subtitle={t('hint')} width="narrow">
+      <VStack gap={3}>
         <form
           onSubmit={(event) => {
             event.preventDefault();
             if (isTypedCodeComplete(code)) join(code);
           }}
         >
-          <HStack gap={2} vAlign="end" wrap="wrap">
-            <div className={styles.codeInput}>
+          <HStack gap={2} vAlign="end">
+            <StackItem size="fill">
               <TextInput
                 label={t('codeLabel')}
-                isLabelHidden
                 placeholder={t('placeholder')}
                 value={code}
                 onChange={(value: string) => {
@@ -88,10 +83,12 @@ export function JoinLiveScreen({
                   setError(null);
                 }}
                 size="lg"
+                width="100%"
                 autoComplete="off"
+                hasAutoCorrect={false}
                 hasSpellCheck={false}
               />
-            </div>
+            </StackItem>
             <Button
               type="submit"
               variant="primary"
@@ -102,44 +99,46 @@ export function JoinLiveScreen({
           </HStack>
         </form>
         {error ? <Banner status="error" title={t(`error.${error}`)} collapsible={false} /> : null}
-      </Stack>
+      </VStack>
 
-      <Card padding={5} className={styles.joinAside}>
-        <Stack gap={3}>
-          <Heading level={2}>{t('today')}</Heading>
-          {today.length === 0 ? (
+      <PageSection title={t('today')}>
+        {today.length === 0 ? (
+          <Card padding={5}>
             <EmptyState
               icon={<CalendarClock size={32} aria-hidden="true" />}
               title={t('noneTitle')}
               description={t('noneBody')}
               isCompact
             />
-          ) : (
-            today.map((exam) => (
-              <HStack key={exam.code} gap={3} vAlign="center" hAlign="between" wrap="wrap">
-                <Stack gap={1}>
-                  <Text weight="semibold">{exam.title}</Text>
-                  <HStack gap={2} vAlign="center" wrap="wrap">
-                    <Text type="supporting" color="secondary">
-                      {exam.time}
-                    </Text>
-                    <Badge variant={STATE_VARIANT[exam.state]} label={exam.status} />
-                  </HStack>
-                </Stack>
-                {exam.canJoin ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    label={t('join')}
-                    onClick={() => join(exam.code)}
-                    isDisabled={pending}
-                  />
-                ) : null}
-              </HStack>
-            ))
-          )}
-        </Stack>
-      </Card>
-    </div>
+          </Card>
+        ) : (
+          <Card padding={2}>
+            <List hasDividers>
+              {today.map((exam) => (
+                <ListItem
+                  key={exam.code}
+                  label={exam.title}
+                  description={exam.time}
+                  endContent={
+                    <HStack gap={2} vAlign="center">
+                      <Badge variant={STATE_VARIANT[exam.state]} label={exam.status} />
+                      {exam.canJoin ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          label={t('join')}
+                          onClick={() => join(exam.code)}
+                          isDisabled={pending}
+                        />
+                      ) : null}
+                    </HStack>
+                  }
+                />
+              ))}
+            </List>
+          </Card>
+        )}
+      </PageSection>
+    </PageFrame>
   );
 }

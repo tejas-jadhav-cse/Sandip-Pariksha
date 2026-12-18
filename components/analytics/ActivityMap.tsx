@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect, useRef} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {useFormatter, useTranslations} from 'next-intl';
 import {Text} from '@astryxdesign/core/Text';
 import {Tooltip} from '@astryxdesign/core/Tooltip';
@@ -35,6 +35,12 @@ export function ActivityMap({
   const t = useTranslations('activity');
   const format = useFormatter();
   const scroller = useRef<HTMLDivElement>(null);
+  // Tooltips come after hydration. Each one takes a React id, and with the
+  // 52-week map's ~360 cells inside the page frame the ids the server and
+  // the browser generated stopped matching (D-137). Until then each cell
+  // still says the same thing through its aria-label.
+  const [hasTooltips, setHasTooltips] = useState(false);
+  useEffect(() => setHasTooltips(true), []);
 
   useEffect(() => {
     const element = scroller.current;
@@ -86,11 +92,24 @@ export function ActivityMap({
             <span />
           </div>
           <div className={styles.cells}>
-            {grid.weeks.map((week, column) =>
+            {grid.weeks.flatMap((week, column) =>
               week.map((cell, row) =>
                 cell ? (
-                  <Tooltip key={cell.day} content={describe(cell)} hasHoverIndication={false}>
+                  hasTooltips ? (
+                    <Tooltip key={cell.day} content={describe(cell)} hasHoverIndication={false}>
+                      <span
+                        className={`${styles.cell} ${SHADE_CLASS[cell.shade]}`}
+                        style={{gridColumn: column + 1, gridRow: row + 1}}
+                        role="img"
+                        aria-label={describe(cell)}
+                        tabIndex={-1}
+                        data-day={cell.day}
+                        data-shade={cell.shade}
+                      />
+                    </Tooltip>
+                  ) : (
                     <span
+                      key={cell.day}
                       className={`${styles.cell} ${SHADE_CLASS[cell.shade]}`}
                       style={{gridColumn: column + 1, gridRow: row + 1}}
                       role="img"
@@ -99,7 +118,7 @@ export function ActivityMap({
                       data-day={cell.day}
                       data-shade={cell.shade}
                     />
-                  </Tooltip>
+                  )
                 ) : (
                   <span
                     key={`${column}-${row}`}

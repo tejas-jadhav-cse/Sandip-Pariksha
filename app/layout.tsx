@@ -4,6 +4,7 @@ import {getLocale, getMessages, getTranslations} from 'next-intl/server';
 import {Theme} from '@astryxdesign/core/theme';
 import {defaultThemeSlug, themes} from '@/astryx-themes';
 import {getBranding} from '@/lib/branding';
+import {AppLinkProvider} from '@/components/AppLinkProvider';
 import './globals.css';
 
 /** Every name here comes from the branding (Phase 2 §G1.3), never a literal. */
@@ -41,7 +42,7 @@ export default async function RootLayout({children}: {children: React.ReactNode}
           {/* mode="light" is deliberate: spec §5.2 specifies the Neutral
               light-mode values and dark mode is Phase 2. */}
           <Theme theme={themes[defaultThemeSlug]} mode="light">
-            {children}
+            <AppLinkProvider>{children}</AppLinkProvider>
           </Theme>
         </NextIntlClientProvider>
       </body>

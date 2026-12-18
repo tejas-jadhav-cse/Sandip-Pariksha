@@ -1,5 +1,6 @@
 {
   "common": {
+    "menu": "मेनू",
     "collegeName": "संदीप युनिव्हर्सिटी · ज्युनिअर कॉलेज, नाशिक",
     "subjectBadge": "एचएससी · माहिती तंत्रज्ञान",
     "signIn": "साइन इन करा",
@@ -741,6 +742,7 @@
     "sessionSizeOnly": "या सत्रात {count, plural, one {# प्रश्न} other {# प्रश्न}}"
   },
   "exam": {
+    "timeUsedLabel": "वापरलेला वेळ",
     "paperLine": "{title} · {marks} गुण · संदीप युनिव्हर्सिटी ज्युनिअर कॉलेज",
     "prn": "PRN {prn}",
     "timeLeft": "उरलेला वेळ",
@@ -1283,6 +1285,7 @@
     }
   },
   "search": {
+    "filterLabel": "निकाल फिल्टर करा",
     "title": "शोध",
     "subtitle": "तुमच्या अभ्यासक्रमातील संकल्पना आणि रोडमॅप.",
     "label": "विषय शोधा",

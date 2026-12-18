@@ -5,7 +5,7 @@ import {usePathname} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {AppShell} from '@astryxdesign/core/AppShell';
 import {Link as AstryxLink} from '@astryxdesign/core/Link';
-import {SideNav, SideNavHeading, SideNavItem} from '@astryxdesign/core/SideNav';
+import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesign/core/SideNav';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {LanguageSwitcher} from '@/components/LanguageSwitcher';
@@ -46,7 +46,9 @@ export function RoleShell({
 
   return (
     <AppShell
-      contentPadding={5}
+      // Student pages are PageFrame layouts that own their padding (D-137);
+      // faculty and admin pages move onto it in later phases.
+      contentPadding={role === 'student' ? 0 : 5}
       sideNav={
         <SideNav
           header={
@@ -74,7 +76,7 @@ export function RoleShell({
                 </Stack>
               ) : null}
 
-              <HStack justify="between" vAlign="center" gap={2}>
+              <HStack hAlign="between" vAlign="center" gap={2}>
                 <LanguageSwitcher />
                 {user ? <SignOutButton role={role} /> : null}
               </HStack>
@@ -83,17 +85,22 @@ export function RoleShell({
               </AstryxLink>
             </Stack>
           }
+          // Not `collapsible` (the left-sidebar template's): the footer —
+          // name, PRN, language, sign out — has no icon form yet, and folded
+          // to 48px it was clipped (D-137).
         >
-          {items.map((item) => (
-            <SideNavItem
-              key={item.href}
-              as={Link}
-              href={item.href}
-              icon={item.icon}
-              label={tNav(item.labelKey)}
-              isSelected={item.href === selected}
-            />
-          ))}
+          <SideNavSection title={tCommon('menu')} isHeaderHidden>
+            {items.map((item) => (
+              <SideNavItem
+                key={item.href}
+                as={Link}
+                href={item.href}
+                icon={item.icon}
+                label={tNav(item.labelKey)}
+                isSelected={item.href === selected}
+              />
+            ))}
+          </SideNavSection>
         </SideNav>
       }
     >

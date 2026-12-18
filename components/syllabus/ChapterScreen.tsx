@@ -1,35 +1,41 @@
 'use client';
 
 import {useState, useTransition} from 'react';
+import {BackLink} from '@/components/layout/BackLink';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
-import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
-import {Card} from '@astryxdesign/core/Card';
 import {Heading} from '@astryxdesign/core/Heading';
+import {Icon} from '@astryxdesign/core/Icon';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
+import {TreeList, type TreeListItemData} from '@astryxdesign/core/TreeList';
+import {useMediaQuery} from '@astryxdesign/core/hooks';
+import {Circle, CircleCheck} from 'lucide-react';
+import {PageFrame, PageSection} from '@/components/layout/PageFrame';
 import {ConceptPracticeCard} from '../practice/ConceptPracticeCard';
-import {BackButton} from '../shell/BackButton';
 import {useIsPhone} from '../useIsPhone';
-import styles from './ChapterScreen.module.css';
 import type {ChapterView, ConceptView} from './student-types';
 
 /**
- * Chapter and concept — design/StudentChapter.dc.html on a desktop,
- * design/ConceptMobile.dc.html on a phone.
+ * Chapter and concept (spec §12.2), on the Astryx course-detail /
+ * detail-page templates (D-137): the chapter and its board marks in the page
+ * header, then the topic tree beside the concept it opens.
  *
- * Desktop shows the concept together with the quick test under it. The
- * chapter's study material is its roadmap (D-123), linked from the header. A phone has no room for that, so the same three sections become
- * tabs. It is the one layout in this project that cannot be a media query:
- * tabs have to know which section is showing.
+ * The chapter's study material is its roadmap (D-123), linked from the
+ * header. A phone has no room for the concept and its quick test side by
+ * side, so there they become tabs — the one layout here that cannot be
+ * arrangement alone: tabs have to know which section is showing.
  *
- * The quick test is the paper engine's smallest paper: five objective
- * questions from this one concept, checked one at a time (spec §8.1).
+ * The quick test is the paper engine's smallest paper: objective questions
+ * from this one concept, checked one at a time (spec §8.1).
  */
 
 type Panel = 'explanation' | 'quiz';
+
+/** Wide enough for the tree beside the concept; below it they stack. */
+const TWO_COLUMNS = '(min-width: 1024px)';
 
 export function ChapterScreen({
   chapter,
@@ -46,9 +52,10 @@ export function ChapterScreen({
   const t = useTranslations('syllabus');
   const back = useTranslations('back');
   const isPhone = useIsPhone();
+  const isWide = useMediaQuery(TWO_COLUMNS, true);
 
-  // The eyebrow names the topic a concept sits under, as the design does —
-  // "CONCEPT 3.2.1 · EVENTS" — so the flattened list carries it along.
+  // The eyebrow names the topic a concept sits under — "CONCEPT 3.2.1 ·
+  // EVENTS" — so the flattened list carries it along.
   const concepts = chapter.topics.flatMap((topic) =>
     topic.concepts.map((entry) => ({...entry, topicName: topic.name})),
   );
@@ -67,44 +74,76 @@ export function ChapterScreen({
     });
   };
 
+  const marksLine = [
+    streamName,
+    chapter.boardMarks > 0 ? t('boardMarks', {marks: chapter.boardMarks}) : null,
+    ...chapter.sectionBreakdown.map((entry) =>
+      entry.optional > 0
+        ? t('sectionMarksOr', {
+            section: entry.section,
+            marks: entry.marks,
+            optional: entry.optional,
+          })
+        : t('sectionMarks', {section: entry.section, marks: entry.marks}),
+    ),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const tree: TreeListItemData[] = chapter.topics.map((topic) => ({
+    id: topic.id,
+    label: `${topic.number} ${topic.name}`,
+    isExpanded: true,
+    children: topic.concepts.map((entry) => ({
+      id: entry.code,
+      label: entry.name,
+      isSelected: entry.code === concept?.code,
+      // Done or not yet, as the design draws it; the count above says it in
+      // words.
+      startContent:
+        entry.state === 'done' ? (
+          <Icon icon={CircleCheck} color="success" size="sm" />
+        ) : (
+          <Icon icon={Circle} color="secondary" size="sm" />
+        ),
+      onClick: () => {
+        setConceptCode(entry.code);
+        setPanel('explanation');
+      },
+    })),
+  }));
+
+  const topics = (
+    <PageSection
+      title={t('topics')}
+      description={t('doneOf', {done: chapter.doneCount, total: chapter.conceptCount})}
+    >
+      <TreeList items={tree} aria-label={t('topics')} />
+    </PageSection>
+  );
+
+  const detail = concept ? (
+    <ConceptPanel
+      concept={concept}
+      topicName={concept.topicName}
+      isPhone={isPhone}
+      panel={panel}
+      onPanel={setPanel}
+    />
+  ) : (
+    <Text color="secondary">{t('noConcepts')}</Text>
+  );
+
   return (
-    <Stack gap={5} className={styles.page}>
-      <HStack gap={3} vAlign="center" wrap="wrap">
-        {/* Its real parent: the syllabus index only redirects to the roadmaps. */}
-        <BackButton href="/s/roadmap" label={back('allRoadmaps')} isCompact />
-        <Text color="secondary" type="supporting">
-          {streamName} / {t('breadcrumbChapter', {number: chapter.number})}
-        </Text>
-      </HStack>
-
-      <HStack justify="between" vAlign="end" wrap="wrap" gap={4}>
-        <Stack gap={2}>
-          <Heading level={1}>
-            {t('chapterHeading', {number: chapter.number, name: chapter.name})}
-          </Heading>
-          <HStack gap={2} vAlign="center" wrap="wrap">
-            {chapter.boardMarks > 0 ? (
-              <Badge variant="neutral" label={t('boardMarks', {marks: chapter.boardMarks})} />
-            ) : null}
-            {chapter.sectionBreakdown.length > 0 ? (
-              <Text color="secondary" type="supporting">
-                {chapter.sectionBreakdown
-                  .map((entry) =>
-                    entry.optional > 0
-                      ? t('sectionMarksOr', {
-                          section: entry.section,
-                          marks: entry.marks,
-                          optional: entry.optional,
-                        })
-                      : t('sectionMarks', {section: entry.section, marks: entry.marks}),
-                  )
-                  .join(' · ')}
-              </Text>
-            ) : null}
-          </HStack>
-        </Stack>
-
-        <HStack gap={2} wrap="wrap">
+    <PageFrame
+      before={
+        // Its real parent: the syllabus index only redirects to the roadmaps.
+        <BackLink href="/s/roadmap" label={back('allRoadmaps')} />
+      }
+      title={t('chapterHeading', {number: chapter.number, name: chapter.name})}
+      subtitle={marksLine}
+      actions={
+        <>
           {roadmapHref ? (
             <Button variant="secondary" href={roadmapHref} label={t('chapterRoadmap')} />
           ) : null}
@@ -116,79 +155,21 @@ export function ChapterScreen({
             isDisabled={starting}
             onClick={startChapterTest}
           />
+        </>
+      }
+    >
+      {isWide ? (
+        <HStack gap={6} vAlign="start">
+          <VStack width={300}>{topics}</VStack>
+          <StackItem size="fill">{detail}</StackItem>
         </HStack>
-      </HStack>
-
-      <Stack className={styles.panes}>
-        <Card padding={3}>
-          <Stack gap={1}>
-            <HStack justify="between" vAlign="center" padding={2}>
-              <Text weight="semibold">{t('topics')}</Text>
-              <Text color="secondary" type="supporting">
-                {t('doneOf', {done: chapter.doneCount, total: chapter.conceptCount})}
-              </Text>
-            </HStack>
-
-            {chapter.topics.map((topic) => (
-              <Stack key={topic.id} gap={1}>
-                <HStack
-                  as="div"
-                  vAlign="center"
-                  gap={2}
-                  className={`${styles.treeRow} ${styles.treeTopic}`}
-                >
-                  <Stack as="span" className={`${styles.dot} ${styles.dotTodo}`} />
-                  <Text color="inherit">
-                    {topic.number} {topic.name}
-                  </Text>
-                </HStack>
-
-                {topic.concepts.map((entry) => (
-                  <button
-                    key={entry.code}
-                    type="button"
-                    className={`${styles.treeRow} ${styles.treeConcept} ${
-                      entry.code === concept?.code ? styles.treeRowSelected : ''
-                    }`}
-                    aria-current={entry.code === concept?.code ? 'true' : undefined}
-                    onClick={() => {
-                      setConceptCode(entry.code);
-                      setPanel('explanation');
-                    }}
-                  >
-                    <Stack
-                      as="span"
-                      className={`${styles.dot} ${
-                        entry.state === 'done'
-                          ? styles.dotDone
-                          : entry.code === concept?.code
-                            ? styles.dotNow
-                            : styles.dotTodo
-                      }`}
-                    />
-                    <Text color="inherit">{entry.name}</Text>
-                  </button>
-                ))}
-              </Stack>
-            ))}
-          </Stack>
-        </Card>
-
-        {concept ? (
-          <ConceptPanel
-            concept={concept}
-            topicName={concept.topicName}
-            isPhone={isPhone}
-            panel={panel}
-            onPanel={setPanel}
-          />
-        ) : (
-          <Card padding={6}>
-            <Text color="secondary">{t('noConcepts')}</Text>
-          </Card>
-        )}
-      </Stack>
-    </Stack>
+      ) : (
+        <>
+          {topics}
+          {detail}
+        </>
+      )}
+    </PageFrame>
   );
 }
 
@@ -211,8 +192,8 @@ function ConceptPanel({
   const showQuiz = !isPhone || panel === 'quiz';
 
   return (
-    <Stack gap={4}>
-      <Stack className={styles.mobileTabs}>
+    <VStack gap={6}>
+      {isPhone ? (
         <SegmentedControl
           label={t('conceptSections')}
           layout="fill"
@@ -222,32 +203,28 @@ function ConceptPanel({
           <SegmentedControlItem value="explanation" label={t('tabExplanation')} />
           <SegmentedControlItem value="quiz" label={t('tabQuickTest')} />
         </SegmentedControl>
-      </Stack>
+      ) : null}
 
       {showExplanation ? (
-        <Card padding={6}>
-          <Stack gap={3}>
-            <Text color="secondary" type="supporting" weight="semibold">
-              {t('conceptEyebrow', {
-                number: concept.number,
-                topic: topicName.toUpperCase(),
-              })}
-            </Text>
-
-            <Heading level={2}>{concept.name}</Heading>
-
-            {concept.summary ? (
-              <Text>{concept.summary}</Text>
-            ) : (
-              <Text color="secondary">{t('noSummary')}</Text>
-            )}
-          </Stack>
-        </Card>
+        <VStack as="section" gap={2}>
+          <Text type="supporting" color="secondary" weight="semibold">
+            {t('conceptEyebrow', {
+              number: concept.number,
+              topic: topicName.toUpperCase(),
+            })}
+          </Text>
+          <Heading level={2}>{concept.name}</Heading>
+          {concept.summary ? (
+            <Text>{concept.summary}</Text>
+          ) : (
+            <Text color="secondary">{t('noSummary')}</Text>
+          )}
+        </VStack>
       ) : null}
 
       {showQuiz ? (
         <ConceptPracticeCard conceptCode={concept.code} conceptName={concept.name} />
       ) : null}
-    </Stack>
+    </VStack>
   );
 }

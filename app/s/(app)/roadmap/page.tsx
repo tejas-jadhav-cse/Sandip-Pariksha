@@ -1,7 +1,6 @@
-import Link from 'next/link';
 import {getTranslations} from 'next-intl/server';
 import {Badge} from '@astryxdesign/core/Badge';
-import {Card} from '@astryxdesign/core/Card';
+import {ClickableCard} from '@astryxdesign/core/ClickableCard';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Text} from '@astryxdesign/core/Text';
@@ -9,10 +8,11 @@ import {Map as MapIcon} from 'lucide-react';
 import {requireUser} from '@/lib/auth/current-user';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
 import {type RoadmapPreviewCard, roadmapPreviewsForCourse} from '@/lib/roadmaps/viewer';
+import {PageFrame, PageSection} from '@/components/layout/PageFrame';
+import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {RoadmapThumbnail} from '@/components/roadmaps/RoadmapThumbnail';
 import {Grid} from '@astryxdesign/core/Grid';
 import {Section} from '@astryxdesign/core/Section';
-import styles from './page.module.css';
 
 /**
  * Every roadmap a student can open (M10A §5).
@@ -41,7 +41,12 @@ export default async function RoadmapIndex() {
   // so (spec §1, §2.5) — and this is now where /s/syllabus sends everybody.
   const student = user.student;
   if (!student || !student.standardIsLive) {
-    return <ComingSoon standardNumber={student?.standardNumber ?? 11} />;
+    return (
+      <ComingSoon
+        title={(await getTranslations('nav.student'))('roadmap')}
+        standardNumber={student?.standardNumber ?? 11}
+      />
+    );
   }
 
   const roadmaps = await roadmapPreviewsForCourse(student.streamCode);
@@ -49,12 +54,7 @@ export default async function RoadmapIndex() {
   const chapters = roadmaps.filter((roadmap) => roadmap.chapterNumber !== null);
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <Heading level={1}>{t('title')}</Heading>
-        <Text color="secondary">{t('subtitle')}</Text>
-      </header>
-
+    <PageFrame title={t('title')} subtitle={t('subtitle')} width="wide">
       {roadmaps.length === 0 ? (
         <EmptyState
           icon={<MapIcon size={32} aria-hidden="true" />}
@@ -71,9 +71,16 @@ export default async function RoadmapIndex() {
           ) : null}
         </>
       )}
-    </div>
+    </PageFrame>
   );
 }
+
+/**
+ * To a screen reader the cards are a list ("list, 7 items"), as the old
+ * <ul> was. Astryx Grid has no `as`; it passes attributes through.
+ */
+const LIST = {role: 'list'} as const;
+const LIST_ITEM = {role: 'listitem'} as const;
 
 type Translate = Awaited<ReturnType<typeof getTranslations<'roadmap'>>>;
 
@@ -88,26 +95,25 @@ function RoadmapSection({
   t: Translate;
 }) {
   return (
-    <section className={styles.section}>
-      <Heading level={2}>{title}</Heading>
-      <Grid columns={{minWidth: 300, max: 4}} gap={4}>
+    <PageSection title={title}>
+      <Grid {...LIST} columns={{minWidth: 300, max: 4}} gap={4}>
         {roadmaps.map((roadmap) => (
-          <Link key={roadmap.id} href={`/s/roadmap/${roadmap.id}`} className={styles.link}>
-            <Card padding={0}>
+          <StackItem key={roadmap.id} {...LIST_ITEM}>
+            <ClickableCard href={`/s/roadmap/${roadmap.id}`} label={titleOnly(roadmap)} padding={0}>
               {/* The opening view of the map itself (fit to width, from the top). */}
               <RoadmapThumbnail src={roadmap.previewUrl} posterWidth={roadmap.width} />
               <Section variant="transparent" padding={4}>
-                <div className={styles.cardBody}>
-                  <div className={styles.cardHead}>
+                <VStack gap={1}>
+                  <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
                     {/* Only a chapter gets an eyebrow: the complete map's
                         would repeat the title word for word underneath. */}
-                    {roadmap.chapterNumber === null ? (
-                      <span />
-                    ) : (
-                      <span className={styles.eyebrow}>
-                        {t('chapterEyebrow', {number: roadmap.chapterNumber})}
-                      </span>
-                    )}
+                    <StackItem size="fill">
+                      {roadmap.chapterNumber === null ? null : (
+                        <Text type="supporting" color="secondary" weight="semibold">
+                          {t('chapterEyebrow', {number: roadmap.chapterNumber})}
+                        </Text>
+                      )}
+                    </StackItem>
                     {roadmap.boardMarks !== null ? (
                       <Badge
                         label={
@@ -118,17 +124,17 @@ function RoadmapSection({
                         variant={roadmap.chapterNumber === null ? 'info' : 'neutral'}
                       />
                     ) : null}
-                  </div>
+                  </HStack>
                   <Heading level={3}>{titleOnly(roadmap)}</Heading>
                   <Text type="supporting" color="secondary">
                     {t('branches', {count: roadmap.concepts})}
                   </Text>
-                </div>
+                </VStack>
               </Section>
-            </Card>
-          </Link>
+            </ClickableCard>
+          </StackItem>
         ))}
       </Grid>
-    </section>
+    </PageSection>
   );
 }

@@ -8,6 +8,8 @@
 @media (max-width: 768px) {
   .withTabs {
     display: block;
+    height: 100%;
+    box-sizing: border-box;
     padding-bottom: 72px;
   }
 }

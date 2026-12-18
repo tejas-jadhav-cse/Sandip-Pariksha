@@ -2884,3 +2884,42 @@ accent and greys only.
   link filled a row.
 - **Closed A09 gaps while here:** every export writes a `data.exported` audit
   row (`auditExport`), and refused sockets log `realtime.refused`.
+
+## D-137 — Pure Astryx UI on the official page templates (student area first)
+
+Owner request, 18 Dec 2026: the whole UI should look and behave like the
+Astryx page templates (astryx.atmeta.com/templates, also shipped as
+`pnpm exec astryx template <name>`), with no custom shadows, coloured strips
+or bespoke styling (the roadmap card's hover shadow and chapter-colour strip
+were rejected).
+
+- **One page frame**, `components/layout/PageFrame.tsx`: Astryx `Layout` with a
+  pinned `LayoutHeader` (title and subtitle left, actions right, an optional
+  `TabList` under them) and a scrolling `LayoutContent` (24px padding, 16px
+  on a phone; sections 24px apart). Widths follow the templates' budgets:
+  1440 dashboards, 1200 mixed content, 720 forms and reading. Side panels go
+  in the `end` slot as a `LayoutPanel`. `PageSection` is the templates'
+  section heading; `StatTile` (`components/layout/StatTile.tsx`) is the
+  scorecard template's KPI tile.
+- **The frame owns padding and scrolling.** Student pages: `AppShell
+  contentPadding={0}` and the page wrapper passes the full height down
+  (`PageEnter fill`), so only `LayoutContent` scrolls and the header stays
+  put. Faculty and super-admin pages keep the old 20px shell padding until
+  their phases.
+- **Astryx links route through Next** (`components/AppLinkProvider.tsx`,
+  Astryx `LinkProvider` at the root): `ClickableCard href`, `Button href`,
+  `Token href`, `SideNavItem href` navigate client-side. `/api/…` addresses
+  (slips, exports, templates are file downloads), external and `#` links stay
+  plain anchors so they are never prefetched or routed. Cards that are links
+  are `ClickableCard`, not a Card in an anchor.
+- **Notes (D-121) move into the frame:** open by default in the `end` panel on
+  desktop (≥1280px); one small secondary `IconButton` in the header's right
+  corner opens them when hidden, or opens the drawer (tablet) or bottom
+  sheet (phone). The floating phone button and the full-height dark strip are
+  gone.
+- **Sidebar:** items in one `SideNavSection`, as in the left-sidebar
+  template. Not `collapsible` yet: folded to 48px the footer (name, PRN,
+  language, sign out) was clipped, and it has no icon form.
+- **Not changed:** the board-style exam screen and live-exam lobby (spec §10
+  wants the board's look), and the roadmap viewer canvas.
+- Order: student area (this change), then faculty, super admin, sign-in.

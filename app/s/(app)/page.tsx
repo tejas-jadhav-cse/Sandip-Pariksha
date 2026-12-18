@@ -29,7 +29,12 @@ export default async function StudentHomePage() {
   const context = await studentContext(user);
 
   if (!context || !context.standardIsLive) {
-    return <ComingSoon standardNumber={user.student?.standardNumber ?? 11} />;
+    return (
+      <ComingSoon
+        title={(await getTranslations('nav.student'))('home')}
+        standardNumber={user.student?.standardNumber ?? 11}
+      />
+    );
   }
 
   const t = await getTranslations('home');

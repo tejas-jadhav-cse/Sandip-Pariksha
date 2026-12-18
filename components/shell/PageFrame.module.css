@@ -22,8 +22,13 @@
 
 /* Room to finish scrolling on a phone: the last card never sits flush on the
  * bottom edge (or on the student's tab bar, which has its own allowance). */
+/* A PageFrame page (D-137): the frame owns height, padding and scrolling. */
+.fill {
+  height: 100%;
+}
+
 @media (max-width: 767px) {
-  .enter {
+  .enter:not(.fill) {
     padding-bottom: var(--spacing-8);
   }
 }
@@ -35,7 +40,7 @@
  * keys on the H1 rather than on a wrapper each screen would have to use. */
 /* The page's top-level block that holds the H1: space below it, and a row
  * gap for header actions that wrap under the title. */
-.enter > * > :has(h1) {
+.enter:not(.fill) > * > :has(h1) {
   margin-bottom: var(--spacing-3);
   row-gap: var(--spacing-4);
 }

@@ -1,27 +1,29 @@
 'use client';
 
 import {useState} from 'react';
-import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
-import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Heading} from '@astryxdesign/core/Heading';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
-import {BackButton} from '@/components/shell/BackButton';
+import {List, ListItem} from '@astryxdesign/core/List';
+import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
+import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import {useMediaQuery} from '@astryxdesign/core/hooks';
 import {Search as SearchIcon, SearchX} from 'lucide-react';
-import styles from './Analytics.module.css';
+import {PageFrame, PageSection} from '@/components/layout/PageFrame';
+import {BackLink} from '@/components/layout/BackLink';
 
 /**
- * Topic search — design/SearchMobile.dc.html.
+ * Topic search — design/SearchMobile.dc.html, on the Astryx page frame
+ * (D-137): a search field, a segmented filter that carries the counts, and
+ * each kind of hit as one divided list of rows (D-120).
  *
  * The query lives in the URL, so a result is a link a student can keep and a
- * teacher can send. The input is the only client state here; everything it
- * finds was found on the server.
+ * teacher can send. The input and the filter are the only client state here;
+ * everything they show was found on the server.
  *
  * Matches are not highlighted inside the text. The design marks them, and
  * doing it safely means building the string out of pieces rather than
@@ -60,38 +62,57 @@ export interface SearchView {
   }[];
 }
 
+type Filter = 'all' | 'roadmaps' | 'concepts';
+
 export function SearchScreen({view}: {view: SearchView}) {
   const t = useTranslations('search');
   const back = useTranslations('back');
   const router = useRouter();
   const [query, setQuery] = useState(view.query);
+  const [filter, setFilter] = useState<Filter>('all');
+  // On a phone a row's action goes under its text: beside it, the button
+  // squeezes the name and trail into a column a word wide.
+  const isPhone = useMediaQuery('(max-width: 767px)');
 
   const run = () => {
     const next = query.trim();
     router.push(next ? `/s/search?q=${encodeURIComponent(next)}` : '/s/search');
   };
 
-  return (
-    <Stack gap={5} className={styles.page}>
-      <Stack gap={1}>
-        <HStack gap={3} vAlign="center" wrap="wrap">
-          <BackButton href="/s" label={back('home')} />
-          <Heading level={1}>{t('title')}</Heading>
-        </HStack>
-        <Text color="secondary">{t('subtitle')}</Text>
-      </Stack>
+  const total = view.concepts.length + view.roadmaps.length;
+  // A filter left on a kind the new search found none of would show an empty
+  // page under a non-zero count, so it falls back to everything.
+  const shown: Filter =
+    (filter === 'roadmaps' && view.roadmaps.length === 0) ||
+    (filter === 'concepts' && view.concepts.length === 0)
+      ? 'all'
+      : filter;
 
-      <HStack gap={2} vAlign="end" wrap="wrap">
-        <TextInput
-          label={t('label')}
-          value={query}
-          onChange={(value: string) => setQuery(value)}
-          onKeyDown={(event: React.KeyboardEvent) => {
-            if (event.key === 'Enter') run();
-          }}
-          placeholder={t('placeholder')}
-          width={360}
-        />
+  return (
+    <PageFrame
+      title={t('title')}
+      subtitle={t('subtitle')}
+      before={
+        <HStack>
+          <BackLink href="/s" label={back('home')} />
+        </HStack>
+      }
+      width="narrow"
+    >
+      <HStack gap={2} vAlign="end">
+        <StackItem size="fill">
+          <TextInput
+            type="search"
+            label={t('label')}
+            value={query}
+            onChange={(value: string) => setQuery(value)}
+            onEnter={run}
+            placeholder={t('placeholder')}
+            startIcon={<SearchIcon size={16} aria-hidden="true" />}
+            enterKeyHint="search"
+            width="100%"
+          />
+        </StackItem>
         <Button variant="primary" label={t('go')} onClick={run} />
       </HStack>
 
@@ -101,84 +122,115 @@ export function SearchScreen({view}: {view: SearchView}) {
           title={t('startTitle')}
           description={t('startBody')}
         />
-      ) : view.concepts.length + view.roadmaps.length === 0 ? (
+      ) : total === 0 ? (
         <EmptyState
           icon={<SearchX size={32} aria-hidden="true" />}
           title={t('noneTitle', {query: view.query})}
           description={t('noneBody')}
         />
       ) : (
-        <Stack gap={5}>
-          {/* Counts only, so all one colour (D-120). */}
-          <HStack gap={2} wrap="wrap">
-            <Badge
-              variant="neutral"
-              label={t('countAll', {
-                count: view.concepts.length + view.roadmaps.length,
-              })}
-            />
-            <Badge variant="neutral" label={t('countConcepts', {count: view.concepts.length})} />
-            <Badge variant="neutral" label={t('countRoadmaps', {count: view.roadmaps.length})} />
+        <>
+          {/* The filter's segments carry the counts (D-120: counts, one colour). */}
+          <HStack>
+            <SegmentedControl
+              label={t('filterLabel')}
+              size={isPhone ? 'sm' : 'md'}
+              value={shown}
+              onChange={(value: string) => setFilter(value as Filter)}
+            >
+              <SegmentedControlItem value="all" label={t('countAll', {count: total})} />
+              <SegmentedControlItem
+                value="roadmaps"
+                label={t('countRoadmaps', {count: view.roadmaps.length})}
+                isDisabled={view.roadmaps.length === 0}
+              />
+              <SegmentedControlItem
+                value="concepts"
+                label={t('countConcepts', {count: view.concepts.length})}
+                isDisabled={view.concepts.length === 0}
+              />
+            </SegmentedControl>
           </HStack>
 
           {/* Each kind of hit is one list in one card — rows, not a card per
               hit — with its action on the right (D-120). */}
-          {view.roadmaps.length > 0 ? (
-            <Stack gap={2}>
-              <span className={styles.kpiLabel}>{t('roadmaps')}</span>
-              <Card padding={0}>
-                {view.roadmaps.map((hit) => (
-                  <div key={`${hit.assetId}-${hit.x}-${hit.y}`} className={styles.resultRow}>
-                    <Stack gap={0}>
-                      <Text weight="semibold">{hit.label}</Text>
-                      <Text type="supporting" color="secondary">
-                        {[hit.roadmapTitle, ...hit.trail].join(' · ')}
-                      </Text>
-                    </Stack>
-                    <Button
-                      as={Link}
-                      // The viewer reads these and opens looking at it.
-                      href={`/s/roadmap/${hit.assetId}?x=${Math.round(hit.x)}&y=${Math.round(hit.y)}&w=${Math.round(hit.w)}&h=${Math.round(hit.h)}`}
-                      label={t('openOnMap')}
-                      size="sm"
-                      variant="secondary"
-                    />
-                  </div>
-                ))}
+          {view.roadmaps.length > 0 && shown !== 'concepts' ? (
+            <PageSection title={t('roadmaps')}>
+              <Card padding={2}>
+                <List hasDividers>
+                  {view.roadmaps.map((hit) => {
+                    const action = (
+                      <Button
+                        // The viewer reads these and opens looking at it.
+                        href={`/s/roadmap/${hit.assetId}?x=${Math.round(hit.x)}&y=${Math.round(hit.y)}&w=${Math.round(hit.w)}&h=${Math.round(hit.h)}`}
+                        label={t('openOnMap')}
+                        size="sm"
+                        variant="secondary"
+                      />
+                    );
+                    return (
+                      <ListItem
+                        key={`${hit.assetId}-${hit.x}-${hit.y}`}
+                        label={hit.label}
+                        description={
+                          <VStack gap={2}>
+                            <Text type="supporting" color="secondary">
+                              {[hit.roadmapTitle, ...hit.trail].join(' · ')}
+                            </Text>
+                            {isPhone ? <HStack>{action}</HStack> : null}
+                          </VStack>
+                        }
+                        endContent={isPhone ? undefined : action}
+                      />
+                    );
+                  })}
+                </List>
               </Card>
-            </Stack>
+            </PageSection>
           ) : null}
 
-          {view.concepts.length > 0 ? (
-            <Stack gap={2}>
-              <span className={styles.kpiLabel}>{t('concepts')}</span>
-              <Card padding={0}>
-                {view.concepts.map((concept) => (
-                  <div key={concept.code} className={styles.resultRow}>
-                    <Stack gap={0}>
-                      <Text weight="semibold">{concept.name}</Text>
-                      <Text type="supporting" color="secondary">
-                        {t('conceptWhere', {
-                          chapter: concept.chapterName,
-                          topic: concept.topicNumber,
-                        })}
-                      </Text>
-                      {concept.summary ? <Text color="secondary">{concept.summary}</Text> : null}
-                    </Stack>
-                    <Button
-                      as={Link}
-                      href={`/s/syllabus/${concept.chapterCode}?concept=${concept.code}`}
-                      size="sm"
-                      variant="secondary"
-                      label={t('open')}
-                    />
-                  </div>
-                ))}
+          {view.concepts.length > 0 && shown !== 'roadmaps' ? (
+            <PageSection title={t('concepts')}>
+              <Card padding={2}>
+                <List hasDividers>
+                  {view.concepts.map((concept) => {
+                    const action = (
+                      <Button
+                        href={`/s/syllabus/${concept.chapterCode}?concept=${concept.code}`}
+                        size="sm"
+                        variant="secondary"
+                        label={t('open')}
+                      />
+                    );
+                    return (
+                      <ListItem
+                        key={concept.code}
+                        align="first-line"
+                        label={concept.name}
+                        description={
+                          <VStack gap={1}>
+                            <Text type="supporting" color="secondary">
+                              {t('conceptWhere', {
+                                chapter: concept.chapterName,
+                                topic: concept.topicNumber,
+                              })}
+                            </Text>
+                            {concept.summary ? (
+                              <Text color="secondary">{concept.summary}</Text>
+                            ) : null}
+                            {isPhone ? <HStack paddingBlockStart={1}>{action}</HStack> : null}
+                          </VStack>
+                        }
+                        endContent={isPhone ? undefined : action}
+                      />
+                    );
+                  })}
+                </List>
               </Card>
-            </Stack>
+            </PageSection>
           ) : null}
-        </Stack>
+        </>
       )}
-    </Stack>
+    </PageFrame>
   );
 }

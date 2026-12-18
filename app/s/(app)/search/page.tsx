@@ -1,3 +1,4 @@
+import {getTranslations} from 'next-intl/server';
 import {requireUser} from '@/lib/auth/current-user';
 import {studentContext} from '@/lib/attempts/context';
 import {searchSyllabus} from '@/lib/analytics/search';
@@ -18,7 +19,12 @@ export default async function SearchPage({searchParams}: {searchParams: Promise<
   const user = await requireUser('/s/search');
   const context = await studentContext(user);
   if (!context || !context.standardIsLive) {
-    return <ComingSoon standardNumber={user.student?.standardNumber ?? 11} />;
+    return (
+      <ComingSoon
+        title={(await getTranslations('search'))('title')}
+        standardNumber={user.student?.standardNumber ?? 11}
+      />
+    );
   }
 
   const {q} = await searchParams;
