@@ -85,7 +85,7 @@ export function NotesProvider({userId, children}: {userId: string; children: Rea
     const works = storageWorks(store);
     setStored(works);
     setNotes(works ? loadNotes(store, userId) : []);
-    setRailOpenState(works ? loadRailOpen(store, userId) : false);
+    setRailOpenState(works ? loadRailOpen(store, userId) : true);
     loaded.current = true;
     setReady(true);
   }, [userId]);

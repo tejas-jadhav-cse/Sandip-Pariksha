@@ -10,7 +10,17 @@ import {readSessionFromCookieHeader} from '../lib/auth/session';
 import {can} from '../lib/rbac';
 import {recordIntegrityEvent} from '../lib/attempts/exam';
 import {SWEEP_EVERY_MS, sweepExpiredAttempts} from '../lib/attempts/sweep';
-import {prisma} from '../lib/prisma';
+import {pingDatabase, prisma} from '../lib/prisma';
+import {
+  type HealthBody,
+  diskCheck,
+  diskUsage,
+  healthBody,
+  healthHttpStatus,
+  isStrict,
+  timed,
+} from '../lib/health/checks';
+import {recordServerError} from '../lib/server-errors';
 import {subscribeIntegrity} from '../lib/live/bus';
 import {
   EVENT,
@@ -43,6 +53,8 @@ import {
 
 // Must run before getEnv(), which reads process.env lazily on first call.
 loadDotEnv();
+// Production sets it per container; a developer's process gets its own name in the log too.
+process.env.SERVICE_ROLE ??= 'realtime';
 
 const env = getEnv();
 
@@ -65,14 +77,35 @@ const env = getEnv();
  * paper that nobody closes is the failure that matters most in this file.
  */
 const httpServer = createServer((req, res) => {
-  if (req.url === '/health' || req.url === '/rt/health') {
-    res.writeHead(200, {'content-type': 'application/json', 'cache-control': 'no-store'});
-    res.end(JSON.stringify({ok: true, service: 'realtime', at: new Date().toISOString()}));
+  const path = (req.url ?? '/').split('?')[0];
+  if (path === '/health' || path === '/rt/health') {
+    void realtimeHealth(req.url ?? '/').then(({status, body}) => {
+      res.writeHead(status, {'content-type': 'application/json', 'cache-control': 'no-store'});
+      res.end(JSON.stringify(body));
+    });
     return;
   }
   res.writeHead(404, {'content-type': 'application/json'});
   res.end(JSON.stringify({ok: false, error: 'not_found'}));
 });
+
+/**
+ * The live-exam server's health (Phase 2 §G4.1): the database and Redis it
+ * cannot run an exam without, and the disk. 200 unless `?strict=1` and down.
+ */
+async function realtimeHealth(url: string): Promise<{status: number; body: HealthBody}> {
+  const [database, redis, disk] = await Promise.all([
+    timed(pingDatabase),
+    timed(async () => (await pubClient.ping()) === 'PONG'),
+    diskUsage(),
+  ]);
+  const body = healthBody(
+    'realtime',
+    {database, redis, disk: diskCheck(disk)},
+    {sockets: live.sockets.size},
+  );
+  return {status: healthHttpStatus(body, isStrict(url)), body};
+}
 
 /**
  * Origins a browser may open a socket from.
@@ -654,10 +687,9 @@ async function shutdown(signal: string): Promise<void> {
 // throws — a bad payload, a database blip — must cost that one event, not
 // the server every student in the exam is connected to. Without a handler,
 // Node 22 exits on an unhandled rejection.
+// recordServerError writes the log line and the System page's row (G4.5).
 process.on('unhandledRejection', (reason: unknown) => {
-  logger.error('realtime.unhandled_rejection', {
-    error: reason instanceof Error ? reason.message : String(reason),
-  });
+  void recordServerError({service: 'realtime', route: 'unhandledRejection', error: reason});
 });
 
 process.on('SIGTERM', () => void shutdown('SIGTERM'));

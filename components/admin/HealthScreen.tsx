@@ -104,6 +104,7 @@ export async function HealthScreen({view}: {view: HealthView}) {
               </div>
             ))}
             <HStack gap={3} wrap="wrap">
+              <AstryxLink href="/sa/system">{t('toSystem')}</AstryxLink>
               <AstryxLink href="/sa/audit">{t('toAudit')}</AstryxLink>
               <AstryxLink href="/sa/backups">{t('toBackups')}</AstryxLink>
               <AstryxLink href="/api/health">{t('toProbe')}</AstryxLink>

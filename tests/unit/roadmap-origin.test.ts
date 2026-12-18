@@ -282,3 +282,38 @@ describe('frameAncestors', () => {
     expect(frameAncestors('nonsense')).toEqual(['nonsense']);
   });
 });
+
+describe('the health check (Phase 2 §G4.1)', () => {
+  const withHealth = (status: 'ok' | 'down') => ({
+    ...deps(),
+    health: async (strict: boolean) => ({
+      status: strict && status === 'down' ? 503 : 200,
+      body: {ok: true, status, service: 'roadmaps', checks: {}},
+    }),
+  });
+
+  it('answers JSON from the server when it is given a health probe', async () => {
+    const result = await handleRoadmapRequest({method: 'GET', path: '/health'}, withHealth('ok'));
+    expect(result.status).toBe(200);
+    expect(result.headers['content-type']).toBe('application/json');
+    expect(JSON.parse(result.body as string)).toMatchObject({status: 'ok', service: 'roadmaps'});
+  });
+
+  it('passes ?strict=1 through, so a monitor gets its 503', async () => {
+    const down = withHealth('down');
+    expect((await handleRoadmapRequest({method: 'GET', path: '/health'}, down)).status).toBe(200);
+    expect(
+      (await handleRoadmapRequest({method: 'GET', path: '/health?strict=1'}, down)).status,
+    ).toBe(503);
+  });
+
+  it('still refuses a POST before asking anything', async () => {
+    let asked = false;
+    const result = await handleRoadmapRequest(
+      {method: 'POST', path: '/health'},
+      {...deps(), health: async () => ((asked = true), {status: 200, body: {}})},
+    );
+    expect(result.status).toBe(405);
+    expect(asked).toBe(false);
+  });
+});

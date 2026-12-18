@@ -144,7 +144,7 @@ async function addNote(page: Page, text: string): Promise<void> {
 }
 
 test.describe('notes', () => {
-  test('stay closed until opened, then are added, edited, moved, deleted and cleared — all in the browser', async ({
+  test('open by default, hide and reopen, then are added, edited, moved, deleted and cleared — all in the browser', async ({
     page,
   }) => {
     test.slow();
@@ -158,7 +158,9 @@ test.describe('notes', () => {
     });
     await page.reload();
 
-    // Closed by default: a slim strip, no rail.
+    // Open by default; hiding leaves one corner button that reopens it.
+    await expect(rail(page)).toBeVisible();
+    await page.getByRole('button', {name: 'Close notes'}).click();
     await expect(page.getByRole('complementary', {name: 'Notes'})).toHaveCount(0);
     await openRail(page);
     await expect(

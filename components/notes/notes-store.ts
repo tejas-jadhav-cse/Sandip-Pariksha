@@ -198,10 +198,10 @@ export function saveNotes(store: KeyValueStore | null, userId: string, notes: No
 
 export function loadRailOpen(store: KeyValueStore | null, userId: string): boolean {
   try {
-    // Closed until the student opens it (progressive disclosure).
-    return store?.getItem(railKey(userId)) === '1';
+    // Open until the student hides it; hiding is remembered.
+    return store?.getItem(railKey(userId)) !== '0';
   } catch {
-    return false;
+    return true;
   }
 }
 

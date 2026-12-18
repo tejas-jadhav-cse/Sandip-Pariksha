@@ -869,3 +869,23 @@ model RoadmapAsset {
   @@unique([subjectId, chapterId])
   @@index([subjectId])
 }
+
+/// Unhandled server errors, for the super admin's System page (Phase 2 §G4.5,
+/// D-135). Capped: lib/server-errors.ts keeps the newest 1,000 rows and
+/// deletes the rest on every insert. No paid error tracker.
+model ServerError {
+  id        String   @id @default(cuid())
+  at        DateTime @default(now())
+  /// web | realtime | worker
+  service   String
+  /// The route pattern, socket event or queue the error came from.
+  route     String
+  method    String?
+  requestId String?
+  /// Next.js's error digest, the number a student sees on the error page.
+  digest    String?
+  message   String
+  stack     String?
+
+  @@index([at])
+}

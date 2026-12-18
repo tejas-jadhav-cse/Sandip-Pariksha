@@ -1,4 +1,5 @@
 import {assetObjectKey, maskToken, verifyToken} from '../lib/roadmaps/token';
+import {isStrict} from '../lib/health/checks';
 
 /**
  * What the roadmap origin answers, as a function (M10A §6).
@@ -130,6 +131,11 @@ export interface OriginDeps {
   appOrigin: string;
   readObject: (key: string) => Promise<Uint8Array>;
   now?: () => number;
+  /**
+   * The server's health (Phase 2 §G4.1): storage and disk, as JSON, with the
+   * HTTP status to answer. Without it `/health` answers a plain 200 "ok".
+   */
+  health?: (strict: boolean) => Promise<{status: number; body: unknown}>;
 }
 
 const REFUSED: Record<number, string> = {
@@ -190,6 +196,14 @@ export async function handleRoadmapRequest(
   }
 
   if (path === '/health') {
+    if (deps.health) {
+      const {status, body} = await deps.health(isStrict(request.path));
+      return {
+        status,
+        headers: {'content-type': 'application/json', 'cache-control': 'no-store'},
+        body: request.method === 'HEAD' ? null : JSON.stringify(body),
+      };
+    }
     return {
       status: 200,
       headers: {'content-type': 'text/plain; charset=utf-8'},

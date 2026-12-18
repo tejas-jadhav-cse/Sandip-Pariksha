@@ -3,6 +3,7 @@ import {redirect} from 'next/navigation';
 import {type Role, UserStatus} from '@prisma/client';
 import {type Action, type Actor, can} from '../rbac';
 import {readSession} from './session';
+import {touchActive} from '../health/active';
 
 /**
  * The signed-in user for the current request.
@@ -44,6 +45,9 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const {user} = session;
   // A soft-deleted account must not be able to keep using a live cookie.
   if (user.deletedAt) return null;
+
+  // Counted on the System page as active now (G4.3). Not awaited.
+  touchActive(user.id);
 
   return {
     id: user.id,

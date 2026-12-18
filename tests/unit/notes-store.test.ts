@@ -146,12 +146,14 @@ describe('notes: storage', () => {
     expect(storageWorks(null)).toBe(false);
     expect(loadNotes(broken, 's')).toEqual([]);
     expect(saveNotes(broken, 's', [note('a')])).toBe(false);
-    expect(loadRailOpen(broken, 's')).toBe(false);
+    expect(loadRailOpen(broken, 's')).toBe(true);
     expect(() => saveRailOpen(broken, 's', true)).not.toThrow();
   });
 
-  it('keeps the rail closed until the student opens it', () => {
+  it('keeps the rail open until the student hides it', () => {
     const store = memory();
+    expect(loadRailOpen(store, 's')).toBe(true);
+    saveRailOpen(store, 's', false);
     expect(loadRailOpen(store, 's')).toBe(false);
     saveRailOpen(store, 's', true);
     expect(loadRailOpen(store, 's')).toBe(true);

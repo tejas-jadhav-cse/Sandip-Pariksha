@@ -21,9 +21,15 @@
 # accepted the connection from survives. X-Edge-Token carries the shared
 # secret, which is how the app tells a request that came through here from one
 # that reached it directly. Both use `header_up`, which overwrites.
+#
+# X-Request-Id is Caddy's own ID for the request, also REPLACING anything the
+# caller sent (Phase 2 §G4.4). The same ID goes back to the browser in the
+# response, into this access log as request_id, and into every app log line
+# and System-page error row about the request (docs/runbook/logs.md).
 (edge_headers) {
 	header_up X-Forwarded-For {remote_host}
 	header_up X-Edge-Token {$TRUSTED_PROXY_SECRET}
+	header_up X-Request-Id {http.request.uuid}
 }
 
 (common_headers) {
@@ -57,6 +63,10 @@
 		#   worker-src blob: pdf.js runs its parser in a worker.
 		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' wss://{$APP_DOMAIN}; frame-src https://{$ROADMAP_DOMAIN}; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
 	}
+
+	# One ID per request, shown to the browser and written to the access log.
+	header X-Request-Id {http.request.uuid}
+	log_append request_id {http.request.uuid}
 
 	# Next.js fingerprints these; they never change under the same name.
 	@immutable path /_next/static/*

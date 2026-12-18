@@ -8,8 +8,10 @@ import {Text} from '@astryxdesign/core/Text';
 import {Map as MapIcon} from 'lucide-react';
 import {requireUser} from '@/lib/auth/current-user';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
-import {chapterColour} from '@/lib/roadmaps/chapter-colours';
-import {type RoadmapCard, roadmapsForCourse} from '@/lib/roadmaps/viewer';
+import {type RoadmapPreviewCard, roadmapPreviewsForCourse} from '@/lib/roadmaps/viewer';
+import {RoadmapThumbnail} from '@/components/roadmaps/RoadmapThumbnail';
+import {Grid} from '@astryxdesign/core/Grid';
+import {Section} from '@astryxdesign/core/Section';
 import styles from './page.module.css';
 
 /**
@@ -21,12 +23,12 @@ import styles from './page.module.css';
 export const dynamic = 'force-dynamic';
 
 /**
- * The card's heading, without the "Chapter 3 · " the eyebrow already says.
+ * The card's heading, without the 'Chapter 3 · ' the eyebrow already says.
  *
  * Saying it twice on one card is the sort of thing nobody notices writing
  * and everybody notices reading.
  */
-function titleOnly(roadmap: RoadmapCard): string {
+function titleOnly(roadmap: RoadmapPreviewCard): string {
   const [, rest] = roadmap.title.split(' · ');
   return roadmap.chapterNumber === null ? roadmap.title : (rest ?? roadmap.title);
 }
@@ -42,7 +44,9 @@ export default async function RoadmapIndex() {
     return <ComingSoon standardNumber={student?.standardNumber ?? 11} />;
   }
 
-  const roadmaps = await roadmapsForCourse(student.streamCode);
+  const roadmaps = await roadmapPreviewsForCourse(student.streamCode);
+  const complete = roadmaps.filter((roadmap) => roadmap.chapterNumber === null);
+  const chapters = roadmaps.filter((roadmap) => roadmap.chapterNumber !== null);
 
   return (
     <div className={styles.page}>
@@ -58,16 +62,42 @@ export default async function RoadmapIndex() {
           description={t('noneBody')}
         />
       ) : (
-        <ul className={styles.grid}>
-          {roadmaps.map((roadmap) => (
-            <li key={roadmap.id}>
-              <Link href={`/s/roadmap/${roadmap.id}`} className="card-link">
-                <Card
-                  className={styles.card}
-                  // The chapter's own colour, the same one it has in the
-                  // jump strip and anywhere else it appears.
-                  style={{borderLeftColor: chapterColour(roadmap.chapterNumber).line}}
-                >
+        <>
+          {complete.length > 0 ? (
+            <RoadmapSection title={t('sectionComplete')} roadmaps={complete} t={t} />
+          ) : null}
+          {chapters.length > 0 ? (
+            <RoadmapSection title={t('sectionChapters')} roadmaps={chapters} t={t} />
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}
+
+type Translate = Awaited<ReturnType<typeof getTranslations<'roadmap'>>>;
+
+/** One group of cards, the library template's heading-over-grid section. */
+function RoadmapSection({
+  title,
+  roadmaps,
+  t,
+}: {
+  title: string;
+  roadmaps: RoadmapPreviewCard[];
+  t: Translate;
+}) {
+  return (
+    <section className={styles.section}>
+      <Heading level={2}>{title}</Heading>
+      <Grid columns={{minWidth: 300, max: 4}} gap={4}>
+        {roadmaps.map((roadmap) => (
+          <Link key={roadmap.id} href={`/s/roadmap/${roadmap.id}`} className={styles.link}>
+            <Card padding={0}>
+              {/* The opening view of the map itself (fit to width, from the top). */}
+              <RoadmapThumbnail src={roadmap.previewUrl} posterWidth={roadmap.width} />
+              <Section variant="transparent" padding={4}>
+                <div className={styles.cardBody}>
                   <div className={styles.cardHead}>
                     {/* Only a chapter gets an eyebrow: the complete map's
                         would repeat the title word for word underneath. */}
@@ -90,16 +120,15 @@ export default async function RoadmapIndex() {
                     ) : null}
                   </div>
                   <Heading level={3}>{titleOnly(roadmap)}</Heading>
-                  {/* The map's pixel size was here; it means nothing to a student (D-120). */}
                   <Text type="supporting" color="secondary">
                     {t('branches', {count: roadmap.concepts})}
                   </Text>
-                </Card>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+                </div>
+              </Section>
+            </Card>
+          </Link>
+        ))}
+      </Grid>
+    </section>
   );
 }

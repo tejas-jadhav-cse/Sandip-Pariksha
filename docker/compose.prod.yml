@@ -88,6 +88,10 @@ services:
       <<: *app-env
       DATABASE_URL: '${DATABASE_URL_WEB:-postgresql://${POSTGRES_USER:-lms}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-lms}?connection_limit=20&pool_timeout=20}'
       NODE_OPTIONS: --max-old-space-size=1024
+      # The System page checks these over the internal network (G4): the
+      # public addresses are not reachable from inside it.
+      REALTIME_INTERNAL_URL: http://realtime:4000
+      ROADMAP_INTERNAL_URL: http://roadmaps:3101
     volumes:
       # The college logo (APP_LOGO_PATH=/branding/logo.png). Optional.
       - ./branding:/app/public/branding:ro
@@ -355,6 +359,9 @@ services:
       OFFSITE_AWS_SECRET_ACCESS_KEY: ${OFFSITE_AWS_SECRET_ACCESS_KEY:-}
       OFFSITE_AWS_REGION: ${OFFSITE_AWS_REGION:-}
       BACKUP_PING_URL: ${BACKUP_PING_URL:-}
+      # The worker has no route out (G2), so this container pings for it,
+      # each time the worker's 15-minute resource watch has run (G4.2).
+      WORKER_PING_URL: ${WORKER_PING_URL:-}
       S3_BUCKET: ${S3_BUCKET:-lms}
       # The object store, as rclone sees it (the mirror reads it over S3).
       RCLONE_CONFIG_STORE_TYPE: s3

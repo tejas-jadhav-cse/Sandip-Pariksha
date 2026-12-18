@@ -135,7 +135,7 @@ function toCard(row: Row, chapters: Chapters, marks: Marks): RoadmapCard {
  * expects it fourth, and the overview belongs at the top because that is how
  * the syllabus is shaped.
  */
-function inSyllabusOrder(cards: RoadmapCard[]): RoadmapCard[] {
+function inSyllabusOrder<T extends RoadmapCard>(cards: T[]): T[] {
   return [...cards].sort((a, b) => {
     if (a.chapterNumber === null) return -1;
     if (b.chapterNumber === null) return 1;
@@ -190,6 +190,44 @@ export async function roadmapsForCourse(courseCode: string): Promise<RoadmapCard
 
   const [chapters, marks] = await Promise.all([chaptersFor(subject.id), marksFor(subject.id)]);
   return inSyllabusOrder(rows.map((row) => toCard(row, chapters, marks)));
+}
+
+export interface RoadmapPreviewCard extends RoadmapCard {
+  /** The sandboxed frame's address, for the card's picture of the map's top. */
+  previewUrl: string;
+}
+
+/**
+ * The roadmaps index's cards, each with a ticketed frame address so the card
+ * can show the poster's opening view — the same top-of-map, fit-to-width view
+ * the viewer starts at. Kept apart from `roadmapsForCourse` so the viewer's
+ * sibling switcher does not mint tickets it never uses.
+ */
+export async function roadmapPreviewsForCourse(courseCode: string): Promise<RoadmapPreviewCard[]> {
+  const subject = await subjectForStudent(courseCode);
+  if (!subject) return [];
+
+  const rows = await prisma.roadmapAsset.findMany({
+    where: {subjectId: subject.id, ...READABLE},
+    select: {
+      id: true,
+      status: true,
+      revision: true,
+      width: true,
+      height: true,
+      outline: true,
+      entryFile: true,
+      chapterId: true,
+    },
+  });
+
+  const env = getEnv();
+  const [chapters, marks] = await Promise.all([chaptersFor(subject.id), marksFor(subject.id)]);
+  const cards = rows.map((row) => ({
+    ...toCard(row, chapters, marks),
+    previewUrl: `${env.ROADMAP_ORIGIN}/r/${row.id}/${row.revision}/${mintToken(env.SESSION_SECRET, row.id, row.revision)}/${row.entryFile}`,
+  }));
+  return inSyllabusOrder(cards);
 }
 
 /**

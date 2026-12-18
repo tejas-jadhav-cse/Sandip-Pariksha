@@ -1555,7 +1555,8 @@
     "toAudit": "Audit log",
     "toBackups": "Backups",
     "toProbe": "Raw health JSON",
-    "openBackups": "Open backups"
+    "openBackups": "Open backups",
+    "toSystem": "System health and errors"
   },
   "audit": {
     "title": "Audit log",
@@ -1616,6 +1617,8 @@
     "logoPathHint": "A path such as /branding/logo.png, or an https:// address. Empty shows the app's initials."
   },
   "roadmap": {
+    "sectionComplete": "Complete syllabus",
+    "sectionChapters": "Chapters",
     "title": "Roadmaps",
     "subtitle": "The whole subject on one map, and one map for every chapter.",
     "branches": "{count, plural, one {# branch} other {# branches}}",
@@ -2081,5 +2084,109 @@
     "restoreTitle": "Restoring",
     "restoreBody": "A restore replaces the whole database and every uploaded file. It is run on the server, with the app stopped and a typed confirmation — not from a browser.",
     "restoreWhere": "scripts/restore.sh for a restore, scripts/restore-verify.sh to prove a backup can be restored without touching live data. Both are explained in docs/deploy/backups.md."
+  },
+  "system": {
+    "title": "System health",
+    "subtitle": "What is running, how full the server is, and what has gone wrong. Checked {at}.",
+    "version": "Version {version}",
+    "refresh": "Check again",
+    "up": "Up",
+    "down": "Down",
+    "ms": "{ms} ms",
+    "alert": {
+      "downTitle": "{count, plural, one {A service is down} other {# services are down}}",
+      "downBody": "Not answering: {services}. Live exams need all of them. The server guide's troubleshooting section says how to restart one.",
+      "diskTitle": "The disk is {percent} full",
+      "diskBody": "Above 90 % the database can stop accepting answers. Delete old Docker images (docker image prune) or old backups, or add space, before the next exam."
+    },
+    "tile": {
+      "active": "Active users now",
+      "activeNote": "Signed in and using the site in the last 5 minutes",
+      "live": "Live exams in progress",
+      "liveNote": "{lobby, plural, =0 {No lobby open} one {1 lobby open} other {# lobbies open}}",
+      "backup": "Last backup",
+      "backupOk": "{hours, plural, =0 {Under an hour ago} one {1 hour ago} other {# hours ago}}",
+      "never": "Never",
+      "version": "App version",
+      "versionNote": "The release deploy.sh installed"
+    },
+    "services": "Services",
+    "service": {
+      "web": {
+        "label": "Web app",
+        "what": "Pages and the exam API",
+        "downNote": "Not answering"
+      },
+      "realtime": {
+        "label": "Live exam server",
+        "what": "Lobbies and live exams",
+        "downNote": "Not answering: live exams cannot start or be watched"
+      },
+      "roadmaps": {
+        "label": "Roadmap server",
+        "what": "Serves uploaded roadmaps",
+        "downNote": "Not answering: roadmaps will not open"
+      },
+      "worker": {
+        "label": "Background worker",
+        "what": "Auto-submit, roadmap rendering, resource watch",
+        "downNote": "Not reporting",
+        "seen": "Last reported {seconds}s ago",
+        "down": "Not reporting. Auto-submit falls back to the web app; roadmap rendering and the resource watch have stopped."
+      },
+      "database": {
+        "label": "Database (PostgreSQL)",
+        "what": "Every answer and account",
+        "downNote": "Not answering: nothing can be saved"
+      },
+      "redis": {
+        "label": "Redis",
+        "what": "Live exam state and the job queue",
+        "downNote": "Not answering: live exams and background jobs stop"
+      },
+      "storage": {
+        "label": "File storage",
+        "what": "Roadmaps and uploaded files",
+        "downNote": "Not answering: uploads and roadmaps fail"
+      }
+    },
+    "resources": "Server resources",
+    "resource": {
+      "disk": "Disk used",
+      "diskNote": "{free} free of {total} · warns at 75 %, critical at 90 %",
+      "memory": "Memory used",
+      "memoryNote": "{available} available of {total} · warns at 85 %, critical at 95 %",
+      "database": "Database size",
+      "databaseNote": "PostgreSQL, everything included",
+      "storage": "Stored files",
+      "storageNote": "Roadmaps and other uploads",
+      "unknown": "Not measured yet",
+      "checked": "Measured by the worker every 15 minutes; last at {at}.",
+      "stale": "The last measurement was at {at}, more than 30 minutes ago. The worker's resource watch has stopped: check the worker.",
+      "never": "Not measured yet. The worker measures these 30 seconds after it starts and every 15 minutes after that."
+    },
+    "level": {
+      "ok": "OK",
+      "warn": "Warning",
+      "critical": "Critical"
+    },
+    "errors": {
+      "title": "Server errors",
+      "lastDay": "{count, plural, =0 {None in 24 hours} one {1 in 24 hours} other {# in 24 hours}}",
+      "subtitle": "Unhandled errors from the web app, the live exam server and the worker. The newest 1,000 are kept.",
+      "none": "No server errors recorded.",
+      "col": {
+        "at": "Time",
+        "service": "Service",
+        "route": "Route",
+        "requestId": "Request ID",
+        "message": "Error"
+      },
+      "digest": "Digest {digest}",
+      "pageOf": "Page {page} of {pages} · {total} kept",
+      "newer": "Newer",
+      "older": "Older",
+      "howToRead": "To see everything around one error, search the logs for its request ID: scripts/logs.sh web --request REQUEST-ID (docs/runbook/logs.md)."
+    }
   }
 }

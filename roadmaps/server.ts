@@ -2,11 +2,14 @@ import {createServer} from 'node:http';
 import {loadDotEnv} from '../lib/load-dotenv';
 import {getEnv} from '../lib/env';
 import {logger} from '../lib/logger';
-import {getObject} from '../lib/s3';
+import {getObject, pingS3} from '../lib/s3';
+import {diskCheck, diskUsage, healthBody, healthHttpStatus, timed} from '../lib/health/checks';
 import {handleRoadmapRequest, maskToken} from './handler';
 
 // Must run before getEnv(), which reads process.env lazily on first call.
 loadDotEnv();
+// Production sets it per container; a developer's process gets its own name in the log too.
+process.env.SERVICE_ROLE ??= 'roadmaps';
 
 /**
  * The roadmap origin (M10A §6).
@@ -30,12 +33,22 @@ const PORT = Number(process.env.ROADMAP_PORT ?? 3101);
 const env = getEnv();
 const appOrigin = env.APP_URL.replace(/\/$/, '');
 
+/**
+ * Storage is the one dependency this server has (no database, no Redis —
+ * G2 gives it neither), plus the disk (Phase 2 §G4.1).
+ */
+async function health(strict: boolean) {
+  const [storage, disk] = await Promise.all([timed(pingS3), diskUsage()]);
+  const body = healthBody('roadmaps', {storage, disk: diskCheck(disk)});
+  return {status: healthHttpStatus(body, strict), body};
+}
+
 const server = createServer(async (request, response) => {
   const path = request.url ?? '/';
 
   const result = await handleRoadmapRequest(
     {method: request.method ?? 'GET', path},
-    {secret: env.SESSION_SECRET, appOrigin, readObject: getObject},
+    {secret: env.SESSION_SECRET, appOrigin, readObject: getObject, health},
   );
 
   if (result.status >= 400) {

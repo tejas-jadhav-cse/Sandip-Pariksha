@@ -1,0 +1,14 @@
+import {prisma} from '../lib/prisma.ts';
+import {recordServerError} from '../lib/server-errors.ts';
+const before = await prisma.serverError.count();
+const old = new Date(Date.now() - 3600_000);
+await prisma.serverError.createMany({data: Array.from({length: 1100}, (_, i) => ({service: 'web', route: 'g4-cap-test', message: `filler ${i}`, at: new Date(old.getTime() + i)}))});
+const filled = await prisma.serverError.count();
+await recordServerError({service: 'worker', route: 'g4-cap-test-newest', error: new Error('newest')});
+const after = await prisma.serverError.count();
+const newest = await prisma.serverError.findFirst({orderBy: {at: 'desc'}});
+const oldestFillerLeft = await prisma.serverError.findFirst({where: {route: 'g4-cap-test'}, orderBy: {at: 'asc'}});
+console.log({before, filled, after, newest: newest?.route, oldestFillerLeft: oldestFillerLeft?.message});
+await prisma.serverError.deleteMany({where: {route: {in: ['g4-cap-test', 'g4-cap-test-newest', 'route:/api/g4-boom']}}});
+console.log({cleanedTo: await prisma.serverError.count()});
+await prisma.$disconnect();

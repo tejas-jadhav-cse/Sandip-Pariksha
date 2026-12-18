@@ -21,7 +21,32 @@ requested() {
   return 0
 }
 
+# The worker's ping (Phase 2 §G4.2). The worker has no route to the internet
+# (G2), so it cannot ping healthchecks.io itself. Its resource watch writes a
+# time stamp every 15 minutes; each new one under 20 minutes old is passed on
+# here, as /fail when the disk or memory is critical. If the worker stops, the
+# time stamp stops, the pings stop, and healthchecks.io e-mails the owner.
+relayed_at=''
+relay_worker() {
+  [ -n "${WORKER_PING_URL:-}" ] || return 0
+  row="$(sql "SELECT value->>'at', COALESCE(value->>'level', 'ok'),
+         EXTRACT(EPOCH FROM now() - (value->>'at')::timestamptz)::int
+         FROM \"Setting\" WHERE key = 'system.resources';" 2> /dev/null || true)"
+  [ -n "$row" ] || return 0
+  at="$(printf '%s' "$row" | cut -d'|' -f1)"
+  level="$(printf '%s' "$row" | cut -d'|' -f2)"
+  age="$(printf '%s' "$row" | cut -d'|' -f3)"
+  [ "$at" != "$relayed_at" ] || return 0
+  [ "${age:-9999}" -lt 1200 ] || return 0
+  relayed_at="$at"
+  suffix=''
+  [ "$level" = critical ] && suffix='/fail'
+  curl -fsS -m 10 --retry 3 -o /dev/null "$WORKER_PING_URL$suffix" ||
+    log "could not ping the worker check ($level)"
+}
+
 last_run_day=''
+tick=0
 while true; do
   touch /tmp/alive
   now="$(date +%H:%M)"
@@ -33,5 +58,8 @@ while true; do
     log 'on-demand request from /sa/backups'
     /usr/local/bin/backup-now.sh manual || true
   fi
+  # Every fifth minute: the worker's ping.
+  tick=$((tick + 1))
+  if [ $((tick % 10)) -eq 1 ]; then relay_worker || true; fi
   sleep 30
 done

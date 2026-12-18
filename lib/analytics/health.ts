@@ -2,6 +2,8 @@ import {LiveState} from '@prisma/client';
 import {prisma, pingDatabase} from '../prisma';
 import {getRedis, pingRedis} from '../redis';
 import {storedBytes} from '../s3';
+import {countActive} from '../health/active';
+import {readResources} from '../health/resources';
 import {readWorkerStatus, type WorkerStatus} from '../worker-health';
 import {getEnv} from '../env';
 import {logger} from '../logger';
@@ -45,7 +47,7 @@ export async function systemHealth(): Promise<SystemHealth> {
     pingDatabase(),
     pingRedis(),
     readWorkerStatus(),
-    pingRealtime(env.REALTIME_URL),
+    pingRealtime(),
   ]);
 
   // Everything below needs the database. With it down the page still renders,
@@ -71,13 +73,19 @@ export async function systemHealth(): Promise<SystemHealth> {
 
   const since = new Date(Date.now() - ONLINE_WINDOW_MS);
 
+  // Active now (G4.3), from Redis; the old count of recent sign-ins when
+  // Redis cannot say. Stored bytes from the worker's 15-minute watch: listing
+  // every file on each page load took seconds once there were thousands.
+  const [active, resources] = await Promise.all([countActive(), readResources()]);
+
   const [online, running, storage, backup, students, faculty, questions, attempts] =
     await Promise.all([
-      prisma.session.count({where: {expiresAt: {gt: new Date()}, createdAt: {gte: since}}}),
+      active ??
+        prisma.session.count({where: {expiresAt: {gt: new Date()}, createdAt: {gte: since}}}),
       prisma.liveExam.count({
         where: {state: {in: [LiveState.LIVE, LiveState.PAUSED, LiveState.LOBBY]}},
       }),
-      storedBytes(),
+      resources?.storageBytes ?? storedBytes(),
       prisma.setting.findUnique({where: {key: 'backup.lastAt'}}),
       prisma.studentProfile.count(),
       prisma.facultyProfile.count(),
@@ -115,16 +123,37 @@ export async function systemHealth(): Promise<SystemHealth> {
  * websocket handshake from the server process proves less than it costs, and
  * the realtime server answers `/rt/health` precisely so this can be cheap.
  */
-async function pingRealtime(url: string): Promise<boolean> {
+export async function pingRealtime(): Promise<boolean> {
+  return pingHealthUrl(realtimeHealthUrl());
+}
+
+/** The roadmap server's health, over the internal network in production. */
+export async function pingRoadmaps(): Promise<boolean> {
+  return pingHealthUrl(roadmapHealthUrl());
+}
+
+export function realtimeHealthUrl(): string {
+  const env = getEnv();
+  if (env.REALTIME_INTERNAL_URL) return `${env.REALTIME_INTERNAL_URL.replace(/\/$/, '')}/health`;
+  const http = env.REALTIME_URL.replace(/^ws/, 'http').replace(/\/rt\/?$/, '');
+  return `${http}/rt/health`;
+}
+
+export function roadmapHealthUrl(): string {
+  const env = getEnv();
+  return `${(env.ROADMAP_INTERNAL_URL || env.ROADMAP_ORIGIN).replace(/\/$/, '')}/health`;
+}
+
+async function pingHealthUrl(url: string): Promise<boolean> {
   try {
-    const http = url.replace(/^ws/, 'http').replace(/\/rt\/?$/, '');
-    const response = await fetch(`${http}/rt/health`, {
+    const response = await fetch(url, {
       signal: AbortSignal.timeout(2000),
       cache: 'no-store',
     });
     return response.ok;
   } catch (error: unknown) {
-    logger.debug('health.realtime_unreachable', {
+    logger.debug('health.unreachable', {
+      url,
       error: error instanceof Error ? error.message : String(error),
     });
     return false;

@@ -34,23 +34,20 @@ export function NotesRail() {
   const count = notes.notes.length;
 
   // Until storage has been read, the rail's remembered state is unknown:
-  // keep its place, but show neither the closed strip nor the rail, so a
-  // student whose rail was open never sees it flash shut first.
-  if (!notes.isReady) return <div className={styles.strip} aria-hidden="true" />;
+  // show nothing rather than flash the wrong one.
+  if (!notes.isReady) return null;
 
+  // Hidden: one small button in the top-right corner, nothing else.
   if (!notes.isRailOpen) {
     return (
-      <div className={styles.strip}>
-        <button
-          type="button"
-          className={styles.stripButton}
-          aria-label={openLabel(t, count)}
-          aria-expanded="false"
+      <div className={styles.corner}>
+        <IconButton
+          variant="secondary"
+          label={openLabel(t, count)}
+          tooltip={openLabel(t, count)}
+          icon={<NotebookPen size={16} aria-hidden="true" />}
           onClick={() => notes.setRailOpen(true)}
-        >
-          <NotebookPen size={20} aria-hidden="true" />
-          <span className={styles.stripCount}>{count}</span>
-        </button>
+        />
       </div>
     );
   }

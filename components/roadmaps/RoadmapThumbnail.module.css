@@ -1,0 +1,23 @@
+@layer app {
+  /* The library template's 16:9 picture slot, clipped. */
+  .box {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: clip;
+    background: var(--color-background-muted);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .frame {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    border: 0;
+    background: var(--color-background-card);
+    transform-origin: 0 0;
+    /* A picture, not a page: clicks go to the card's link. */
+    pointer-events: none;
+    user-select: none;
+  }
+}

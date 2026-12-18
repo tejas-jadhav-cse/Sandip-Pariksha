@@ -1,5 +1,6 @@
 import {
   Map,
+  Activity,
   BookOpen,
   CalendarDays,
   ChartColumn,
@@ -87,6 +88,7 @@ export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
     {labelKey: 'integrity', href: '/sa/integrity', icon: ShieldCheck},
     {labelKey: 'settings', href: '/sa/settings', icon: Settings},
     {labelKey: 'audit', href: '/sa/audit', icon: ScrollText},
+    {labelKey: 'health', href: '/sa/system', icon: Activity},
     {labelKey: 'backups', href: '/sa/backups', icon: DatabaseBackup},
   ],
 };

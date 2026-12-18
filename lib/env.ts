@@ -43,6 +43,14 @@ const schema = z.object({
    */
   ROADMAP_ORIGIN: z.string().min(1).default('http://localhost:3101'),
   REALTIME_PORT: z.coerce.number().int().positive().default(4000),
+  /**
+   * How the web process reaches the live-exam and roadmap servers for the
+   * System page's checks (G4). In production they sit on the internal network
+   * with no route to the public addresses above; compose sets
+   * http://realtime:4000 and http://roadmaps:3101. Unset, the public ones.
+   */
+  REALTIME_INTERNAL_URL: z.string().trim().optional(),
+  ROADMAP_INTERNAL_URL: z.string().trim().optional(),
 
   // Development seed only. Production creates the super admin with
   // `pnpm admin:create --email …`, which keeps no password in any file
