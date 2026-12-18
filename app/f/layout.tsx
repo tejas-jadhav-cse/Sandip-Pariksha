@@ -1,5 +1,6 @@
 import {AccessDenied} from '@/components/auth/AccessDenied';
 import {WorkerBanner} from '@/components/admin/WorkerBanner';
+import {appVersion} from '@/lib/version';
 import {RoleShell} from '@/components/shell/RoleShell';
 import {getBranding} from '@/lib/branding';
 import {guardArea} from '@/lib/auth/guard';
@@ -14,6 +15,7 @@ export default async function FacultyLayout({children}: {children: React.ReactNo
 
   return (
     <RoleShell
+      version={appVersion()}
       appName={(await getBranding()).appName}
       role="faculty"
       user={{name: guard.user.name, loginId: guard.user.loginId}}

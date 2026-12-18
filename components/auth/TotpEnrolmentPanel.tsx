@@ -1,6 +1,7 @@
 'use client';
 
 import {useTranslations} from 'next-intl';
+import {Card} from '@astryxdesign/core/Card';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
@@ -23,32 +24,36 @@ export function TotpEnrolmentPanel({qrSvg, typedKey}: {qrSvg: string; typedKey: 
   const t = useTranslations('superAdminLogin');
 
   return (
-    <Stack gap={3} className={styles.panel}>
-      <Stack gap={1}>
-        <Heading level={4}>{t('enrolTitle')}</Heading>
-        <Text type="supporting" color="secondary">
-          {t('enrolBody')}
-        </Text>
-      </Stack>
+    <Card variant="muted" padding={4}>
+      <Stack gap={3}>
+        <Stack gap={1}>
+          <Heading level={4}>{t('enrolTitle')}</Heading>
+          <Text type="supporting" color="secondary">
+            {t('enrolBody')}
+          </Text>
+        </Stack>
 
-      <Stack hAlign="center">
-        <span
-          className={styles.qr}
-          aria-label={t('enrolQrLabel')}
-          role="img"
-          // Server-generated SVG from a URI this app built; see the note above.
-          dangerouslySetInnerHTML={{__html: qrSvg}}
-        />
-      </Stack>
+        <Stack hAlign="center">
+          <span
+            className={styles.qr}
+            aria-label={t('enrolQrLabel')}
+            role="img"
+            // Server-generated SVG from a URI this app built; see the note above.
+            dangerouslySetInnerHTML={{__html: qrSvg}}
+          />
+        </Stack>
 
-      <Stack gap={1}>
-        <Text type="supporting" color="secondary">
-          {t('enrolManual')}
-        </Text>
-        <output className={styles.key} aria-label={t('enrolKeyLabel')}>
-          {typedKey}
-        </output>
+        <Stack gap={1}>
+          <Text type="supporting" color="secondary">
+            {t('enrolManual')}
+          </Text>
+          <Card padding={2}>
+            <output aria-label={t('enrolKeyLabel')}>
+              <Text type="code">{typedKey}</Text>
+            </output>
+          </Card>
+        </Stack>
       </Stack>
-    </Stack>
+    </Card>
   );
 }

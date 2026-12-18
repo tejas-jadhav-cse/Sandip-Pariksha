@@ -2980,6 +2980,16 @@ the frame too, so `AppShell` has no content padding anywhere:
 - `Analytics.module.css` now holds only the hand-built charts and the
   heat-map; the rules the admin screens borrowed from it and from
   `StudentsScreen.module.css` are gone.
+
+**Sign-in pages (fourth phase, 18 Dec 2026).** `/login`, `/sa/login`,
+`/change-password`, `/join` and `/join/<code>` share one frame,
+`components/auth/AuthFrame.tsx`: the Astryx `login-card` template (a
+centred 400px column, the lockup, a card with the heading and form, a footer
+under it). `login-split` was not used — it needs a cover picture we do not
+have. The super-admin sign-in stays dark (spec §12.1), now through the
+theme's own `mode="dark"` instead of hand-set colours. Their page CSS
+modules are gone; what is left is the six-box code input (Astryx has no
+one-time-code component) and the authenticator QR's size.
 - Kept custom, on tokens: the concept heat-map and chart shapes (spec §4),
   the flags screen's three responsive layouts (D-128), wide-table scroll
   wrappers.
@@ -3028,6 +3038,15 @@ the frame too, so `AppShell` has no content padding anywhere:
   for 30 s — every socket back, 0 answers lost, 15/15 submitted. The
   numbers that count come from the owner's run on the real server
   (`docs/runbook/load-test-report.md`).
+
+## D-138
+**Home activity map: a full year, squares fill the card (18 Dec 2026).** At
+20 weeks of fixed 12px squares the map took ~300px of a ~1000px card. Home
+now shows 52 weeks like GitHub, and the squares stretch to the card width
+(never below the token size; narrower screens scroll sideways as before).
+Replaces the 20-week Home map of v2 1.4. The sidebar About link also opens
+a pop-up now instead of leaving for /about, with a LinkedIn link for the
+creator.
 
 ## D-139 — Phase 2 G6: Launch readiness and the ERP import check
 

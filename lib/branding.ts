@@ -16,9 +16,7 @@ import {getSetting} from './settings';
  * cannot be switched off from the settings screen.
  */
 
-export const CREATOR = 'Tejas Jadhav';
-/** The people who made the roadmap posters, credited on the About page. */
-export const ROADMAP_CREDITS = ['Tejas Jadhav', 'Sai Kannadkar'] as const;
+export {CREATOR, CREATOR_LINKEDIN, ROADMAP_CREDITS} from './credits';
 
 export const DEFAULT_BRANDING = {
   appName: 'IT Practice',

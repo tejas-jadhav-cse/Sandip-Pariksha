@@ -21,8 +21,8 @@ import type {StudentHomeView} from '@/components/analytics/types';
 
 export const dynamic = 'force-dynamic';
 
-/** The compact activity map on Home: twenty weeks (v2 §1.4). */
-const HOME_WEEKS = 20;
+/** The activity map on Home: a full year, like GitHub, so it fills its card (D-138). */
+const HOME_WEEKS = 52;
 
 export default async function StudentHomePage() {
   const user = await requireUser('/s');

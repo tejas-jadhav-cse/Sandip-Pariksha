@@ -33,6 +33,14 @@
     color: var(--color-text-primary);
   }
 
+  /* Thin, quiet scroll bars (owner, 18 Dec 2026): a grey thumb from the
+   * border token on a clear track, so the page scroller beside the cards
+   * doesn't read as a heavy grey rail. Set once for every scroller. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-emphasized) transparent;
+  }
+
   /* Keyboard focus must stay visible everywhere (spec §16 Accessibility). */
   :focus-visible {
     outline-offset: 2px;

@@ -2,22 +2,26 @@ import type {Metadata} from 'next';
 import {redirect} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {Badge} from '@astryxdesign/core/Badge';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
+import {Theme} from '@astryxdesign/core/theme';
+import {defaultThemeSlug, themes} from '@/astryx-themes';
+import {AuthFrame} from '@/components/auth/AuthFrame';
 import {BrandMark} from '@/components/BrandMark';
 import {SuperAdminSignInForm} from '@/components/auth/SuperAdminSignInForm';
 import {getCurrentUser} from '@/lib/auth/current-user';
 import {getBranding} from '@/lib/branding';
 import {homePathFor} from '@/lib/rbac';
-import styles from './page.module.css';
 
 export const metadata: Metadata = {
   title: 'Super admin',
   robots: {index: false, follow: false, nocache: true},
 };
 
+/**
+ * The super admin's sign-in (spec §12.1): a separate, unlinked, dark page.
+ * The same `login-card` frame as /login (D-137), in the theme's own dark
+ * mode rather than hand-picked dark colours.
+ */
 export default async function SuperAdminLoginPage() {
   // A signed-in super admin goes straight through; anyone else signed in is
   // left alone here — this page is never linked and should not bounce them.
@@ -28,9 +32,10 @@ export default async function SuperAdminLoginPage() {
   const branding = await getBranding();
 
   return (
-    <Stack as="main" className={styles.page} vAlign="center" hAlign="center">
-      <Stack className={styles.column} gap={5}>
-        <Stack className={styles.lockup}>
+    <Theme theme={themes[defaultThemeSlug]} mode="dark">
+      <AuthFrame
+        width={420}
+        lockup={
           <BrandMark
             size="sm"
             titleWeight="bold"
@@ -38,24 +43,17 @@ export default async function SuperAdminLoginPage() {
             logoPath={branding.logoPath}
             subtitle={t('appSubtitle')}
           />
-        </Stack>
-
-        <Card padding={0} elevation="high">
-          <Stack className={styles.cardBody}>
-            <HStack>
-              <Badge variant="purple" label={t('badge')} />
-            </HStack>
-            <Heading level={1}>{t('title')}</Heading>
-            <SuperAdminSignInForm />
-          </Stack>
-        </Card>
-
-        <Stack className={styles.note}>
-          <Text type="supporting" color="secondary" display="block">
+        }
+        eyebrow={<Badge variant="purple" label={t('badge')} />}
+        title={t('title')}
+        footer={
+          <Text type="supporting" color="secondary" justify="center" display="block">
             {t('note')}
           </Text>
-        </Stack>
-      </Stack>
-    </Stack>
+        }
+      >
+        <SuperAdminSignInForm />
+      </AuthFrame>
+    </Theme>
   );
 }

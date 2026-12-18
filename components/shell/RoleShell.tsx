@@ -1,16 +1,20 @@
 'use client';
 
 import Link from 'next/link';
+import {useState} from 'react';
 import {usePathname} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {AppShell} from '@astryxdesign/core/AppShell';
-import {Link as AstryxLink} from '@astryxdesign/core/Link';
+import {Card} from '@astryxdesign/core/Card';
+import {Info} from 'lucide-react';
+import {Button} from '@astryxdesign/core/Button';
 import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesign/core/SideNav';
-import {HStack, Stack, StackItem, VStack} from '@astryxdesign/core/Stack';
+import {Stack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {LanguageSwitcher} from '@/components/LanguageSwitcher';
 import {SearchPalette} from '@/components/search/SearchPalette';
 import {MobileTabs} from './MobileTabs';
+import {AboutDialog} from './AboutDialog';
 import {SignOutButton} from './SignOutButton';
 import {NAV_ITEMS, selectedHref, type NavRole} from './nav-items';
 import styles from './RoleShell.module.css';
@@ -29,6 +33,7 @@ export function RoleShell({
   role,
   user,
   appName,
+  version,
   banner,
   children,
 }: {
@@ -36,6 +41,8 @@ export function RoleShell({
   user?: {name: string; loginId: string};
   /** From lib/branding.ts, resolved by the layout (Phase 2 §G1.3). */
   appName: string;
+  /** The running version, for the About pop-up (lib/version.ts). */
+  version: string;
   /**
    * A page-wide notice above every page of the area (the faculty area's
    * worker banner). It sits outside the page frame so the frame keeps its
@@ -45,6 +52,7 @@ export function RoleShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const [isAboutOpen, setIsAboutOpen] = useState(false);
   const tNav = useTranslations(`nav.${role}`);
   const tCommon = useTranslations('common');
 
@@ -66,29 +74,44 @@ export function RoleShell({
             />
           }
           footer={
-            <Stack padding={2} gap={2}>
-              {user ? (
-                <Stack gap={0}>
-                  <Text weight="medium" display="block">
-                    {user.name}
-                  </Text>
-                  {/* The super admin's name is their email; printing it twice
+            <Stack padding={2}>
+              {/* A raised card, so who is signed in reads as a profile card
+                  apart from the nav background. */}
+              <Card elevation="low" padding={3}>
+                <Stack gap={2}>
+                  {user ? (
+                    <Stack gap={0}>
+                      <Text weight="medium" display="block">
+                        {user.name}
+                      </Text>
+                      {/* The super admin's name is their email; printing it twice
                       was clutter (D-120). */}
-                  {user.name !== user.loginId ? (
-                    <Text type="code" color="secondary" display="block">
-                      {user.loginId}
-                    </Text>
+                      {user.name !== user.loginId ? (
+                        <Text type="code" color="secondary" display="block">
+                          {user.loginId}
+                        </Text>
+                      ) : null}
+                    </Stack>
                   ) : null}
-                </Stack>
-              ) : null}
 
-              <HStack hAlign="between" vAlign="center" gap={2}>
-                <LanguageSwitcher />
-                {user ? <SignOutButton role={role} /> : null}
-              </HStack>
-              <AstryxLink href="/about" type="supporting" color="secondary">
-                {tCommon('about')}
-              </AstryxLink>
+                  {/* Own lines: side by side they wrapped in the 240px nav. */}
+                  <LanguageSwitcher />
+                  {user ? <SignOutButton role={role} /> : null}
+                  <Button
+                    onClick={() => setIsAboutOpen(true)}
+                    variant="ghost"
+                    size="sm"
+                    icon={<Info size={16} />}
+                    label={tCommon('about')}
+                  />
+                  <AboutDialog
+                    isOpen={isAboutOpen}
+                    onOpenChange={setIsAboutOpen}
+                    appName={appName}
+                    version={version}
+                  />
+                </Stack>
+              </Card>
             </Stack>
           }
           // Not `collapsible` (the left-sidebar template's): the footer —

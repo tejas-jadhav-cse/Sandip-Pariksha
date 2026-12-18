@@ -2,13 +2,9 @@ import {redirect} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {Stack} from '@astryxdesign/core/Stack';
-import {Text} from '@astryxdesign/core/Text';
+import {AuthFrame} from '@/components/auth/AuthFrame';
 import {SignInForm} from '@/components/auth/SignInForm';
 import {LanguageSwitcher} from '@/components/LanguageSwitcher';
-import styles from '@/components/live/JoinPublic.module.css';
 import {getCurrentUser} from '@/lib/auth/current-user';
 import {requestContext} from '@/lib/auth/session';
 import {normaliseExamCode} from '@/lib/live/code-format';
@@ -36,39 +32,28 @@ export default async function JoinLinkPage({params}: {params: Promise<{code: str
     const outcome = await resolveJoinCode(user, code, ip);
     if (outcome.ok) redirect(outcome.href);
     return (
-      <Stack className={styles.page}>
-        <Card padding={6} className={styles.card}>
-          <Stack gap={4}>
-            <Heading level={1}>{t('title')}</Heading>
-            <Banner status="error" title={t(`error.${outcome.reason}`)} collapsible={false} />
-            <Button as="a" href="/s/live" variant="primary" label={t('tryAnother')} />
-          </Stack>
-        </Card>
-      </Stack>
+      <AuthFrame width={440} title={t('title')}>
+        <Banner status="error" title={t(`error.${outcome.reason}`)} collapsible={false} />
+        <Button href="/s/live" variant="primary" label={t('tryAnother')} />
+      </AuthFrame>
     );
   }
 
   const title = user ? null : await joinTitle(code);
 
   return (
-    <Stack className={styles.page}>
-      <Card padding={6} className={styles.card}>
-        <Stack gap={4}>
-          <Stack gap={1}>
-            <Heading level={1}>
-              {title ? t('signInTo', {title}) : t('signInToJoin')}
-            </Heading>
-            <Text color="secondary">{t('signInWhy')}</Text>
-          </Stack>
-          {user ? (
-            // A teacher's or admin's session cannot sit an exam.
-            <Banner status="warning" title={t('studentsOnly')} collapsible={false} />
-          ) : (
-            <SignInForm next={`/join/${code}`} />
-          )}
-          <LanguageSwitcher />
-        </Stack>
-      </Card>
-    </Stack>
+    <AuthFrame
+      width={440}
+      title={title ? t('signInTo', {title}) : t('signInToJoin')}
+      subtitle={t('signInWhy')}
+      footer={<LanguageSwitcher />}
+    >
+      {user ? (
+        // A teacher's or admin's session cannot sit an exam.
+        <Banner status="warning" title={t('studentsOnly')} collapsible={false} />
+      ) : (
+        <SignInForm next={`/join/${code}`} />
+      )}
+    </AuthFrame>
   );
 }

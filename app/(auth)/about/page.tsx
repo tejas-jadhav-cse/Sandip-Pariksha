@@ -5,11 +5,12 @@ import {Card} from '@astryxdesign/core/Card';
 import {Center} from '@astryxdesign/core/Center';
 import {Divider} from '@astryxdesign/core/Divider';
 import {Heading} from '@astryxdesign/core/Heading';
+import {Link} from '@astryxdesign/core/Link';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {BrandMark} from '@/components/BrandMark';
 import {getCurrentUser} from '@/lib/auth/current-user';
-import {CREATOR, ROADMAP_CREDITS, getBranding} from '@/lib/branding';
+import {CREATOR, CREATOR_LINKEDIN, ROADMAP_CREDITS, getBranding} from '@/lib/branding';
 import {homePathFor} from '@/lib/rbac';
 import {appVersion} from '@/lib/version';
 import styles from '../login/page.module.css';
@@ -39,7 +40,12 @@ export default async function AboutPage() {
         {appVersion()}
       </Text>,
     ],
-    [t('creator'), CREATOR],
+    [
+      t('creator'),
+      <Link key="c" href={CREATOR_LINKEDIN} target="_blank" rel="noopener noreferrer">
+        {CREATOR} · LinkedIn
+      </Link>,
+    ],
     [t('roadmaps'), t('roadmapNames', {first, second})],
     [t('college'), tCommon('collegeName')],
   ];

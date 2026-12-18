@@ -4,12 +4,11 @@ import {useActionState, useState} from 'react';
 import {useTranslations} from 'next-intl';
 import {Eye, EyeOff} from 'lucide-react';
 import {Button} from '@astryxdesign/core/Button';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {HStack, Stack, StackItem} from '@astryxdesign/core/Stack';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {signIn} from '@/lib/auth/actions';
 import {EMPTY_SIGN_IN_STATE} from '@/lib/auth/policy';
 import {FormBanner} from './FormBanner';
-import styles from './SignInForm.module.css';
 
 /**
  * Shared sign-in form for students (PRN) and faculty (faculty ID).
@@ -71,19 +70,20 @@ export function SignInForm({next}: {next?: string}) {
           width="100%"
         />
 
-        <HStack gap={2} vAlign="end" className={styles.passwordRow}>
-          <TextInput
-            label={t('passwordLabel')}
-            type={isPasswordVisible ? 'text' : 'password'}
-            value={password}
-            onChange={setPassword}
-            size="lg"
-            htmlName="password"
-            autoComplete="current-password"
-            hasSpellCheck={false}
-            width="100%"
-            containerClassName={styles.passwordField}
-          />
+        <HStack gap={2} vAlign="end" width="100%">
+          <StackItem size="fill">
+            <TextInput
+              label={t('passwordLabel')}
+              type={isPasswordVisible ? 'text' : 'password'}
+              value={password}
+              onChange={setPassword}
+              size="lg"
+              htmlName="password"
+              autoComplete="current-password"
+              hasSpellCheck={false}
+              width="100%"
+            />
+          </StackItem>
           <Button
             variant="secondary"
             size="lg"
