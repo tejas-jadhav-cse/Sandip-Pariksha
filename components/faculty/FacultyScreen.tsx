@@ -4,6 +4,7 @@ import {useState, useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
+import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Dialog} from '@astryxdesign/core/Dialog';
@@ -19,7 +20,7 @@ import {
   setFacultyBlockedAction,
   unlockFacultyAction,
 } from '@/app/sa/(admin)/faculty/actions';
-import styles from '@/components/students/StudentsScreen.module.css';
+import {PageFrame} from '@/components/layout/PageFrame';
 
 /**
  * Faculty accounts (spec §12.4).
@@ -145,42 +146,38 @@ export function FacultyScreen({faculty}: {faculty: FacultyView[]}) {
   ];
 
   return (
-    <Stack gap={5} className={styles.page}>
-      <HStack justify="between" vAlign="center" wrap="wrap" gap={3}>
-        <Stack gap={0}>
-          <Heading level={1}>{t('title')}</Heading>
-          <Text color="secondary">{t('subtitle', {count: faculty.length})}</Text>
-        </Stack>
-        <Button variant="primary" size="lg" label={t('create')} onClick={() => setCreating(true)} />
-      </HStack>
-
+    <PageFrame
+      title={t('title')}
+      subtitle={t('subtitle', {count: faculty.length})}
+      actions={<Button variant="primary" label={t('create')} onClick={() => setCreating(true)} />}
+    >
       {state.ok === false && state.message ? (
-        <Stack as="span" className={styles.errorText}>
-          <Text color="inherit">{state.message}</Text>
-        </Stack>
+        <Banner status="error" collapsible={false} title={state.message} />
       ) : null}
 
       {state.slipToken ? (
-        <Card padding={4}>
-          <Stack gap={2}>
-            <Text>{t('slipsReady', {count: state.count ?? 1})}</Text>
+        <Banner
+          status="success"
+          collapsible={false}
+          title={t('slipsReady', {count: state.count ?? 1})}
+          description={t('slipsOnce')}
+          endContent={
             <HStack gap={2} wrap="wrap">
               <Button
                 variant="primary"
+                size="sm"
                 href={`/api/students/slips/${state.slipToken}`}
                 label={t('printSlips')}
               />
               <Button
                 variant="secondary"
+                size="sm"
                 href={`/api/students/slips/${state.slipToken}?format=list`}
                 label={t('downloadList')}
               />
             </HStack>
-            <Text color="secondary" type="supporting">
-              {t('slipsOnce')}
-            </Text>
-          </Stack>
-        </Card>
+          }
+        />
       ) : null}
 
       <Card padding={0}>
@@ -189,6 +186,7 @@ export function FacultyScreen({faculty}: {faculty: FacultyView[]}) {
           columns={columns}
           idKey="userId"
           density="compact"
+          dividers="rows"
           hasHover
           emptyState={<Text color="secondary">{t('none')}</Text>}
         />
@@ -228,6 +226,6 @@ export function FacultyScreen({faculty}: {faculty: FacultyView[]}) {
           </HStack>
         </Stack>
       </Dialog>
-    </Stack>
+    </PageFrame>
   );
 }

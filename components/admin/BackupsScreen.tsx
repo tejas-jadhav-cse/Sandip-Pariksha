@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import {useTransition, useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
@@ -8,10 +7,19 @@ import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {Grid} from '@astryxdesign/core/Grid';
+import {List, ListItem} from '@astryxdesign/core/List';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
-import styles from '@/components/analytics/Analytics.module.css';
+import {PageFrame, PageSection} from '@/components/layout/PageFrame';
+import {StatTile} from '@/components/layout/StatTile';
 
 /**
  * Backups and export (spec §12.4, Phase 2 §G3).
@@ -73,15 +81,13 @@ export function BackupsScreen({
         : t('offsiteOff');
 
   return (
-    <Stack gap={5} className={styles.page}>
-      <HStack gap={3} hAlign="between" vAlign="center" wrap="wrap">
-        <Stack gap={1}>
-          <Heading level={1}>{t('title')}</Heading>
-          <Text color="secondary">{t('subtitle')}</Text>
-        </Stack>
-        <HStack gap={2} wrap="wrap">
+    <PageFrame
+      width="wide"
+      title={t('title')}
+      subtitle={t('subtitle')}
+      actions={
+        <>
           <Button
-            as={Link}
             href="/api/backups/manifest.json"
             variant="secondary"
             label={t('downloadManifest')}
@@ -98,9 +104,9 @@ export function BackupsScreen({
               })
             }
           />
-        </HStack>
-      </HStack>
-
+        </>
+      }
+    >
       {message ? <Banner status="info" collapsible={false} title={message} /> : null}
 
       {view.state !== 'ok' ? (
@@ -116,128 +122,110 @@ export function BackupsScreen({
         />
       ) : null}
 
-      <div className={styles.grid3}>
-        <Card padding={4}>
-          <Stack gap={1}>
-            <span className={styles.kpiLabel}>{t('lastBackup')}</span>
-            <span className={styles.kpiValueSm}>{view.lastSuccessAt ?? t('never')}</span>
-            <Text type="supporting" color="secondary">
-              {view.ageHours === null ? t('neverNote') : t('ageNote', {hours: view.ageHours})}
-            </Text>
-          </Stack>
-        </Card>
-        <Card padding={4}>
-          <Stack gap={1}>
-            <span className={styles.kpiLabel}>{t('offsite')}</span>
-            <span className={styles.kpiValueSm}>{offsiteLabel}</span>
-            <Text type="supporting" color="secondary">
-              {t('retentionNote')}
-            </Text>
-          </Stack>
-        </Card>
-        <Card padding={4}>
-          <Stack gap={1}>
-            <span className={styles.kpiLabel}>{t('verify')}</span>
-            <span className={styles.kpiValueSm}>
-              {view.verify ? (view.verify.ok ? t('verifyOk') : t('verifyFailed')) : t('verifyNever')}
-            </span>
-            <Text type="supporting" color="secondary">
-              {view.verify ? view.verify.at : t('verifyHow')}
-            </Text>
-          </Stack>
-        </Card>
-      </div>
+      <Grid columns={{minWidth: 240, max: 3}} gap={4}>
+        <StatTile
+          label={t('lastBackup')}
+          value={view.lastSuccessAt ?? t('never')}
+          hint={view.ageHours === null ? t('neverNote') : t('ageNote', {hours: view.ageHours})}
+        />
+        <StatTile label={t('offsite')} value={offsiteLabel} hint={t('retentionNote')} />
+        <StatTile
+          label={t('verify')}
+          value={
+            view.verify ? (view.verify.ok ? t('verifyOk') : t('verifyFailed')) : t('verifyNever')
+          }
+          hint={view.verify ? view.verify.at : t('verifyHow')}
+        />
+      </Grid>
 
       {view.lastRun ? (
-        <Card padding={5}>
-          <Stack gap={3}>
-            <HStack gap={2} vAlign="center" wrap="wrap">
-              <Heading level={2}>{t('lastRun')}</Heading>
-              <Badge
-                variant={view.lastRun.ok ? 'success' : 'error'}
-                label={view.lastRun.ok ? t('runOk') : t('runFailed')}
-              />
-            </HStack>
-            <Text color="secondary">
-              {t('runDetail', {
-                at: view.lastRun.at,
-                tag: view.lastRun.tag,
-                seconds: view.lastRun.durationS,
-                database: view.lastRun.databaseMb,
-                added: view.lastRun.addedMb,
-                uploads: view.storageMb,
-              })}
-            </Text>
-          </Stack>
-        </Card>
+        <PageSection
+          title={t('lastRun')}
+          actions={
+            <Badge
+              variant={view.lastRun.ok ? 'success' : 'error'}
+              label={view.lastRun.ok ? t('runOk') : t('runFailed')}
+            />
+          }
+        >
+          <Text color="secondary">
+            {t('runDetail', {
+              at: view.lastRun.at,
+              tag: view.lastRun.tag,
+              seconds: view.lastRun.durationS,
+              database: view.lastRun.databaseMb,
+              added: view.lastRun.addedMb,
+              uploads: view.storageMb,
+            })}
+          </Text>
+        </PageSection>
       ) : null}
 
-      <Card padding={5}>
-        <Stack gap={3}>
-          <HStack gap={2} vAlign="center" wrap="wrap">
-            <Heading level={2}>{t('snapshots')}</Heading>
-            {view.snapshots.length > 0 ? (
-              <Badge variant="neutral" label={`${view.snapshots.length}`} />
-            ) : null}
-          </HStack>
+      <PageSection
+        title={t('snapshots')}
+        actions={
+          view.snapshots.length > 0 ? (
+            <Badge variant="neutral" label={`${view.snapshots.length}`} />
+          ) : null
+        }
+      >
+        <Card padding={view.snapshots.length === 0 ? 5 : 2}>
           {view.snapshots.length === 0 ? (
             <Text color="secondary">{t('noSnapshots')}</Text>
           ) : (
-            <div className={styles.tableScroll}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>{t('col.snapshot')}</th>
-                    <th>{t('col.at')}</th>
-                    <th>{t('col.kind')}</th>
-                    <th>{t('col.size')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {view.snapshots.map((snapshot) => (
-                    <tr key={snapshot.id}>
-                      <td className={styles.mono}>{snapshot.id}</td>
-                      <td className={styles.muted}>{snapshot.at}</td>
-                      <td>{snapshot.tag}</td>
-                      <td>{snapshot.size}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Table density="compact" dividers="rows" hasHover>
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell>{t('col.snapshot')}</TableHeaderCell>
+                  <TableHeaderCell>{t('col.at')}</TableHeaderCell>
+                  <TableHeaderCell>{t('col.kind')}</TableHeaderCell>
+                  <TableHeaderCell>{t('col.size')}</TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {view.snapshots.map((snapshot) => (
+                  <TableRow key={snapshot.id}>
+                    <TableCell>
+                      <Text type="code">{snapshot.id}</Text>
+                    </TableCell>
+                    <TableCell>
+                      <Text color="secondary">{snapshot.at}</Text>
+                    </TableCell>
+                    <TableCell>{snapshot.tag}</TableCell>
+                    <TableCell>{snapshot.size}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
-        </Stack>
-      </Card>
+        </Card>
+      </PageSection>
 
       {view.verify ? (
-        <Card padding={5}>
-          <Stack gap={3}>
-            <Heading level={2}>{t('verifyTitle', {snapshot: view.verify.snapshot})}</Heading>
-            <Stack gap={2}>
+        <PageSection title={t('verifyTitle', {snapshot: view.verify.snapshot})}>
+          <Card padding={2}>
+            <List hasDividers density="compact">
               {view.verify.checks.map((check) => (
-                <HStack key={check.name} gap={2} vAlign="center" wrap="wrap">
-                  <Badge
-                    variant={check.ok ? 'success' : 'error'}
-                    label={check.ok ? t('checkOk') : t('checkFailed')}
-                  />
-                  <Text weight="medium">{check.name}</Text>
-                  <Text color="secondary">{check.detail}</Text>
-                </HStack>
+                <ListItem
+                  key={check.name}
+                  label={check.name}
+                  description={check.detail}
+                  endContent={
+                    <Badge
+                      variant={check.ok ? 'success' : 'error'}
+                      label={check.ok ? t('checkOk') : t('checkFailed')}
+                    />
+                  }
+                />
               ))}
-            </Stack>
-          </Stack>
-        </Card>
+            </List>
+          </Card>
+        </PageSection>
       ) : null}
 
-      <Card padding={5}>
-        <Stack gap={2}>
-          <Heading level={2}>{t('restoreTitle')}</Heading>
-          <Text color="secondary">{t('restoreBody')}</Text>
-          <Text type="supporting" color="secondary">
-            {t('restoreWhere')}
-          </Text>
-        </Stack>
-      </Card>
-    </Stack>
+      <PageSection title={t('restoreTitle')} description={t('restoreWhere')}>
+        <Text color="secondary">{t('restoreBody')}</Text>
+      </PageSection>
+    </PageFrame>
   );
 }

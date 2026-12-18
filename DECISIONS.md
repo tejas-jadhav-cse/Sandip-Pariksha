@@ -2961,6 +2961,25 @@ same frame:
   `questions.fieldAnswerHint` (the `<form>` in the message broke ICU parsing;
   it is read with `t.raw`).
 - `BackButton` is deleted; `BackLink` is the only back control.
+
+**Super-admin area (third phase, 18 Dec 2026).** Every `/sa` screen is on
+the frame too, so `AppShell` has no content padding anywhere:
+
+- Overview, System and Backups follow the scorecard template: `StatTile`s
+  with a `StatusDot`, services and resources as `List`s, compose-mode
+  tables, actions in the header.
+- Settings, Answer-checking rules and Anti-cheating defaults follow the
+  settings template — `components/layout/FormSection.tsx` (shared with
+  Create live exam): heading and purpose on the left, fields on the right,
+  `Divider`s between groups, Save in the pinned header.
+- The audit log's and the exam date's native date inputs are Astryx
+  `DateInput`s.
+- Faculty accounts, Academic years and Syllabus and blueprints use the
+  table template; import reviews use `StatTile`s and error `Banner`s. The
+  blueprint matrix keeps its own grid (a real table of number inputs).
+- `Analytics.module.css` now holds only the hand-built charts and the
+  heat-map; the rules the admin screens borrowed from it and from
+  `StudentsScreen.module.css` are gone.
 - Kept custom, on tokens: the concept heat-map and chart shapes (spec §4),
   the flags screen's three responsive layouts (D-128), wide-table scroll
   wrappers.

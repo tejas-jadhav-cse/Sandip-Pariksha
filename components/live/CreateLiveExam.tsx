@@ -12,7 +12,6 @@ import {CheckboxList, CheckboxListItem} from '@astryxdesign/core/CheckboxList';
 import {DateTimeInput, type ISODateTimeString} from '@astryxdesign/core/DateTimeInput';
 import {Divider} from '@astryxdesign/core/Divider';
 import {FileInput} from '@astryxdesign/core/FileInput';
-import {Grid} from '@astryxdesign/core/Grid';
 import {Heading} from '@astryxdesign/core/Heading';
 import {List, ListItem} from '@astryxdesign/core/List';
 import {Selector} from '@astryxdesign/core/Selector';
@@ -21,6 +20,7 @@ import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {commitPaperAction, createLiveExamAction} from '@/app/f/live/actions';
 import {BackLink} from '@/components/layout/BackLink';
+import {FormSection} from '@/components/layout/FormSection';
 import {PageFrame} from '@/components/layout/PageFrame';
 import type {LiveRuleDefaults} from '@/lib/settings';
 import type {BatchOption, PaperOption, UploadPreview} from './types';
@@ -320,35 +320,6 @@ export function CreateLiveExam({
         </HStack>
       </FormSection>
     </PageFrame>
-  );
-}
-
-/**
- * One section of the form, as the settings template lays it out: the heading
- * and what it is for in the first column, the fields in the second, and the
- * third left empty so the fields keep a readable width.
- */
-function FormSection({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Grid columns={{minWidth: 320, max: 3}} gap={10}>
-      <VStack gap={1}>
-        <Heading level={3} accessibilityLevel={2}>
-          {title}
-        </Heading>
-        <Text type="supporting" color="secondary">
-          {description}
-        </Text>
-      </VStack>
-      <VStack gap={4}>{children}</VStack>
-    </Grid>
   );
 }
 

@@ -11,14 +11,3 @@
 .tableScroll > * {
   min-width: 820px;
 }
-
-/* Still borrowed by the super-admin faculty screen
- * (components/faculty/FacultyScreen.tsx) until that area moves onto the page
- * frame (D-137). */
-.page {
-  max-width: 1360px;
-}
-
-.errorText {
-  color: var(--color-text-error);
-}

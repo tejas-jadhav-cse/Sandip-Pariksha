@@ -53,9 +53,8 @@ export function RoleShell({
 
   return (
     <AppShell
-      // Student and faculty pages are PageFrame layouts that own their padding
-      // (D-137); the super-admin pages move onto it in a later phase.
-      contentPadding={role === 'superAdmin' ? 5 : 0}
+      // Every page is a PageFrame layout that owns its padding (D-137).
+      contentPadding={0}
       sideNav={
         <SideNav
           header={
@@ -117,18 +116,13 @@ export function RoleShell({
           <MobileTabs />
           <SearchPalette />
         </>
-      ) : role === 'faculty' ? (
+      ) : (
         <VStack className={styles.column}>
           {banner}
           <StackItem size="fill" className={styles.page}>
             {children}
           </StackItem>
         </VStack>
-      ) : (
-        <>
-          {banner}
-          {children}
-        </>
       )}
     </AppShell>
   );

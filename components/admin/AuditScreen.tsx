@@ -1,17 +1,24 @@
 'use client';
 
-import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
+import {DateInput} from '@astryxdesign/core/DateInput';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Heading} from '@astryxdesign/core/Heading';
 import {Selector} from '@astryxdesign/core/Selector';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {HStack, VStack} from '@astryxdesign/core/Stack';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {ScrollText} from 'lucide-react';
-import styles from '@/components/analytics/Analytics.module.css';
+import {PageFrame} from '@/components/layout/PageFrame';
 
 /**
  * The audit log (spec §12.4).
@@ -23,7 +30,13 @@ import styles from '@/components/analytics/Analytics.module.css';
  * changed is in the row but not on the screen or in the export — it carries
  * whatever the change touched, including a student's personal details, and
  * this page is open to anyone with the super-admin password.
+ *
+ * On the Astryx table-filter template (D-137): filters over the table, the
+ * export in the header.
  */
+
+/** The YYYY-MM-DD string Astryx's DateInput takes. */
+type DateValue = React.ComponentProps<typeof DateInput>['value'];
 
 export interface AuditView {
   rows: {
@@ -58,20 +71,18 @@ export function AuditScreen({view}: {view: AuditView}) {
     if (entry) exportParams.set(name, entry);
 
   return (
-    <Stack gap={5} className={styles.page}>
-      <HStack gap={3} hAlign="between" vAlign="center" wrap="wrap">
-        <Stack gap={1}>
-          <Heading level={1}>{t('title')}</Heading>
-          <Text color="secondary">{t('subtitle')}</Text>
-        </Stack>
+    <PageFrame
+      width="wide"
+      title={t('title')}
+      subtitle={t('subtitle')}
+      actions={
         <Button
-          as={Link}
           href={`/api/audit/export.csv${exportParams.size > 0 ? `?${exportParams}` : ''}`}
           variant="secondary"
           label={t('exportCsv')}
         />
-      </HStack>
-
+      }
+    >
       <HStack gap={2} wrap="wrap" vAlign="end">
         <Selector
           label={t('filterEntity')}
@@ -91,30 +102,18 @@ export function AuditScreen({view}: {view: AuditView}) {
             ...view.actions.map((action) => ({value: action, label: action})),
           ]}
         />
-        <Stack gap={1}>
-          <Text type="label" as="label" id="audit-from">
-            {t('from')}
-          </Text>
-          <input
-            className={styles.dateInput}
-            type="date"
-            aria-labelledby="audit-from"
-            value={view.filters.from}
-            onChange={(event) => setFilter('from', event.target.value)}
-          />
-        </Stack>
-        <Stack gap={1}>
-          <Text type="label" as="label" id="audit-to">
-            {t('to')}
-          </Text>
-          <input
-            className={styles.dateInput}
-            type="date"
-            aria-labelledby="audit-to"
-            value={view.filters.to}
-            onChange={(event) => setFilter('to', event.target.value)}
-          />
-        </Stack>
+        <DateInput
+          label={t('from')}
+          value={(view.filters.from || undefined) as DateValue}
+          onChange={(value) => setFilter('from', value ?? '')}
+          hasClear
+        />
+        <DateInput
+          label={t('to')}
+          value={(view.filters.to || undefined) as DateValue}
+          onChange={(value) => setFilter('to', value ?? '')}
+          hasClear
+        />
       </HStack>
 
       {view.rows.length === 0 ? (
@@ -124,44 +123,59 @@ export function AuditScreen({view}: {view: AuditView}) {
           description={t('noneBody')}
         />
       ) : (
-        <Card padding={0}>
-          <div className={styles.tableScroll}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>{t('col.at')}</th>
-                  <th>{t('col.actor')}</th>
-                  <th>{t('col.action')}</th>
-                  <th>{t('col.entity')}</th>
-                  <th>{t('col.record')}</th>
-                  <th>{t('col.ip')}</th>
-                </tr>
-              </thead>
-              <tbody>
+        <VStack gap={2}>
+          <Card padding={2}>
+            <Table density="compact" dividers="rows" hasHover>
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell>{t('col.at')}</TableHeaderCell>
+                  <TableHeaderCell>{t('col.actor')}</TableHeaderCell>
+                  <TableHeaderCell>{t('col.action')}</TableHeaderCell>
+                  <TableHeaderCell>{t('col.entity')}</TableHeaderCell>
+                  <TableHeaderCell>{t('col.record')}</TableHeaderCell>
+                  <TableHeaderCell>{t('col.ip')}</TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {view.rows.map((row) => (
-                  <tr key={row.id}>
-                    <td className={`${styles.muted} ${styles.nowrap}`}>{row.at}</td>
-                    <td>
-                      {row.actorName}
-                      {row.actorLogin !== row.actorName ? (
-                        <div className={`${styles.mono} ${styles.muted}`}>{row.actorLogin}</div>
-                      ) : null}
-                    </td>
-                    <td className={styles.mono}>{row.action}</td>
-                    <td>{row.entity}</td>
-                    <td className={`${styles.mono} ${styles.muted}`}>{row.entityId ?? '—'}</td>
-                    <td className={`${styles.mono} ${styles.muted}`}>{row.ip ?? '—'}</td>
-                  </tr>
+                  <TableRow key={row.id}>
+                    <TableCell>
+                      <Text color="secondary">{row.at}</Text>
+                    </TableCell>
+                    <TableCell>
+                      <VStack gap={0}>
+                        <Text>{row.actorName}</Text>
+                        {row.actorLogin !== row.actorName ? (
+                          <Text type="code" color="secondary">
+                            {row.actorLogin}
+                          </Text>
+                        ) : null}
+                      </VStack>
+                    </TableCell>
+                    <TableCell>
+                      <Text type="code">{row.action}</Text>
+                    </TableCell>
+                    <TableCell>{row.entity}</TableCell>
+                    <TableCell>
+                      <Text type="code" color="secondary">
+                        {row.entityId ?? '—'}
+                      </Text>
+                    </TableCell>
+                    <TableCell>
+                      <Text type="code" color="secondary">
+                        {row.ip ?? '—'}
+                      </Text>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+              </TableBody>
+            </Table>
+          </Card>
+          <Text type="supporting" color="secondary">
+            {t('showing', {shown: view.rows.length, total: view.total})}
+          </Text>
+        </VStack>
       )}
-
-      <Text type="supporting" color="secondary">
-        {t('showing', {shown: view.rows.length, total: view.total})}
-      </Text>
-    </Stack>
+    </PageFrame>
   );
 }

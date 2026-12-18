@@ -1,64 +1,10 @@
 /**
  * Super admin syllabus and blueprints — design/AdminDashboard.dc.html.
  *
- * Astryx tokens only (spec §0.5). The three things here that Astryx has no
- * component for are the tile row, the stream-card grid and the blueprint
- * matrix, and all three are grids, which is layout rather than a control.
+ * Astryx tokens only (spec §0.5). The page itself is Astryx components
+ * (D-137); what is left here is the blueprint matrix, which Astryx has no
+ * component for, and a few small helpers.
  */
-
-.page {
-  width: 100%;
-  max-width: 1360px;
-}
-
-/* Four status tiles across, two on a phone. */
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--spacing-3);
-}
-
-/* One card per stream, three across on the design's 1440 reference. */
-.streamCards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--spacing-4);
-}
-
-@media (max-width: 1100px) {
-  .streamCards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 767px) {
-  .tiles,
-  .streamCards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 480px) {
-  .streamCards {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* A dot that carries a state colour, as the design's tiles do. */
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: var(--radius-full);
-  flex: none;
-}
-
-.dotLive {
-  background: var(--color-success);
-}
-
-.dotIdle {
-  background: var(--color-border-emphasized);
-}
 
 /*
  * The blueprint matrix.
@@ -135,9 +81,6 @@
 }
 
 /* A column that does not add up, called out where the eye already is. */
-.cellShort {
-  border-color: var(--color-error);
-}
 
 @media (max-width: 767px) {
   /* 44px thumb targets on a phone (spec §5.4), even inside the matrix. */
@@ -160,11 +103,6 @@
  * students screen's selection bar (DECISIONS.md D-28). It stays an Astryx
  * Badge, with its own padding, radius and type.
  */
-.comingSoon > * {
-  background: transparent;
-  border: 1px dashed var(--color-border-control);
-  color: var(--color-text-secondary);
-}
 
 /* A caption a screen reader reads and the design does not draw. */
 .srOnly {

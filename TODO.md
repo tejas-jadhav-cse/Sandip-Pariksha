@@ -84,11 +84,9 @@ each with one line on why it can wait. Nothing is silently skipped.
 
 UI (D-137, Astryx templates):
 
-- **Super-admin and sign-in pages are not on the page frame yet.** The
-  student and faculty areas are; those two follow. The super-admin faculty
-  screen still borrows `.page` and `.errorText` from
-  `StudentsScreen.module.css`, and several admin screens share
-  `Analytics.module.css` — drop both when they move.
+- **The sign-in pages are not on the Astryx templates yet** (`/login`,
+  `/sa/login`, `/change-password`; the login-split template). Every
+  student, faculty and super-admin page is.
 - **The control room's header is tall on a phone** (title, then clock and
   buttons, all pinned). `PageFrame` has no option for a header that scrolls
   away on small screens; the roadmap viewer avoids the frame for that reason.

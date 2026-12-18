@@ -14,9 +14,10 @@
   }
 }
 
-/* The faculty area (D-137): an optional banner, then the page frame taking
- * the rest of the height. `min-height: 0` lets the frame's own content area
- * scroll instead of the column growing past the window. */
+/* The faculty and super-admin areas (D-137): an optional banner, then the
+ * page frame taking the rest of the height. `min-height: 0` lets the
+ * frame's own content area scroll instead of the column growing past the
+ * window. */
 .column {
   height: 100%;
 }

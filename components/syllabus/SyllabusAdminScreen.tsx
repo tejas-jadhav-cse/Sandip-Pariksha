@@ -4,12 +4,15 @@ import {useState, useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
+import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Dialog} from '@astryxdesign/core/Dialog';
 import {FileInput} from '@astryxdesign/core/FileInput';
+import {Grid} from '@astryxdesign/core/Grid';
 import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {StatusDot} from '@astryxdesign/core/StatusDot';
 import {Switch} from '@astryxdesign/core/Switch';
 import {Table, pixel} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
@@ -21,6 +24,8 @@ import {
   setStandardLiveAction,
   uploadSyllabusFile,
 } from '@/app/sa/(admin)/syllabus/actions';
+import {PageFrame, PageSection} from '@/components/layout/PageFrame';
+import {StatTile} from '@/components/layout/StatTile';
 import {BlueprintEditor} from './BlueprintEditor';
 import styles from './SyllabusAdminScreen.module.css';
 import type {
@@ -41,6 +46,9 @@ import type {
  * The design's four tiles are system-health figures that belong to the `/sa`
  * overview. The row is kept — it is the shape of the page — but filled with
  * what this screen is about: the active version and what it contains.
+ *
+ * On the Astryx page frame (D-137): the import in the header, tiles and
+ * sections below.
  */
 
 const EMPTY: SyllabusActionState = {ok: true};
@@ -65,24 +73,22 @@ export function SyllabusAdminScreen({
   ];
 
   return (
-    <Stack gap={5} className={styles.page}>
-      <HStack justify="between" vAlign="center" wrap="wrap" gap={3}>
-        <Stack gap={0}>
-          <Heading level={1}>{t('title')}</Heading>
-          <Text color="secondary">{t('subtitle')}</Text>
-        </Stack>
-        <HStack gap={2} wrap="wrap">
-          <Button variant="ghost" href="/api/templates/syllabus" label={t('downloadTemplate')} />
+    <PageFrame
+      width="wide"
+      title={t('title')}
+      subtitle={t('subtitle')}
+      actions={
+        <>
           <Button
-            variant="primary"
-            size="lg"
-            label={t('import')}
-            onClick={() => setUploading(true)}
+            variant="secondary"
+            href="/api/templates/syllabus"
+            label={t('downloadTemplate')}
           />
-        </HStack>
-      </HStack>
-
-      <Stack className={styles.tiles}>
+          <Button variant="primary" label={t('import')} onClick={() => setUploading(true)} />
+        </>
+      }
+    >
+      <Grid columns={{minWidth: 220, max: 4}} gap={4}>
         <Tile
           label={t('tileActiveVersion')}
           value={activeLabels.length > 0 ? activeLabels.join(' · ') : t('tileNone')}
@@ -109,22 +115,22 @@ export function SyllabusAdminScreen({
           value={String(streams.reduce((total, stream) => total + stream.approvedQuestions, 0))}
           isLive={streams.some((stream) => stream.approvedQuestions > 0)}
         />
-      </Stack>
+      </Grid>
 
       {importJob ? <ImportReview job={importJob} /> : null}
 
-      <Stack className={styles.streamCards}>
+      <Grid columns={{minWidth: 300, max: 3}} gap={4}>
         {streams.map((stream) => (
           <StreamCard key={stream.streamId} stream={stream} />
         ))}
-      </Stack>
+      </Grid>
 
       <VersionsCard versions={versions} />
 
       <BlueprintEditor blueprints={blueprints} />
 
       <UploadDialog isOpen={isUploading} onClose={() => setUploading(false)} />
-    </Stack>
+    </PageFrame>
   );
 }
 
@@ -134,19 +140,11 @@ export function SyllabusAdminScreen({
 
 function Tile({label, value, isLive}: {label: string; value: string; isLive: boolean}) {
   return (
-    <Card padding={4}>
-      <HStack gap={3} vAlign="center">
-        <Stack as="span" className={`${styles.dot} ${isLive ? styles.dotLive : styles.dotIdle}`} />
-        <Stack gap={0}>
-          <Text color="secondary" type="supporting" weight="semibold" display="block">
-            {label}
-          </Text>
-          <Text weight="semibold" display="block">
-            {value}
-          </Text>
-        </Stack>
-      </HStack>
-    </Card>
+    <StatTile
+      label={label}
+      value={value}
+      media={<StatusDot variant={isLive ? 'success' : 'neutral'} label={value} />}
+    />
   );
 }
 
@@ -180,14 +178,12 @@ function StreamCard({stream}: {stream: StreamCardView}) {
   return (
     <Card padding={5}>
       <Stack gap={3}>
-        <HStack justify="between" vAlign="center" gap={2}>
-          <Heading level={2}>{stream.streamName}</Heading>
+        <HStack hAlign="between" vAlign="center" gap={2}>
+          <Heading level={3}>{stream.streamName}</Heading>
           {stream.standardIsLive && stream.activeVersionLabel ? (
             <Badge variant="green" label={t('badgeActive', {label: stream.activeVersionLabel})} />
           ) : (
-            <Stack as="span" className={styles.comingSoon}>
-              <Badge variant="neutral" label={t('badgeComingSoon')} />
-            </Stack>
+            <Badge variant="neutral" label={t('badgeComingSoon')} />
           )}
         </HStack>
 
@@ -297,29 +293,22 @@ function VersionsCard({versions}: {versions: VersionView[]}) {
   ];
 
   return (
-    <Card padding={0}>
-      <Stack gap={0}>
-        <Stack gap={1} padding={5}>
-          <Heading level={2}>{t('versionsTitle')}</Heading>
-          <Text color="secondary" type="supporting">
-            {t('versionsSubtitle')}
-          </Text>
-          {state.ok === false && state.message ? (
-            <Stack as="span" className={styles.errorText}>
-              <Text color="inherit">{state.message}</Text>
-            </Stack>
-          ) : null}
-        </Stack>
+    <PageSection title={t('versionsTitle')} description={t('versionsSubtitle')}>
+      {state.ok === false && state.message ? (
+        <Banner status="error" collapsible={false} title={state.message} />
+      ) : null}
 
+      <Card padding={0}>
         <Table
           data={versions}
           columns={columns}
           idKey="id"
           density="compact"
+          dividers="rows"
           hasHover
           emptyState={<Text color="secondary">{t('versionsNone')}</Text>}
         />
-      </Stack>
+      </Card>
 
       <Dialog
         isOpen={confirming !== null}
@@ -334,7 +323,7 @@ function VersionsCard({versions}: {versions: VersionView[]}) {
               standard: confirming?.standardNumber ?? 0,
             })}
           </Text>
-          <HStack gap={2} justify="end">
+          <HStack gap={2} hAlign="end">
             <Button
               variant="secondary"
               label={tCommon('cancel')}
@@ -349,7 +338,7 @@ function VersionsCard({versions}: {versions: VersionView[]}) {
           </HStack>
         </Stack>
       </Dialog>
-    </Card>
+    </PageSection>
   );
 }
 
@@ -397,7 +386,7 @@ function UploadDialog({isOpen, onClose}: {isOpen: boolean; onClose: () => void})
           status={state.ok === false ? {type: 'error', message: state.message} : undefined}
         />
 
-        <HStack gap={2} justify="between" wrap="wrap">
+        <HStack gap={2} hAlign="between" wrap="wrap">
           <Button variant="ghost" href="/api/templates/syllabus" label={t('downloadTemplate')} />
           <HStack gap={2}>
             <Button variant="secondary" label={tCommon('cancel')} onClick={onClose} />
@@ -456,11 +445,7 @@ function ImportReview({job}: {job: SyllabusImportView}) {
     {
       key: 'problem',
       header: t('columnProblem'),
-      renderCell: (row: SyllabusErrorView) => (
-        <Stack as="span" className={styles.errorText}>
-          <Text color="inherit">{row.problem}</Text>
-        </Stack>
-      ),
+      renderCell: (row: SyllabusErrorView) => <Text>{row.problem}</Text>,
     },
   ];
 
@@ -482,93 +467,83 @@ function ImportReview({job}: {job: SyllabusImportView}) {
   ];
 
   return (
-    <Card padding={5}>
-      <Stack gap={4}>
-        <Heading level={2}>{t('reviewHeading', {file: job.fileName})}</Heading>
+    <PageSection title={t('reviewHeading', {file: job.fileName})}>
+      <Grid columns={{minWidth: 180, max: 4}} gap={4}>
+        <StatTile value={job.totalRows} label={t('tileRows')} />
+        <StatTile value={job.chapters} label={t('tileChapters')} />
+        <StatTile value={job.concepts} label={t('tileConceptsFound')} />
+        <StatTile value={job.errors.length} label={t('tileErrors')} />
+      </Grid>
 
-        <Stack className={styles.tiles}>
-          <CountTile value={job.totalRows} label={t('tileRows')} />
-          <CountTile value={job.chapters} label={t('tileChapters')} tone="green" />
-          <CountTile value={job.concepts} label={t('tileConceptsFound')} tone="green" />
-          <CountTile value={job.errors.length} label={t('tileErrors')} tone="red" />
-        </Stack>
+      {job.missingColumns.length > 0 ? (
+        <Banner
+          status="error"
+          collapsible={false}
+          title={t('missingColumns', {columns: job.missingColumns.join(', ')})}
+        />
+      ) : null}
 
-        {job.missingColumns.length > 0 ? (
-          <Stack as="span" className={styles.errorText}>
-            <Text color="inherit">
-              {t('missingColumns', {columns: job.missingColumns.join(', ')})}
-            </Text>
-          </Stack>
-        ) : null}
-
-        {job.reviewChapters.length > 0 ? (
+      {job.reviewChapters.length > 0 ? (
+        <Card padding={0}>
           <Stack className={styles.reviewList}>
             <Table
               data={job.reviewChapters}
               columns={chapterColumns}
               idKey="code"
               density="compact"
+              dividers="rows"
             />
           </Stack>
-        ) : null}
+        </Card>
+      ) : null}
 
-        {job.errors.length > 0 ? (
-          <Table data={job.errors} columns={errorColumns} idKey="rowNumber" density="compact" />
-        ) : null}
+      {job.errors.length > 0 ? (
+        <Card padding={0}>
+          <Table
+            data={job.errors}
+            columns={errorColumns}
+            idKey="rowNumber"
+            density="compact"
+            dividers="rows"
+          />
+        </Card>
+      ) : null}
 
-        {done ? (
-          <Stack gap={3}>
-            <Text>{t('draftCreated', {label, count: state.count ?? 0})}</Text>
-            <HStack gap={2}>
-              <Button variant="secondary" label={t('reviewClose')} href="/sa/syllabus" />
-            </HStack>
-          </Stack>
-        ) : (
-          <Stack gap={3}>
-            <HStack gap={3} vAlign="end" wrap="wrap">
-              <TextInput
-                label={t('versionLabel')}
-                description={t('versionLabelHint', {
-                  standard: job.standard ?? 12,
-                  taken: job.takenLabels.join(', ') || t('none'),
-                })}
-                value={label}
-                onChange={setLabel}
-                width={240}
-              />
-              <Button
-                variant="primary"
-                label={pending ? t('creating') : t('createDraft', {count: job.concepts})}
-                isDisabled={pending || job.concepts === 0 || label.trim() === ''}
-                onClick={create}
-              />
-            </HStack>
-            {state.ok === false && state.message ? (
-              <Stack as="span" className={styles.errorText}>
-                <Text color="inherit">{state.message}</Text>
-              </Stack>
-            ) : null}
-            <Text color="secondary" type="supporting">
-              {t('draftNote')}
-            </Text>
-          </Stack>
-        )}
-      </Stack>
-    </Card>
-  );
-}
-
-function CountTile({value, label, tone}: {value: number; label: string; tone?: 'green' | 'red'}) {
-  return (
-    <Card variant={tone === 'green' ? 'green' : tone === 'red' ? 'red' : 'muted'} padding={3}>
-      <Stack gap={0}>
-        <Text size="2xl" weight="semibold" display="block">
-          {value}
-        </Text>
-        <Text color="secondary" type="supporting" display="block">
-          {label}
-        </Text>
-      </Stack>
-    </Card>
+      {done ? (
+        <Stack gap={3}>
+          <Text>{t('draftCreated', {label, count: state.count ?? 0})}</Text>
+          <HStack gap={2}>
+            <Button variant="secondary" label={t('reviewClose')} href="/sa/syllabus" />
+          </HStack>
+        </Stack>
+      ) : (
+        <Stack gap={3}>
+          <HStack gap={3} vAlign="end" wrap="wrap">
+            <TextInput
+              label={t('versionLabel')}
+              description={t('versionLabelHint', {
+                standard: job.standard ?? 12,
+                taken: job.takenLabels.join(', ') || t('none'),
+              })}
+              value={label}
+              onChange={setLabel}
+              width={240}
+            />
+            <Button
+              variant="primary"
+              label={pending ? t('creating') : t('createDraft', {count: job.concepts})}
+              isDisabled={pending || job.concepts === 0 || label.trim() === ''}
+              onClick={create}
+            />
+          </HStack>
+          {state.ok === false && state.message ? (
+            <Banner status="error" collapsible={false} title={state.message} />
+          ) : null}
+          <Text color="secondary" type="supporting">
+            {t('draftNote')}
+          </Text>
+        </Stack>
+      )}
+    </PageSection>
   );
 }

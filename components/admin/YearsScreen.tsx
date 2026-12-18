@@ -7,12 +7,11 @@ import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {HStack} from '@astryxdesign/core/Stack';
 import {Table, pixel} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
-import styles from '@/components/analytics/Analytics.module.css';
+import {PageFrame, PageSection} from '@/components/layout/PageFrame';
 
 /**
  * Academic years (spec §12.4 `/sa/years`): the list, a new year, and close or
@@ -98,19 +97,14 @@ export function YearsScreen({
   ];
 
   return (
-    <Stack gap={5} className={styles.page}>
-      <Stack gap={0}>
-        <Heading level={1}>{t('title')}</Heading>
-        <Text color="secondary">{t('subtitle')}</Text>
-      </Stack>
-
+    <PageFrame title={t('title')} subtitle={t('subtitle')}>
       {problem ? <Banner status="error" collapsible={false} title={problem} /> : null}
 
       <Card padding={0}>
-        <Table data={years} columns={columns} idKey="id" density="compact" />
+        <Table data={years} columns={columns} idKey="id" density="compact" dividers="rows" />
       </Card>
 
-      <Card padding={5}>
+      <PageSection title={t('create')} description={t('promotionLater')}>
         <HStack gap={3} vAlign="end" wrap="wrap">
           <TextInput
             label={t('newYear')}
@@ -130,11 +124,7 @@ export function YearsScreen({
             }
           />
         </HStack>
-      </Card>
-
-      <Text type="supporting" color="secondary">
-        {t('promotionLater')}
-      </Text>
-    </Stack>
+      </PageSection>
+    </PageFrame>
   );
 }

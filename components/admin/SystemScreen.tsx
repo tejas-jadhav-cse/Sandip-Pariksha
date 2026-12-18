@@ -3,17 +3,28 @@ import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {Grid} from '@astryxdesign/core/Grid';
+import {List, ListItem} from '@astryxdesign/core/List';
+import {HStack, VStack} from '@astryxdesign/core/Stack';
+import {StatusDot} from '@astryxdesign/core/StatusDot';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
-import styles from '@/components/analytics/Analytics.module.css';
+import {PageFrame, PageSection} from '@/components/layout/PageFrame';
+import {StatTile} from '@/components/layout/StatTile';
 
 /**
  * System health (spec §12.4, Phase 2 §G4.3 and §G4.5).
  *
  * What is running, how full the server is, who is using it, and the last
  * thousand unhandled server errors. Rendered on the server from plain values;
- * nothing on it changes anything.
+ * nothing on it changes anything. On the Astryx scorecard template (D-137).
  */
 
 export type Tone = 'success' | 'warning' | 'error' | 'neutral';
@@ -43,29 +54,17 @@ export interface SystemView {
   };
 }
 
-const DOT: Record<Tone, string> = {
-  success: 'var(--color-success)',
-  warning: 'var(--color-warning)',
-  error: 'var(--color-error)',
-  neutral: 'var(--color-text-disabled)',
-};
-
 export async function SystemScreen({view}: {view: SystemView}) {
   const t = await getTranslations('system');
 
   return (
-    <Stack gap={5} className={styles.page}>
-      <HStack gap={3} hAlign="between" vAlign="center" wrap="wrap">
-        <Stack gap={1}>
-          <Heading level={1}>{t('title')}</Heading>
-          <Text color="secondary">{t('subtitle', {at: view.checkedAt})}</Text>
-        </Stack>
-        <HStack gap={2} vAlign="center" wrap="wrap">
-          <Badge variant="neutral" label={t('version', {version: view.version})} />
-          <Button href="/sa/system" variant="secondary" size="sm" label={t('refresh')} />
-        </HStack>
-      </HStack>
-
+    <PageFrame
+      width="wide"
+      title={t('title')}
+      subtitle={t('subtitle', {at: view.checkedAt})}
+      meta={<Badge variant="neutral" label={t('version', {version: view.version})} />}
+      actions={<Button href="/sa/system" variant="secondary" label={t('refresh')} />}
+    >
       {view.alerts.map((alert) => (
         <Banner
           key={alert.key}
@@ -76,153 +75,154 @@ export async function SystemScreen({view}: {view: SystemView}) {
         />
       ))}
 
-      <div className={styles.grid4}>
+      <Grid columns={{minWidth: 220, max: 4}} gap={4}>
         {view.tiles.map((tile) => (
-          <Card key={tile.key} padding={4}>
-            <HStack gap={3} vAlign="start">
-              <span
-                className={styles.alertDot}
-                style={{background: DOT[tile.tone]}}
-                aria-hidden="true"
-              />
-              <Stack gap={0}>
-                <span className={styles.kpiLabel}>{tile.label}</span>
-                <span className={styles.kpiValueSm}>{tile.value}</span>
-                <Text type="supporting" color="secondary">
-                  {tile.note}
-                </Text>
-              </Stack>
-            </HStack>
-          </Card>
+          <StatTile
+            key={tile.key}
+            label={tile.label}
+            value={tile.value}
+            hint={tile.note}
+            media={<StatusDot variant={tile.tone} label={tile.note || tile.label} />}
+          />
         ))}
-      </div>
+      </Grid>
 
-      <div className={styles.grid2}>
-        <Card padding={5}>
-          <Stack gap={3}>
-            <Heading level={2}>{t('services')}</Heading>
-            {view.services.map((service) => (
-              <div key={service.key} className={styles.listRow}>
-                <Stack gap={0}>
-                  <Text>{service.label}</Text>
-                  {service.detail ? (
-                    <Text type="supporting" color="secondary">
-                      {service.detail}
-                    </Text>
-                  ) : null}
-                </Stack>
-                <Badge
-                  variant={service.up ? 'success' : 'error'}
-                  label={service.up ? t('up') : t('down')}
+      <Grid columns={{minWidth: 320, max: 2}} gap={6}>
+        <PageSection title={t('services')}>
+          <Card padding={2}>
+            <List hasDividers density="compact">
+              {view.services.map((service) => (
+                <ListItem
+                  key={service.key}
+                  label={service.label}
+                  description={
+                    service.detail ? (
+                      <Text type="supporting" color="secondary">
+                        {service.detail}
+                      </Text>
+                    ) : undefined
+                  }
+                  endContent={
+                    <Badge
+                      variant={service.up ? 'success' : 'error'}
+                      label={service.up ? t('up') : t('down')}
+                    />
+                  }
                 />
-              </div>
-            ))}
-          </Stack>
-        </Card>
+              ))}
+            </List>
+          </Card>
+        </PageSection>
 
-        <Card padding={5}>
-          <Stack gap={3}>
-            <Heading level={2}>{t('resources')}</Heading>
-            {view.resources.map((resource) => (
-              <div key={resource.key} className={styles.listRow}>
-                <Stack gap={0}>
-                  <Text>{resource.label}</Text>
-                  <Text type="supporting" color="secondary">
-                    {resource.note}
-                  </Text>
-                </Stack>
-                <HStack gap={2} vAlign="center">
-                  <span className={styles.strong}>{resource.value}</span>
-                  {resource.badge ? (
-                    <Badge variant={resource.tone} label={resource.badge} />
-                  ) : null}
-                </HStack>
-              </div>
-            ))}
-            <Text type="supporting" color="secondary">
-              {view.resourcesNote}
-            </Text>
-          </Stack>
-        </Card>
-      </div>
+        <PageSection title={t('resources')} description={view.resourcesNote}>
+          <Card padding={2}>
+            <List hasDividers density="compact">
+              {view.resources.map((resource) => (
+                <ListItem
+                  key={resource.key}
+                  label={resource.label}
+                  description={
+                    <Text type="supporting" color="secondary">
+                      {resource.note}
+                    </Text>
+                  }
+                  endContent={
+                    <HStack gap={2} vAlign="center">
+                      <Text weight="semibold">{resource.value}</Text>
+                      {resource.badge ? (
+                        <Badge variant={resource.tone} label={resource.badge} />
+                      ) : null}
+                    </HStack>
+                  }
+                />
+              ))}
+            </List>
+          </Card>
+        </PageSection>
+      </Grid>
 
-      <Card padding={5}>
-        <Stack gap={3}>
-          <HStack gap={2} vAlign="center" wrap="wrap">
-            <Heading level={2}>{t('errors.title')}</Heading>
-            <Badge
-              variant={view.errors.lastDay > 0 ? 'warning' : 'neutral'}
-              label={t('errors.lastDay', {count: view.errors.lastDay})}
-            />
-          </HStack>
-          <Text color="secondary">{t('errors.subtitle')}</Text>
+      <PageSection
+        title={t('errors.title')}
+        description={t('errors.subtitle')}
+        actions={
+          <Badge
+            variant={view.errors.lastDay > 0 ? 'warning' : 'neutral'}
+            label={t('errors.lastDay', {count: view.errors.lastDay})}
+          />
+        }
+      >
+        <Card padding={view.errors.rows.length === 0 ? 5 : 2}>
           {view.errors.rows.length === 0 ? (
             <Text color="secondary">{t('errors.none')}</Text>
           ) : (
-            <>
-              <div className={styles.tableScroll}>
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th>{t('errors.col.at')}</th>
-                      <th>{t('errors.col.service')}</th>
-                      <th>{t('errors.col.route')}</th>
-                      <th>{t('errors.col.requestId')}</th>
-                      <th>{t('errors.col.message')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {view.errors.rows.map((row) => (
-                      <tr key={row.id}>
-                        <td className={styles.muted}>{row.at}</td>
-                        <td>{row.service}</td>
-                        <td className={styles.mono}>{row.route}</td>
-                        <td className={styles.mono}>
-                          {row.requestId}
-                          {row.digest ? (
-                            <Text type="supporting" color="secondary">
-                              {t('errors.digest', {digest: row.digest})}
-                            </Text>
-                          ) : null}
-                        </td>
-                        <td>{row.message}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
-                <Text type="supporting" color="secondary">
-                  {t('errors.pageOf', {
-                    page: view.errors.page,
-                    pages: view.errors.pages,
-                    total: view.errors.total,
-                  })}
-                </Text>
-                <HStack gap={2}>
-                  <Button
-                    href={`/sa/system?page=${view.errors.page - 1}`}
-                    variant="secondary"
-                    size="sm"
-                    label={t('errors.newer')}
-                    isDisabled={view.errors.page <= 1}
-                  />
-                  <Button
-                    href={`/sa/system?page=${view.errors.page + 1}`}
-                    variant="secondary"
-                    size="sm"
-                    label={t('errors.older')}
-                    isDisabled={view.errors.page >= view.errors.pages}
-                  />
-                </HStack>
-              </HStack>
-            </>
+            <Table density="compact" dividers="rows" hasHover>
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell>{t('errors.col.at')}</TableHeaderCell>
+                  <TableHeaderCell>{t('errors.col.service')}</TableHeaderCell>
+                  <TableHeaderCell>{t('errors.col.route')}</TableHeaderCell>
+                  <TableHeaderCell>{t('errors.col.requestId')}</TableHeaderCell>
+                  <TableHeaderCell>{t('errors.col.message')}</TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {view.errors.rows.map((row) => (
+                  <TableRow key={row.id}>
+                    <TableCell>
+                      <Text color="secondary">{row.at}</Text>
+                    </TableCell>
+                    <TableCell>{row.service}</TableCell>
+                    <TableCell>
+                      <Text type="code">{row.route}</Text>
+                    </TableCell>
+                    <TableCell>
+                      <VStack gap={0}>
+                        <Text type="code">{row.requestId}</Text>
+                        {row.digest ? (
+                          <Text type="supporting" color="secondary">
+                            {t('errors.digest', {digest: row.digest})}
+                          </Text>
+                        ) : null}
+                      </VStack>
+                    </TableCell>
+                    <TableCell>{row.message}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
-          <Text type="supporting" color="secondary">
-            {t('errors.howToRead')}
-          </Text>
-        </Stack>
-      </Card>
-    </Stack>
+        </Card>
+        {view.errors.rows.length > 0 ? (
+          <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
+            <Text type="supporting" color="secondary">
+              {t('errors.pageOf', {
+                page: view.errors.page,
+                pages: view.errors.pages,
+                total: view.errors.total,
+              })}
+            </Text>
+            <HStack gap={2}>
+              <Button
+                href={`/sa/system?page=${view.errors.page - 1}`}
+                variant="secondary"
+                size="sm"
+                label={t('errors.newer')}
+                isDisabled={view.errors.page <= 1}
+              />
+              <Button
+                href={`/sa/system?page=${view.errors.page + 1}`}
+                variant="secondary"
+                size="sm"
+                label={t('errors.older')}
+                isDisabled={view.errors.page >= view.errors.pages}
+              />
+            </HStack>
+          </HStack>
+        ) : null}
+        <Text type="supporting" color="secondary">
+          {t('errors.howToRead')}
+        </Text>
+      </PageSection>
+    </PageFrame>
   );
 }
