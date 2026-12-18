@@ -17,8 +17,8 @@ server) stays reachable by phone.
       as a teacher: every question, every option, the marks.
 - [ ] The live exam is created (*Live exams* → *Create live exam*) with the
       right **batches**, **date and time**, **duration** and **rules**
-      (warning limit, auto-submit on the limit, release correct answers after
-      the exam, release Q7/Q8 marks when checked).
+      (shuffle; submit after a number of warnings; *Let students read the
+      answers afterwards*; *Show Q7 and Q8 marks as soon as they are checked*).
 - [ ] Note the **exam code**. Write it on a slip for the board.
 
 **The students**
@@ -64,7 +64,7 @@ server) stays reachable by phone.
 
 - [ ] PCs on, browser open at the site, the previous user signed out.
 - [ ] Students sign in with their PRN, open **Live exam**, type the **code**,
-      tick *I have read the instructions*, and wait in the lobby.
+      tick *I have read and will follow these instructions*, and wait in the lobby.
 - [ ] In the lobby every check is green: *Desktop browser*, *Screen is at
       least 1024 × 768*, *Connection stable*. Then *Enter full screen*.
 - [ ] Phones away; bags at the front.
@@ -122,14 +122,14 @@ server) stays reachable by phone.
       closed at the deadline anyway; ask the super admin to check
       *System health* if the numbers do not match.
 - [ ] **Results.** Students saw their Q1–Q6 score the moment they submitted.
-      If the exam's rule *release correct answers* is on, they can review
-      the answers now that it has ended.
+      If the exam's rule *Let students read the answers afterwards* is on,
+      they can review the answers now that it has ended.
 - [ ] **Export** → **Excel** (three sheets: Results, Absentees, Integrity)
       and **PDF**. Keep both with the exam's papers.
 - [ ] **Q7 and Q8 checking**: open **Q7/Q8 checking**. Split the questions
       between teachers (each takes a question; two people never mark the same
       answer). Students see their total out of 80 as soon as their last
-      answer is marked, if *release Q7/Q8 marks* is on.
+      answer is marked, if *Show Q7 and Q8 marks as soon as they are checked* is on.
 - [ ] **Integrity flags**: open **Integrity flags**, choose this exam, read
       each event, press **Review** and add a note. A flag never cancels a
       paper by itself; decide with the head of department.

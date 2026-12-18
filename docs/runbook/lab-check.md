@@ -28,7 +28,8 @@ Use the load-test accounts (`fixture.mjs setup --students 40`,
 ## 2. The test exam
 
 1. Students sign in with the test accounts and enter the exam code.
-2. On the instructions page, tick *I have read the instructions*. The lobby
+2. On the instructions page, tick *I have read and will follow these
+   instructions*. The lobby
    shows **Desktop browser ✓, Screen is at least 1024 × 768 ✓, Connection stable ✓**.
 3. **Enter full screen** in the lobby (*Full screen is on* ✓). The teacher starts the exam from the
    control room; every screen should switch within 2 seconds.

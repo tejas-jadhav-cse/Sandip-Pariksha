@@ -103,6 +103,13 @@ export default async function LoginPage({
           {tCommon('craftedBy', {name: CREATOR})} ·{' '}
           <AstryxLink href="/about" type="supporting">
             {tCommon('about')}
+          </AstryxLink> ·{' '}
+          <AstryxLink href="/help" type="supporting">
+            {tCommon('help')}
+          </AstryxLink>{' '}
+          ·{' '}
+          <AstryxLink href="/privacy" type="supporting">
+            {tCommon('privacy')}
           </AstryxLink>
         </Text>
       </Stack>

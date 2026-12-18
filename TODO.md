@@ -44,6 +44,12 @@ each with one line on why it can wait. Nothing is silently skipped.
 - [ ] **Confirm Q4/Q5 partial marking and the Q7 ">5 attempted" rule** with
       the current board scheme, then set them at `/sa/rules`. No release
       needed.
+- [ ] **Privacy notice review** by the college (`docs/privacy/`), and set
+      `PRIVACY_CONTACT` in `.env.production` (who students and parents
+      write to about their data). It is a draft, not legal advice.
+- [ ] **Guides**: read `docs/guides/` against the real screens once the real
+      data is in; after any change run `pnpm guides:pdf` (the Marathi student
+      guide is machine-drafted, like the interface strings).
 - [ ] **Marathi review** — `pnpm i18n:export`, send `docs/i18n-review.csv`
       to a native speaker, `pnpm i18n:import` (see `docs/i18n-review.md`).
       The exam screen's board rules and the analytics sentences matter most.

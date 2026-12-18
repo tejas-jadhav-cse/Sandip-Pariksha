@@ -3095,3 +3095,42 @@ same frame:
 - **Fixed while writing it:** the lobby's "No exam with that code" told
   students codes are "six characters, like 7KQ-4M2"; codes have been three
   groups of small letters (`abc-defg-hjk`) since the format changed.
+
+## D-141 — Phase 2 G8: guides, the privacy notice and v1.0.0
+
+- **One source per document, three readers.** `docs/guides/faculty.md`,
+  `student.en.md`, `student.mr.md` and `docs/privacy/privacy.{en,mr}.md` are
+  Markdown: readable on GitHub, shown in the app at `/help` and `/privacy`,
+  and printed to PDF by `pnpm guides:pdf` (`public/guides/*.pdf`, linked from
+  `/help`). A small parser (`lib/guides/markdown.ts`: headings, paragraphs,
+  lists, notes, images, tables, bold, italic, code, links; no HTML ever) feeds
+  both an Astryx renderer and the PDF's HTML. Rejected: a Markdown library
+  (one more dependency for five documents) and strings in the message
+  catalogues (a guide is a document, not interface text; the page chrome
+  around it is in `messages/`).
+- **Public pages.** `/help` and `/privacy` sit in the sign-in area, linked
+  from the sign-in page: a student who cannot sign in can read how to, and a
+  privacy notice must be readable before signing in. Signed-out visitors and
+  students get the student guide in their language; faculty get the faculty
+  guide (English only) first. No change to the sidebars, which D-129 and the
+  other session's shell work own.
+- **The image ships the documents.** `.dockerignore` excludes `docs/*` but
+  not `docs/guides` and `docs/privacy`; `Dockerfile.web` copies them next to
+  the server, which reads them on each request.
+- **Screenshots** for the faculty guide come from the dev stack at
+  1280×800, JPEG, with a worker heartbeat written during capture so the pages
+  look as they do on a healthy server. They show demonstration data.
+- **The student guide fits one A4 page**; `guides:pdf` fails if it does not.
+- **The privacy notice quotes its numbers from the settings that enforce
+  them** (`retention.integrityMonths`, `retention.auditMonths`,
+  `security.sessionTimeoutHours`) and the contact from `PRIVACY_CONTACT`
+  (else "the IT department office, <college>"). It is a draft for the
+  college to review and is not legal advice. It says only what the code
+  does: notes stay in the browser, roadmaps cannot reach other sites, no
+  analytics or advertising; it does not promise automatic deletion of
+  accounts, because there is none yet.
+- **The release.** `package.json` is 1.0.0; `CHANGELOG.md` is generated from
+  the commit history by `pnpm changelog`, grouped by what each commit says it
+  belongs to; the tag `v1.0.0` marks it, and `deploy.sh` deploys tags only.
+- Corrected while writing the guides: the live-exam rules' labels in the
+  exam-day runbook, and the checkbox wording in the runbook and lab check.

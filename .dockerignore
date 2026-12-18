@@ -16,7 +16,10 @@ tmp
 !.env.example
 !.env.production.example
 docker/branding
-docs
+docs/*
+# …except what the web app serves at /help and /privacy (Phase 2 G8).
+!docs/guides
+!docs/privacy
 tests
 roadmaps-fixtures
 fixtures

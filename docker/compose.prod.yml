@@ -41,6 +41,7 @@ x-app-env: &app-env
   APP_SHORT_NAME: ${APP_SHORT_NAME:-}
   APP_TAGLINE: ${APP_TAGLINE:-}
   APP_LOGO_PATH: ${APP_LOGO_PATH:-}
+  PRIVACY_CONTACT: ${PRIVACY_CONTACT:-}
   NODE_ENV: production
   TZ: Asia/Kolkata
 

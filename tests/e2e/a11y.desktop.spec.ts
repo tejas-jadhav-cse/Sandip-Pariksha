@@ -42,10 +42,13 @@ async function check(page: Page, path: string) {
   expect(await seriousViolations(page), path).toEqual([]);
 }
 
-test('sign-in and About', async ({page}) => {
+test('sign-in, About, help and privacy', async ({page}) => {
   await signOut(page);
   await check(page, '/login');
   await check(page, '/about');
+  await check(page, '/help');
+  await check(page, '/help?guide=faculty');
+  await check(page, '/privacy');
 });
 
 test('student screens', async ({page}) => {

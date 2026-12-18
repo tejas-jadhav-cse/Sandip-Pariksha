@@ -65,6 +65,10 @@ const schema = z.object({
   APP_SHORT_NAME: z.string().trim().optional(),
   APP_TAGLINE: z.string().trim().optional(),
   APP_LOGO_PATH: z.string().trim().optional(),
+  // Who students and parents contact about their data, as shown on the
+  // privacy notice (Phase 2 G8): an office, an email, a phone. Unset, the
+  // notice names the college's IT department office.
+  PRIVACY_CONTACT: z.string().trim().optional(),
   // Stamped by the image build (git describe). Development reads git itself.
   APP_VERSION: z.string().trim().optional(),
 

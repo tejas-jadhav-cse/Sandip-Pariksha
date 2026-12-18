@@ -18,7 +18,9 @@
     "signOutBodyStudent": "You'll need your PRN and password to sign in again.",
     "signOutBodyStaff": "You'll need your login ID and password to sign in again.",
     "craftedBy": "Crafted by {name}",
-    "about": "About"
+    "about": "About",
+    "help": "Help",
+    "privacy": "Privacy"
   },
   "login": {
     "cardTitle": "Sign in",
@@ -2454,5 +2456,16 @@
       "confusing": "What was confusing",
       "improve": "What to improve"
     }
+  },
+  "help": {
+    "subtitle": "Short steps for the website. Read it here, print it, or download the PDF.",
+    "englishOnly": "The faculty guide is written in English.",
+    "back": "Back to the website",
+    "toSignIn": "Sign in",
+    "open": {
+      "student": "Student guide",
+      "faculty": "Faculty guide"
+    },
+    "pdf": "Download PDF"
   }
 }

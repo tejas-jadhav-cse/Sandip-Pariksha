@@ -5,6 +5,7 @@ Pages for the person looking after the server. Setting it up is in
 
 | Page | For |
 | --- | --- |
+| [../guides/faculty.md](../guides/faculty.md) | The faculty guide (also at `/help`) |
 | [exam-day.md](exam-day.md) | **A live exam:** the day before, half an hour before, during, after |
 | [logs.md](logs.md) | Reading the logs and following one request through them |
 | [load-test.md](load-test.md) | Running the 350-student load test and the practice rush on the real server |

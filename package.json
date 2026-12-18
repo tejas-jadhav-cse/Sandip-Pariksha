@@ -1,6 +1,6 @@
 {
   "name": "hsc-it-practice-lms",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "HSC IT Practice LMS — Sandip University Junior College, Nashik",
   "engines": {
@@ -45,6 +45,8 @@
     "worker:start": "tsx worker/index.ts",
     "astryx:docs": "astryx docs",
     "astryx:component": "astryx component",
+    "guides:pdf": "tsx scripts/guides-pdf.ts",
+    "changelog": "node scripts/changelog.mjs",
     "load:fixture": "node scripts/load/fixture.mjs",
     "load:live": "node scripts/load/live-exam.mjs",
     "load:rush": "node scripts/load/practice-rush.mjs",
