@@ -196,14 +196,5 @@ Development only:
 
 ## Before every live exam
 
-A checklist, not a backlog: run each time. G7's exam-day runbook replaces it.
-
-- [ ] The worker is running (every `/f` screen shows a red banner if not).
-- [ ] `/api/health`: database and worker true, from a lab PC.
-- [ ] The realtime server answers on `/rt/health`; Caddy still upgrades
-      websockets on `/rt/*`.
-- [ ] Before any exam bigger than the last one tested: the load test
-      (`docs/runbook/load-test.md`), then a dry run with one class on the lab
-      PCs (`docs/runbook/lab-check.md`).
-- [ ] Lab screens are at least 1024 × 768.
-- [ ] No deploy during the exam.
+Follow [docs/runbook/exam-day.md](docs/runbook/exam-day.md) (Phase 2 G7):
+the day before, half an hour before, during and after.

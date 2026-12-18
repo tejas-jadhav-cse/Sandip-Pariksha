@@ -1,5 +1,6 @@
 import {
   Map,
+  MessageSquare,
   Activity,
   BookOpen,
   CalendarDays,
@@ -93,6 +94,8 @@ export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
     {labelKey: 'audit', href: '/sa/audit', icon: ScrollText},
     {labelKey: 'health', href: '/sa/system', icon: Activity},
     {labelKey: 'backups', href: '/sa/backups', icon: DatabaseBackup},
+    // Pilot feedback (Phase 2 G7): who is asked, and what they said.
+    {labelKey: 'feedback', href: '/sa/feedback', icon: MessageSquare},
   ],
 };
 

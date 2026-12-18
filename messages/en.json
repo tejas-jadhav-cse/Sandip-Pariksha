@@ -131,7 +131,8 @@
       "audit": "Audit log",
       "health": "System health",
       "backups": "Backups and export",
-      "readiness": "Launch readiness"
+      "readiness": "Launch readiness",
+      "feedback": "Pilot feedback"
     }
   },
   "placeholder": {
@@ -1026,7 +1027,7 @@
     "refused": {
       "not-found": {
         "title": "No exam with that code",
-        "body": "Check the code on the board. It is six characters, like 7KQ-4M2."
+        "body": "Check the code on the board. It is three groups of small letters, like abc-defg-hjk."
       },
       "started": {
         "title": "Exam already started — late entry is not allowed",
@@ -2379,6 +2380,79 @@
         "newBatches": "New batches that would be created: {batches}.",
         "rowProblems": "{count} rows have problems and would be skipped (listed below)."
       }
+    }
+  },
+  "feedback": {
+    "button": "Feedback",
+    "ratingHint": "1 = poor, 5 = very good",
+    "send": "Send",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "close": "Close",
+    "thanks": "Thank you. Your feedback has been sent.",
+    "failed": "That could not be sent. Try again in a minute.",
+    "student": {
+      "title": "Tell us how it is going",
+      "subtitle": "You are in the pilot group. Your answers help us fix things before every class uses this.",
+      "rating": "How easy is the website to use?",
+      "confusing": "What was confusing?",
+      "improve": "What should we improve?"
+    },
+    "faculty": {
+      "title": "Pilot feedback",
+      "subtitle": "Before every class starts using the platform: what works for your teaching, and what does not.",
+      "rating": "How well does the platform support your teaching?",
+      "confusing": "What was confusing or slow?",
+      "improve": "What should we change before every class uses it?"
+    }
+  },
+  "feedbackAdmin": {
+    "title": "Pilot feedback",
+    "subtitle": "Ask the pilot batches and the teachers how it is going, and read what they say.",
+    "on": "Collecting",
+    "off": "Off",
+    "download": "Download CSV",
+    "who": "Who is asked",
+    "whoHint": "Turning collection off hides the Feedback button everywhere. Answers already sent stay until you delete them.",
+    "collect": "Collect pilot feedback",
+    "collectHint": "Students in the batches marked below see a Feedback button on every page except exams.",
+    "askFaculty": "Ask faculty too",
+    "askFacultyHint": "Every teacher sees the button, with questions about teaching.",
+    "reach": "{students, plural, =0 {No students} one {1 student} other {# students}} and {faculty, plural, =0 {no teachers} one {1 teacher} other {# teachers}} see the button now.",
+    "reachOff": "Nobody sees the button while collection is off.",
+    "batches": "Pilot batches",
+    "batchesHint": "Mark the batches taking part in the pilot.",
+    "noBatches": "No batches yet. Make them on Batches.",
+    "pilotFor": "Pilot feedback for {batch}",
+    "answers": "Answers",
+    "answersHint": "Newest first. The CSV has every answer and opens in Excel.",
+    "none": "No feedback yet.",
+    "deleteAll": "Delete all feedback",
+    "deleteTitle": "{count, plural, one {Delete 1 answer?} other {Delete # answers?}}",
+    "deleteBody": "Every feedback answer is removed for good. Download the CSV first if you want to keep a copy.",
+    "deleteConfirm": "Delete for good",
+    "deleted": "{count, plural, one {1 answer deleted.} other {# answers deleted.}}",
+    "cancel": "Cancel",
+    "deletedAccount": "(deleted account)",
+    "student": "Student",
+    "faculty": "Faculty",
+    "stats": {
+      "total": "Answers",
+      "average": "Average rating",
+      "students": "From students",
+      "faculty": "From faculty"
+    },
+    "col": {
+      "batch": "Batch",
+      "course": "Course",
+      "year": "Year",
+      "students": "Students",
+      "pilot": "In pilot",
+      "at": "Sent",
+      "who": "From",
+      "rating": "Rating",
+      "confusing": "What was confusing",
+      "improve": "What to improve"
     }
   }
 }

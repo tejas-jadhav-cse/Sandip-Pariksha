@@ -761,6 +761,15 @@ check** reads a student export and lists duplicate PRNs, PRNs Excel has turned
 into numbers, division names that do not match and missing columns, without
 importing anything.
 
+### Exam day and the pilot
+
+[docs/runbook/exam-day.md](docs/runbook/exam-day.md) is the page to print for a
+live exam: what to check the day before and half an hour before, what to
+watch and press during it, what to do when a connection drops or a PC dies,
+and what to do after. During a pilot, `/sa/feedback` turns on a **Feedback**
+button for chosen batches (and faculty): a 1–5 rating and two short answers,
+read there and downloaded as CSV.
+
 ### Moving to the college's own servers
 
 The whole system is the database, the uploads, `.env.production` and the

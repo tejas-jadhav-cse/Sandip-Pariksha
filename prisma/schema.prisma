@@ -418,6 +418,9 @@ model Batch {
   academicYear   AcademicYear @relation(fields: [academicYearId], references: [id])
   streamId       String
   stream         Stream       @relation(fields: [streamId], references: [id])
+  /// Students in this batch see the pilot feedback button while the
+  /// `pilotFeedback` setting is on (Phase 2 G7, D-140).
+  pilotFeedback  Boolean      @default(false)
 
   students BatchStudent[]
 
@@ -888,4 +891,23 @@ model ServerError {
   stack     String?
 
   @@index([at])
+}
+
+/// Pilot feedback (Phase 2 G7, D-140): a 1–5 rating and two short answers
+/// from a student in a pilot batch or a teacher. Kept until the super admin
+/// deletes it, whether the setting is on or off.
+model Feedback {
+  id        String   @id @default(cuid())
+  /// Who sent it. A plain id, not a relation: feedback outlives the account.
+  userId    String
+  role      Role
+  /// 1 to 5.
+  rating    Int
+  confusing String?
+  improve   String?
+  /// The page it was sent from, so "confusing" has a place.
+  page      String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

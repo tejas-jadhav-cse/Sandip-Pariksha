@@ -3059,3 +3059,39 @@ same frame:
   ways, missing columns, existing PRNs (details would update, passwords
   never). It creates nothing — no import job, no stored file, no student —
   and writes one audit row, `students.import.checked`, with the counts.
+
+## D-140 — Phase 2 G7: pilot feedback and the exam-day runbook
+
+- **Two switches and a flag.** Settings `pilotFeedback` (off by default) and
+  `pilotFeedback.faculty` (on), and `Batch.pilotFeedback`. Students see the
+  button when collection is on and they are in a pilot batch; faculty when
+  collection is on and faculty are asked. The super admin runs it all from
+  `/sa/feedback`: the switches, the batch list, the answers, CSV download,
+  delete all. Off hides the button; answers stay until deleted.
+- **Read uncached.** The two switches are read from the database on every
+  check, not through `getSetting`'s one-minute cache: that cache is per
+  module instance, and in testing the super admin's own page kept showing
+  "Off" after the switch was turned on.
+- **The button lives in the page header** (`PageFrame`), not the sidebar:
+  every student and faculty page uses the frame, the exam screen and the
+  lobby do not (no feedback button mid-exam, by construction), and the
+  sidebar shell was being rebuilt by the other session at the time. The
+  frame has no user, so the button asks `/api/feedback` once per page load
+  and renders nothing until told yes.
+- **Sending is checked again** against the same rule (a student outside the
+  pilot cannot post one by hand), the page is kept as a path only, and each
+  answer is a plain row (`Feedback`, user id not a relation, so it outlives
+  the account). The CSV quotes per RFC 4180, defuses formula-looking cells,
+  and starts with a BOM so Excel keeps Marathi answers.
+- **Found in testing:** a `SegmentedControl`'s label is for screen readers
+  only, so the rating question was invisible; it is now shown above the 1–5
+  control.
+- **`docs/runbook/exam-day.md`** replaces TODO.md's "before every live exam"
+  list: the day before, half an hour before, during (what to watch, every
+  button, a table of what to do when a connection drops, a PC dies, the
+  worker banner shows, the lab loses power) and after (export, Q7/Q8
+  checking, integrity review, release questions, backup). Plain language,
+  quoting the screens' own labels.
+- **Fixed while writing it:** the lobby's "No exam with that code" told
+  students codes are "six characters, like 7KQ-4M2"; codes have been three
+  groups of small letters (`abc-defg-hjk`) since the format changed.

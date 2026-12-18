@@ -6,6 +6,7 @@ import {Layout, LayoutContent, LayoutHeader} from '@astryxdesign/core/Layout';
 import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {useMediaQuery} from '@astryxdesign/core/hooks';
+import {FeedbackButton} from '@/components/feedback/FeedbackButton';
 
 /**
  * The page frame every role screen sits in (D-137), taken from the Astryx page
@@ -87,11 +88,12 @@ export function PageFrame({
                     ) : null}
                   </VStack>
                 </StackItem>
-                {actions ? (
-                  <HStack gap={2} vAlign="center" wrap="wrap">
-                    {actions}
-                  </HStack>
-                ) : null}
+                {/* The page's actions, then the pilot Feedback button, which
+                    renders nothing outside the pilot (Phase 2 G7, D-140). */}
+                <HStack gap={2} vAlign="center" wrap="wrap">
+                  {actions}
+                  <FeedbackButton />
+                </HStack>
               </HStack>
             </VStack>
             {tabs}

@@ -105,7 +105,7 @@ test('faculty screens', async ({page}) => {
 
 test('super-admin screens, including the three added for launch', async ({page}) => {
   await signInSuperAdmin(page);
-  for (const path of ['/sa', '/sa/years', '/sa/rules', '/sa/integrity', '/sa/settings', '/sa/backups', '/sa/system', '/sa/readiness']) {
+  for (const path of ['/sa', '/sa/years', '/sa/rules', '/sa/integrity', '/sa/settings', '/sa/backups', '/sa/system', '/sa/readiness', '/sa/feedback']) {
     await check(page, path);
   }
 });

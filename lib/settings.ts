@@ -85,6 +85,14 @@ export const SETTING_DEFAULTS = {
   'analytics.showRank': false,
 
   /**
+   * Pilot feedback (Phase 2 G7, D-140). On: students in a pilot batch
+   * (`Batch.pilotFeedback`) see a Feedback button, and so does faculty when
+   * `pilotFeedback.faculty` is on. Off: the button goes; what was sent stays.
+   */
+  pilotFeedback: false,
+  'pilotFeedback.faculty': true,
+
+  /**
    * What a new live exam starts with (spec §12.4 `/sa/integrity`). A teacher
    * can still change each one per exam; this is only the starting point.
    */
