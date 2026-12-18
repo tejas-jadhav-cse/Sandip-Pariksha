@@ -497,3 +497,73 @@ export function summariseCustomMock(
     durationMin: partPaperDuration(blueprint, totalMarks),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Bank coverage (Phase 2 G6, Launch readiness)
+// ---------------------------------------------------------------------------
+
+export interface CoverageCell {
+  chapterCode: string;
+  section: SectionCode;
+  /** Questions one full paper takes from this cell, OR options included. */
+  perPaper: number;
+  /** Questions `papers` distinct full papers take. */
+  need: number;
+  /** Questions available to this cell once the cells before it took theirs. */
+  have: number;
+}
+
+/**
+ * Could the bank fill `papers` full mocks with no question repeated between
+ * them? Cell by cell, the way the generator counts them.
+ *
+ * Built on the generator's own cells and pool rule (`cellsFor`,
+ * `fitsSection`), so "ready" here and "the mock generates" cannot disagree.
+ * Two cells that draw on the same pool — Commerce's Q8A and Q8B are both
+ * HTML from one chapter — share it. It is handed out a paper at a time
+ * across every cell, the way three papers would actually be drawn: one paper
+ * for everyone before a second for anyone. So a bank that holds exactly one
+ * paper's worth shows every cell able to fill one paper.
+ */
+export function bankCoverage(
+  blueprint: Blueprint,
+  bank: readonly BankQuestion[],
+  papers = 3,
+): CoverageCell[] {
+  const cells = cellsFor(blueprint, {includeOptional: true});
+  const keyOf = (cell: Cell) =>
+    `${cell.chapterCode}|${cell.section.type}|${
+      cell.section.code === 'Q8A' || cell.section.code === 'Q8B'
+        ? cell.section.language.toUpperCase()
+        : ''
+    }`;
+
+  const left = new Map<string, number>();
+  for (const cell of cells) {
+    if (left.has(keyOf(cell))) continue;
+    left.set(
+      keyOf(cell),
+      bank.filter(
+        (question) => question.chapterCode === cell.chapterCode && fitsSection(question, cell.section),
+      ).length,
+    );
+  }
+
+  const have = cells.map(() => 0);
+  for (let round = 0; round < papers; round += 1) {
+    cells.forEach((cell, index) => {
+      const key = keyOf(cell);
+      const give = Math.min(cell.need, left.get(key) ?? 0);
+      have[index]! += give;
+      left.set(key, (left.get(key) ?? 0) - give);
+    });
+  }
+
+  return cells.map((cell, index) => ({
+    chapterCode: cell.chapterCode,
+    section: cell.section.code,
+    perPaper: cell.need,
+    need: cell.need * papers,
+    have: have[index]!,
+  }));
+}

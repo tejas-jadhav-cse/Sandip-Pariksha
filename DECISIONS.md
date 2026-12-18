@@ -3009,3 +3009,53 @@ same frame:
   for 30 s — every socket back, 0 answers lost, 15/15 submitted. The
   numbers that count come from the owner's run on the real server
   (`docs/runbook/load-test-report.md`).
+
+## D-139 — Phase 2 G6: Launch readiness and the ERP import check
+
+(D-138 was taken by the Home activity map change in the shared checkout.)
+
+- **One checklist, two views.** `/sa/readiness` (super admin, in the
+  sidebar) and `/f/readiness` (faculty, read-only) render the same nine
+  checks from `lib/readiness`: `gather.ts` reads the database, `evaluate.ts`
+  is pure and holds every threshold from the brief's table, so each one is a
+  unit test. Green / amber / red per check, worst-of for the page; each check
+  links to the screen that fixes it, and faculty get links only to screens
+  they can use.
+- **Not in the faculty sidebar.** D-129 fixes the faculty menu as the
+  owner's list (and a test holds it). The page is at `/f/readiness`; adding
+  it to the menu is the owner's call.
+- **"Their subjects" is every subject today.** There is one school and no
+  teacher–subject link (D-124 gives faculty the whole school). Phase 3 U1
+  brings the school scoping; the page will filter by it then.
+- **Question bank = the generator's own arithmetic.** `bankCoverage` in
+  `lib/engine/paper.ts` uses `cellsFor` and `fitsSection`, so "ready" and
+  "the mock generates" cannot disagree. Three distinct papers are needed;
+  cells that share a pool (Commerce Q8A and Q8B are both HTML) get it a
+  paper at a time, which is how three papers would actually be drawn — a
+  greedy first version told a bank holding exactly one paper's worth that it
+  could not make even one. Green = 3 papers, amber = at least one, red = not
+  even one. The heat table shows have/need per chapter × section.
+- **Thresholds chosen where the brief left room:** roadmaps amber when some
+  are live; papers amber with PYQs unpublished or none at all (we cannot know
+  which PYQs "are available"); students amber until every student has a
+  printed slip or has signed in; backups amber until a restore is verified
+  once; load test amber when recorded as not passed.
+- **Slip printing now records PRNs** in its audit row (never passwords), so
+  the Students check can count per division. Older audit rows carry only a
+  count; students who have signed in count as having their slip.
+- **Faculty check without subjects:** at least one active teacher account
+  (the load test's LOADFAC-01 excluded), and every active super admin has
+  TOTP enrolled.
+- **Rehearsal** = an ENDED live exam with at least one submitted,
+  non-preview paper, the load test's own exam excluded.
+- **Load test** = the super admin's record (`Setting launch.loadTest`:
+  passed, day, note, who), audited as `launch.load_test.recorded`. The run
+  happens off the server (D-136), so the app cannot see it.
+- **The ERP import check** reads the file in memory through the import
+  preview and adds what an ERP export typically gets wrong: the same PRN
+  twice (with both rows), PRNs Excel has turned into numbers (`2.02612E+12`),
+  PRNs of a different length from the rest, division names that are near
+  misses of existing ones ("Div A", "a") or new, one division spelled two
+  ways, missing columns, existing PRNs (details would update, passwords
+  never). It creates nothing — no import job, no stored file, no student —
+  and writes one audit row, `students.import.checked`, with the counts.

@@ -749,6 +749,18 @@ SFTP) if one is configured. `/sa` turns red and `/api/health/backup` answers
 | `scripts/restore.sh <snapshot>` | Replaces the database and files with a snapshot (typed confirmation) |
 | `scripts/restore.sh latest --offsite` | The same, from the off-server copy — for a new server |
 
+### Launch readiness
+
+`/sa/readiness` is the checklist before go-live: structure, roadmaps, the
+question bank (enough for three different full papers, shown as a heat table
+per chapter and section), papers, students and their login slips, faculty and
+the super admin's authenticator, a rehearsal live exam, backups and the load
+test. Each item is green, amber or red and links to the screen that fixes it.
+Faculty see the same list read-only at `/f/readiness`. Its **ERP import
+check** reads a student export and lists duplicate PRNs, PRNs Excel has turned
+into numbers, division names that do not match and missing columns, without
+importing anything.
+
 ### Moving to the college's own servers
 
 The whole system is the database, the uploads, `.env.production` and the

@@ -130,7 +130,8 @@
       "settings": "Settings and branding",
       "audit": "Audit log",
       "health": "System health",
-      "backups": "Backups and export"
+      "backups": "Backups and export",
+      "readiness": "Launch readiness"
     }
   },
   "placeholder": {
@@ -2205,6 +2206,179 @@
       "newer": "Newer",
       "older": "Older",
       "howToRead": "To see everything around one error, search the logs for its request ID: scripts/logs.sh web --request REQUEST-ID (docs/runbook/logs.md)."
+    }
+  },
+  "readiness": {
+    "title": "Launch readiness",
+    "subtitle": "Everything that must be in place before go-live. Each line links to the screen that fixes it.",
+    "subtitleFaculty": "What still has to be done before go-live, for every subject. Read-only: the super admin keeps this list.",
+    "overall": {
+      "green": "Ready to launch",
+      "amber": "Almost ready",
+      "red": "Not ready"
+    },
+    "level": {
+      "green": "Done",
+      "amber": "Needs attention",
+      "red": "Blocking"
+    },
+    "tiles": {
+      "green": "Done",
+      "amber": "Needs attention",
+      "red": "Blocking",
+      "of": "of {total} checks",
+      "amberHint": "Works, but not yet as it should",
+      "redHint": "Must be fixed before launch"
+    },
+    "checklist": "Checklist",
+    "checklistHint": "Green when done, amber when it works but falls short, red when it blocks launch.",
+    "open": "Open",
+    "fix": "Fix",
+    "check": {
+      "structure": {
+        "title": "Structure",
+        "rule": "Every live course has its subject and chapters"
+      },
+      "roadmaps": {
+        "title": "Roadmaps",
+        "rule": "The complete roadmap and every chapter roadmap are live"
+      },
+      "questions": {
+        "title": "Question bank",
+        "rule": "Enough approved questions for {papers} different full papers"
+      },
+      "papers": {
+        "title": "Papers",
+        "rule": "A model paper and the PYQs published for each course"
+      },
+      "students": {
+        "title": "Students",
+        "rule": "Imported for each course and division, with login slips printed"
+      },
+      "faculty": {
+        "title": "Faculty and super admin",
+        "rule": "At least one teacher; every super admin uses an authenticator app"
+      },
+      "rehearsal": {
+        "title": "Live exam rehearsal",
+        "rule": "One practice live exam completed on this server"
+      },
+      "backups": {
+        "title": "Backups",
+        "rule": "A backup under 26 hours old, and a restore verified"
+      },
+      "loadTest": {
+        "title": "Load test",
+        "rule": "The latest load test recorded as a pass"
+      }
+    },
+    "detail": {
+      "noLiveCourse": "No class is live yet. Turn one on under Syllabus and blueprints.",
+      "courseNoSubject": "{course}: no subject.",
+      "subjectNoChapters": "{course} · {subject}: no chapters in the active syllabus.",
+      "subjectNoBlueprint": "{course} · {subject}: no blueprint for the active syllabus (Syllabus and blueprints).",
+      "subjectReady": "{course} · {subject}: {chapters} chapters and a blueprint.",
+      "roadmapsAll": "{course} · {subject}: the complete roadmap and all {total} chapter roadmaps are live.",
+      "roadmapsCompleteMissing": "{course} · {subject}: the complete roadmap is not live; {live} of {total} chapter roadmaps are (missing: chapters {missing}).",
+      "roadmapsChaptersMissing": "{course} · {subject}: complete roadmap live; {live} of {total} chapter roadmaps (missing: chapters {missing}).",
+      "questionsNoBlueprint": "{course} · {subject}: no blueprint, so no paper can be built.",
+      "questionsReady": "{course} · {subject}: enough for {papers} full papers in every chapter and section.",
+      "questionsOnePaper": "{course} · {subject}: one full paper can be built; {cells} cells are short of {papers} papers ({missing} questions to add).",
+      "questionsShort": "{course} · {subject}: {onePaperCells} cells cannot fill even one paper; {cells} cells are short in all ({missing} questions to add).",
+      "papersNoModel": "{course}: no model paper published.",
+      "papersPyqDrafts": "{course}: {model} model papers published; {drafts} PYQ papers still unpublished.",
+      "papersNoPyq": "{course}: {model} model papers published; no PYQ papers yet.",
+      "papersReady": "{course}: {model} model papers and {pyq} PYQ papers published.",
+      "studentsNone": "{course}: no students imported.",
+      "studentsReady": "{course} · Division {division}: {students} students, all with their login details.",
+      "studentsSlipsMissing": "{course} · Division {division}: {ready} of {students} students have a printed slip or have signed in.",
+      "facultyCount": "{faculty, plural, one {1 active teacher account} other {# active teacher accounts}} for {subjects, plural, one {1 subject} other {# subjects}}.",
+      "facultyNone": "No active teacher account.",
+      "totpAll": "{total, plural, one {The super admin account uses} other {All # super admin accounts use}} an authenticator app.",
+      "totpMissing": "{missing} of {total, plural, one {1 super admin account has} other {# super admin accounts have}} no authenticator app.",
+      "rehearsalDone": "{count, plural, one {1 live exam} other {# live exams}} completed; the last ended {at}.",
+      "rehearsalNone": "No live exam has been completed on this server yet. Run one with a class as a rehearsal.",
+      "backupFresh": "Last good backup {hours} hours ago.",
+      "backupNotOk": "{state}. See Backups.",
+      "verifyPassed": "Restore verified {at}.",
+      "verifyFailed": "The last restore check failed. Run scripts/restore-verify.sh again.",
+      "verifyNever": "No restore has been verified yet. Run scripts/restore-verify.sh on the server.",
+      "loadTestNone": "No load test recorded. Run it (docs/runbook/load-test.md) and record the result below.",
+      "loadTestPassed": "Passed on {at}, recorded by {by}: {note}",
+      "loadTestFailed": "Did not pass on {at} (recorded by {by}): {note}"
+    },
+    "bank": {
+      "title": "Question bank: {course} · {subject}",
+      "hint": "Approved questions per chapter and section, against what {papers} different full papers need. Green: enough. Amber: enough for one paper. Red: not even one.",
+      "chapter": "Chapter",
+      "none": "—"
+    },
+    "loadTest": {
+      "title": "Record the load test",
+      "hint": "After running the load test on the real server and reading its report.",
+      "currentNone": "Nothing recorded yet.",
+      "currentPassed": "Last recorded: passed on {at}, by {by}. {note}",
+      "currentFailed": "Last recorded: did not pass on {at}, by {by}. {note}",
+      "result": "Result",
+      "passed": "Passed",
+      "failed": "Did not pass",
+      "date": "Day it was run",
+      "dateHint": "YYYY-MM-DD",
+      "note": "Numbers worth keeping",
+      "noteHint": "For example: save p95 140 ms, 0 failed, 350/350 submitted, peak CPU 160 %",
+      "record": "Record result",
+      "saved": "Recorded.",
+      "invalid": "Check the date (YYYY-MM-DD) and try again.",
+      "howTo": "Steps: docs/runbook/load-test.md"
+    },
+    "erp": {
+      "title": "ERP import check",
+      "hint": "Check the department’s student export before importing it: duplicate PRNs, PRNs Excel has turned into numbers, division names that do not match, missing columns. Nothing is created.",
+      "file": "Student file (CSV or Excel)",
+      "fileHint": "The same file you would import on Students. Up to 5 MB.",
+      "check": "Check file",
+      "checking": "Checking…",
+      "nothingCreated": "Nothing is imported or stored. Import on Students once the file is clean.",
+      "failed": {
+        "empty": "Choose a CSV or Excel file first.",
+        "tooLarge": "That file is larger than 5 MB.",
+        "unreadable": "That file could not be read as CSV or Excel."
+      },
+      "summary": "{file}: {errors, plural, =0 {no errors} one {1 error} other {# errors}}, {warnings, plural, =0 {no warnings} one {1 warning} other {# warnings}}.",
+      "tiles": {
+        "rows": "Rows in the file",
+        "create": "Would be created",
+        "update": "Already in the system",
+        "updateHint": "Details updated, passwords never",
+        "skipped": "Rows that would be skipped"
+      },
+      "severity": {
+        "error": "Error",
+        "warning": "Warning",
+        "info": "Note"
+      },
+      "rows": "Rows {rows}",
+      "col": {
+        "row": "Row",
+        "prn": "PRN",
+        "name": "Name",
+        "problem": "Problem"
+      },
+      "moreRows": "And {count} more rows with problems.",
+      "issue": {
+        "missingColumns": "Missing columns: {columns}. Nothing can be imported until they are added.",
+        "unknownColumns": "Columns kept as extra details: {columns}.",
+        "duplicatePrn": "PRN {prn} appears {count} times.",
+        "prnAsNumber": "{count} PRNs look like Excel turned them into numbers (for example {example}). Format the PRN column as Text in Excel and export again.",
+        "prnLength": "{count} PRNs are not {usual} characters long like the rest (for example {example}).",
+        "existingPrns": "{count} students are already in the system: their details would be updated, their passwords never.",
+        "divisionSpelledTwice": "{course}: one division written in different ways: {names}.",
+        "divisionVariant": "{course}: division “{division}” looks like “{suggestion}”, which already exists.",
+        "divisionUnknown": "{course}: division “{division}” is new (existing: {known}).",
+        "divisionsFirstImport": "{course}: first import; divisions in the file: {divisions}.",
+        "newBatches": "New batches that would be created: {batches}.",
+        "rowProblems": "{count} rows have problems and would be skipped (listed below)."
+      }
     }
   }
 }

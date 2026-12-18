@@ -14,6 +14,7 @@ import {
   ListChecks,
   Network,
   PencilLine,
+  Rocket,
   RadioTower,
   ScrollText,
   Settings,
@@ -81,6 +82,8 @@ export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
   ],
   superAdmin: [
     {labelKey: 'overview', href: '/sa', icon: LayoutDashboard},
+    // Launch readiness (Phase 2 G6): the checklist before go-live.
+    {labelKey: 'readiness', href: '/sa/readiness', icon: Rocket},
     {labelKey: 'faculty', href: '/sa/faculty', icon: UserCog},
     {labelKey: 'years', href: '/sa/years', icon: CalendarDays},
     {labelKey: 'syllabus', href: '/sa/syllabus', icon: BookOpen},

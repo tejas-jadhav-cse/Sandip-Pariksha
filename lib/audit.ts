@@ -122,6 +122,10 @@ export const AUDIT = {
   // M3 — students, batches, slips
   studentsImportPreviewed: 'students.import.previewed',
   studentsImported: 'students.import.committed',
+  /** The ERP import check: a dry run that creates nothing (Phase 2 G6). */
+  studentsImportChecked: 'students.import.checked',
+  /** The super admin recorded a load test result on Launch readiness (G6). */
+  loadTestRecorded: 'launch.load_test.recorded',
   studentCreated: 'student.created',
   studentUpdated: 'student.updated',
   studentPasswordReset: 'student.password.reset',

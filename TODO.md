@@ -56,11 +56,19 @@ each with one line on why it can wait. Nothing is silently skipped.
       written up in SECURITY.md; set before the first live exam.
 - [ ] **Screenshots of the MSBSHSE exam software** — layout constants are in
       `components/exam/layout.ts` when they arrive.
+- [ ] **Launch readiness** (`/sa/readiness`) all green before go-live; record the
+      load test there once its report is in. Decide whether faculty should
+      have it in their menu (D-129 fixes that menu; the page is at
+      `/f/readiness`).
 - [ ] **Load test, failure drills and lab check on the real server** —
       `docs/runbook/load-test.md`, `failure-drills.md` and `lab-check.md`;
       send back `docs/runbook/load-test-report.md` filled in (Phase 2 G5).
 
 ## Can wait — and why
+
+- **Launch readiness by school and subject.** Today it shows every subject
+  to every teacher; there is one school and no teacher–subject link. Phase 3
+  U1 brings the scoping (D-139).
 
 - **Disconnects are not integrity events.** Spec §11 lists `DISCONNECT`
   and `RECONNECT` with their duration; the control room shows a student as

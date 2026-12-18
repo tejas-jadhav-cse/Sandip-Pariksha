@@ -42,7 +42,14 @@ export async function GET(
     action: AUDIT.slipsPrinted,
     entity: 'User',
     entityId: me.id,
-    after: {students: batch.students.length, format: asList ? 'list' : 'slips'},
+    // The PRNs, not just a count: Launch readiness counts, per division, who
+    // has had their credentials handed out (Phase 2 G6, D-139). Never the
+    // passwords — those exist only in the PDF.
+    after: {
+      students: batch.students.length,
+      format: asList ? 'list' : 'slips',
+      prns: batch.students.map((student) => student.prn),
+    },
   });
 
   const name = asList ? 'credential-list.pdf' : 'login-slips.pdf';
