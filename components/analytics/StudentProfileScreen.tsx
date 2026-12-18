@@ -1,18 +1,29 @@
-import Link from 'next/link';
 import {getTranslations} from 'next-intl/server';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {BackButton} from '@/components/shell/BackButton';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {Grid} from '@astryxdesign/core/Grid';
+import {HStack, VStack} from '@astryxdesign/core/Stack';
+import {StatusDot} from '@astryxdesign/core/StatusDot';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
+import {BackLink} from '@/components/layout/BackLink';
+import {PageFrame, PageSection} from '@/components/layout/PageFrame';
+import {StatTile} from '@/components/layout/StatTile';
 import styles from './Analytics.module.css';
 import {BarRow, Columns, HeatRow, type Band} from './Chart';
 import {FacultyNote} from './FacultyNote';
 
 /**
- * A teacher's view of one student — design/FacultyStudentProfile.dc.html.
+ * A teacher's view of one student — design/FacultyStudentProfile.dc.html, on
+ * the Astryx detail-page template (D-137).
  *
  * The heat-map is the centre of it: one cell per concept, so a teacher can
  * see at a glance that a student is fine on web designing and lost in PHP
@@ -70,174 +81,178 @@ export async function StudentProfileScreen({
   const back = await getTranslations('back');
 
   return (
-    <Stack gap={4} className={styles.page}>
-      <Stack gap={2}>
-        <HStack gap={4} hAlign="between" vAlign="center" wrap="wrap">
-          <Stack gap={1}>
-            <HStack gap={3} vAlign="center" wrap="wrap">
-              <BackButton href="/f/students" label={back('students')} />
-              <Heading level={1}>{view.fullName}</Heading>
-              {view.blocked ? <Badge variant="error" label={t('blocked')} /> : null}
-            </HStack>
-            <Text type="supporting" color="secondary">
-              {t('meta', {
-                prn: view.prn,
-                className: view.className,
-                batches: view.batchNames.join(', ') || '—',
-              })}
-            </Text>
-            <Text type="supporting" color="secondary">
-              {view.lastActive ? t('lastActive', {at: view.lastActive}) : t('neverSignedIn')}
-            </Text>
-          </Stack>
-          <HStack gap={2} wrap="wrap">
-            <Button as={Link} href="/f/students" variant="secondary" label={t('manage')} />
-            <Button
-              as={Link}
-              href={`/api/students/${view.userId}/report.xlsx`}
-              variant="primary"
-              label={t('exportReport')}
-            />
-          </HStack>
-        </HStack>
-      </Stack>
-
-      <div className={styles.grid5}>
+    <PageFrame
+      width="wide"
+      before={<BackLink href="/f/students" label={back('students')} />}
+      title={view.fullName}
+      subtitle={t('meta', {
+        prn: view.prn,
+        className: view.className,
+        batches: view.batchNames.join(', ') || '—',
+      })}
+      meta={
+        <>
+          {view.blocked ? <Badge variant="error" label={t('blocked')} /> : null}
+          <Text type="supporting" color="secondary">
+            {view.lastActive ? t('lastActive', {at: view.lastActive}) : t('neverSignedIn')}
+          </Text>
+        </>
+      }
+      actions={
+        <>
+          <Button href="/f/students" variant="secondary" label={t('manage')} />
+          <Button
+            href={`/api/students/${view.userId}/report.xlsx`}
+            variant="primary"
+            label={t('exportReport')}
+          />
+        </>
+      }
+    >
+      {/* --- The counts --------------------------------------------------- */}
+      <Grid columns={{minWidth: 200, max: 5}} gap={4}>
         {view.kpis.map((kpi) => (
-          <Card key={kpi.key} padding={4}>
-            <Stack gap={0}>
-              <span className={styles.kpiLabel}>{kpi.label}</span>
-              <span className={styles.kpiValueSm}>{kpi.value}</span>
-              <span className={toneClass(kpi.tone)}>{kpi.note}</span>
-            </Stack>
-          </Card>
+          <StatTile
+            key={kpi.key}
+            label={kpi.label}
+            value={kpi.value}
+            hint={kpi.note}
+            media={
+              kpi.tone === 'warn' || kpi.tone === 'bad' ? (
+                <StatusDot variant={kpi.tone === 'bad' ? 'error' : 'warning'} label={kpi.note} />
+              ) : undefined
+            }
+          />
         ))}
-      </div>
+      </Grid>
 
-      <div className={styles.grid3}>
-        <Card padding={5} className={styles.wide}>
-          <Stack gap={3}>
-            <HStack gap={3} hAlign="between" vAlign="center" wrap="wrap">
-              <Heading level={2}>{t('mastery')}</Heading>
-              <div className={styles.heatLegend}>
-                {(['high', 'mid', 'low', 'none'] as const).map((band) => (
-                  <span key={band} className={styles.heatKey}>
-                    <i className={`${styles.heatSwatch} ${bandClass(band)}`} aria-hidden="true" />
-                    {t(`band.${band}`)}
-                  </span>
-                ))}
-              </div>
-            </HStack>
+      {/* --- Concept mastery: the heat-map --------------------------------- */}
+      <PageSection
+        title={t('mastery')}
+        actions={
+          <HStack gap={3} wrap="wrap" vAlign="center">
+            {(['high', 'mid', 'low', 'none'] as const).map((band) => (
+              <HStack key={band} as="span" gap={1} vAlign="center">
+                <i className={`${styles.heatSwatch} ${bandClass(band)}`} aria-hidden="true" />
+                <Text type="supporting" color="secondary">
+                  {t(`band.${band}`)}
+                </Text>
+              </HStack>
+            ))}
+          </HStack>
+        }
+      >
+        <Card padding={5}>
+          <VStack gap={3}>
             {view.heat.map((chapter) => (
               <div key={chapter.code} className={styles.heatLine}>
-                <span>{chapter.name}</span>
+                <Text>{chapter.name}</Text>
                 <HeatRow cells={chapter.cells} />
-                <span className={styles.strong}>
+                <Text weight="semibold">
                   {chapter.accuracy === null ? '—' : `${Math.round(chapter.accuracy * 100)}%`}
-                </span>
+                </Text>
               </div>
             ))}
-          </Stack>
+          </VStack>
         </Card>
+      </PageSection>
 
-        <Card padding={5}>
-          <Stack gap={2}>
-            <Heading level={2}>{t('questionTypes')}</Heading>
-            {view.types.map((type) => (
-              <BarRow
-                key={type.label}
-                label={type.label}
-                value={type.accuracy ?? 0}
-                band={type.band}
-                caption={
-                  type.batch === null
-                    ? undefined
-                    : t('batchIs', {percent: Math.round(type.batch * 100)})
-                }
-                trailing={type.accuracy === null ? '—' : `${Math.round(type.accuracy * 100)}%`}
+      {/* --- Question types and engagement --------------------------------- */}
+      <Grid columns={{minWidth: 320, max: 2}} gap={6}>
+        <PageSection title={t('questionTypes')} description={view.typeNote ?? undefined}>
+          <Card padding={5}>
+            <VStack gap={3}>
+              {view.types.map((type) => (
+                <BarRow
+                  key={type.label}
+                  label={type.label}
+                  value={type.accuracy ?? 0}
+                  band={type.band}
+                  caption={
+                    type.batch === null
+                      ? undefined
+                      : t('batchIs', {percent: Math.round(type.batch * 100)})
+                  }
+                  trailing={type.accuracy === null ? '—' : `${Math.round(type.accuracy * 100)}%`}
+                />
+              ))}
+            </VStack>
+          </Card>
+        </PageSection>
+
+        <PageSection title={t('engagement')} description={view.engagementNote}>
+          <Card padding={5}>
+            <VStack gap={4}>
+              <Columns
+                bars={view.engagement.map((week, index) => ({
+                  key: week.label,
+                  label: t('days', {count: week.activeDays}),
+                  value: week.activeDays,
+                  highlight: index === view.engagement.length - 1,
+                }))}
+                max={7}
+                height={90}
+                label={t('engagement')}
               />
-            ))}
-            {view.typeNote ? (
-              <Text type="supporting" color="secondary">
-                {view.typeNote}
-              </Text>
-            ) : null}
-          </Stack>
-        </Card>
-      </div>
+              <FacultyNote userId={view.userId} initial={view.note} save={saveNote} />
+            </VStack>
+          </Card>
+        </PageSection>
+      </Grid>
 
-      <div className={styles.grid3}>
-        <Card padding={5} className={styles.wide}>
-          <Stack gap={2}>
-            <Heading level={2}>{t('tests')}</Heading>
-            {view.tests.length === 0 ? (
-              <Text color="secondary">{t('noTests')}</Text>
-            ) : (
-              <div className={styles.tableScroll}>
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th>{t('col.date')}</th>
-                      <th>{t('col.paper')}</th>
-                      <th>{t('col.type')}</th>
-                      <th>{t('col.score')}</th>
-                      <th>{t('col.batchAvg')}</th>
-                      <th>{t('col.integrity')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {view.tests.map((test) => (
-                      <tr key={test.id}>
-                        <td className={styles.muted}>{test.date}</td>
-                        <td className={styles.strong}>{test.paper}</td>
-                        <td>{t(`kind.${test.kindKey}`)}</td>
-                        <td className={styles.strong}>{test.score}</td>
-                        <td className={styles.muted}>{test.batchAverage}</td>
-                        <td>
-                          {!test.isLive && test.warnings === 0 ? (
-                            <span className={styles.muted}>—</span>
-                          ) : (
-                            <Badge
-                              variant={test.warnings === 0 ? 'success' : 'warning'}
-                              label={
-                                test.warnings === 0
-                                  ? t('noFlags')
-                                  : t('flags', {count: test.warnings})
-                              }
-                            />
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Stack>
+      {/* --- Every test and live exam -------------------------------------- */}
+      <PageSection title={t('tests')}>
+        <Card padding={view.tests.length === 0 ? 5 : 2}>
+          {view.tests.length === 0 ? (
+            <Text color="secondary">{t('noTests')}</Text>
+          ) : (
+            <Table density="compact" dividers="rows" hasHover>
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell>{t('col.date')}</TableHeaderCell>
+                  <TableHeaderCell>{t('col.paper')}</TableHeaderCell>
+                  <TableHeaderCell>{t('col.type')}</TableHeaderCell>
+                  <TableHeaderCell>{t('col.score')}</TableHeaderCell>
+                  <TableHeaderCell>{t('col.batchAvg')}</TableHeaderCell>
+                  <TableHeaderCell>{t('col.integrity')}</TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {view.tests.map((test) => (
+                  <TableRow key={test.id}>
+                    <TableCell>
+                      <Text color="secondary">{test.date}</Text>
+                    </TableCell>
+                    <TableCell>
+                      <Text weight="medium">{test.paper}</Text>
+                    </TableCell>
+                    <TableCell>{t(`kind.${test.kindKey}`)}</TableCell>
+                    <TableCell>
+                      <Text weight="medium">{test.score}</Text>
+                    </TableCell>
+                    <TableCell>
+                      <Text color="secondary">{test.batchAverage}</Text>
+                    </TableCell>
+                    <TableCell>
+                      {!test.isLive && test.warnings === 0 ? (
+                        <Text color="secondary">—</Text>
+                      ) : (
+                        <Badge
+                          variant={test.warnings === 0 ? 'success' : 'warning'}
+                          label={
+                            test.warnings === 0 ? t('noFlags') : t('flags', {count: test.warnings})
+                          }
+                        />
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </Card>
-
-        <Card padding={5}>
-          <Stack gap={3}>
-            <Heading level={2}>{t('engagement')}</Heading>
-            <Columns
-              bars={view.engagement.map((week, index) => ({
-                key: week.label,
-                label: t('days', {count: week.activeDays}),
-                value: week.activeDays,
-                highlight: index === view.engagement.length - 1,
-              }))}
-              max={7}
-              height={90}
-              label={t('engagement')}
-            />
-            <Text type="supporting" color="secondary">
-              {view.engagementNote}
-            </Text>
-            <FacultyNote userId={view.userId} initial={view.note} save={saveNote} />
-          </Stack>
-        </Card>
-      </div>
-    </Stack>
+      </PageSection>
+    </PageFrame>
   );
 }
 
@@ -251,11 +266,4 @@ function bandClass(band: Band): string | undefined {
       none: styles.bandNone,
     } as const
   )[band];
-}
-
-function toneClass(tone?: 'good' | 'warn' | 'bad'): string | undefined {
-  if (tone === 'good') return styles.good;
-  if (tone === 'warn') return styles.warn;
-  if (tone === 'bad') return styles.bad;
-  return styles.muted;
 }

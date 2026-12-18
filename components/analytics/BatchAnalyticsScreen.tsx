@@ -1,22 +1,32 @@
 'use client';
 
-import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Heading} from '@astryxdesign/core/Heading';
+import {Grid} from '@astryxdesign/core/Grid';
+import {List, ListItem} from '@astryxdesign/core/List';
+import {ProgressBar} from '@astryxdesign/core/ProgressBar';
 import {Selector} from '@astryxdesign/core/Selector';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {VStack} from '@astryxdesign/core/Stack';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
-import {Activity, FileText, UserCheck, Users} from 'lucide-react';
-import styles from './Analytics.module.css';
+import {Users} from 'lucide-react';
+import {PageFrame, PageSection} from '@/components/layout/PageFrame';
+import {StatTile} from '@/components/layout/StatTile';
 import {Columns, Ring} from './Chart';
 
 /**
- * Batch analytics (spec §14.3).
+ * Batch analytics (spec §14.3), on the Astryx scorecard template (D-137).
  *
  * A class rather than a student: how the marks spread, who is at each end,
  * who has stopped turning up, and what each paper did to everybody.
@@ -56,27 +66,7 @@ export interface BatchAnalyticsView {
   }[];
 }
 
-/** A KPI tile: icon, label, number. */
-function Kpi({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string | number;
-}) {
-  return (
-    <div className={styles.tintTile}>
-      <span className={styles.tintIcon}>{icon}</span>
-      <Stack gap={0}>
-        <span className={styles.kpiLabel}>{label}</span>
-        <span className={styles.kpiValue}>{value}</span>
-      </Stack>
-    </div>
-  );
-}
-
+/** Top or bottom ten: a numbered list, each name opening the student. */
 function Ranked({
   title,
   students,
@@ -87,26 +77,25 @@ function Ranked({
   empty: string;
 }) {
   return (
-    <Card padding={0}>
-      <div className={styles.cardBand}>
-        <Heading level={3}>{title}</Heading>
-      </div>
-      <Stack gap={0} padding={4}>
+    <PageSection title={title} headingLevel={3}>
+      <Card padding={students.length === 0 ? 5 : 2}>
         {students.length === 0 ? (
           <Text color="secondary">{empty}</Text>
         ) : (
-          students.map((student, index) => (
-            <div key={student.userId} className={styles.rankRow}>
-              <span className={styles.rankNo}>{index + 1}</span>
-              <Link className={styles.rankName} href={`/f/students/${student.userId}`}>
-                {student.fullName}
-              </Link>
-              <span className={styles.strong}>{student.average}</span>
-            </div>
-          ))
+          <List hasDividers density="compact">
+            {students.map((student, index) => (
+              <ListItem
+                key={student.userId}
+                href={`/f/students/${student.userId}`}
+                label={student.fullName}
+                startContent={<Text color="secondary">{index + 1}</Text>}
+                endContent={<Text weight="semibold">{student.average}</Text>}
+              />
+            ))}
+          </List>
         )}
-      </Stack>
-    </Card>
+      </Card>
+    </PageSection>
   );
 }
 
@@ -115,24 +104,33 @@ export function BatchAnalyticsScreen({view}: {view: BatchAnalyticsView}) {
   const router = useRouter();
 
   return (
-    <Stack gap={5} className={styles.page}>
-      <HStack gap={3} hAlign="between" vAlign="end" wrap="wrap">
-        <Stack gap={0}>
-          <Heading level={1}>{t('title')}</Heading>
-          <Text color="secondary">{t('subtitle')}</Text>
-        </Stack>
-        <Selector
-          label={t('batch')}
-          value={view.selectedId ?? ''}
-          onChange={(value: string) => router.push(`/f/analytics?batch=${value}`)}
-          options={view.batches.map((batch) => ({
-            value: batch.id,
-            label: t('batchOption', {name: batch.name, count: batch.students}),
-          }))}
-          width={320}
-        />
-      </HStack>
-
+    <PageFrame
+      width="wide"
+      title={t('title')}
+      subtitle={t('subtitle')}
+      actions={
+        <>
+          <Selector
+            label={t('batch')}
+            isLabelHidden
+            value={view.selectedId ?? ''}
+            onChange={(value: string) => router.push(`/f/analytics?batch=${value}`)}
+            options={view.batches.map((batch) => ({
+              value: batch.id,
+              label: t('batchOption', {name: batch.name, count: batch.students}),
+            }))}
+            width={300}
+          />
+          {view.selectedId ? (
+            <Button
+              href={`/api/analytics/batch/${view.selectedId}/export.xlsx`}
+              variant="secondary"
+              label={t('export')}
+            />
+          ) : null}
+        </>
+      }
+    >
       {!view.selectedId ? (
         <EmptyState
           icon={<Users size={32} aria-hidden="true" />}
@@ -141,39 +139,29 @@ export function BatchAnalyticsScreen({view}: {view: BatchAnalyticsView}) {
         />
       ) : (
         <>
-          <Card padding={5}>
-            <div className={styles.batchHero}>
-              <Stack gap={2}>
-                <span className={`${styles.kpiLabel}`}>{t('eyebrow')}</span>
-                <span className={styles.batchHeroTitle}>{view.batchName}</span>
-                <Text color="secondary">{t('heroNote')}</Text>
-              </Stack>
-              <div className={styles.heroRing}>
+          {/* --- The counts --------------------------------------------- */}
+          <Grid columns={{minWidth: 200, max: 5}} gap={4}>
+            <StatTile
+              label={t('batchAverage')}
+              value={view.average ?? '—'}
+              hint={view.batchName}
+              media={
                 <Ring
                   value={Math.round((view.averageValue ?? 0) * 100)}
-                  size={128}
+                  size={56}
                   label={`${t('batchAverage')}: ${view.average ?? '—'}`}
                 />
-                <span className={styles.heroRingValue}>{view.average ?? '—'}</span>
-              </div>
-            </div>
-          </Card>
+              }
+            />
+            <StatTile label={t('kpiStudents')} value={view.students} />
+            <StatTile label={t('kpiScored')} value={view.sat} />
+            <StatTile label={t('kpiInactive')} value={view.inactive.length} />
+            <StatTile label={t('kpiPapers')} value={view.papers.length} />
+          </Grid>
 
-          <div className={styles.grid4}>
-            <Kpi icon={<Users size={20} aria-hidden="true" />} label={t('kpiStudents')} value={view.students} />
-            <Kpi icon={<UserCheck size={20} aria-hidden="true" />} label={t('kpiScored')} value={view.sat} />
-            <Kpi icon={<Activity size={20} aria-hidden="true" />} label={t('kpiInactive')} value={view.inactive.length} />
-            <Kpi icon={<FileText size={20} aria-hidden="true" />} label={t('kpiPapers')} value={view.papers.length} />
-          </div>
-
-          <Card padding={5}>
-            <Stack gap={3}>
-              <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
-                <Heading level={2}>{t('distribution')}</Heading>
-                <Text type="supporting" color="secondary">
-                  {t('distributionNote')}
-                </Text>
-              </HStack>
+          {/* --- How the marks spread ------------------------------------ */}
+          <PageSection title={t('distribution')} description={t('distributionNote')}>
+            <Card padding={5}>
               {view.sat === 0 ? (
                 <Text color="secondary">{t('noScores')}</Text>
               ) : (
@@ -184,97 +172,89 @@ export function BatchAnalyticsScreen({view}: {view: BatchAnalyticsView}) {
                   label={t('distribution')}
                 />
               )}
-            </Stack>
-          </Card>
+            </Card>
+          </PageSection>
 
-          <div className={styles.grid3}>
+          {/* --- Both ends of the class, and who has gone quiet ----------- */}
+          <Grid columns={{minWidth: 280, max: 3}} gap={6}>
             <Ranked title={t('top')} students={view.top} empty={t('noScores')} />
             <Ranked title={t('bottom')} students={view.bottom} empty={t('noScores')} />
 
-            <Card padding={0}>
-              <div className={styles.cardBand}>
-                <HStack gap={2} vAlign="center" wrap="wrap">
-                  <Heading level={3}>{t('inactive')}</Heading>
-                  {view.inactive.length > 0 ? (
-                    <Badge variant="neutral" label={`${view.inactive.length}`} />
-                  ) : null}
-                </HStack>
-              </div>
-              <Stack gap={0} padding={4}>
+            <PageSection
+              title={t('inactive')}
+              headingLevel={3}
+              actions={
+                view.inactive.length > 0 ? (
+                  <Badge variant="neutral" label={`${view.inactive.length}`} />
+                ) : null
+              }
+            >
+              <Card padding={view.inactive.length === 0 ? 5 : 2}>
                 {view.inactive.length === 0 ? (
                   <Text color="secondary">{t('allActive')}</Text>
                 ) : (
-                  view.inactive.slice(0, 10).map((student) => (
-                    <div key={student.userId} className={styles.rankRow}>
-                                            <Link className={styles.rankName} href={`/f/students/${student.userId}`}>
-                        {student.fullName}
-                      </Link>
-                      <span className={styles.muted}>{student.lastActive}</span>
-                    </div>
-                  ))
+                  <List hasDividers density="compact">
+                    {view.inactive.slice(0, 10).map((student) => (
+                      <ListItem
+                        key={student.userId}
+                        href={`/f/students/${student.userId}`}
+                        label={student.fullName}
+                        endContent={<Text color="secondary">{student.lastActive}</Text>}
+                      />
+                    ))}
+                  </List>
                 )}
-              </Stack>
-            </Card>
-          </div>
+              </Card>
+            </PageSection>
+          </Grid>
 
-          <Card padding={5}>
-            <Stack gap={3}>
-              <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
-                <Heading level={2}>{t('papers')}</Heading>
-                <Button
-                  as={Link}
-                  href={`/api/analytics/batch/${view.selectedId}/export.xlsx`}
-                  size="sm"
-                  variant="secondary"
-                  label={t('export')}
-                />
-              </HStack>
+          {/* --- Every paper the batch sat -------------------------------- */}
+          <PageSection title={t('papers')}>
+            <Card padding={view.papers.length === 0 ? 5 : 2}>
               {view.papers.length === 0 ? (
                 <Text color="secondary">{t('noPapers')}</Text>
               ) : (
-                <div className={styles.tableScroll}>
-                  <table className={styles.table}>
-                    <thead>
-                      <tr>
-                        <th>{t('col.paper')}</th>
-                        <th>{t('col.type')}</th>
-                        <th>{t('col.sat')}</th>
-                        <th>{t('col.average')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {view.papers.map((paper) => {
-                        return (
-                          <tr key={paper.paperId}>
-                            <td className={styles.strong}>{paper.title}</td>
-                            <td>
-                              <Badge variant="neutral" label={t(`kind.${paper.kindKey}`)} />
-                            </td>
-                            <td>{paper.sat}</td>
-                            <td>
-                              <div className={styles.avgCell}>
-                                <span className={styles.strong}>
-                                  {paper.average} / {paper.totalMarks}
-                                </span>
-                                <span className={styles.avgTrack}>
-                                  <span
-                                    className={styles.avgFill}
-                                    style={{width: `${Math.round((paper.fraction ?? 0) * 100)}%`}}
-                                  />
-                                </span>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                <Table density="compact" dividers="rows" hasHover>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHeaderCell>{t('col.paper')}</TableHeaderCell>
+                      <TableHeaderCell>{t('col.type')}</TableHeaderCell>
+                      <TableHeaderCell>{t('col.sat')}</TableHeaderCell>
+                      <TableHeaderCell>{t('col.average')}</TableHeaderCell>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {view.papers.map((paper) => (
+                      <TableRow key={paper.paperId}>
+                        <TableCell>
+                          <Text weight="medium">{paper.title}</Text>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="neutral" label={t(`kind.${paper.kindKey}`)} />
+                        </TableCell>
+                        <TableCell>{paper.sat}</TableCell>
+                        <TableCell>
+                          <VStack gap={1}>
+                            <Text weight="medium">
+                              {paper.average} / {paper.totalMarks}
+                            </Text>
+                            <ProgressBar
+                              value={Math.round((paper.fraction ?? 0) * 100)}
+                              max={100}
+                              label={`${paper.title}: ${paper.average} / ${paper.totalMarks}`}
+                              isLabelHidden
+                            />
+                          </VStack>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               )}
-            </Stack>
-          </Card>
+            </Card>
+          </PageSection>
         </>
       )}
-    </Stack>
+    </PageFrame>
   );
 }

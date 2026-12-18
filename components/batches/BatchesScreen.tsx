@@ -3,6 +3,7 @@
 import {useState, useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
+import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Dialog} from '@astryxdesign/core/Dialog';
@@ -18,13 +19,16 @@ import {
   deleteBatchAction,
   renameBatchAction,
 } from '@/app/f/batches/actions';
-import styles from '@/components/students/StudentsScreen.module.css';
+import {PageFrame} from '@/components/layout/PageFrame';
 
 /**
  * Batches (spec §12.3) — create, rename, delete, and see how many students
  * are in each. Students join a batch from the students screen or from an
  * import file, which is where a teacher is already standing when they think
  * about it.
+ *
+ * On the Astryx table template (D-137): the title and the one action in the
+ * frame's header, the table on its own below.
  */
 
 export type BatchView = {
@@ -114,27 +118,22 @@ export function BatchesScreen({batches, options}: {batches: BatchView[]; options
   ];
 
   return (
-    <Stack gap={5} className={styles.page}>
-      <HStack justify="between" vAlign="center" wrap="wrap" gap={3}>
-        <Stack gap={0}>
-          <Heading level={1}>{t('title')}</Heading>
-          <Text color="secondary">{t('subtitle', {count: batches.length})}</Text>
-        </Stack>
+    <PageFrame
+      title={t('title')}
+      subtitle={t('subtitle', {count: batches.length})}
+      actions={
         <Button
           variant="primary"
-          size="lg"
           label={t('create')}
           onClick={() => {
             setName('');
             setDialog('create');
           }}
         />
-      </HStack>
-
+      }
+    >
       {state.ok === false && state.message ? (
-        <Stack as="span" className={styles.errorText}>
-          <Text color="inherit">{state.message}</Text>
-        </Stack>
+        <Banner status="error" collapsible={false} title={state.message} />
       ) : null}
 
       <Card padding={0}>
@@ -143,6 +142,7 @@ export function BatchesScreen({batches, options}: {batches: BatchView[]; options
           columns={columns}
           idKey="id"
           density="compact"
+          dividers="rows"
           hasHover
           emptyState={<Text color="secondary">{t('none')}</Text>}
         />
@@ -247,6 +247,6 @@ export function BatchesScreen({batches, options}: {batches: BatchView[]; options
           </HStack>
         </Stack>
       </Dialog>
-    </Stack>
+    </PageFrame>
   );
 }

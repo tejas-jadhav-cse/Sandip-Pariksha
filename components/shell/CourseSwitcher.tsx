@@ -97,7 +97,20 @@ function useSwitch(): SwitchState {
   return state;
 }
 
-/** The tabs themselves. Renders nothing when there is only one course. */
+/**
+ * Whether `CourseTabs` draws anything for these courses. A page frame passes
+ * the tabs only when it does, so a one-course college gets the header's
+ * normal bottom padding instead of an empty tab row (D-137).
+ */
+export function hasCourseTabs(courses: readonly CourseOption[], withAll = false): boolean {
+  return courses.length + (withAll ? 1 : 0) >= 2;
+}
+
+/**
+ * The tabs themselves. Renders nothing when there is only one course. They go
+ * in the page frame's `tabs` slot, flush with the header's own divider
+ * (D-137), so they draw none of their own.
+ */
 export function CourseTabs({
   courses,
   withAll = false,
@@ -108,7 +121,7 @@ export function CourseTabs({
 }) {
   const t = useTranslations('courseSwitcher');
   const {shown, panelId, choose} = useSwitch();
-  if (courses.length + (withAll ? 1 : 0) < 2) return null;
+  if (!hasCourseTabs(courses, withAll)) return null;
 
   return (
     <div className={styles.tabs} data-testid="course-tabs">
@@ -117,7 +130,6 @@ export function CourseTabs({
         aria-label={t('label')}
         value={shown}
         onChange={choose}
-        hasDivider
         overflow="auto"
       >
         {withAll ? <Tab value={ALL_COURSES} label={t('all')} panelId={panelId} /> : null}

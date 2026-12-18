@@ -3,16 +3,20 @@
 import {useState, useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
+import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Dialog} from '@astryxdesign/core/Dialog';
 import {FileInput} from '@astryxdesign/core/FileInput';
+import {Grid} from '@astryxdesign/core/Grid';
 import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Step, Stepper} from '@astryxdesign/core/Stepper';
 import {Table, pixel, proportional} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {type QuestionActionState, confirmQuestionImport} from '@/app/f/questions/actions';
+import {PageSection} from '@/components/layout/PageFrame';
+import {StatTile} from '@/components/layout/StatTile';
 import styles from './QuestionsScreen.module.css';
 import type {ImportErrorView, ImportSheetView, ImportView} from './types';
 
@@ -209,24 +213,26 @@ export function ImportPanel({job}: {job: ImportView | null}) {
   ];
 
   return (
-    <Card padding={5}>
+    <PageSection title={t('importHeading', {file: job.fileName})}>
       <Stack gap={4}>
-        <HStack justify="between" vAlign="center" wrap="wrap" gap={3}>
-          <Heading level={2}>{t('importHeading', {file: job.fileName})}</Heading>
-          <Stepper activeStep={done ? 2 : 1} density="compact">
-            <Step step={0} label={t('step1')} />
-            <Step step={1} label={t('step2')} />
-            <Step step={2} label={t('step3')} />
-          </Stepper>
-        </HStack>
+        {/* Full width under the heading: beside it the step names were cut. */}
+        <Stepper activeStep={done ? 2 : 1} density="compact">
+          <Step step={0} label={t('step1')} />
+          <Step step={1} label={t('step2')} />
+          <Step step={2} label={t('step3')} />
+        </Stepper>
 
-        <Stack className={styles.tiles}>
-          <Tile value={job.totalRows} label={t('tileRows')} />
-          <Tile value={job.ready} label={t('tileReady')} tone="green" />
-          <Tile value={job.errors.length} label={t('tileErrors')} tone="red" />
-        </Stack>
+        <Grid columns={{minWidth: 180, max: 3}} gap={4}>
+          <StatTile label={t('tileRows')} value={job.totalRows} />
+          <StatTile label={t('tileReady')} value={job.ready} />
+          <StatTile label={t('tileErrors')} value={job.errors.length} />
+        </Grid>
 
-        <Table data={job.sheets} columns={sheetColumns} idKey="sheetName" density="compact" />
+        <Card padding={0}>
+          <Stack className={styles.tableScroll}>
+            <Table data={job.sheets} columns={sheetColumns} idKey="sheetName" density="compact" />
+          </Stack>
+        </Card>
 
         {job.ignoredSheets.length > 0 ? (
           <Text color="secondary" type="supporting">
@@ -242,15 +248,17 @@ export function ImportPanel({job}: {job: ImportView | null}) {
         ) : null}
 
         {job.errors.length > 0 ? (
-          <Stack className={styles.tableScroll}>
-            <Table
-              data={job.errors}
-              columns={errorColumns}
-              idKey="key"
-              density="compact"
-              textOverflow="wrap"
-            />
-          </Stack>
+          <Card padding={0}>
+            <Stack className={styles.tableScroll}>
+              <Table
+                data={job.errors}
+                columns={errorColumns}
+                idKey="key"
+                density="compact"
+                textOverflow="wrap"
+              />
+            </Stack>
+          </Card>
         ) : null}
 
         {done ? (
@@ -268,9 +276,7 @@ export function ImportPanel({job}: {job: ImportView | null}) {
         ) : (
           <Stack gap={3}>
             {state.ok === false && state.message ? (
-              <Stack as="span" className={styles.errorText}>
-                <Text color="inherit">{state.message}</Text>
-              </Stack>
+              <Banner status="error" collapsible={false} title={state.message} />
             ) : null}
             <HStack gap={2} justify="end" wrap="wrap">
               <Button
@@ -294,21 +300,6 @@ export function ImportPanel({job}: {job: ImportView | null}) {
       </Stack>
 
       <ImportDialog isOpen={reopen} onClose={() => setReopen(false)} />
-    </Card>
-  );
-}
-
-function Tile({value, label, tone}: {value: number; label: string; tone?: 'green' | 'red'}) {
-  return (
-    <Card variant={tone === 'green' ? 'green' : tone === 'red' ? 'red' : 'muted'} padding={3}>
-      <Stack gap={0}>
-        <Text size="2xl" weight="semibold" display="block">
-          {value}
-        </Text>
-        <Text color="secondary" type="supporting" display="block">
-          {label}
-        </Text>
-      </Stack>
-    </Card>
+    </PageSection>
   );
 }

@@ -1,15 +1,17 @@
 'use client';
 
 import {useMemo, useState, useTransition} from 'react';
-import {ContextBar, type StructureContext} from '../structure/ContextBar';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
+import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
+import {Divider} from '@astryxdesign/core/Divider';
+import {Drawer} from '@astryxdesign/core/Drawer';
+import {LayoutPanel} from '@astryxdesign/core/Layout';
 import {Selector} from '@astryxdesign/core/Selector';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {HStack, Stack, VStack} from '@astryxdesign/core/Stack';
 import {
   Table,
   TableSelectionToolbar,
@@ -20,6 +22,7 @@ import {
 } from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import {useMediaQuery} from '@astryxdesign/core/hooks';
 import {
   type QuestionActionState,
   loadQuestionAction,
@@ -29,7 +32,9 @@ import {QUESTION_TYPES} from '@/lib/questions/definition';
 import {ImportDialog, ImportPanel} from './ImportPanel';
 import {QuestionEditor} from './QuestionEditor';
 import styles from './QuestionsScreen.module.css';
-import {CourseContent, CourseTabs} from '@/components/shell/CourseSwitcher';
+import {PageFrame, PageSection} from '@/components/layout/PageFrame';
+import {CourseContent, CourseTabs, hasCourseTabs} from '@/components/shell/CourseSwitcher';
+import {ContextBar, type StructureContext} from '@/components/structure/ContextBar';
 import type {
   CoverageRowView,
   DifficultyCode,
@@ -91,6 +96,9 @@ export function QuestionsScreen({
   const [editing, setEditing] = useState<{detail: QuestionDetailView | null} | null>(null);
   const [state, setState] = useState<QuestionActionState>(EMPTY);
   const [pending, startTransition] = useTransition();
+  // Wide enough for the editor beside the table (the panel and the table's
+  // own minimum); below this it opens in a drawer.
+  const isWide = useMediaQuery('(min-width: 1200px)');
 
   /** Rewrites one search parameter and reloads, keeping the rest. */
   const setFilter = (key: keyof SelectedFilters, value: string | null): void => {
@@ -232,235 +240,229 @@ export function QuestionsScreen({
     [t, pending],
   );
 
-  return (
-    <Stack gap={5} className={styles.page}>
-      <HStack justify="between" vAlign="center" wrap="wrap" gap={3}>
-        <Stack gap={0}>
-          <Heading level={1}>{t('title')}</Heading>
-          <Text color="secondary">
-            {questions.length >= pageSize
-              ? t('subtitleCapped', {count: pageSize})
-              : t('subtitle', {count: questions.length})}
-          </Text>
-          {/* The bank belongs to a subject, not to the course (M10A §2.1). */}
-          {context ? <ContextBar context={context} /> : null}
-        </Stack>
+  const courses = options.streams.map((course) => ({id: course.id, label: course.name}));
 
-        <HStack gap={2} wrap="wrap">
+  const editor = editing ? (
+    <QuestionEditor
+      detail={editing.detail}
+      options={options}
+      defaultConceptId={
+        selected.concept ?? conceptsForChapter[0]?.id ?? options.concepts[0]?.id ?? ''
+      }
+      onClose={() => setEditing(null)}
+    />
+  ) : null;
+  const editorLabel = editing?.detail ? t('editTitle') : t('newTitle');
+
+  return (
+    <PageFrame
+      title={t('title')}
+      subtitle={
+        questions.length >= pageSize
+          ? t('subtitleCapped', {count: pageSize})
+          : t('subtitle', {count: questions.length})
+      }
+      // The bank belongs to a subject, not to the course (M10A §2.1).
+      before={context ? <ContextBar context={context} /> : undefined}
+      width="full"
+      actions={
+        <>
           <Button
             variant="secondary"
-            size="lg"
             href="/api/templates/questions"
             label={t('downloadTemplate')}
           />
           <Button
             variant="secondary"
-            size="lg"
             label={t('newQuestion')}
             isDisabled={options.concepts.length === 0}
             onClick={() => openEditor(null)}
           />
-          <Button
-            variant="primary"
-            size="lg"
-            label={t('importButton')}
-            onClick={() => setImportOpen(true)}
-          />
-        </HStack>
-      </HStack>
-
-      <CourseTabs
-        courses={options.streams.map((course) => ({id: course.id, label: course.name}))}
-      />
-
+          <Button variant="primary" label={t('importButton')} onClick={() => setImportOpen(true)} />
+        </>
+      }
+      tabs={hasCourseTabs(courses) ? <CourseTabs courses={courses} /> : undefined}
+      // The table-filter template's detail panel: the editor opens beside the
+      // table on a desktop, and in a drawer where there is no room (D-137).
+      end={
+        editor && isWide ? (
+          <LayoutPanel width={440} padding={4} hasDivider role="complementary" label={editorLabel}>
+            {editor}
+          </LayoutPanel>
+        ) : undefined
+      }
+    >
       <CourseContent>
+        {state.ok === false && state.message ? (
+          <Banner status="error" collapsible={false} title={state.message} />
+        ) : null}
+
         <ImportPanel job={importJob} />
 
-        <CoverageCard rows={coverage} />
+        <CoverageSection rows={coverage} />
 
-        <HStack gap={4} wrap="wrap" className={styles.columns}>
-          <Stack className={styles.tableColumn}>
-            <Card padding={0}>
-              <HStack gap={2} wrap="wrap" vAlign="center" className={styles.filters}>
-                <TextInput
-                  label={t('searchLabel')}
-                  isLabelHidden
-                  placeholder={t('searchPlaceholder')}
-                  value={search}
-                  onChange={setSearch}
-                  size="sm"
-                  width={200}
-                />
-                <Selector
-                  label={t('filterChapter')}
-                  isLabelHidden
-                  variant="secondary"
-                  size="sm"
-                  hasClear
-                  placeholder={t('filterChapter')}
-                  value={selected.chapter}
-                  onChange={(value) => setFilter('chapter', value)}
-                  options={chaptersForStream.map((chapter) => ({
-                    value: chapter.id,
-                    label: chapter.label,
-                  }))}
-                />
-                <Selector
-                  label={t('filterConcept')}
-                  isLabelHidden
-                  variant="secondary"
-                  size="sm"
-                  hasClear
-                  placeholder={t('filterConcept')}
-                  value={selected.concept}
-                  onChange={(value) => setFilter('concept', value)}
-                  options={conceptsForChapter.map((concept) => ({
-                    value: concept.id,
-                    label: `${concept.code} · ${concept.label}`,
-                  }))}
-                />
-                <Selector
-                  label={t('filterType')}
-                  isLabelHidden
-                  variant="secondary"
-                  size="sm"
-                  hasClear
-                  placeholder={t('filterType')}
-                  value={selected.type}
-                  onChange={(value) => setFilter('type', value)}
-                  options={QUESTION_TYPES.map((type) => ({value: type, label: t(`type.${type}`)}))}
-                />
-                <Selector
-                  label={t('filterDifficulty')}
-                  isLabelHidden
-                  variant="secondary"
-                  size="sm"
-                  hasClear
-                  placeholder={t('filterDifficulty')}
-                  value={selected.difficulty}
-                  onChange={(value) => setFilter('difficulty', value)}
-                  options={(['EASY', 'MEDIUM', 'HARD'] as DifficultyCode[]).map((value) => ({
-                    value,
-                    label: t(`difficulty.${value}`),
-                  }))}
-                />
-                <Selector
-                  label={t('filterSource')}
-                  isLabelHidden
-                  variant="secondary"
-                  size="sm"
-                  hasClear
-                  placeholder={t('filterSource')}
-                  value={selected.source}
-                  onChange={(value) => setFilter('source', value)}
-                  options={(
-                    ['FACULTY', 'PYQ', 'MODEL_PAPER', 'TEXTBOOK', 'SAMPLE'] as SourceCode[]
-                  ).map((value) => ({value, label: t(`source.${value}`)}))}
-                />
-                <Selector
-                  label={t('filterStatus')}
-                  isLabelHidden
-                  variant="secondary"
-                  size="sm"
-                  hasClear
-                  placeholder={t('filterStatus')}
-                  value={selected.status}
-                  onChange={(value) => setFilter('status', value)}
-                  options={(
-                    ['DRAFT', 'IN_REVIEW', 'PUBLISHED', 'RESERVED', 'ARCHIVED'] as StatusCode[]
-                  ).map((value) => ({value, label: t(`status.${value}`)}))}
-                />
-              </HStack>
-
-              {selectionState.hasSelection ? (
-                <Stack className={styles.selectionBar}>
-                  <TableSelectionToolbar
-                    selection={selectionState}
-                    renderSelectionLabel={(count) => t('selected', {count})}
-                    clearLabel={t('clearSelection')}
-                    label={t('bulkActions')}
-                    startContent={
-                      <HStack gap={1} wrap="wrap" vAlign="center">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          label={t('approve')}
-                          isDisabled={pending}
-                          onClick={() => runStatus('PUBLISHED')}
-                        />
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          label={t('unpublish')}
-                          isDisabled={pending}
-                          onClick={() => runStatus('DRAFT')}
-                        />
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          label={t('archive')}
-                          isDisabled={pending}
-                          onClick={() => runStatus('ARCHIVED')}
-                        />
-                      </HStack>
-                    }
-                  />
-                </Stack>
-              ) : null}
-
-              <Stack className={styles.tableScroll}>
-                <Table
-                  data={visible}
-                  columns={columns}
-                  idKey="id"
-                  density="compact"
-                  hasHover
-                  textOverflow="wrap"
-                  plugins={{selection: selectionPlugin}}
-                  emptyState={<Text color="secondary">{t('noneMatch')}</Text>}
-                />
-              </Stack>
-            </Card>
-          </Stack>
-
-          <Stack gap={3} className={styles.aside}>
-            {editing ? (
-              <QuestionEditor
-                detail={editing.detail}
-                options={options}
-                defaultConceptId={
-                  selected.concept ?? conceptsForChapter[0]?.id ?? options.concepts[0]?.id ?? ''
-                }
-                onClose={() => setEditing(null)}
+        <Card padding={0}>
+          <VStack gap={0}>
+            <HStack gap={2} wrap="wrap" vAlign="center" padding={4}>
+              <TextInput
+                label={t('searchLabel')}
+                isLabelHidden
+                placeholder={t('searchPlaceholder')}
+                value={search}
+                onChange={setSearch}
+                size="sm"
+                width={200}
               />
-            ) : (
-              <Card padding={5}>
-                <Stack gap={2}>
-                  <Heading level={3}>{t('asideTitle')}</Heading>
-                  <Text color="secondary">{t('asideBody')}</Text>
-                  <HStack gap={2} wrap="wrap">
+              <Selector
+                label={t('filterChapter')}
+                isLabelHidden
+                variant="secondary"
+                size="sm"
+                hasClear
+                placeholder={t('filterChapter')}
+                value={selected.chapter}
+                onChange={(value) => setFilter('chapter', value)}
+                options={chaptersForStream.map((chapter) => ({
+                  value: chapter.id,
+                  label: chapter.label,
+                }))}
+              />
+              <Selector
+                label={t('filterConcept')}
+                isLabelHidden
+                variant="secondary"
+                size="sm"
+                hasClear
+                placeholder={t('filterConcept')}
+                value={selected.concept}
+                onChange={(value) => setFilter('concept', value)}
+                options={conceptsForChapter.map((concept) => ({
+                  value: concept.id,
+                  label: `${concept.code} · ${concept.label}`,
+                }))}
+              />
+              <Selector
+                label={t('filterType')}
+                isLabelHidden
+                variant="secondary"
+                size="sm"
+                hasClear
+                placeholder={t('filterType')}
+                value={selected.type}
+                onChange={(value) => setFilter('type', value)}
+                options={QUESTION_TYPES.map((type) => ({value: type, label: t(`type.${type}`)}))}
+              />
+              <Selector
+                label={t('filterDifficulty')}
+                isLabelHidden
+                variant="secondary"
+                size="sm"
+                hasClear
+                placeholder={t('filterDifficulty')}
+                value={selected.difficulty}
+                onChange={(value) => setFilter('difficulty', value)}
+                options={(['EASY', 'MEDIUM', 'HARD'] as DifficultyCode[]).map((value) => ({
+                  value,
+                  label: t(`difficulty.${value}`),
+                }))}
+              />
+              <Selector
+                label={t('filterSource')}
+                isLabelHidden
+                variant="secondary"
+                size="sm"
+                hasClear
+                placeholder={t('filterSource')}
+                value={selected.source}
+                onChange={(value) => setFilter('source', value)}
+                options={(
+                  ['FACULTY', 'PYQ', 'MODEL_PAPER', 'TEXTBOOK', 'SAMPLE'] as SourceCode[]
+                ).map((value) => ({value, label: t(`source.${value}`)}))}
+              />
+              <Selector
+                label={t('filterStatus')}
+                isLabelHidden
+                variant="secondary"
+                size="sm"
+                hasClear
+                placeholder={t('filterStatus')}
+                value={selected.status}
+                onChange={(value) => setFilter('status', value)}
+                options={(
+                  ['DRAFT', 'IN_REVIEW', 'PUBLISHED', 'RESERVED', 'ARCHIVED'] as StatusCode[]
+                ).map((value) => ({value, label: t(`status.${value}`)}))}
+              />
+            </HStack>
+
+            <Divider />
+
+            {selectionState.hasSelection ? (
+              <TableSelectionToolbar
+                selection={selectionState}
+                renderSelectionLabel={(count) => t('selected', {count})}
+                clearLabel={t('clearSelection')}
+                label={t('bulkActions')}
+                startContent={
+                  <HStack gap={1} wrap="wrap" vAlign="center">
                     <Button
-                      variant="secondary"
-                      label={t('newQuestion')}
-                      isDisabled={options.concepts.length === 0}
-                      onClick={() => openEditor(null)}
+                      variant="ghost"
+                      size="sm"
+                      label={t('approve')}
+                      isDisabled={pending}
+                      onClick={() => runStatus('PUBLISHED')}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      label={t('unpublish')}
+                      isDisabled={pending}
+                      onClick={() => runStatus('DRAFT')}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      label={t('archive')}
+                      isDisabled={pending}
+                      onClick={() => runStatus('ARCHIVED')}
                     />
                   </HStack>
-                </Stack>
-              </Card>
-            )}
-
-            {state.ok === false && state.message ? (
-              <Card padding={3} variant="red">
-                <Text>{state.message}</Text>
-              </Card>
+                }
+              />
             ) : null}
-          </Stack>
-        </HStack>
+
+            <Stack className={styles.tableScroll}>
+              <Table
+                data={visible}
+                columns={columns}
+                idKey="id"
+                density="compact"
+                hasHover
+                textOverflow="wrap"
+                plugins={{selection: selectionPlugin}}
+                emptyState={<Text color="secondary">{t('noneMatch')}</Text>}
+              />
+            </Stack>
+          </VStack>
+        </Card>
       </CourseContent>
 
+      {editor && !isWide ? (
+        <Drawer
+          isOpen
+          onOpenChange={(isOpen) => {
+            if (!isOpen) setEditing(null);
+          }}
+          label={editorLabel}
+          width={440}
+          padding={4}
+          purpose="form"
+        >
+          {editor}
+        </Drawer>
+      ) : null}
+
       <ImportDialog isOpen={isImportOpen} onClose={() => setImportOpen(false)} />
-    </Stack>
+    </PageFrame>
   );
 }
 
@@ -481,7 +483,7 @@ const STATUS_VARIANT: Record<StatusCode, 'green' | 'yellow' | 'blue' | 'purple' 
 /** Spec §12.3: a chapter under 60 % is called out. */
 const LOW_COVERAGE = 60;
 
-function CoverageCard({rows}: {rows: CoverageRowView[]}) {
+function CoverageSection({rows}: {rows: CoverageRowView[]}) {
   const t = useTranslations('questions');
   if (rows.length === 0) return null;
 
@@ -505,15 +507,11 @@ function CoverageCard({rows}: {rows: CoverageRowView[]}) {
           {row.cells
             .filter((cell) => cell.need > 0)
             .map((cell) => (
-              <Stack
-                as="span"
+              <Badge
                 key={cell.section}
-                className={`${styles.cell} ${cell.have < cell.need ? styles.cellShort : ''}`}
-              >
-                <Text color="inherit" type="supporting">
-                  {cell.section} {cell.have}/{cell.need}
-                </Text>
-              </Stack>
+                variant={cell.have < cell.need ? 'error' : 'neutral'}
+                label={`${cell.section} ${cell.have}/${cell.need}`}
+              />
             ))}
         </HStack>
       ),
@@ -537,18 +535,12 @@ function CoverageCard({rows}: {rows: CoverageRowView[]}) {
   ];
 
   return (
-    <Card padding={0}>
-      <Stack gap={0}>
-        <Stack gap={1} padding={5}>
-          <Heading level={2}>{t('coverageTitle')}</Heading>
-          <Text color="secondary" type="supporting">
-            {t('coverageSubtitle')}
-          </Text>
-        </Stack>
+    <PageSection title={t('coverageTitle')} description={t('coverageSubtitle')}>
+      <Card padding={0}>
         <Stack className={styles.tableScroll}>
           <Table data={rows} columns={columns} idKey="chapterId" density="compact" hasHover />
         </Stack>
-      </Stack>
-    </Card>
+      </Card>
+    </PageSection>
   );
 }

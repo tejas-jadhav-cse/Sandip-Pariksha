@@ -1,18 +1,31 @@
-import Link from 'next/link';
 import {getTranslations} from 'next-intl/server';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
+import {Grid} from '@astryxdesign/core/Grid';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Link as AstryxLink} from '@astryxdesign/core/Link';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {List, ListItem} from '@astryxdesign/core/List';
+import {ProgressBar} from '@astryxdesign/core/ProgressBar';
+import {HStack, VStack} from '@astryxdesign/core/Stack';
+import {StatusDot} from '@astryxdesign/core/StatusDot';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
-import styles from './Analytics.module.css';
+import {PageFrame, PageSection} from '@/components/layout/PageFrame';
+import {StatTile} from '@/components/layout/StatTile';
 import {BarRow} from './Chart';
 
 /**
  * The faculty dashboard — design/FacultyDashboard.dc.html, and
- * design/FacultyDashboardMobile.dc.html on a phone.
+ * design/FacultyDashboardMobile.dc.html on a phone — on the Astryx dashboard
+ * template (D-137).
  *
  * Opened first thing in the morning to answer one question: what needs me
  * today. So the live exam and the alerts come before the counts, and every
@@ -45,209 +58,167 @@ export interface FacultyDashboardView {
 
 export async function FacultyDashboardScreen({view}: {view: FacultyDashboardView}) {
   const t = await getTranslations('faculty');
-
-  const kpis = [
-    {
-      key: 'students',
-      label: t('kpi.students'),
-      value: view.students,
-      note: view.streamSplit,
-    },
-    {
-      key: 'active',
-      label: t('kpi.active'),
-      value: view.activeThisWeek,
-      note: t('kpi.activeNote', {percent: view.activePercent}),
-    },
-    {
-      key: 'checks',
-      label: t('kpi.pending'),
-      value: view.pendingChecks,
-      note: t('kpi.pendingNote', {papers: view.pendingPapers}),
-    },
-    {
-      key: 'coverage',
-      label: t('kpi.coverage'),
-      value: `${view.coveragePercent}%`,
-      note: t('kpi.coverageNote'),
-    },
-  ];
+  const live = view.liveToday;
 
   return (
-    <Stack gap={5} className={styles.page}>
-      <HStack gap={3} hAlign="between" vAlign="center" wrap="wrap">
-        <Stack gap={1}>
-          <Heading level={1}>{t('greeting', {name: view.name})}</Heading>
-          <Text color="secondary">{t('todayLine', {date: view.today, year: view.yearLabel})}</Text>
-        </Stack>
-        <HStack gap={2} wrap="wrap">
-          <Button as={Link} href="/f/students" variant="secondary" label={t('importStudents')} />
-          <Button as={Link} href="/f/questions" variant="secondary" label={t('uploadQuestions')} />
-          <Button as={Link} href="/f/live/new" variant="primary" label={t('createLive')} />
-        </HStack>
-      </HStack>
+    <PageFrame
+      width="wide"
+      title={t('greeting', {name: view.name})}
+      subtitle={t('todayLine', {date: view.today, year: view.yearLabel})}
+      actions={
+        <>
+          <Button href="/f/students" variant="secondary" label={t('importStudents')} />
+          <Button href="/f/questions" variant="secondary" label={t('uploadQuestions')} />
+          <Button href="/f/live/new" variant="primary" label={t('createLive')} />
+        </>
+      }
+    >
+      {/* --- The counts: the scorecard template's tiles ------------------- */}
+      <Grid columns={{minWidth: 220, max: 4}} gap={4}>
+        <StatTile label={t('kpi.students')} value={view.students} hint={view.streamSplit} />
+        <StatTile
+          label={t('kpi.active')}
+          value={view.activeThisWeek}
+          hint={t('kpi.activeNote', {percent: view.activePercent})}
+        />
+        <StatTile
+          label={t('kpi.pending')}
+          value={view.pendingChecks}
+          hint={t('kpi.pendingNote', {papers: view.pendingPapers})}
+        />
+        <StatTile
+          label={t('kpi.coverage')}
+          value={`${view.coveragePercent}%`}
+          hint={t('kpi.coverageNote')}
+        />
+      </Grid>
 
-      <div className={styles.grid4}>
-        {kpis.map((kpi) => (
-          <Card key={kpi.key} padding={4}>
-            <Stack gap={1}>
-              <span className={styles.kpiLabel}>{kpi.label}</span>
-              <span className={styles.kpiValue}>{kpi.value}</span>
-              <Text type="supporting" color="secondary">
-                {kpi.note}
-              </Text>
-            </Stack>
-          </Card>
-        ))}
-      </div>
-
-      <div className={styles.grid3}>
-        {view.liveToday ? (
-          <section className={`${styles.hero} ${styles.wide}`}>
-            <Stack gap={4}>
-              <HStack gap={3} hAlign="between" vAlign="start" wrap="wrap">
-                <Stack gap={2}>
-                  <HStack gap={2}>
-                    <Badge variant="warning" label={t(`state.${view.liveToday.stateKey}`)} />
-                  </HStack>
-                  <Heading level={2} color="inherit">
-                    {view.liveToday.title}
-                  </Heading>
-                  <span className={styles.heroMuted}>{view.liveToday.meta}</span>
-                </Stack>
-                <Stack className={styles.onDark}>
+      {/* --- Today's live exam and the alerts ------------------------------ */}
+      <Grid columns={{minWidth: 320, max: live ? 2 : 1}} gap={6}>
+        {live ? (
+          <PageSection title={t('liveTodayTitle')}>
+            <Card padding={5}>
+              <VStack gap={4}>
+                <HStack gap={4} hAlign="between" vAlign="start" wrap="wrap">
+                  <VStack gap={2}>
+                    <HStack gap={2}>
+                      <Badge variant="warning" label={t(`state.${live.stateKey}`)} />
+                    </HStack>
+                    <Heading level={3}>{live.title}</Heading>
+                    <Text color="secondary">{live.meta}</Text>
+                  </VStack>
                   <Button
-                    as={Link}
-                    href={`/f/live/${view.liveToday.id}`}
+                    href={`/f/live/${live.id}`}
                     variant="primary"
                     label={t('openControlRoom')}
                   />
-                </Stack>
-              </HStack>
-              <Stack gap={1}>
-                <HStack gap={3} hAlign="between" wrap="wrap">
-                  <Text color="inherit">
-                    {t('presentOf', {
-                      present: view.liveToday.present,
-                      allowed: view.liveToday.allowed,
-                    })}
-                  </Text>
-                  <span className={styles.heroMuted}>
-                    {t('notJoined', {
-                      count: Math.max(0, view.liveToday.allowed - view.liveToday.present),
-                    })}
-                  </span>
                 </HStack>
-                {/* How full the hall is, as the design draws it. On the dark
-                    card the track and the fill need their own colours: the
-                    light-surface tokens disappear here. */}
-                <div
-                  className={styles.heroTrack}
-                  role="meter"
-                  aria-valuenow={view.liveToday.present}
-                  aria-valuemin={0}
-                  aria-valuemax={view.liveToday.allowed}
-                  aria-label={t('presentOf', {
-                    present: view.liveToday.present,
-                    allowed: view.liveToday.allowed,
-                  })}
-                >
-                  <div
-                    className={styles.heroFill}
-                    style={{
-                      width: `${
-                        view.liveToday.allowed > 0
-                          ? Math.round((view.liveToday.present / view.liveToday.allowed) * 100)
-                          : 0
-                      }%`,
-                    }}
+                <VStack gap={2}>
+                  <HStack gap={3} hAlign="between" wrap="wrap">
+                    <Text weight="medium">
+                      {t('presentOf', {present: live.present, allowed: live.allowed})}
+                    </Text>
+                    <Text color="secondary">
+                      {t('notJoined', {count: Math.max(0, live.allowed - live.present)})}
+                    </Text>
+                  </HStack>
+                  {/* How full the hall is, as the design draws it. */}
+                  <ProgressBar
+                    value={live.present}
+                    max={Math.max(live.allowed, 1)}
+                    variant="success"
+                    label={t('presentOf', {present: live.present, allowed: live.allowed})}
+                    isLabelHidden
                   />
-                </div>
-              </Stack>
-            </Stack>
-          </section>
+                </VStack>
+              </VStack>
+            </Card>
+          </PageSection>
         ) : null}
 
-        <Card padding={5}>
-          <Stack gap={3}>
-            <Heading level={2}>{t('alerts')}</Heading>
+        <PageSection title={t('alerts')}>
+          <Card padding={view.alerts.length === 0 ? 5 : 2}>
             {view.alerts.length === 0 ? (
               <Text color="secondary">{t('noAlerts')}</Text>
             ) : (
-              view.alerts.map((alert) => (
-                <HStack key={alert.key} gap={2} vAlign="start">
-                  <span
-                    className={styles.alertDot}
-                    style={{
-                      background:
-                        alert.tone === 'error' ? 'var(--color-error)' : 'var(--color-warning)',
-                    }}
-                    aria-hidden="true"
+              <List hasDividers density="compact">
+                {view.alerts.map((alert) => (
+                  <ListItem
+                    key={alert.key}
+                    href={alert.href}
+                    label={alert.text}
+                    startContent={
+                      <StatusDot
+                        variant={alert.tone}
+                        label={alert.tone === 'error' ? t('alertUrgent') : t('alertSoon')}
+                      />
+                    }
                   />
-                  <AstryxLink href={alert.href}>{alert.text}</AstryxLink>
-                </HStack>
-              ))
+                ))}
+              </List>
             )}
-          </Stack>
-        </Card>
-      </div>
+          </Card>
+        </PageSection>
+      </Grid>
 
-      <div className={styles.grid2}>
-        <Card padding={5}>
-          <Stack gap={3}>
-            <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
-              <Heading level={2}>{t('queueTitle')}</Heading>
-              {view.queue.length > 0 ? (
-                <AstryxLink href="/f/checking">{t('startChecking')}</AstryxLink>
-              ) : null}
-            </HStack>
+      {/* --- The checking queue and roadmap coverage ----------------------- */}
+      <Grid columns={{minWidth: 320, max: 2}} gap={6}>
+        <PageSection
+          title={t('queueTitle')}
+          actions={
+            view.queue.length > 0 ? (
+              <AstryxLink href="/f/checking">{t('startChecking')}</AstryxLink>
+            ) : null
+          }
+        >
+          <Card padding={view.queue.length === 0 ? 5 : 2}>
             {view.queue.length === 0 ? (
               <Text color="secondary">{t('queueEmpty')}</Text>
             ) : (
-              <div className={styles.tableScroll}>
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th>{t('col.paper')}</th>
-                      <th>{t('col.stream')}</th>
-                      <th>{t('col.toCheck')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {view.queue.map((paper) => (
-                      <tr key={paper.paperId}>
-                        <td className={styles.strong}>{paper.title}</td>
-                        <td className={styles.muted}>{paper.batches}</td>
-                        <td className={styles.strong}>{paper.pending}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <Table density="compact" dividers="rows" hasHover>
+                <TableHeader>
+                  <TableRow>
+                    <TableHeaderCell>{t('col.paper')}</TableHeaderCell>
+                    <TableHeaderCell>{t('col.stream')}</TableHeaderCell>
+                    <TableHeaderCell>{t('col.toCheck')}</TableHeaderCell>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {view.queue.map((paper) => (
+                    <TableRow key={paper.paperId}>
+                      <TableCell>
+                        <Text weight="medium">{paper.title}</Text>
+                      </TableCell>
+                      <TableCell>
+                        <Text color="secondary">{paper.batches}</Text>
+                      </TableCell>
+                      <TableCell>
+                        <Text weight="medium">{paper.pending}</Text>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             )}
-          </Stack>
-        </Card>
+          </Card>
+        </PageSection>
 
-        <Card padding={5}>
-          <Stack gap={3}>
-            <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
-              <Heading level={2}>{t('coverageTitle')}</Heading>
-              <Text type="supporting" color="secondary">
-                {t('coverageNote')}
-              </Text>
-            </HStack>
-            {view.coverage.map((chapter) => (
-              <BarRow
-                key={chapter.code}
-                label={chapter.name}
-                value={chapter.slots}
-                caption={chapter.slots > 0 ? t('roadmapUp') : t('roadmapMissing')}
-                trailing={t('questions', {count: chapter.questions})}
-              />
-            ))}
-          </Stack>
-        </Card>
-      </div>
-    </Stack>
+        <PageSection title={t('coverageTitle')} description={t('coverageNote')}>
+          <Card padding={5}>
+            <VStack gap={4}>
+              {view.coverage.map((chapter) => (
+                <BarRow
+                  key={chapter.code}
+                  label={chapter.name}
+                  value={chapter.slots}
+                  caption={chapter.slots > 0 ? t('roadmapUp') : t('roadmapMissing')}
+                  trailing={t('questions', {count: chapter.questions})}
+                />
+              ))}
+            </VStack>
+          </Card>
+        </PageSection>
+      </Grid>
+    </PageFrame>
   );
 }

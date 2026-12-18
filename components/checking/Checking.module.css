@@ -1,190 +1,49 @@
-/* Q7 and Q8 checking — design/FacultyChecking.dc.html. */
+/* Q7 and Q8 checking (D-137). Astryx components do the drawing; these are
+ * the few layout rules they have no prop for. Tokens only. */
 
-.page {
-  max-width: 1360px;
+/* The workbench's middle: the question list beside the answer when the
+ * content area is wide enough for both, under it when it is not. A container
+ * query, because the frame's end panel takes its share of the width. */
+.workbench {
+  container-type: inline-size;
 }
 
-/* --- Queue -------------------------------------------------------------- */
-
-.questionList {
-  border-top: 1px solid var(--color-border);
-  padding-top: var(--spacing-2);
-}
-
-.questionRow {
-  padding: var(--spacing-2) 0;
-}
-
-/* --- Checking screen ---------------------------------------------------- */
-
-.header {
-  background: var(--color-background-card);
-  border-bottom: 1px solid var(--color-border);
-  padding: 14px var(--spacing-5);
-  margin: calc(var(--spacing-5) * -1) calc(var(--spacing-5) * -1) 0;
-}
-
-.progressTrack {
-  width: 220px;
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--color-background-gray);
-  overflow: hidden;
-}
-
-.progressFill {
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--color-accent);
-}
-
-.columns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-4);
-  align-items: flex-start;
-}
-
-.sidebar {
-  flex: 1 1 240px;
-  min-width: 0;
-}
-
-.middle {
-  flex: 999 1 520px;
-  min-width: 0;
-}
-
-.aside {
-  flex: 1 1 340px;
-  min-width: 0;
-}
-
-.questionNav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.navRow {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--spacing-2);
-  padding: var(--spacing-2) 10px;
-  border-radius: var(--radius-inner);
-  color: var(--color-text-primary);
-  text-decoration: none;
-}
-
-.navRow:hover {
-  background: var(--color-background-body);
-}
-
-.navOn {
-  background: var(--color-neutral);
-  font-weight: var(--font-weight-semibold);
-}
-
-.answerBox {
-  padding: var(--spacing-4);
-  border-radius: var(--radius-element);
-  background: var(--color-background-body);
-  font-size: 15px;
-  line-height: 1.7;
-  white-space: pre-wrap;
-}
-
-.answerCode {
-  display: flex;
-  border-radius: var(--radius-element);
-  background: var(--color-background-body);
-  overflow: hidden;
-}
-
-.lineNumbers {
-  padding: var(--spacing-4) var(--spacing-2);
-  color: var(--color-text-disabled);
-  font-family: var(--font-family-code);
-  font-size: 13px;
-  line-height: 1.7;
-  text-align: right;
-  white-space: pre;
-  user-select: none;
-}
-
-.codeText {
-  flex: 1;
-  min-width: 0;
-  padding: var(--spacing-4) var(--spacing-3);
-  font-family: var(--font-family-code);
-  font-size: 13px;
-  line-height: 1.7;
-  white-space: pre-wrap;
-  overflow-x: auto;
-}
-
-.markingPoint {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--spacing-3);
-  padding: var(--spacing-2) 0;
-  border-top: 1px solid var(--color-border);
-}
-
-.markGrid {
+.workbenchGrid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--spacing-4);
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'work'
+    'list';
 }
 
-.markButton {
-  height: 44px;
-  border: 0;
-  border-radius: var(--radius-element);
-  background: var(--color-neutral);
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-bold);
-  font-size: 15px;
-  cursor: pointer;
-}
-
-.markOn {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-.markButton:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.remark {
-  padding: 10px var(--spacing-3);
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-element);
-  font-family: var(--font-family-body);
-  font-size: var(--font-size-base);
-  resize: vertical;
-  background: var(--color-background-card);
-  color: var(--color-text-primary);
-}
-.questionCell {
-  flex: 999 1 420px;
+.queueList {
+  grid-area: list;
   min-width: 0;
 }
 
-/* One row per question in the by-question queue, a hairline between rows
- * (D-120). */
-.queueRow {
-  padding: var(--spacing-4) var(--spacing-5);
+.work {
+  grid-area: work;
+  min-width: 0;
 }
 
-.queueRow + .queueRow {
-  border-top: 1px solid var(--color-border);
-}
-
-@media (max-width: 767px) {
-  .queueRow {
-    padding: var(--spacing-3) var(--spacing-4);
+@container (min-width: 640px) {
+  .workbenchGrid {
+    grid-template-columns: minmax(0, calc(var(--spacing-12) * 5)) minmax(0, 1fr);
+    grid-template-areas: 'list work';
   }
+}
+
+/* A typed answer and a model answer keep the student's and the teacher's own
+ * line breaks. */
+.preserveLines {
+  white-space: pre-wrap;
+}
+
+/* Up to eleven half-mark choices for Q8: they wrap rather than run past the
+ * panel's edge. */
+.markList {
+  flex-wrap: wrap;
+  row-gap: var(--spacing-3);
 }

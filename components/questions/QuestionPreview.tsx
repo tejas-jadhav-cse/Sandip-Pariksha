@@ -2,14 +2,14 @@
 
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
+import {Card} from '@astryxdesign/core/Card';
 import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
 import {RadioList, RadioListItem} from '@astryxdesign/core/RadioList';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {HStack, Stack, StackItem} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {OPTION_LETTERS} from '@/lib/questions/definition';
-import styles from './QuestionsScreen.module.css';
 import type {QuestionTypeCode} from './types';
 
 /**
@@ -43,30 +43,30 @@ export function QuestionPreview({question}: {question: PreviewQuestion}) {
   const correct = correctIndexes(question.answerKey);
 
   return (
-    <Stack gap={3} className={styles.preview}>
-      <HStack gap={2} vAlign="center" wrap="wrap">
-        <Badge variant="neutral" label={t(`type.${question.type}`)} />
-        {question.marks !== null ? (
-          <Text color="secondary" type="supporting">
-            {t('marksEach', {marks: question.marks})}
-          </Text>
-        ) : null}
-      </HStack>
+    <Card variant="muted" padding={4}>
+      <Stack gap={3}>
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          <Badge variant="neutral" label={t(`type.${question.type}`)} />
+          {question.marks !== null ? (
+            <Text color="secondary" type="supporting">
+              {t('marksEach', {marks: question.marks})}
+            </Text>
+          ) : null}
+        </HStack>
 
-      <Text size="lg" weight="semibold">
-        {question.body || t('previewEmptyBody')}
-      </Text>
+        <Text size="lg" weight="semibold">
+          {question.body || t('previewEmptyBody')}
+        </Text>
 
-      {imageNames(question.body).map((name) => (
-        <Stack as="span" key={name} className={styles.imageNote}>
-          <Text color="inherit" type="supporting">
+        {imageNames(question.body).map((name) => (
+          <Text key={name} color="secondary" type="supporting">
             {t('previewImage', {name})}
           </Text>
-        </Stack>
-      ))}
+        ))}
 
-      <Answer question={question} correct={correct} />
-    </Stack>
+        <Answer question={question} correct={correct} />
+      </Stack>
+    </Card>
   );
 }
 
@@ -146,23 +146,27 @@ function Answer({question, correct}: {question: PreviewQuestion; correct: number
       return (
         <Stack gap={2}>
           <HStack gap={3} vAlign="start" wrap="wrap">
-            <Stack gap={1} className={styles.matchColumn}>
-              <Text weight="semibold" type="supporting" display="block">
-                {t('matchLeft')}
-              </Text>
-              <Text>{question.body || '—'}</Text>
-            </Stack>
-            <Stack gap={1} className={styles.matchColumn}>
-              <Text weight="semibold" type="supporting" display="block">
-                {t('matchRight')}
-              </Text>
-              <Text>{question.answerKey || '—'}</Text>
-              {question.distractors.map((item) => (
-                <Text key={item} color="secondary">
-                  {item}
+            <StackItem size="fill">
+              <Stack gap={1}>
+                <Text weight="semibold" type="supporting" display="block">
+                  {t('matchLeft')}
                 </Text>
-              ))}
-            </Stack>
+                <Text>{question.body || '—'}</Text>
+              </Stack>
+            </StackItem>
+            <StackItem size="fill">
+              <Stack gap={1}>
+                <Text weight="semibold" type="supporting" display="block">
+                  {t('matchRight')}
+                </Text>
+                <Text>{question.answerKey || '—'}</Text>
+                {question.distractors.map((item) => (
+                  <Text key={item} color="secondary">
+                    {item}
+                  </Text>
+                ))}
+              </Stack>
+            </StackItem>
           </HStack>
           <Text color="secondary" type="supporting">
             {t('previewPairNote')}

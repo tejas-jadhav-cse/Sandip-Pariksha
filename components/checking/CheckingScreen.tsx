@@ -1,31 +1,46 @@
 'use client';
 
 import {useEffect, useState, useTransition} from 'react';
-import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
+import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
+import {CodeBlock} from '@astryxdesign/core/CodeBlock';
+import {Divider} from '@astryxdesign/core/Divider';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Heading} from '@astryxdesign/core/Heading';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {LayoutPanel} from '@astryxdesign/core/Layout';
+import {List, ListItem} from '@astryxdesign/core/List';
+import {ProgressBar} from '@astryxdesign/core/ProgressBar';
+import {RadioList, RadioListItem} from '@astryxdesign/core/RadioList';
+import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
-import {CircleCheck} from 'lucide-react';
+import {TextArea} from '@astryxdesign/core/TextArea';
+import {Token} from '@astryxdesign/core/Token';
+import {useMediaQuery} from '@astryxdesign/core/hooks';
+import {Check, CircleCheck} from 'lucide-react';
 import {recheckAction, saveMarkAction} from '@/app/f/checking/actions';
-import {BackButton} from '@/components/shell/BackButton';
+import {BackLink} from '@/components/layout/BackLink';
+import {PageFrame} from '@/components/layout/PageFrame';
 import styles from './Checking.module.css';
 import type {CheckingScreenProps} from './types';
 
 /**
  * Checking one question across a class (spec §12.3,
- * design/FacultyChecking.dc.html).
+ * design/FacultyChecking.dc.html), in the page frame (D-137).
  *
- * Three columns, and the middle one holds exactly one answer. Marking the
- * same question twenty-four times in a row is the fast way to be consistent,
- * and showing one answer at a time is what keeps it that way — a teacher who
- * can see the next three starts comparing them instead of marking them.
+ * Three parts, and the middle one holds exactly one answer. Marking the same
+ * question twenty-four times in a row is the fast way to be consistent, and
+ * showing one answer at a time is what keeps it that way — a teacher who can
+ * see the next three starts comparing them instead of marking them.
+ *
+ * On a desktop the model answer and the marks sit in the frame's end panel,
+ * so they never scroll away from the answer; the question list sits beside
+ * the answer when there is room and under it when there is not. On a tablet
+ * or phone everything is one column.
  *
  * Names are hidden by default and the toggle is right there in the header,
  * because the point is not secrecy but that the same answer should get the
@@ -56,6 +71,9 @@ export function CheckingScreen({view}: CheckingScreenProps) {
   const back = useTranslations('back');
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  // Desktop first: the server renders the panel layout, which is where this
+  // screen is used; a tablet or phone folds it into one column on mount.
+  const isNarrow = useMediaQuery('(max-width: 1023px)');
 
   const {question, questions, answer} = view;
   const [hideNames, setHideNames] = useState(true);
@@ -138,263 +156,280 @@ export function CheckingScreen({view}: CheckingScreenProps) {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  return (
-    <Stack gap={4} className={styles.page}>
-      <Stack gap={3} className={styles.header}>
-        <HStack gap={4} vAlign="center" hAlign="between" wrap="wrap">
-          <HStack gap={3} vAlign="center" wrap="wrap">
-            <BackButton href="/f/checking" label={back('allSubmissions')} />
-            <Heading level={1}>
-              {t('heading', {
-                paper: view.paperTitle,
-                label: question.label,
-                marks: question.marks,
-              })}
-            </Heading>
-          </HStack>
-
-          <HStack gap={4} vAlign="center" wrap="wrap">
-            <Stack gap={1}>
-              <HStack gap={3} hAlign="between">
-                <Text type="supporting" color="secondary">
-                  {t('checkedLabel')}
+  // --- The question list --------------------------------------------------
+  const questionList = (
+    <VStack as="nav" aria-label={t('questionsInPaper')} gap={2} className={styles.queueList}>
+      <Text type="label" color="secondary">
+        {t('questionsInPaper')}
+      </Text>
+      <Card padding={2}>
+        <List density="compact">
+          {questions.map((entry) => (
+            <ListItem
+              key={entry.questionId}
+              href={entry.href ?? `/f/checking/${view.paperId}/${entry.questionId}`}
+              isSelected={entry.questionId === question.questionId}
+              label={entry.label}
+              endContent={
+                <Text type="supporting" color={entry.remaining === 0 ? 'secondary' : 'primary'}>
+                  {/* "All checked" would be a lie for a question nobody
+                      answered — and most of Q7 is exactly that. */}
+                  {entry.total === 0
+                    ? t('noAnswers')
+                    : entry.remaining === 0
+                      ? t('allChecked')
+                      : t('leftCount', {count: entry.remaining})}
                 </Text>
-                <Text type="supporting" weight="semibold">
-                  {t('checkedOf', {checked: view.checked, total: view.total})}
-                </Text>
-              </HStack>
-              <div className={styles.progressTrack}>
-                <div
-                  className={styles.progressFill}
-                  style={{
-                    width: `${view.total === 0 ? 0 : Math.round((view.checked / view.total) * 100)}%`,
-                  }}
-                />
-              </div>
-            </Stack>
-
-            <CheckboxInput
-              label={t('hideNames')}
-              value={hideNames}
-              onChange={(value: boolean) => setHideNames(value)}
+              }
             />
-          </HStack>
-        </HStack>
-      </Stack>
+          ))}
+        </List>
+      </Card>
+    </VStack>
+  );
 
-      <div className={styles.columns}>
-        <Card padding={2} className={styles.sidebar}>
-          <Stack gap={1}>
-            <Text
-              type="supporting"
-              color="secondary"
-              weight="semibold"
-              style={{padding: '6px var(--spacing-2)'}}
-            >
-              {t('questionsInPaper')}
-            </Text>
-            <nav className={styles.questionNav}>
-              {questions.map((entry) => (
-                <Link
-                  key={entry.questionId}
-                  href={entry.href ?? `/f/checking/${view.paperId}/${entry.questionId}`}
-                  className={`${styles.navRow} ${
-                    entry.questionId === question.questionId ? styles.navOn : ''
-                  }`}
-                >
-                  <span>{entry.label}</span>
-                  <Text type="supporting" color={entry.remaining === 0 ? 'secondary' : 'primary'}>
-                    {/* "All checked" would be a lie for a question nobody
-                        answered — and most of Q7 is exactly that. */}
-                    {entry.total === 0
-                      ? t('noAnswers')
-                      : entry.remaining === 0
-                        ? t('allChecked')
-                        : t('leftCount', {count: entry.remaining})}
-                  </Text>
-                </Link>
-              ))}
-            </nav>
-          </Stack>
-        </Card>
+  // --- The model answer ---------------------------------------------------
+  const model = (
+    <VStack gap={3}>
+      <Heading level={3} accessibilityLevel={2}>
+        {t('modelTitle')}
+      </Heading>
+      <VStack className={styles.preserveLines}>
+        <Text color="secondary">{question.modelAnswer ?? t('noModelAnswer')}</Text>
+      </VStack>
+      {question.markingPoints.length > 0 ? (
+        <List hasDividers density="compact">
+          {question.markingPoints.map((point) => (
+            <ListItem
+              key={point}
+              align="first-line"
+              label={<Text type="supporting">{point.replace(/\s*—\s*[\d.½]+\s*$/, '')}</Text>}
+              endContent={
+                <Text type="supporting" weight="semibold">
+                  {point.match(/—\s*([\d.½]+)\s*$/)?.[1] ?? ''}
+                </Text>
+              }
+            />
+          ))}
+        </List>
+      ) : null}
+    </VStack>
+  );
 
-        <Stack gap={4} className={styles.middle}>
-          <Card padding={5}>
-            <Stack gap={2}>
-              <Text type="supporting" color="secondary" weight="semibold">
-                {t('questionEyebrow', {chapter: question.chapterName})}
-              </Text>
-              <Text size="lg">{question.body}</Text>
-            </Stack>
-          </Card>
+  // --- The marks ----------------------------------------------------------
+  const marksForm = (
+    <VStack gap={4}>
+      <Heading level={3} accessibilityLevel={2}>
+        {t('marksTitle')}
+      </Heading>
 
-          {answer ? (
+      <RadioList
+        label={t('marksOutOf', {marks: question.marks})}
+        orientation="horizontal"
+        value={marks === null ? '' : String(marks)}
+        onChange={(value: string) => setMarks(Number(value))}
+        isDisabled={!answer || pending}
+        controlClassName={styles.markList}
+      >
+        {options.map((option) => (
+          <RadioListItem
+            key={option.value}
+            value={String(option.value)}
+            label={option.label}
+            aria-label={t('giveMarks', {marks: option.label})}
+          />
+        ))}
+      </RadioList>
+
+      <TextArea
+        label={t('remarkLabel')}
+        value={remark}
+        onChange={(value: string) => setRemark(value)}
+        rows={3}
+        isDisabled={!answer || pending}
+        placeholder={t('remarkPlaceholder')}
+        width="100%"
+      />
+
+      {isRecheck ? (
+        <TextArea
+          label={t('reasonLabel')}
+          value={reason}
+          onChange={(value: string) => setReason(value)}
+          rows={2}
+          isDisabled={pending}
+          placeholder={t('reasonPlaceholder')}
+          width="100%"
+        />
+      ) : null}
+
+      {problem ? <Banner status="error" collapsible={false} title={problem} /> : null}
+
+      <Button
+        variant="primary"
+        size="lg"
+        width="100%"
+        isDisabled={!answer || marks === null || pending}
+        label={t(isRecheck ? 'changeMark' : 'saveAndNext', {
+          marks: marks === null ? '—' : labelFor(marks),
+          total: question.marks,
+        })}
+        onClick={save}
+      />
+
+      <Text type="supporting" color="secondary">
+        {t('keyboardHint')}
+      </Text>
+    </VStack>
+  );
+
+  return (
+    <PageFrame
+      width="full"
+      before={<BackLink href="/f/checking" label={back('allSubmissions')} />}
+      title={t('heading', {
+        paper: view.paperTitle,
+        label: question.label,
+        marks: question.marks,
+      })}
+      actions={
+        <>
+          <VStack width={220}>
+            <ProgressBar
+              label={t('checkedLabel')}
+              value={view.checked}
+              max={Math.max(1, view.total)}
+              hasValueLabel
+              formatValueLabel={() => t('checkedOf', {checked: view.checked, total: view.total})}
+            />
+          </VStack>
+          <CheckboxInput
+            label={t('hideNames')}
+            value={hideNames}
+            onChange={(value: boolean) => setHideNames(value)}
+          />
+        </>
+      }
+      end={
+        isNarrow ? undefined : (
+          <LayoutPanel
+            width={340}
+            padding={5}
+            hasDivider
+            role="complementary"
+            label={t('marksTitle')}
+          >
+            <VStack gap={5}>
+              {model}
+              <Divider />
+              {marksForm}
+            </VStack>
+          </LayoutPanel>
+        )
+      }
+    >
+      {/* The list beside the answer when the content is wide enough, under it
+          when it is not (a container query: the end panel takes its share). */}
+      <VStack className={styles.workbench}>
+        <div className={styles.workbenchGrid}>
+          {questionList}
+
+          <VStack gap={4} className={styles.work}>
             <Card padding={5}>
-              <Stack gap={3}>
-                <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
-                  <Text type="supporting" color="secondary" weight="semibold">
-                    {t('answerOf', {
-                      index: answer.index,
-                      count: answer.count,
-                      who:
-                        hideNames || !answer.studentName ? t('studentHidden') : answer.studentName,
-                    })}
-                  </Text>
-                  <HStack gap={2} vAlign="center">
-                    {answer.orOption !== null ? (
-                      <Badge variant="neutral" label={t('orOption', {option: answer.orOption})} />
-                    ) : null}
-                    <Text type="supporting" color="secondary">
-                      {t('typedIn', {
-                        minutes: Math.floor(answer.timeSpentS / 60),
-                        seconds: answer.timeSpentS % 60,
+              <VStack gap={2}>
+                <Text type="supporting" color="secondary" weight="semibold">
+                  {t('questionEyebrow', {chapter: question.chapterName})}
+                </Text>
+                <Text type="large">{question.body}</Text>
+              </VStack>
+            </Card>
+
+            {answer ? (
+              <Card padding={5}>
+                <VStack gap={3}>
+                  <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
+                    <Text type="supporting" color="secondary" weight="semibold">
+                      {t('answerOf', {
+                        index: answer.index,
+                        count: answer.count,
+                        who:
+                          hideNames || !answer.studentName
+                            ? t('studentHidden')
+                            : answer.studentName,
                       })}
                     </Text>
+                    <HStack gap={2} vAlign="center">
+                      {answer.orOption !== null ? (
+                        <Badge variant="neutral" label={t('orOption', {option: answer.orOption})} />
+                      ) : null}
+                      <Text type="supporting" color="secondary">
+                        {t('typedIn', {
+                          minutes: Math.floor(answer.timeSpentS / 60),
+                          seconds: answer.timeSpentS % 60,
+                        })}
+                      </Text>
+                    </HStack>
                   </HStack>
-                </HStack>
 
-                {answer.isCode ? (
-                  <div className={styles.answerCode}>
-                    <div aria-hidden="true" className={styles.lineNumbers}>
-                      {answer.answer
-                        .split('\n')
-                        .map((_, index) => index + 1)
-                        .join('\n')}
-                    </div>
-                    <div className={styles.codeText}>{answer.answer || t('leftBlank')}</div>
-                  </div>
-                ) : (
-                  <div className={styles.answerBox}>{answer.answer || t('leftBlank')}</div>
-                )}
+                  {answer.isCode && answer.answer ? (
+                    <CodeBlock
+                      code={answer.answer}
+                      hasLineNumbers
+                      hasLanguageLabel={false}
+                      hasCopyButton={false}
+                      isWrapped
+                      width="100%"
+                      size="sm"
+                    />
+                  ) : (
+                    <Card variant="muted" padding={4}>
+                      <VStack className={styles.preserveLines}>
+                        <Text>{answer.answer || t('leftBlank')}</Text>
+                      </VStack>
+                    </Card>
+                  )}
 
-                {answer.hints.length > 0 ? (
-                  <HStack gap={2} wrap="wrap" vAlign="center">
-                    {answer.hints.map((hint) => (
-                      <Badge
-                        key={hint.text}
-                        variant={hint.found ? 'success' : 'neutral'}
-                        label={hint.text}
-                      />
-                    ))}
-                    <Text type="supporting" color="secondary">
-                      {t('hintsOnly')}
-                    </Text>
-                  </HStack>
-                ) : null}
-              </Stack>
-            </Card>
-          ) : (
-            <Card padding={6}>
-              <EmptyState
-                icon={<CircleCheck size={32} aria-hidden="true" />}
-                title={view.lockedBy ? t('allLockedTitle') : t('doneTitle')}
-                description={
-                  view.lockedBy
-                    ? t('allLockedBody', {name: view.lockedBy.name})
-                    : t('doneBody', {label: question.label})
-                }
-              />
-            </Card>
-          )}
-        </Stack>
-
-        <Stack gap={4} className={styles.aside}>
-          <Card padding={5}>
-            <Stack gap={2}>
-              <Heading level={2}>{t('modelTitle')}</Heading>
-              {question.modelAnswer ? (
-                <Text color="secondary">{question.modelAnswer}</Text>
-              ) : (
-                <Text color="secondary">{t('noModelAnswer')}</Text>
-              )}
-              {question.markingPoints.map((point) => (
-                <div key={point} className={styles.markingPoint}>
-                  <Text type="supporting">{point.replace(/\s*—\s*[\d.½]+\s*$/, '')}</Text>
-                  <Text type="supporting" weight="semibold">
-                    {point.match(/—\s*([\d.½]+)\s*$/)?.[1] ?? ''}
-                  </Text>
-                </div>
-              ))}
-            </Stack>
-          </Card>
-
-          <Card padding={5}>
-            <Stack gap={3}>
-              <Heading level={2}>{t('marksTitle')}</Heading>
-
-              <div
-                className={styles.markGrid}
-                role="radiogroup"
-                aria-label={t('marksOutOf', {marks: question.marks})}
-              >
-                {options.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={marks === option.value}
-                    aria-label={t('giveMarks', {marks: option.label})}
-                    disabled={!answer || pending}
-                    onClick={() => setMarks(option.value)}
-                    className={`${styles.markButton} ${marks === option.value ? styles.markOn : ''}`}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-
-              <label>
-                <Text type="supporting" weight="medium">
-                  {t('remarkLabel')}
-                </Text>
-                <textarea
-                  className={styles.remark}
-                  rows={3}
-                  style={{width: '100%', marginTop: 6}}
-                  value={remark}
-                  disabled={!answer || pending}
-                  placeholder={t('remarkPlaceholder')}
-                  onChange={(event) => setRemark(event.target.value)}
+                  {answer.hints.length > 0 ? (
+                    <HStack gap={2} wrap="wrap" vAlign="center">
+                      {answer.hints.map((hint) => (
+                        <Token
+                          key={hint.text}
+                          size="sm"
+                          color={hint.found ? 'green' : 'default'}
+                          icon={hint.found ? <Check size={14} aria-hidden="true" /> : undefined}
+                          label={hint.text}
+                        />
+                      ))}
+                      <Text type="supporting" color="secondary">
+                        {t('hintsOnly')}
+                      </Text>
+                    </HStack>
+                  ) : null}
+                </VStack>
+              </Card>
+            ) : (
+              <Card padding={6}>
+                <EmptyState
+                  icon={<CircleCheck size={32} aria-hidden="true" />}
+                  title={view.lockedBy ? t('allLockedTitle') : t('doneTitle')}
+                  description={
+                    view.lockedBy
+                      ? t('allLockedBody', {name: view.lockedBy.name})
+                      : t('doneBody', {label: question.label})
+                  }
                 />
-              </label>
+              </Card>
+            )}
 
-              {isRecheck ? (
-                <label>
-                  <Text type="supporting" weight="medium">
-                    {t('reasonLabel')}
-                  </Text>
-                  <textarea
-                    className={styles.remark}
-                    rows={2}
-                    style={{width: '100%', marginTop: 6}}
-                    value={reason}
-                    disabled={pending}
-                    placeholder={t('reasonPlaceholder')}
-                    onChange={(event) => setReason(event.target.value)}
-                  />
-                </label>
-              ) : null}
-
-              {problem ? <Text color="secondary">{problem}</Text> : null}
-
-              <Button
-                variant="primary"
-                width="100%"
-                isDisabled={!answer || marks === null || pending}
-                label={t(isRecheck ? 'changeMark' : 'saveAndNext', {
-                  marks: marks === null ? '—' : labelFor(marks),
-                  total: question.marks,
-                })}
-                onClick={save}
-              />
-
-              <Text type="supporting" color="secondary">
-                {t('keyboardHint')}
-              </Text>
-            </Stack>
-          </Card>
-        </Stack>
-      </div>
-    </Stack>
+            {isNarrow ? (
+              <>
+                <Card padding={5}>{marksForm}</Card>
+                <Card padding={5}>{model}</Card>
+              </>
+            ) : null}
+          </VStack>
+        </div>
+      </VStack>
+    </PageFrame>
   );
 }

@@ -14,7 +14,7 @@ import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {FileInput} from '@astryxdesign/core/FileInput';
 import {Heading} from '@astryxdesign/core/Heading';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {HStack, Stack, StackItem} from '@astryxdesign/core/Stack';
 import {Switch} from '@astryxdesign/core/Switch';
 import {Table, pixel, proportional} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
@@ -26,7 +26,13 @@ import {
   setPaperPublishedAction,
   updatePaperDetailsAction,
 } from '@/app/f/papers/actions';
-import {CourseContent, CourseTabs, type CourseOption} from '@/components/shell/CourseSwitcher';
+import {PageFrame} from '@/components/layout/PageFrame';
+import {
+  CourseContent,
+  CourseTabs,
+  hasCourseTabs,
+  type CourseOption,
+} from '@/components/shell/CourseSwitcher';
 import {ContextBar, type StructureContext} from '@/components/structure/ContextBar';
 import styles from './Papers.module.css';
 
@@ -137,16 +143,14 @@ export function PapersScreen({
       header: t('columnDuration'),
       width: pixel(100),
       renderCell: (paper: PaperRowView) => (
-        <Text className={styles.number}>{durationText(paper.durationMin, t)}</Text>
+        <Text hasTabularNumbers>{durationText(paper.durationMin, t)}</Text>
       ),
     },
     {
       key: 'totalMarks',
       header: t('columnMarks'),
       width: pixel(80),
-      renderCell: (paper: PaperRowView) => (
-        <Text className={styles.number}>{paper.totalMarks}</Text>
-      ),
+      renderCell: (paper: PaperRowView) => <Text hasTabularNumbers>{paper.totalMarks}</Text>,
     },
     {
       key: 'status',
@@ -163,7 +167,7 @@ export function PapersScreen({
       key: 'attempts',
       header: t('columnAttempts'),
       width: pixel(90),
-      renderCell: (paper: PaperRowView) => <Text className={styles.number}>{paper.attempts}</Text>,
+      renderCell: (paper: PaperRowView) => <Text hasTabularNumbers>{paper.attempts}</Text>,
     },
     {
       key: 'actions',
@@ -213,32 +217,24 @@ export function PapersScreen({
   ];
 
   return (
-    <Stack gap={5} className={styles.page}>
-      <HStack justify="between" vAlign="center" wrap="wrap" gap={3}>
-        <Stack gap={1}>
-          {context ? <ContextBar context={context} /> : null}
-          <Heading level={1}>{t('title')}</Heading>
-          <Text color="secondary">{t('subtitle')}</Text>
-        </Stack>
-        <HStack gap={2} wrap="wrap">
-          <Button
-            variant="secondary"
-            size="lg"
-            href="/api/templates/papers"
-            label={t('downloadTemplate')}
-          />
+    <PageFrame
+      title={t('title')}
+      subtitle={t('subtitle')}
+      before={context ? <ContextBar context={context} /> : undefined}
+      width="wide"
+      actions={
+        <>
+          <Button variant="secondary" href="/api/templates/papers" label={t('downloadTemplate')} />
           <Button
             variant="primary"
-            size="lg"
             label={t('upload')}
             isDisabled={!courseId}
             onClick={() => setUploading(true)}
           />
-        </HStack>
-      </HStack>
-
-      <CourseTabs courses={courses} />
-
+        </>
+      }
+      tabs={hasCourseTabs(courses) ? <CourseTabs courses={courses} /> : undefined}
+    >
       <CourseContent>
         <Stack gap={4}>
           {outcome ? (
@@ -316,7 +312,7 @@ export function PapersScreen({
           act(() => deletePaperAction(paper.id), t('deleted', {title: paper.title}));
         }}
       />
-    </Stack>
+    </PageFrame>
   );
 }
 
@@ -419,9 +415,9 @@ function UploadDialog({
               <SegmentedControlItem value="PYQ" label={t('kind.PYQ')} />
             </SegmentedControl>
             <HStack gap={3} wrap="wrap">
-              <Stack className={styles.grow}>
+              <StackItem size="fill">
                 <TextInput label={t('fieldTitle')} value={title} onChange={setTitle} width="100%" />
-              </Stack>
+              </StackItem>
               {kind === 'PYQ' ? (
                 <TextInput
                   label={t('fieldYear')}
@@ -522,18 +518,14 @@ function Review({review}: {review: ReviewView}) {
       header: t('columnQuestions'),
       width: pixel(130),
       renderCell: (row: SectionCheckView) => (
-        <Text className={styles.number}>
-          {t('foundOf', {found: row.found, expected: row.expected})}
-        </Text>
+        <Text hasTabularNumbers>{t('foundOf', {found: row.found, expected: row.expected})}</Text>
       ),
     },
     {
       key: 'expectedMarks',
       header: t('columnMarks'),
       width: pixel(80),
-      renderCell: (row: SectionCheckView) => (
-        <Text className={styles.number}>{row.expectedMarks}</Text>
-      ),
+      renderCell: (row: SectionCheckView) => <Text hasTabularNumbers>{row.expectedMarks}</Text>,
     },
     {
       key: 'problems',

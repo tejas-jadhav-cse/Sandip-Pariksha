@@ -70,16 +70,24 @@ each with one line on why it can wait. Nothing is silently skipped.
 
 UI (D-137, Astryx templates):
 
-- **Faculty, super-admin and sign-in pages are not on the page frame yet.**
-  The student area is; the others follow in that order, with `BackButton`
-  replaced by `BackLink` as each faculty screen moves.
-- **Dev-mode hydration warning on student Home and Result.** On some loads
-  React generates a different id for a `ProgressBar` label on the server and
-  in the browser. Both the label and its `aria-labelledby` keep the server's
-  id, so the name still works; faculty pages and the other student pages are
-  clean, and pinning the frame's media query or wrapping the bar did not
-  change it. Check against a production build (`next build` preloads the
-  client chunks a dev load fetches during hydration) before chasing further.
+- **Super-admin and sign-in pages are not on the page frame yet.** The
+  student and faculty areas are; those two follow. The super-admin faculty
+  screen still borrows `.page` and `.errorText` from
+  `StudentsScreen.module.css`, and several admin screens share
+  `Analytics.module.css` — drop both when they move.
+- **The control room's header is tall on a phone** (title, then clock and
+  buttons, all pinned). `PageFrame` has no option for a header that scrolls
+  away on small screens; the roadmap viewer avoids the frame for that reason.
+- **Dev-mode hydration warning on student Home, Result and the faculty
+  dashboard.** On some loads React generates a different id for a
+  `ProgressBar` label on the server and in the browser. React's id encoding
+  is the same on both sides, and adding one more child above the bar (4 → 5
+  page sections) makes it go away — so one side counts one more child in an
+  array somewhere on the path, which only shows when the count crosses a
+  power of two. The sidebar's `SideNav` ids mismatch the same way on a
+  first load right after a compile. Likely a dev-only Flight/hydration
+  quirk; check a production build (the label and `aria-labelledby` must
+  still match there) before chasing further.
 - **The sidebar does not collapse.** The left-sidebar template's collapse
   button clipped our footer (name, PRN, language, sign out), which has no
   icon form yet.

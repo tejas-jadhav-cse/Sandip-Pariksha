@@ -4,9 +4,9 @@ import {useTranslations} from 'next-intl';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Heading} from '@astryxdesign/core/Heading';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {MetadataList, MetadataListItem} from '@astryxdesign/core/MetadataList';
+import {VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
-import styles from './StudentsScreen.module.css';
 import type {SlipBrandingView, StudentView} from './types';
 
 /**
@@ -16,6 +16,9 @@ import type {SlipBrandingView, StudentView} from './types';
  * readable exactly once, in the PDF, right after it is issued (spec §13.6).
  * So the preview masks it until an issue or reset has actually happened, and
  * then offers the download for as long as the token lives.
+ *
+ * It sits in the students page's end panel on a wide screen (D-137), so it
+ * draws no card of its own; the slip inside is a card, as it will print.
  */
 export function SlipPanel({
   selected,
@@ -38,77 +41,67 @@ export function SlipPanel({
   const sample = selected[0];
 
   return (
-    <Card padding={4}>
-      <Stack gap={3}>
-        <Heading level={2}>{t('slipPreviewTitle')}</Heading>
+    <VStack gap={4}>
+      <Heading level={2}>{t('slipPreviewTitle')}</Heading>
 
-        <Stack gap={1.5} className={styles.slip}>
-          <HStack justify="between" vAlign="center" gap={2}>
-            <Text weight="bold" size="sm">
+      <Card padding={4}>
+        <VStack gap={3}>
+          <VStack gap={1}>
+            <Text type="supporting" color="secondary">
               {`${branding.collegeName} · ${branding.appName}`}
             </Text>
-          </HStack>
+            <Text weight="semibold" display="block">
+              {sample ? `${sample.fullName} · ${sample.className}` : t('slipSampleName')}
+            </Text>
+          </VStack>
 
-          <Text weight="semibold" display="block">
-            {sample ? `${sample.fullName} · ${sample.className}` : t('slipSampleName')}
-          </Text>
-
-          <Stack className={styles.slipRows}>
-            <Text color="secondary" size="sm">
-              {t('slipLoginId')}
-            </Text>
-            <Text type="code" size="sm" weight="semibold">
-              {sample?.prn ?? '2026SUJC01234'}
-            </Text>
-            <Text color="secondary" size="sm">
-              {t('slipPassword')}
-            </Text>
-            <Text type="code" size="sm" weight="semibold">
-              {'•'.repeat(8)}
-            </Text>
-            <Text color="secondary" size="sm">
-              {t('slipWebsite')}
-            </Text>
-            <Text size="sm">{branding.website}</Text>
-          </Stack>
+          <MetadataList>
+            <MetadataListItem label={t('slipLoginId')}>
+              <Text type="code">{sample?.prn ?? '2026SUJC01234'}</Text>
+            </MetadataListItem>
+            <MetadataListItem label={t('slipPassword')}>
+              <Text type="code">{'•'.repeat(8)}</Text>
+            </MetadataListItem>
+            <MetadataListItem label={t('slipWebsite')}>
+              <Text>{branding.website}</Text>
+            </MetadataListItem>
+          </MetadataList>
 
           <Text color="secondary" type="supporting" display="block">
             {t('slipNote')}
           </Text>
-        </Stack>
+        </VStack>
+      </Card>
 
-        <Text color="secondary" type="supporting" display="block">
-          {t('slipExplainer')}
-        </Text>
+      <Text color="secondary" type="supporting" display="block">
+        {t('slipExplainer')}
+      </Text>
 
-        {slipToken ? (
-          <Stack gap={2}>
-            <Text>{t('slipsReady', {count: issuedCount ?? selected.length})}</Text>
-            <Button
-              variant="primary"
-              size="lg"
-              width="100%"
-              href={`/api/students/slips/${slipToken}`}
-              label={t('printSlipsFor', {count: issuedCount ?? selected.length})}
-            />
-            <Button
-              variant="secondary"
-              width="100%"
-              href={`/api/students/slips/${slipToken}?format=list`}
-              label={t('downloadList')}
-            />
-          </Stack>
-        ) : (
+      {slipToken ? (
+        <VStack gap={2}>
+          <Text>{t('slipsReady', {count: issuedCount ?? selected.length})}</Text>
           <Button
             variant="primary"
-            size="lg"
             width="100%"
-            isDisabled={!mayIssuePasswords || selected.length === 0 || isPending}
-            onClick={onPrint}
-            label={t('printSlipsFor', {count: selected.length})}
+            href={`/api/students/slips/${slipToken}`}
+            label={t('printSlipsFor', {count: issuedCount ?? selected.length})}
           />
-        )}
-      </Stack>
-    </Card>
+          <Button
+            variant="secondary"
+            width="100%"
+            href={`/api/students/slips/${slipToken}?format=list`}
+            label={t('downloadList')}
+          />
+        </VStack>
+      ) : (
+        <Button
+          variant="primary"
+          width="100%"
+          isDisabled={!mayIssuePasswords || selected.length === 0 || isPending}
+          onClick={onPrint}
+          label={t('printSlipsFor', {count: selected.length})}
+        />
+      )}
+    </VStack>
   );
 }

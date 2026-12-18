@@ -173,7 +173,7 @@ async function studentPage(context: BrowserContext, prn: string): Promise<Page> 
   return page;
 }
 
-const presentTile = (page: Page) => page.getByText(/^PRESENT\d+$/);
+const presentTile = (page: Page) => page.getByText(/^Present\d+$/);
 
 test.describe('a live exam', () => {
   test('runs from lobby to report across four browsers', async ({browser}) => {
@@ -203,8 +203,8 @@ test.describe('a live exam', () => {
     }
 
     await faculty.goto(`/f/live/${examId}`);
-    await expect(presentTile(faculty)).toHaveText('PRESENT3', {timeout: 30_000});
-    await expect(faculty.getByText(/^ABSENT/)).toBeVisible();
+    await expect(presentTile(faculty)).toHaveText('Present3', {timeout: 30_000});
+    await expect(faculty.getByText(/^Absent\d+$/)).toBeVisible();
 
     // --- The teacher starts them together ---------------------------------
     await faculty.getByRole('button', {name: 'Start exam for 3 present'}).click();

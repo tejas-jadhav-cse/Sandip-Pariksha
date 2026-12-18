@@ -1,21 +1,36 @@
 'use client';
 
 import {useCallback, useEffect, useRef, useState} from 'react';
-import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {useTranslations} from 'next-intl';
+import {useFormatter, useTranslations} from 'next-intl';
 import type {Socket} from 'socket.io-client';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
+import {Grid} from '@astryxdesign/core/Grid';
 import {Heading} from '@astryxdesign/core/Heading';
-import {BackButton} from '@/components/shell/BackButton';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {List, ListItem} from '@astryxdesign/core/List';
+import {MetadataList, MetadataListItem} from '@astryxdesign/core/MetadataList';
+import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
+import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import {VisuallyHidden} from '@astryxdesign/core/VisuallyHidden';
+import {CircleDot, TriangleAlert} from 'lucide-react';
 import {formatClock} from '@/components/exam/layout';
+import {BackLink} from '@/components/layout/BackLink';
+import {PageFrame, PageSection} from '@/components/layout/PageFrame';
+import {StatTile} from '@/components/layout/StatTile';
 import {ask, connectLive} from '@/lib/live/client';
 import {
   EVENT,
@@ -26,7 +41,10 @@ import {
 import styles from './Live.module.css';
 
 /**
- * The live-exam control room (design/FacultyLiveExam.dc.html, spec §12.3).
+ * The live-exam control room (design/FacultyLiveExam.dc.html, spec §12.3),
+ * on the Astryx dashboard template (D-137): the clock and the actions in the
+ * frame's header, five numbers, then the table beside this exam's details and
+ * its integrity feed.
  *
  * One screen a teacher watches for two and a half hours, so it answers the
  * questions they actually ask, in the order they ask them: who is here, can
@@ -63,6 +81,7 @@ export function ControlRoom({
 }) {
   const t = useTranslations('control');
   const back = useTranslations('back');
+  const format = useFormatter();
   const router = useRouter();
 
   const [state, setState] = useState<AttendanceUpdate | null>(initial);
@@ -130,12 +149,13 @@ export function ControlRoom({
     [exam.id],
   );
 
+  const backLink = <BackLink href="/f/live" label={back('liveExams')} />;
+
   if (!state) {
     return (
-      <Stack gap={4} className={styles.page}>
-        <Heading level={1}>{exam.title}</Heading>
+      <PageFrame width="wide" before={backLink} title={exam.title}>
         <Text color="secondary">{t('connecting')}</Text>
-      </Stack>
+      </PageFrame>
     );
   }
 
@@ -156,61 +176,54 @@ export function ControlRoom({
   const kpis = isLobby
     ? [
         {label: t('kpi.allowed'), value: state.allowed},
-        {label: t('kpi.present'), value: state.present, tone: 'success' as const},
+        {label: t('kpi.present'), value: state.present},
         {label: t('kpi.absent'), value: state.absent},
-        {label: t('kpi.notFullscreen'), value: state.notFullscreen, tone: 'warning' as const},
-        {label: t('kpi.flags'), value: state.flags, tone: 'error' as const},
+        {label: t('kpi.notFullscreen'), value: state.notFullscreen},
+        {label: t('kpi.flags'), value: state.flags},
       ]
     : [
         {label: t('kpi.writing'), value: state.writing},
         {label: t('kpi.submitted'), value: state.submitted},
-        {label: t('kpi.disconnected'), value: state.disconnected, tone: 'warning' as const},
-        {label: t('kpi.autoSubmitted'), value: state.autoSubmitted, tone: 'error' as const},
-        {label: t('kpi.flags'), value: state.flags, tone: 'error' as const},
+        {label: t('kpi.disconnected'), value: state.disconnected},
+        {label: t('kpi.autoSubmitted'), value: state.autoSubmitted},
+        {label: t('kpi.flags'), value: state.flags},
       ];
 
+  const filters: Filter[] = isLobby ? ['all', 'present', 'absent'] : ['all', 'attention'];
+  // A filter from the other phase (Absent, once the exam is live) reads as All.
+  const shownFilter = filters.includes(filter) ? filter : 'all';
+
   const rows = state.rows.filter((row) => {
-    if (filter === 'present') return row.status !== 'ABSENT';
-    if (filter === 'absent') return row.status === 'ABSENT';
-    if (filter === 'attention') {
+    if (shownFilter === 'present') return row.status !== 'ABSENT';
+    if (shownFilter === 'absent') return row.status === 'ABSENT';
+    if (shownFilter === 'attention') {
       return row.warnings > 0 || row.status === 'DISCONNECTED' || row.status === 'AUTO_SUBMITTED';
     }
     return true;
   });
 
   return (
-    <Stack gap={4} className={styles.page}>
-      <Stack gap={3} className={styles.controlHeader}>
-        <HStack gap={4} vAlign="center" hAlign="between" wrap="wrap">
-          <Stack gap={1}>
-            <HStack gap={3} vAlign="center" wrap="wrap">
-              <BackButton href="/f/live" label={back('liveExams')} />
-              <Heading level={1}>{exam.title}</Heading>
-              <Badge variant={stateVariant(state.state)} label={t(`state.${state.state}`)} />
-            </HStack>
-            <HStack gap={2} vAlign="center" wrap="wrap">
-              <Text type="code" weight="semibold">
-                {exam.code}
+    <PageFrame
+      width="wide"
+      before={backLink}
+      title={exam.title}
+      subtitle={t('meta', {
+        batches: exam.batchNames.join(', ') || '—',
+        marks: exam.totalMarks,
+        minutes: exam.durationMin ?? 0,
+        code: exam.code,
+      })}
+      // The code and its copy buttons live in "This exam" below: a pinned
+      // header this tall left a phone almost no room for the table.
+      meta={<Badge variant={stateVariant(state.state)} label={t(`state.${state.state}`)} />}
+      actions={
+        <>
+          {secondsLeft !== null || isLobby ? (
+            <VStack gap={0} hAlign="end">
+              <Text type="supporting" color="secondary" weight="semibold">
+                {isLive ? t('timeLeft') : t('startsIn')}
               </Text>
-              <CopyButton label={t('copyCode')} text={exam.code} />
-              <CopyButton label={t('copyLink')} text={joinUrl(exam.code)} />
-            </HStack>
-            <Text type="supporting" color="secondary">
-              {t('meta', {
-                batches: exam.batchNames.join(', ') || '—',
-                marks: exam.totalMarks,
-                minutes: exam.durationMin ?? 0,
-                code: exam.code,
-              })}
-            </Text>
-          </Stack>
-
-          <HStack gap={2} vAlign="center" wrap="wrap">
-            {secondsLeft !== null || isLobby ? (
-              <Stack gap={0} className={styles.controlClock}>
-                <Text type="supporting" color="secondary" weight="semibold">
-                  {isLive ? t('timeLeft') : t('startsIn')}
-                </Text>
+              <Text type="display-3" hasTabularNumbers>
                 {/*
                  * The server renders this a second before the browser
                  * hydrates it, so the two never agree — which is exactly what
@@ -218,60 +231,58 @@ export function ControlRoom({
                  * nothing until mount, leaves the one number a teacher is
                  * watching blank every time the page loads.
                  */}
-                <span className={styles.controlClockValue} suppressHydrationWarning>
+                <span suppressHydrationWarning>
                   {formatClock(isLive ? (secondsLeft ?? 0) : Math.max(0, startsIn))}
                 </span>
-              </Stack>
-            ) : null}
+              </Text>
+            </VStack>
+          ) : null}
 
-            {!isEnded ? (
+          {!isEnded ? (
+            <Button
+              variant="secondary"
+              label={t('messageAll')}
+              isDisabled={busy}
+              onClick={() => setConfirming('message')}
+            />
+          ) : null}
+
+          {isLive ? (
+            <>
               <Button
                 variant="secondary"
-                label={t('messageAll')}
+                label={t('extendAll')}
                 isDisabled={busy}
-                onClick={() => setConfirming('message')}
+                onClick={() => void send(EVENT.extend, {minutes: 5})}
               />
-            ) : null}
-
-            {isLive ? (
-              <>
-                <Button
-                  variant="secondary"
-                  label={t('extendAll')}
-                  isDisabled={busy}
-                  onClick={() => void send(EVENT.extend, {minutes: 5})}
-                />
-                {/* The power-cut button (spec §12.3): every clock in the
-                    hall stops together and the time comes back on resume. */}
-                <Button
-                  variant="secondary"
-                  label={state.state === 'PAUSED' ? t('resume') : t('pause')}
-                  isDisabled={busy}
-                  onClick={() =>
-                    void send(state.state === 'PAUSED' ? EVENT.resume : EVENT.pause, {})
-                  }
-                />
-                <Button
-                  variant="destructive"
-                  label={t('endExam')}
-                  isDisabled={busy}
-                  onClick={() => setConfirming('end')}
-                />
-              </>
-            ) : null}
-
-            {isLobby ? (
+              {/* The power-cut button (spec §12.3): every clock in the
+                  hall stops together and the time comes back on resume. */}
               <Button
-                variant="primary"
-                label={t('startFor', {count: state.present})}
-                isDisabled={busy || state.present === 0}
-                onClick={() => setConfirming('start')}
+                variant="secondary"
+                label={state.state === 'PAUSED' ? t('resume') : t('pause')}
+                isDisabled={busy}
+                onClick={() => void send(state.state === 'PAUSED' ? EVENT.resume : EVENT.pause, {})}
               />
-            ) : null}
-          </HStack>
-        </HStack>
-      </Stack>
+              <Button
+                variant="destructive"
+                label={t('endExam')}
+                isDisabled={busy}
+                onClick={() => setConfirming('end')}
+              />
+            </>
+          ) : null}
 
+          {isLobby ? (
+            <Button
+              variant="primary"
+              label={t('startFor', {count: state.present})}
+              isDisabled={busy || state.present === 0}
+              onClick={() => setConfirming('start')}
+            />
+          ) : null}
+        </>
+      }
+    >
       {isLobby ? (
         <Banner
           status="info"
@@ -281,190 +292,219 @@ export function ControlRoom({
       ) : null}
 
       {isEnded && reservedQuestions > 0 ? (
-        <Card padding={5}>
-          <Stack gap={3}>
-            <Heading level={2}>{t('reservedTitle', {count: reservedQuestions})}</Heading>
-            <Text color="secondary">{t('reservedBody')}</Text>
-            <HStack gap={2} wrap="wrap">
-              <Button
-                variant="secondary"
-                label={t('releaseQuestions')}
-                isDisabled={busy}
-                onClick={() => {
-                  setBusy(true);
-                  void fetch(`/api/live/${exam.id}/release`, {method: 'POST'})
-                    .then(() => router.refresh())
-                    .finally(() => setBusy(false));
-                }}
-              />
-              <Text type="supporting" color="secondary">
-                {t('keepReservedHint')}
-              </Text>
-            </HStack>
-          </Stack>
-        </Card>
+        <Banner
+          status="info"
+          collapsible={false}
+          title={t('reservedTitle', {count: reservedQuestions})}
+          description={t('reservedBody')}
+        >
+          <HStack gap={3} vAlign="center" wrap="wrap" padding={4}>
+            <Button
+              variant="secondary"
+              label={t('releaseQuestions')}
+              isDisabled={busy}
+              onClick={() => {
+                setBusy(true);
+                void fetch(`/api/live/${exam.id}/release`, {method: 'POST'})
+                  .then(() => router.refresh())
+                  .finally(() => setBusy(false));
+              }}
+            />
+            <Text type="supporting" color="secondary">
+              {t('keepReservedHint')}
+            </Text>
+          </HStack>
+        </Banner>
       ) : null}
 
-      <div className={styles.kpiGrid}>
+      {/* --- The five numbers a teacher watches -------------------------- */}
+      <Grid columns={{minWidth: 130, max: 5}} gap={4}>
         {kpis.map((kpi) => (
-          <Card key={kpi.label} padding={4}>
-            <Stack gap={0}>
-              <Text type="supporting" color="secondary" weight="semibold">
-                {kpi.label}
-              </Text>
-              <span
-                className={styles.kpiValue}
-                style={{color: kpi.value > 0 ? toneColour(kpi.tone) : undefined}}
-              >
-                {kpi.value}
-              </span>
-            </Stack>
-          </Card>
+          <StatTile key={kpi.label} label={kpi.label} value={kpi.value} />
         ))}
-      </div>
+      </Grid>
 
-      <div className={styles.controlBody}>
-        <Card padding={0} className={styles.controlTable}>
-          <Stack gap={0}>
-            <HStack gap={2} vAlign="center" hAlign="between" wrap="wrap" padding={4}>
-              <Heading level={2}>{isLobby ? t('attendance') : t('liveProgress')}</Heading>
-              <HStack gap={1}>
-                {(isLobby
-                  ? (['all', 'present', 'absent'] as Filter[])
-                  : (['all', 'attention'] as Filter[])
-                ).map((value) => (
-                  <Button
-                    key={value}
-                    size="sm"
-                    variant={filter === value ? 'primary' : 'secondary'}
-                    label={t(`filter.${value}`)}
-                    onClick={() => setFilter(value)}
-                  />
+      {/* --- Who is here, then this exam's details and its flags --------- */}
+      <HStack gap={6} wrap="wrap" vAlign="start">
+        <StackItem className={styles.controlMain}>
+          <PageSection
+            title={isLobby ? t('attendance') : t('liveProgress')}
+            actions={
+              <SegmentedControl
+                label={t('filterLabel')}
+                size="sm"
+                value={shownFilter}
+                onChange={(value: string) => setFilter(value as Filter)}
+              >
+                {filters.map((value) => (
+                  <SegmentedControlItem key={value} value={value} label={t(`filter.${value}`)} />
                 ))}
-              </HStack>
-            </HStack>
+              </SegmentedControl>
+            }
+          >
+            <Card padding={2}>
+              {/* Seven columns do not fit a narrow screen: they keep their
+                  width and the table scrolls sideways inside the card. */}
+              <VStack className={styles.tableScroll}>
+                <Table density="compact" dividers="rows" hasHover>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHeaderCell>{t('col.student')}</TableHeaderCell>
+                      <TableHeaderCell>{t('col.prn')}</TableHeaderCell>
+                      <TableHeaderCell>
+                        {isLobby ? t('col.division') : t('col.progress')}
+                      </TableHeaderCell>
+                      <TableHeaderCell>
+                        {isLobby ? t('col.joined') : t('col.lastSeen')}
+                      </TableHeaderCell>
+                      <TableHeaderCell>
+                        {isLobby ? t('col.device') : t('col.warnings')}
+                      </TableHeaderCell>
+                      <TableHeaderCell>{t('col.status')}</TableHeaderCell>
+                      {!isLobby ? (
+                        <TableHeaderCell>
+                          <VisuallyHidden>{t('col.actions')}</VisuallyHidden>
+                        </TableHeaderCell>
+                      ) : null}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rows.map((row) => (
+                      <Row
+                        key={row.userId}
+                        row={row}
+                        isLobby={isLobby}
+                        busy={busy}
+                        onExtend={() => void send(EVENT.extend, {minutes: 5, userId: row.userId})}
+                        onForceSubmit={() => void send(EVENT.forceSubmit, {userId: row.userId})}
+                        onRemove={() => {
+                          setRemoving(row);
+                          setMessage('');
+                          setConfirming('remove');
+                        }}
+                      />
+                    ))}
+                  </TableBody>
+                </Table>
+              </VStack>
+            </Card>
+          </PageSection>
+        </StackItem>
 
-            <div className={styles.tableScroll}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>{t('col.student')}</th>
-                    <th>{t('col.prn')}</th>
-                    <th>{isLobby ? t('col.division') : t('col.progress')}</th>
-                    <th>{isLobby ? t('col.joined') : t('col.lastSeen')}</th>
-                    <th>{isLobby ? t('col.device') : t('col.warnings')}</th>
-                    <th>{t('col.status')}</th>
-                    {!isLobby ? <th /> : null}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <Row
-                      key={row.userId}
-                      row={row}
-                      isLobby={isLobby}
-                      busy={busy}
-                      onExtend={() => void send(EVENT.extend, {minutes: 5, userId: row.userId})}
-                      onForceSubmit={() => void send(EVENT.forceSubmit, {userId: row.userId})}
-                      onRemove={() => {
-                        setRemoving(row);
-                        setMessage('');
-                        setConfirming('remove');
-                      }}
-                    />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Stack>
-        </Card>
-
-        <Stack gap={4} className={styles.controlAside}>
-          <Card padding={4}>
-            <Stack gap={2}>
-              <Heading level={2}>{t('settingsTitle')}</Heading>
-              <Detail label={t('paper')} value={exam.paperTitle} />
-              <Detail label={t('stream')} value={exam.streamName} />
-              <Detail label={t('link')} value={`/join/${exam.code}`} />
-              <Detail
-                label={t('duration')}
-                value={exam.durationMin ? t('minutes', {minutes: exam.durationMin}) : '—'}
-              />
-            </Stack>
-          </Card>
-
-          <Card padding={4}>
-            <Stack gap={2}>
-              <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
-                <Heading level={2}>{t('integrityFeed')}</Heading>
-                {/* Integrity flags left the sidebar (D-129); this exam's are here. */}
-                <Button
-                  as={Link}
-                  href={`/f/flags?exam=${exam.id}`}
-                  variant="ghost"
-                  size="sm"
-                  label={t('allFlags')}
-                />
-              </HStack>
-              {feed.length === 0 ? (
-                <Text color="secondary" type="supporting">
-                  {t('noFlags')}
-                </Text>
-              ) : (
-                feed.map((item, index) => (
-                  <HStack key={`${item.userId}-${item.at}-${index}`} gap={2} vAlign="start">
-                    <span
-                      className={styles.feedDot}
-                      style={{
-                        background: item.countsAsWarning
-                          ? 'var(--color-warning)'
-                          : 'var(--color-border-emphasized)',
-                      }}
-                      aria-hidden="true"
-                    />
-                    <Stack gap={0}>
-                      <Text type="supporting">
-                        <b>{item.name}</b> {t(`event.${item.type}`)}
+        <StackItem className={styles.controlAside}>
+          <VStack gap={4}>
+            <Card padding={5}>
+              <VStack gap={3}>
+                <Heading level={3} accessibilityLevel={2}>
+                  {t('settingsTitle')}
+                </Heading>
+                <MetadataList>
+                  <MetadataListItem label={t('paper')}>{exam.paperTitle}</MetadataListItem>
+                  <MetadataListItem label={t('stream')}>{exam.streamName}</MetadataListItem>
+                  <MetadataListItem label={t('code')}>
+                    <VStack gap={2} hAlign="start">
+                      <Text type="code" weight="semibold">
+                        {exam.code}
                       </Text>
-                      <Text type="supporting" color="secondary">
-                        {new Date(item.at).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                        {item.countsAsWarning ? ` · ${t('warningCount', {n: item.warnings})}` : ''}
-                      </Text>
-                    </Stack>
-                  </HStack>
-                ))
-              )}
-            </Stack>
-          </Card>
+                      <CopyButton label={t('copyCode')} text={exam.code} />
+                    </VStack>
+                  </MetadataListItem>
+                  <MetadataListItem label={t('link')}>
+                    <VStack gap={2} hAlign="start">
+                      <Text type="code">{`/join/${exam.code}`}</Text>
+                      <CopyButton label={t('copyLink')} text={joinUrl(exam.code)} />
+                    </VStack>
+                  </MetadataListItem>
+                  <MetadataListItem label={t('duration')}>
+                    {exam.durationMin ? t('minutes', {minutes: exam.durationMin}) : '—'}
+                  </MetadataListItem>
+                </MetadataList>
+              </VStack>
+            </Card>
 
-          {isEnded ? (
-            <Card padding={4}>
-              <Stack gap={2}>
-                <Heading level={2}>{t('exportTitle')}</Heading>
-                <HStack gap={2} wrap="wrap">
+            <Card padding={5}>
+              <VStack gap={3}>
+                <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
+                  <Heading level={3} accessibilityLevel={2}>
+                    {t('integrityFeed')}
+                  </Heading>
+                  {/* Integrity flags left the sidebar (D-129); this exam's are here. */}
                   <Button
-                    as={Link}
-                    href={`/api/live/${exam.id}/export.xlsx`}
-                    variant="secondary"
+                    href={`/f/flags?exam=${exam.id}`}
+                    variant="ghost"
                     size="sm"
-                    label={t('exportExcel')}
-                  />
-                  <Button
-                    as={Link}
-                    href={`/api/live/${exam.id}/export.pdf`}
-                    variant="secondary"
-                    size="sm"
-                    label={t('exportPdf')}
+                    label={t('allFlags')}
                   />
                 </HStack>
-              </Stack>
+                {feed.length === 0 ? (
+                  <Text color="secondary" type="supporting">
+                    {t('noFlags')}
+                  </Text>
+                ) : (
+                  <List density="compact" hasDividers>
+                    {feed.map((item, index) => (
+                      <ListItem
+                        key={`${item.userId}-${item.at}-${index}`}
+                        align="first-line"
+                        startContent={
+                          item.countsAsWarning ? (
+                            <TriangleAlert size={16} aria-hidden="true" />
+                          ) : (
+                            <CircleDot size={16} aria-hidden="true" />
+                          )
+                        }
+                        label={
+                          <Text type="supporting">
+                            <Text type="supporting" weight="semibold">
+                              {item.name}
+                            </Text>{' '}
+                            {t(`event.${item.type}`)}
+                          </Text>
+                        }
+                        description={
+                          <Text type="supporting" color="secondary">
+                            {format.dateTime(new Date(item.at), {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                            {item.countsAsWarning
+                              ? ` · ${t('warningCount', {n: item.warnings})}`
+                              : ''}
+                          </Text>
+                        }
+                      />
+                    ))}
+                  </List>
+                )}
+              </VStack>
             </Card>
-          ) : null}
-        </Stack>
-      </div>
+
+            {isEnded ? (
+              <Card padding={5}>
+                <VStack gap={3}>
+                  <Heading level={3} accessibilityLevel={2}>
+                    {t('exportTitle')}
+                  </Heading>
+                  <HStack gap={2} wrap="wrap">
+                    <Button
+                      href={`/api/live/${exam.id}/export.xlsx`}
+                      variant="secondary"
+                      size="sm"
+                      label={t('exportExcel')}
+                    />
+                    <Button
+                      href={`/api/live/${exam.id}/export.pdf`}
+                      variant="secondary"
+                      size="sm"
+                      label={t('exportPdf')}
+                    />
+                  </HStack>
+                </VStack>
+              </Card>
+            ) : null}
+          </VStack>
+        </StackItem>
+      </HStack>
 
       {confirming ? (
         <Dialog
@@ -487,7 +527,7 @@ export function ControlRoom({
             )}
             onOpenChange={() => setConfirming(null)}
           />
-          <Stack gap={4} padding={5}>
+          <VStack gap={4} padding={5}>
             {confirming === 'message' || confirming === 'remove' ? (
               <>
                 <Text color="secondary">
@@ -550,10 +590,10 @@ export function ControlRoom({
                 }}
               />
             </HStack>
-          </Stack>
+          </VStack>
         </Dialog>
       ) : null}
-    </Stack>
+    </PageFrame>
   );
 }
 
@@ -573,32 +613,43 @@ function Row({
   onRemove: () => void;
 }) {
   const t = useTranslations('control');
+  const format = useFormatter();
   // A student who never joined has no progress, no last-seen time and no
   // warnings. Zeroes in those cells read like someone sitting there having
   // answered nothing, which is a different problem from an empty chair.
   const absent = row.status === 'ABSENT';
+  // The app's locale and time zone, not the runtime's: the server and the
+  // browser must print the same "10:31 am" or the row fails to hydrate.
+  const clock = (iso: string) =>
+    format.dateTime(new Date(iso), {hour: '2-digit', minute: '2-digit'});
 
   return (
-    <tr>
-      <td className={styles.strong}>{row.name}</td>
-      <td className={styles.mono}>{row.prn}</td>
-      <td>
+    <TableRow>
+      <TableCell>
+        <Text weight="semibold">{row.name}</Text>
+      </TableCell>
+      <TableCell>
+        <Text type="code">{row.prn}</Text>
+      </TableCell>
+      <TableCell>
         {isLobby
           ? row.division
           : absent
             ? '—'
             : t('answeredOf', {answered: row.answered, total: row.total})}
-      </td>
-      <td className={styles.muted}>
-        {isLobby
-          ? row.joinedAt
-            ? new Date(row.joinedAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})
-            : '—'
-          : row.lastSeenAt && !absent
-            ? new Date(row.lastSeenAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})
-            : '—'}
-      </td>
-      <td>
+      </TableCell>
+      <TableCell>
+        <Text color="secondary">
+          {isLobby
+            ? row.joinedAt
+              ? clock(row.joinedAt)
+              : '—'
+            : row.lastSeenAt && !absent
+              ? clock(row.lastSeenAt)
+              : '—'}
+        </Text>
+      </TableCell>
+      <TableCell>
         {isLobby
           ? (row.device ?? '—')
           : absent
@@ -606,8 +657,8 @@ function Row({
             : row.warnings > 0
               ? t('warnings', {count: row.warnings})
               : '0'}
-      </td>
-      <td>
+      </TableCell>
+      <TableCell>
         <Badge
           variant={rowVariant(row)}
           label={
@@ -618,9 +669,9 @@ function Row({
                 : t(`status.${row.status}`)
           }
         />
-      </td>
+      </TableCell>
       {!isLobby ? (
-        <td>
+        <TableCell>
           <HStack gap={1}>
             <Button
               variant="ghost"
@@ -644,22 +695,9 @@ function Row({
               onClick={onRemove}
             />
           </HStack>
-        </td>
+        </TableCell>
       ) : null}
-    </tr>
-  );
-}
-
-function Detail({label, value}: {label: string; value: string}) {
-  return (
-    <HStack gap={3} hAlign="between" className={styles.detailRow}>
-      <Text type="supporting" color="secondary">
-        {label}
-      </Text>
-      <Text type="supporting" weight="semibold">
-        {value}
-      </Text>
-    </HStack>
+    </TableRow>
   );
 }
 
@@ -677,13 +715,6 @@ function rowVariant(row: AttendanceRow) {
   if (row.status === 'DISCONNECTED' || row.warnings > 0) return 'warning' as const;
   if (row.status === 'SUBMITTED') return 'info' as const;
   return 'success' as const;
-}
-
-function toneColour(tone?: 'success' | 'warning' | 'error'): string | undefined {
-  if (tone === 'success') return 'var(--color-text-success)';
-  if (tone === 'warning') return 'var(--color-text-warning)';
-  if (tone === 'error') return 'var(--color-text-error)';
-  return undefined;
 }
 
 /** The shareable link (v2 §5): `https://<app>/join/abc-defg-hij`. */

@@ -21,7 +21,8 @@ import {TextInput} from '@astryxdesign/core/TextInput';
 import {Token} from '@astryxdesign/core/Token';
 import {Tooltip} from '@astryxdesign/core/Tooltip';
 import {ShieldCheck, SlidersHorizontal} from 'lucide-react';
-import {BackButton} from '@/components/shell/BackButton';
+import {BackLink} from '@/components/layout/BackLink';
+import {PageFrame} from '@/components/layout/PageFrame';
 import styles from './Flags.module.css';
 
 /**
@@ -39,6 +40,9 @@ import styles from './Flags.module.css';
  *  - below 768 px: a card per row, with full-width 44 px actions; tapping a
  *    card opens its timeline in a bottom sheet. Filters move into a sheet of
  *    their own, and the active ones show as removable chips.
+ *
+ * The title, back link and unreviewed count sit in the page frame's header
+ * (D-137); the filters and the table scroll under it.
  */
 
 export type FlagEventView = {
@@ -173,26 +177,23 @@ export function FlagsScreen({
   );
 
   return (
-    <Stack gap={5} className={styles.page}>
-      <Stack gap={1}>
-        <HStack gap={3} vAlign="center" wrap="wrap">
-          {view.filters.liveExamId ? (
-            <BackButton
-              href={`/f/live/${view.filters.liveExamId}`}
-              label={back('liveExam')}
-              isCompact
-            />
-          ) : (
-            <BackButton href="/f" label={back('dashboard')} isCompact />
-          )}
-          <Heading level={1}>{t('title')}</Heading>
-          {view.unreviewed > 0 ? (
-            <Badge variant="error" label={t('unreviewed', {count: view.unreviewed})} />
-          ) : null}
-        </HStack>
-        <Text color="secondary">{t('subtitle')}</Text>
-      </Stack>
-
+    <PageFrame
+      width="wide"
+      before={
+        view.filters.liveExamId ? (
+          <BackLink href={`/f/live/${view.filters.liveExamId}`} label={back('liveExam')} />
+        ) : (
+          <BackLink href="/f" label={back('dashboard')} />
+        )
+      }
+      title={t('title')}
+      subtitle={t('subtitle')}
+      meta={
+        view.unreviewed > 0 ? (
+          <Badge variant="error" label={t('unreviewed', {count: view.unreviewed})} />
+        ) : undefined
+      }
+    >
       {/* Filters: a row from 768 px, a sheet below it. */}
       <div className={styles.filterRow} data-testid="flag-filters">
         {filterControls}
@@ -287,7 +288,7 @@ export function FlagsScreen({
           <Timeline group={openGroup} review={review} />
         </Drawer>
       ) : null}
-    </Stack>
+    </PageFrame>
   );
 }
 

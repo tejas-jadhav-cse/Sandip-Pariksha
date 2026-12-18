@@ -2924,6 +2924,47 @@ were rejected).
   wants the board's look), and the roadmap viewer canvas.
 - Order: student area (this change), then faculty, super admin, sign-in.
 
+**Faculty area (second phase, 18 Dec 2026).** Every `/f` screen is on the
+same frame:
+
+- The shell gives faculty `contentPadding={0}` and a full-height column; the
+  worker banner (`WorkerBanner`) moves out of the page into `RoleShell`'s
+  new `banner` slot and runs full width above the frame
+  (`Banner container="section"`, as the Banner docs place a page-level
+  notice).
+- Course tabs (D-122) go in the frame's `tabs` slot and draw no divider of
+  their own; `hasCourseTabs()` says whether they render, so a one-course
+  college keeps the header's normal padding.
+- `BackLink` replaces `BackButton` on every faculty page.
+- Students follows the table-filter template: filters over the table, bulk
+  actions in the table's own selection toolbar (the accent-coloured bar of
+  D-28 is gone), the login-slip preview in the frame's end panel from
+  1180px and under the table below it. Import counts are `StatTile`s and
+  errors are `Banner`s instead of red text.
+- KPI rows everywhere are `StatTile`s; the dark "live exam today" card is a
+  plain card with a `ProgressBar`; dashboard alerts are a `List` with a
+  `StatusDot`; hand-built tables are compose-mode `Table`s.
+- Question bank: the editor opens in the frame's end panel (440px) from
+  1200px and in a drawer below; Structure's context bar is Astryx
+  `Breadcrumbs` in the `before` slot.
+- Q7/Q8 checking: model answer and marks in the end panel from 1024px, the
+  question list beside the answer by container query; marks are a
+  horizontal `RadioList` (digit keys and Enter unchanged). Both queue views
+  share one frame with the views as header tabs.
+- Live exams: Create follows the settings template (`FileInput`,
+  `DateTimeInput` instead of native inputs); the control room keeps its
+  realtime logic, with five `StatTile`s and the exam details and integrity
+  feed beside the table at 1440 and under it at 1024. Its clock used
+  `toLocaleTimeString`, which printed "am" on the server and "AM" in the
+  browser and broke hydration — it now uses next-intl's formatter.
+- Fixed in passing: the question editor showed the raw key
+  `questions.fieldAnswerHint` (the `<form>` in the message broke ICU parsing;
+  it is read with `t.raw`).
+- `BackButton` is deleted; `BackLink` is the only back control.
+- Kept custom, on tokens: the concept heat-map and chart shapes (spec §4),
+  the flags screen's three responsive layouts (D-128), wide-table scroll
+  wrappers.
+
 ## D-136 — Phase 2 G5: load and failure testing on the real server
 
 - **Three tools instead of one script.** M9's `tests/load/live-exam.mjs`

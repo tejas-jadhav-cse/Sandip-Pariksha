@@ -12,7 +12,9 @@ import {readWorkerStatus} from '@/lib/worker-health';
  * do and their papers still close.
  *
  * It sits in the faculty layout rather than on one screen so it is on the
- * control room too when M9 builds it — the moment it matters most.
+ * control room too when M9 builds it — the moment it matters most. It runs
+ * the full width above the page frame, as the Banner docs place a page-level
+ * notice (D-137).
  */
 export async function WorkerBanner() {
   const status = await readWorkerStatus();
@@ -23,6 +25,7 @@ export async function WorkerBanner() {
   return (
     <Banner
       status="error"
+      container="section"
       collapsible={false}
       title={t('workerDownTitle')}
       description={t('workerDownBody')}

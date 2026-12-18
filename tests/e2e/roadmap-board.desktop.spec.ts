@@ -33,8 +33,9 @@ test('the board shows a slot for every chapter, filled or not', async ({page}) =
   await expect(where).toContainText('Science');
   await expect(where).toContainText('Information Technology');
 
-  // The complete map and six chapters, each with its own row.
-  const rows = page.getByRole('listitem');
+  // The complete map and six chapters, each with its own row. Scoped to the
+  // board: the "where you are" breadcrumbs are a list too (D-137).
+  const rows = page.getByTestId('roadmap-slots').getByRole('listitem');
   await expect(rows).toHaveCount(7);
   await expect(rows.first()).toContainText('Complete syllabus');
   await expect(rows.nth(1)).toContainText('Chapter 1');
@@ -80,7 +81,10 @@ test('uploading a poster puts it on the board and in front of students', async (
   await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
   await page.goto(`/f/roadmaps?course=${commerce.id}`);
 
-  const row = page.getByRole('listitem').filter({hasText: 'Chapter 1'});
+  const row = page
+    .getByTestId('roadmap-slots')
+    .getByRole('listitem')
+    .filter({hasText: 'Chapter 1'});
   await row.getByRole('button', {name: 'Upload', exact: true}).click();
   await page
     .locator('input[type=file]')

@@ -2,15 +2,14 @@
 
 import {useState, useTransition} from 'react';
 import {useTranslations} from 'next-intl';
+import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Dialog} from '@astryxdesign/core/Dialog';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
-import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {type ActionState, addStudentAction} from '@/app/f/students/actions';
-import styles from './StudentsScreen.module.css';
 import type {FilterOptions} from './types';
 
 /**
@@ -116,9 +115,7 @@ export function AddStudentDialog({
         />
 
         {state.ok === false && state.message ? (
-          <Stack as="span" className={styles.errorText}>
-            <Text color="inherit">{state.message}</Text>
-          </Stack>
+          <Banner status="error" collapsible={false} title={state.message} />
         ) : null}
 
         <HStack gap={2} justify="end">

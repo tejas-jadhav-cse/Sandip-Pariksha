@@ -1,16 +1,24 @@
 'use client';
 
 import {useRef, useState} from 'react';
-import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {Badge} from '@astryxdesign/core/Badge';
+import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
-import {Heading} from '@astryxdesign/core/Heading';
+import {Card} from '@astryxdesign/core/Card';
+import {List, ListItem} from '@astryxdesign/core/List';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
+import {HStack, Stack, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {useTranslations} from 'next-intl';
+import {PageFrame} from '@/components/layout/PageFrame';
 import {ContextBar, type StructureContext} from '@/components/structure/ContextBar';
-import {CourseContent, CourseTabs, type CourseOption} from '@/components/shell/CourseSwitcher';
+import {
+  CourseContent,
+  CourseTabs,
+  hasCourseTabs,
+  type CourseOption,
+} from '@/components/shell/CourseSwitcher';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Network} from 'lucide-react';
 import type {RoadmapBoard, RoadmapRow} from '@/lib/roadmaps/faculty';
@@ -120,21 +128,18 @@ export function RoadmapBoardScreen({board, courses, context}: Props) {
   };
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          {context ? <ContextBar context={context} /> : null}
-          <Heading level={1}>{t('title')}</Heading>
-          <Text color="secondary">{t('seedNote')}</Text>
-        </div>
-
-        <div className={styles.headerActions}>
+    <PageFrame
+      title={t('title')}
+      subtitle={t('seedNote')}
+      before={context ? <ContextBar context={context} /> : undefined}
+      actions={
+        <>
           <input
             ref={bulkInput}
             type="file"
             multiple
             accept=".html,.htm,.zip"
-            className={styles.hiddenInput}
+            hidden
             onChange={(event) => {
               const files = event.target.files;
               if (files && files.length > 0) void uploadMany(files);
@@ -148,35 +153,39 @@ export function RoadmapBoardScreen({board, courses, context}: Props) {
             isDisabled={!board}
             onClick={() => bulkInput.current?.click()}
           />
-        </div>
-      </header>
-
-      <CourseTabs courses={courses} />
-
+        </>
+      }
+      tabs={hasCourseTabs(courses) ? <CourseTabs courses={courses} /> : undefined}
+    >
       <CourseContent>
         {outcome ? (
-          <p
-            className={styles.outcome}
-            data-tone={outcome.tone}
-            role="status"
-            data-testid="roadmap-outcome"
-          >
-            {outcome.text}
-          </p>
+          <Stack role="status" data-testid="roadmap-outcome">
+            <Banner
+              status={outcome.tone}
+              collapsible={false}
+              title={outcome.text}
+              isDismissable
+              onDismiss={() => setOutcome(null)}
+            />
+          </Stack>
         ) : null}
 
-        <ul className={styles.rows}>
-          {(board?.rows ?? []).map((row) => (
-            <RoadmapSlot
-              key={row.chapterId ?? 'complete'}
-              row={row}
-              busy={busy === (row.chapterId ?? 'complete')}
-              onPick={(file) => void upload(row, file)}
-            />
-          ))}
-        </ul>
-
-        {board ? null : (
+        {board ? (
+          <Card padding={2}>
+            <Stack data-testid="roadmap-slots">
+              <List hasDividers>
+                {board.rows.map((row) => (
+                  <RoadmapSlot
+                    key={row.chapterId ?? 'complete'}
+                    row={row}
+                    busy={busy === (row.chapterId ?? 'complete')}
+                    onPick={(file) => void upload(row, file)}
+                  />
+                ))}
+              </List>
+            </Stack>
+          </Card>
+        ) : (
           <EmptyState
             icon={<Network size={32} aria-hidden="true" />}
             title={t('noSubject')}
@@ -184,7 +193,7 @@ export function RoadmapBoardScreen({board, courses, context}: Props) {
           />
         )}
       </CourseContent>
-    </div>
+    </PageFrame>
   );
 }
 
@@ -211,73 +220,85 @@ function RoadmapSlot({
   const input = useRef<HTMLInputElement>(null);
 
   return (
-    <li className={styles.row} data-state={row.state}>
-      <div className={styles.rowMain}>
-        <div className={styles.rowTitle}>
+    <ListItem
+      align="first-line"
+      label={
+        <HStack as="span" gap={2} vAlign="center" wrap="wrap">
           <Text weight="semibold">{row.title}</Text>
           <StateBadge row={row} />
-        </div>
+        </HStack>
+      }
+      description={
+        <VStack as="span" gap={1}>
+          {row.isReadable ? (
+            <Text type="supporting" color="secondary">
+              {t('liveDetail', {
+                concepts: row.concepts,
+                width: row.width,
+                height: row.height,
+                revision: row.revision,
+              })}
+            </Text>
+          ) : null}
 
-        {row.isReadable ? (
-          <Text type="supporting">
-            {t('liveDetail', {
-              concepts: row.concepts,
-              width: row.width,
-              height: row.height,
-              revision: row.revision,
-            })}
-          </Text>
-        ) : null}
+          {row.state === 'FAILED' && row.failReason ? (
+            <Stack as="span" className={styles.problem}>
+              <Text type="supporting" color="inherit">
+                {/* Which failure it was matters: one means nothing is published,
+                    the other that students still have yesterday's. */}
+                {row.isReadable ? t('replacementFailed', {reason: row.failReason}) : row.failReason}
+              </Text>
+            </Stack>
+          ) : null}
 
-        {row.state === 'FAILED' && row.failReason ? (
-          <Text type="supporting" className={styles.problem}>
-            {/* Which failure it was matters: one means nothing is published,
-                the other that students still have yesterday's. */}
-            {row.isReadable ? t('replacementFailed', {reason: row.failReason}) : row.failReason}
-          </Text>
-        ) : null}
+          {row.warnings.map((warning) => (
+            <Text key={warning} type="supporting" color="secondary">
+              {warning}
+            </Text>
+          ))}
 
-        {row.warnings.map((warning) => (
-          <Text key={warning} type="supporting" className={styles.warning}>
-            {warning}
-          </Text>
-        ))}
+          {row.state === 'PROCESSING' ? (
+            <VStack as="span" gap={1}>
+              <ProgressBar value={row.percent ?? 5} max={100} label={row.step ?? t('working')} />
+              <Text type="supporting" color="secondary">
+                {row.step ?? t('working')}
+              </Text>
+            </VStack>
+          ) : null}
+        </VStack>
+      }
+      endContent={
+        <HStack gap={2} vAlign="center">
+          {row.assetId && row.state === 'LIVE' ? (
+            <Button
+              href={`/f/roadmaps/${row.assetId}`}
+              variant="ghost"
+              size="sm"
+              label={t('preview')}
+            />
+          ) : null}
 
-        {row.state === 'PROCESSING' ? (
-          <div className={styles.progress}>
-            <ProgressBar value={row.percent ?? 5} max={100} label={row.step ?? t('working')} />
-            <Text type="supporting">{row.step ?? t('working')}</Text>
-          </div>
-        ) : null}
-      </div>
-
-      <div className={styles.rowActions}>
-        {row.assetId && row.state === 'LIVE' ? (
-          <Link href={`/f/roadmaps/${row.assetId}`} className={styles.preview}>
-            {t('preview')}
-          </Link>
-        ) : null}
-
-        <input
-          ref={input}
-          type="file"
-          accept=".html,.htm,.zip"
-          className={styles.hiddenInput}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) onPick(file);
-            event.target.value = '';
-          }}
-        />
-        <Button
-          variant="secondary"
-          size="sm"
-          label={row.state === 'EMPTY' ? t('upload') : t('replace')}
-          isLoading={busy}
-          onClick={() => input.current?.click()}
-        />
-      </div>
-    </li>
+          <input
+            ref={input}
+            type="file"
+            accept=".html,.htm,.zip"
+            hidden
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) onPick(file);
+              event.target.value = '';
+            }}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            label={row.state === 'EMPTY' ? t('upload') : t('replace')}
+            isLoading={busy}
+            onClick={() => input.current?.click()}
+          />
+        </HStack>
+      }
+    />
   );
 }
 

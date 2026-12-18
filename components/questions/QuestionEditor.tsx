@@ -4,10 +4,10 @@ import {useEffect, useMemo, useState, useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Button} from '@astryxdesign/core/Button';
-import {Card} from '@astryxdesign/core/Card';
+import {Banner} from '@astryxdesign/core/Banner';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Selector} from '@astryxdesign/core/Selector';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {HStack, Stack, StackItem} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
@@ -19,7 +19,6 @@ import {
 import {OPTION_LETTERS, QUESTION_TYPES} from '@/lib/questions/definition';
 import {ConceptTools} from './ConceptTools';
 import {QuestionPreview} from './QuestionPreview';
-import styles from './QuestionsScreen.module.css';
 import type {
   DifficultyCode,
   FilterOptions,
@@ -201,216 +200,211 @@ export function QuestionEditor({
   const isManual = form.type === 'SHORT' || form.type === 'CODE';
 
   return (
-    <Card padding={5}>
-      <Stack gap={4}>
-        <HStack justify="between" vAlign="center" gap={2}>
-          <Heading level={3}>{form.id ? t('editTitle') : t('newTitle')}</Heading>
-          <Button variant="ghost" size="sm" label={tCommon('close')} onClick={onClose} />
-        </HStack>
+    <Stack gap={4}>
+      <HStack hAlign="between" vAlign="center" gap={2}>
+        <Heading level={2}>{form.id ? t('editTitle') : t('newTitle')}</Heading>
+        <Button variant="ghost" size="sm" label={tCommon('close')} onClick={onClose} />
+      </HStack>
 
-        <QuestionPreview
-          question={{
-            type: form.type,
-            body: form.body,
-            options: optionLines,
-            distractors: splitLines(form.distractors),
-            answerKey: form.answerKey,
-            modelAnswer: form.modelAnswer,
-            marks: detail?.marks ?? null,
-            codeLanguage: form.codeLanguage,
-          }}
+      <QuestionPreview
+        question={{
+          type: form.type,
+          body: form.body,
+          options: optionLines,
+          distractors: splitLines(form.distractors),
+          answerKey: form.answerKey,
+          modelAnswer: form.modelAnswer,
+          marks: detail?.marks ?? null,
+          codeLanguage: form.codeLanguage,
+        }}
+      />
+
+      <Selector
+        label={t('fieldType')}
+        value={form.type}
+        onChange={(value) => set('type', (value as QuestionTypeCode) ?? 'FIB')}
+        isDisabled={Boolean(form.id)}
+        labelTooltip={form.id ? t('typeLocked') : undefined}
+        options={QUESTION_TYPES.map((type) => ({value: type, label: t(`type.${type}`)}))}
+        width="100%"
+      />
+
+      <Selector
+        label={t('fieldConcept')}
+        value={form.conceptId}
+        onChange={(value) => set('conceptId', value ?? '')}
+        options={options.concepts.map((concept) => ({
+          value: concept.id,
+          label: `${concept.code} · ${concept.label}`,
+        }))}
+        width="100%"
+      />
+      {form.conceptId ? (
+        <ConceptTools
+          conceptId={form.conceptId}
+          options={options}
+          onMerged={(intoId) => set('conceptId', intoId)}
         />
+      ) : null}
 
-        <Selector
-          label={t('fieldType')}
-          value={form.type}
-          onChange={(value) => set('type', (value as QuestionTypeCode) ?? 'FIB')}
-          isDisabled={Boolean(form.id)}
-          labelTooltip={form.id ? t('typeLocked') : undefined}
-          options={QUESTION_TYPES.map((type) => ({value: type, label: t(`type.${type}`)}))}
-          width="100%"
-        />
+      <TextArea
+        label={
+          form.type === 'MATCH'
+            ? t('fieldLeftItem')
+            : form.type === 'CODE'
+              ? t('fieldTask')
+              : t('fieldBody')
+        }
+        description={form.type === 'FIB' ? t('fieldBodyBlankHint') : undefined}
+        value={form.body}
+        onChange={(value) => set('body', value)}
+        rows={3}
+        width="100%"
+      />
 
-        <Selector
-          label={t('fieldConcept')}
-          value={form.conceptId}
-          onChange={(value) => set('conceptId', value ?? '')}
-          options={options.concepts.map((concept) => ({
-            value: concept.id,
-            label: `${concept.code} · ${concept.label}`,
-          }))}
-          width="100%"
-        />
-        {form.conceptId ? (
-          <ConceptTools
-            conceptId={form.conceptId}
-            options={options}
-            onMerged={(intoId) => set('conceptId', intoId)}
-          />
-        ) : null}
-
+      {isMcq ? (
         <TextArea
-          label={
-            form.type === 'MATCH'
-              ? t('fieldLeftItem')
-              : form.type === 'CODE'
-                ? t('fieldTask')
-                : t('fieldBody')
-          }
-          description={form.type === 'FIB' ? t('fieldBodyBlankHint') : undefined}
-          value={form.body}
-          onChange={(value) => set('body', value)}
-          rows={3}
+          label={t('fieldOptions')}
+          description={t('fieldOptionsHint', {
+            least: form.type === 'MCQ1' ? 4 : form.type === 'MCQ2' ? 5 : 6,
+          })}
+          value={form.options}
+          onChange={(value) => set('options', value)}
+          rows={5}
           width="100%"
         />
+      ) : null}
 
-        {isMcq ? (
-          <TextArea
-            label={t('fieldOptions')}
-            description={t('fieldOptionsHint', {
-              least: form.type === 'MCQ1' ? 4 : form.type === 'MCQ2' ? 5 : 6,
-            })}
-            value={form.options}
-            onChange={(value) => set('options', value)}
-            rows={5}
-            width="100%"
-          />
-        ) : null}
+      <AnswerField form={form} optionLines={optionLines} set={set} />
 
-        <AnswerField form={form} optionLines={optionLines} set={set} />
-
-        {form.type === 'FIB' ? (
-          <TextArea
-            label={t('fieldAcceptedAnswers')}
-            description={t('fieldAcceptedAnswersHint')}
-            value={form.acceptedAnswers}
-            onChange={(value) => set('acceptedAnswers', value)}
-            rows={2}
-            width="100%"
-          />
-        ) : null}
-
-        {form.type === 'MATCH' ? (
-          <TextArea
-            label={t('fieldDistractors')}
-            description={t('fieldDistractorsHint')}
-            value={form.distractors}
-            onChange={(value) => set('distractors', value)}
-            rows={2}
-            width="100%"
-          />
-        ) : null}
-
-        {form.type === 'CODE' ? (
-          <Selector
-            label={t('fieldLanguage')}
-            value={form.codeLanguage}
-            onChange={(value) => set('codeLanguage', value ?? 'HTML')}
-            options={[
-              {value: 'HTML', label: t('languageHtml')},
-              {value: 'JS', label: t('languageJs')},
-            ]}
-            width="100%"
-          />
-        ) : null}
-
-        {isManual ? (
-          <>
-            <TextArea
-              label={form.type === 'CODE' ? t('fieldModelSolution') : t('fieldModelAnswer')}
-              value={form.modelAnswer}
-              onChange={(value) => set('modelAnswer', value)}
-              rows={4}
-              hasSpellCheck={form.type !== 'CODE'}
-              width="100%"
-            />
-            <TextArea
-              label={t('fieldMarkingPoints')}
-              description={t('fieldMarkingPointsHint')}
-              value={form.markingPoints}
-              onChange={(value) => set('markingPoints', value)}
-              rows={3}
-              width="100%"
-            />
-          </>
-        ) : null}
-
-        <HStack gap={2} wrap="wrap">
-          <Selector
-            label={t('fieldDifficulty')}
-            value={form.difficulty}
-            onChange={(value) => set('difficulty', (value as DifficultyCode) ?? 'MEDIUM')}
-            options={(['EASY', 'MEDIUM', 'HARD'] as const).map((value) => ({
-              value,
-              label: t(`difficulty.${value}`),
-            }))}
-          />
-          <Selector
-            label={t('fieldSource')}
-            value={form.source}
-            onChange={(value) => set('source', (value as SourceCode) ?? 'FACULTY')}
-            options={(['FACULTY', 'PYQ', 'MODEL_PAPER', 'TEXTBOOK'] as const).map((value) => ({
-              value,
-              label: t(`source.${value}`),
-            }))}
-          />
-        </HStack>
-
-        {form.source === 'PYQ' ? (
-          <TextInput
-            label={t('fieldPyqYear')}
-            placeholder={t('fieldPyqYearHint')}
-            value={form.pyqYear}
-            onChange={(value) => set('pyqYear', value)}
-            width="100%"
-          />
-        ) : null}
-
+      {form.type === 'FIB' ? (
         <TextArea
-          label={t('fieldExplanation')}
-          description={t('fieldExplanationHint')}
-          value={form.explanation}
-          onChange={(value) => set('explanation', value)}
+          label={t('fieldAcceptedAnswers')}
+          description={t('fieldAcceptedAnswersHint')}
+          value={form.acceptedAnswers}
+          onChange={(value) => set('acceptedAnswers', value)}
           rows={2}
           width="100%"
         />
+      ) : null}
 
-        {state.ok === false && state.message ? (
-          <Stack as="span" className={styles.errorText}>
-            <Text color="inherit">{state.message}</Text>
-          </Stack>
+      {form.type === 'MATCH' ? (
+        <TextArea
+          label={t('fieldDistractors')}
+          description={t('fieldDistractorsHint')}
+          value={form.distractors}
+          onChange={(value) => set('distractors', value)}
+          rows={2}
+          width="100%"
+        />
+      ) : null}
+
+      {form.type === 'CODE' ? (
+        <Selector
+          label={t('fieldLanguage')}
+          value={form.codeLanguage}
+          onChange={(value) => set('codeLanguage', value ?? 'HTML')}
+          options={[
+            {value: 'HTML', label: t('languageHtml')},
+            {value: 'JS', label: t('languageJs')},
+          ]}
+          width="100%"
+        />
+      ) : null}
+
+      {isManual ? (
+        <>
+          <TextArea
+            label={form.type === 'CODE' ? t('fieldModelSolution') : t('fieldModelAnswer')}
+            value={form.modelAnswer}
+            onChange={(value) => set('modelAnswer', value)}
+            rows={4}
+            hasSpellCheck={form.type !== 'CODE'}
+            width="100%"
+          />
+          <TextArea
+            label={t('fieldMarkingPoints')}
+            description={t('fieldMarkingPointsHint')}
+            value={form.markingPoints}
+            onChange={(value) => set('markingPoints', value)}
+            rows={3}
+            width="100%"
+          />
+        </>
+      ) : null}
+
+      <HStack gap={2} wrap="wrap">
+        <Selector
+          label={t('fieldDifficulty')}
+          value={form.difficulty}
+          onChange={(value) => set('difficulty', (value as DifficultyCode) ?? 'MEDIUM')}
+          options={(['EASY', 'MEDIUM', 'HARD'] as const).map((value) => ({
+            value,
+            label: t(`difficulty.${value}`),
+          }))}
+        />
+        <Selector
+          label={t('fieldSource')}
+          value={form.source}
+          onChange={(value) => set('source', (value as SourceCode) ?? 'FACULTY')}
+          options={(['FACULTY', 'PYQ', 'MODEL_PAPER', 'TEXTBOOK'] as const).map((value) => ({
+            value,
+            label: t(`source.${value}`),
+          }))}
+        />
+      </HStack>
+
+      {form.source === 'PYQ' ? (
+        <TextInput
+          label={t('fieldPyqYear')}
+          placeholder={t('fieldPyqYearHint')}
+          value={form.pyqYear}
+          onChange={(value) => set('pyqYear', value)}
+          width="100%"
+        />
+      ) : null}
+
+      <TextArea
+        label={t('fieldExplanation')}
+        description={t('fieldExplanationHint')}
+        value={form.explanation}
+        onChange={(value) => set('explanation', value)}
+        rows={2}
+        width="100%"
+      />
+
+      {state.ok === false && state.message ? (
+        <Banner status="error" collapsible={false} title={state.message} />
+      ) : null}
+
+      <HStack gap={2} vAlign="center" wrap="wrap">
+        {form.id ? (
+          <Button
+            variant="ghost"
+            label={t('deleteQuestion')}
+            isDisabled={pending || detail?.status === 'PUBLISHED'}
+            tooltip={detail?.status === 'PUBLISHED' ? t('deleteNeedsUnpublish') : undefined}
+            onClick={remove}
+          />
         ) : null}
-
-        <HStack gap={2} justify="between" wrap="wrap">
-          {form.id ? (
-            <Button
-              variant="ghost"
-              label={t('deleteQuestion')}
-              isDisabled={pending || detail?.status === 'PUBLISHED'}
-              tooltip={detail?.status === 'PUBLISHED' ? t('deleteNeedsUnpublish') : undefined}
-              onClick={remove}
-            />
-          ) : (
-            <span />
-          )}
-          <HStack gap={2}>
-            <Button variant="secondary" label={tCommon('cancel')} onClick={onClose} />
-            <Button
-              variant="primary"
-              label={pending ? tCommon('submitting') : t('saveQuestion')}
-              isDisabled={pending || form.conceptId === '' || form.body.trim() === ''}
-              onClick={save}
-            />
-          </HStack>
+        <StackItem size="fill" />
+        <HStack gap={2}>
+          <Button variant="secondary" label={tCommon('cancel')} onClick={onClose} />
+          <Button
+            variant="primary"
+            label={pending ? tCommon('submitting') : t('saveQuestion')}
+            isDisabled={pending || form.conceptId === '' || form.body.trim() === ''}
+            onClick={save}
+          />
         </HStack>
+      </HStack>
 
-        {form.id && detail?.status === 'PUBLISHED' ? (
-          <Text color="secondary" type="supporting">
-            {t('editSendsBackForReview')}
-          </Text>
-        ) : null}
-      </Stack>
-    </Card>
+      {form.id && detail?.status === 'PUBLISHED' ? (
+        <Text color="secondary" type="supporting">
+          {t('editSendsBackForReview')}
+        </Text>
+      ) : null}
+    </Stack>
   );
 }
 
@@ -465,7 +459,9 @@ function AnswerField({
       return (
         <TextInput
           label={form.type === 'MATCH' ? t('fieldRightItem') : t('fieldAnswer')}
-          description={form.type === 'FIB' ? t('fieldAnswerHint') : undefined}
+          // Raw: the hint quotes a tag (<form>), which the message formatter
+          // would otherwise read as rich-text markup and fail on.
+          description={form.type === 'FIB' ? (t.raw('fieldAnswerHint') as string) : undefined}
           value={form.answerKey}
           onChange={(value) => set('answerKey', value)}
           width="100%"

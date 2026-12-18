@@ -6,7 +6,7 @@ import {useTranslations} from 'next-intl';
 import {AppShell} from '@astryxdesign/core/AppShell';
 import {Link as AstryxLink} from '@astryxdesign/core/Link';
 import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesign/core/SideNav';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {HStack, Stack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {LanguageSwitcher} from '@/components/LanguageSwitcher';
 import {SearchPalette} from '@/components/search/SearchPalette';
@@ -29,12 +29,19 @@ export function RoleShell({
   role,
   user,
   appName,
+  banner,
   children,
 }: {
   role: NavRole;
   user?: {name: string; loginId: string};
   /** From lib/branding.ts, resolved by the layout (Phase 2 §G1.3). */
   appName: string;
+  /**
+   * A page-wide notice above every page of the area (the faculty area's
+   * worker banner). It sits outside the page frame so the frame keeps its
+   * own header and scrolling.
+   */
+  banner?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -46,9 +53,9 @@ export function RoleShell({
 
   return (
     <AppShell
-      // Student pages are PageFrame layouts that own their padding (D-137);
-      // faculty and admin pages move onto it in later phases.
-      contentPadding={role === 'student' ? 0 : 5}
+      // Student and faculty pages are PageFrame layouts that own their padding
+      // (D-137); the super-admin pages move onto it in a later phase.
+      contentPadding={role === 'superAdmin' ? 5 : 0}
       sideNav={
         <SideNav
           header={
@@ -110,8 +117,18 @@ export function RoleShell({
           <MobileTabs />
           <SearchPalette />
         </>
+      ) : role === 'faculty' ? (
+        <VStack className={styles.column}>
+          {banner}
+          <StackItem size="fill" className={styles.page}>
+            {children}
+          </StackItem>
+        </VStack>
       ) : (
-        children
+        <>
+          {banner}
+          {children}
+        </>
       )}
     </AppShell>
   );

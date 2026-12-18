@@ -1,12 +1,13 @@
 'use client';
 
 import {useEffect, useState, useTransition} from 'react';
-import Link from 'next/link';
 import {useTranslations} from 'next-intl';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Dialog} from '@astryxdesign/core/Dialog';
 import {Heading} from '@astryxdesign/core/Heading';
+import {Link} from '@astryxdesign/core/Link';
+import {List, ListItem} from '@astryxdesign/core/List';
 import {Skeleton} from '@astryxdesign/core/Skeleton';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
@@ -19,7 +20,6 @@ import {
   structureDeleteImpact,
 } from '@/app/f/structure/actions';
 import type {DeleteCounts, DeleteImpact, DeleteLevel} from '@/lib/structure/delete';
-import styles from './StructureScreen.module.css';
 
 /**
  * "Delete 12th Science?" (D-124).
@@ -137,13 +137,13 @@ export function DeleteDialog({
             {counts.length > 0 ? (
               <Stack gap={1}>
                 <Text weight="semibold">{t('deleteAlso')}</Text>
-                <ul className={styles.impactList} data-testid="delete-impact">
-                  {counts.map((count) => (
-                    <li key={count.key}>
-                      <Text>{count.text}</Text>
-                    </li>
-                  ))}
-                </ul>
+                <Stack data-testid="delete-impact">
+                  <List listStyle="disc" density="compact" edge="flush">
+                    {counts.map((count) => (
+                      <ListItem key={count.key} label={count.text} />
+                    ))}
+                  </List>
+                </Stack>
               </Stack>
             ) : (
               <Text color="secondary">{t('deleteNothingElse')}</Text>
@@ -232,9 +232,7 @@ function Blockers({impact}: {impact: DeleteImpact}) {
         {lines.map((line) => (
           <Stack key={line.key} gap={0}>
             <Text>{line.text}</Text>
-            <Link href={line.href} className={styles.blockLink}>
-              {line.link}
-            </Link>
+            <Link href={line.href}>{line.link}</Link>
           </Stack>
         ))}
       </Stack>

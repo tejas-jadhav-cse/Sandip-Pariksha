@@ -1,22 +1,22 @@
 'use client';
 
-import Link from 'next/link';
 import {useRouter, useSearchParams} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
-import {Heading} from '@astryxdesign/core/Heading';
+import {List, ListItem} from '@astryxdesign/core/List';
 import {Selector} from '@astryxdesign/core/Selector';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {HStack, VStack} from '@astryxdesign/core/Stack';
+import {Tab, TabList} from '@astryxdesign/core/TabList';
 import {Text} from '@astryxdesign/core/Text';
 import {ClipboardCheck} from 'lucide-react';
-import styles from './Checking.module.css';
 import type {FilterOptionsView, QuestionRowView} from './types';
 
 /**
- * The checking queue, grouped by bank question (D-61).
+ * The checking queue, grouped by bank question (D-61), on the Astryx
+ * table-filter template (D-137): the filters, then one row per question.
  *
  * The default view, because it is the one that makes a mark scheme
  * consistent: the same question, every answer to it, with the model answer
@@ -48,10 +48,8 @@ export function QuestionQueue({
     router.replace(`/f/checking?${next.toString()}`);
   };
 
-  const pending = rows.reduce((sum, row) => sum + row.pending, 0);
-
   return (
-    <Stack gap={4}>
+    <VStack gap={4}>
       <HStack gap={2} wrap="wrap" vAlign="end">
         <Selector
           label={t('filterStream')}
@@ -100,76 +98,54 @@ export function QuestionQueue({
           description={t('emptyBody')}
         />
       ) : (
-        <Stack gap={3}>
-          <Text color="secondary">
-            {pending > 0 ? t('queueSubtitle', {count: pending}) : t('queueClear')}
-          </Text>
-
-          {/* One list, a row per question — not a card each (D-120). */}
-          <Card padding={0}>
+        // One list, a row per question — not a card each (D-120).
+        <Card padding={2}>
+          <List hasDividers>
             {rows.map((row) => (
-              <div key={row.questionId} className={styles.queueRow}>
-                <HStack gap={4} vAlign="center" hAlign="between" wrap="wrap">
-                  <Stack gap={1} className={styles.questionCell}>
-                    <HStack gap={2} vAlign="center" wrap="wrap">
-                      <Badge variant="neutral" label={row.section} />
-                      <Text type="supporting" color="secondary">
-                        {t('questionMeta', {
-                          chapter: row.chapterName,
-                          marks: row.marks,
-                          papers: row.papers,
-                        })}
-                      </Text>
-                    </HStack>
-                    <Text weight="semibold">{row.preview}</Text>
-                  </Stack>
-
+              <ListItem
+                key={row.questionId}
+                align="first-line"
+                startContent={<Badge variant="neutral" label={row.section} />}
+                label={<Text weight="semibold">{row.preview}</Text>}
+                description={t('questionMeta', {
+                  chapter: row.chapterName,
+                  marks: row.marks,
+                  papers: row.papers,
+                })}
+                endContent={
                   <HStack gap={3} vAlign="center">
                     <Text type="supporting" color={row.pending === 0 ? 'secondary' : 'primary'}>
                       {row.pending === 0 ? t('allChecked') : t('answersLeft', {count: row.pending})}
                     </Text>
                     <Button
-                      as={Link}
                       href={`/f/checking/q/${row.questionId}${row.pending === 0 ? '?review=1' : ''}`}
                       variant="secondary"
                       size="sm"
                       label={row.pending > 0 ? t('check') : t('review')}
                     />
                   </HStack>
-                </HStack>
-              </div>
+                }
+              />
             ))}
-          </Card>
-        </Stack>
+          </List>
+        </Card>
       )}
-    </Stack>
+    </VStack>
   );
 }
 
+/**
+ * The two groupings, as the frame's header tabs. They are links — each view
+ * is its own URL — so the strip keeps the navigation pattern, not the
+ * tab-panel one.
+ */
 export function QueueTabs({view}: {view: 'question' | 'paper'}) {
   const t = useTranslations('checking');
 
   return (
-    <HStack gap={2} wrap="wrap">
-      <Button
-        as={Link}
-        href="/f/checking"
-        variant={view === 'question' ? 'primary' : 'secondary'}
-        size="sm"
-        label={t('byQuestion')}
-      />
-      <Button
-        as={Link}
-        href="/f/checking?view=paper"
-        variant={view === 'paper' ? 'primary' : 'secondary'}
-        size="sm"
-        label={t('byPaper')}
-      />
-    </HStack>
+    <TabList value={view} onChange={() => undefined} overflow="auto">
+      <Tab value="question" href="/f/checking" label={t('byQuestion')} />
+      <Tab value="paper" href="/f/checking?view=paper" label={t('byPaper')} />
+    </TabList>
   );
-}
-
-export function QueueHeading() {
-  const t = useTranslations('checking');
-  return <Heading level={1}>{t('queueTitle')}</Heading>;
 }

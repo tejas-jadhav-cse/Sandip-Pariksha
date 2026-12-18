@@ -10,8 +10,7 @@
 
 .grid2,
 .grid3,
-.grid4,
-.grid5 {
+.grid4 {
   display: grid;
   gap: var(--spacing-4);
   /* Cards in a row share one height, so a row of tiles reads as a row
@@ -34,19 +33,10 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-.grid5 {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--spacing-3);
-}
-
 /* Two cards wide inside a three-column grid (the live-exam card, the
  * heat-map, the tests table). */
-.wide {
-  grid-column: span 2;
-}
 
 @media (max-width: 1100px) {
-  .grid5,
   .grid4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -59,65 +49,9 @@
 @media (max-width: 760px) {
   .grid2,
   .grid3,
-  .grid4,
-  .grid5 {
+  .grid4 {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--spacing-3);
-  }
-
-  .wide {
-    grid-column: auto;
-  }
-}
-
-/* --- The dark hero card (live exam today) -------------------------------- */
-
-.hero {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  border-radius: var(--radius-container);
-  padding: var(--spacing-6);
-}
-
-/* The design's muted line on the dark card. --color-text-secondary is tuned
- * for the light surface and disappears here. */
-.heroMuted {
-  /* Mixed from the card's own pair, so it stays readable whichever way the
-   * accent flips: on the light theme's near-black card and on the light card
-   * the same tokens give in dark mode (D-120). */
-  color: color-mix(in srgb, var(--color-on-accent) 78%, var(--color-accent));
-}
-
-/*
- * A primary button on the dark card.
- *
- * Astryx has no white-on-dark variant, and a secondary button here is a
- * near-black fill on near-black and vanishes. Rather than reach past the
- * component with a class, the two tokens it draws itself from are swapped
- * for this subtree, so Astryx's own primary styles come out white with dark
- * text — which is exactly what the design asks for.
- */
-.heroTrack {
-  height: 8px;
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--color-on-accent) 28%, var(--color-accent));
-  overflow: hidden;
-}
-
-.heroFill {
-  height: 8px;
-  border-radius: var(--radius-full);
-  background: var(--color-success);
-}
-
-.onDark {
-  --color-accent: var(--color-background-card);
-  --color-on-accent: var(--color-text-primary);
-}
-
-@media (max-width: 760px) {
-  .hero {
-    padding: var(--spacing-4);
   }
 }
 
@@ -131,35 +65,10 @@
   text-transform: uppercase;
 }
 
-.kpiValue {
-  font-size: var(--font-size-3xl);
-  line-height: 36px;
-  font-weight: var(--font-weight-semibold);
-}
-
 .kpiValueSm {
   font-size: var(--font-size-2xl);
   line-height: 32px;
   font-weight: var(--font-weight-semibold);
-}
-
-.kpiUnit {
-  font-size: var(--font-size-base);
-  line-height: 20px;
-  color: var(--color-text-secondary);
-  font-weight: var(--font-weight-regular);
-}
-
-.good {
-  color: var(--color-text-success);
-}
-
-.warn {
-  color: var(--color-text-warning);
-}
-
-.bad {
-  color: var(--color-text-error);
 }
 
 /* --- Bars ---------------------------------------------------------------- */
@@ -303,22 +212,6 @@
   flex: none;
 }
 
-.heatLegend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-3);
-  align-items: center;
-}
-
-.heatKey {
-  display: inline-flex;
-  gap: var(--spacing-1);
-  align-items: center;
-  font-size: var(--font-size-sm);
-  line-height: 20px;
-  color: var(--color-text-secondary);
-}
-
 .heatSwatch {
   width: 12px;
   height: 12px;
@@ -388,28 +281,6 @@
   white-space: nowrap;
 }
 
-/* --- Segmented progress (the test-series card) --------------------------- */
-
-.segments {
-  display: flex;
-  gap: var(--spacing-1);
-}
-
-.segment {
-  flex: 1;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--color-background-gray);
-}
-
-.segmentDone {
-  background: var(--color-success);
-}
-
-.segmentNow {
-  background: var(--color-accent);
-}
-
 /* --- Small lists --------------------------------------------------------- */
 
 .listRow {
@@ -428,19 +299,7 @@
   display: inline-block;
 }
 
-.note {
-  padding: var(--spacing-3);
-  border-radius: var(--radius-element);
-  background: var(--color-background-body);
-}
-
-/* --- Phone --------------------------------------------------------------- */
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
+/* --- Date fields (audit log) --------------------------------------------- */
 
 /* Astryx's TextInput has no date type, so the two audit-log date fields are
  * native inputs styled to match its controls. */
@@ -460,170 +319,4 @@
   .dateInput {
     min-height: 44px;
   }
-}
-
-/* --- Home greeting (v2 §1.1) ---------------------------------------------
- * No card and no border: generous space above and below is what sets it
- * apart. On a phone it steps down to display-3, which fits a typical first
- * name on one line at 390px and wraps cleanly for a long one. */
-
-.greeting {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-2);
-  padding-block: var(--spacing-6) var(--spacing-4);
-}
-
-.greetingTitle {
-  overflow-wrap: anywhere;
-}
-
-.streak {
-  color: var(--color-text-primary);
-}
-
-@media (max-width: 767px) {
-  .greeting {
-    padding-block: var(--spacing-4) var(--spacing-2);
-  }
-
-  .greetingTitle {
-    font-size: var(--text-display-3-size, var(--font-size-3xl));
-    line-height: var(--text-display-3-leading, 1.25);
-  }
-}
-
-/* --- Result rows (search) -----------------------------------------------
- * One row per hit inside a single card: the text on the left, its action on
- * the right, a hairline between rows (D-120). */
-
-.resultRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-4);
-  padding: var(--spacing-3) var(--spacing-4);
-}
-
-.resultRow + .resultRow {
-  border-top: 1px solid var(--color-border);
-}
-
-.resultRow > :last-child {
-  flex: none;
-}
-
-@media (max-width: 767px) {
-  .resultRow {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--spacing-2);
-  }
-}
-
-/* --- Batch analytics (D-131): minimal, neutral ----------------------------- */
-
-.batchHero {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--spacing-6);
-  flex-wrap: wrap;
-}
-
-.batchHeroTitle {
-  font-size: var(--font-size-2xl);
-  line-height: 32px;
-  font-weight: var(--font-weight-semibold);
-}
-
-.heroRing {
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-
-.heroRingValue {
-  position: absolute;
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-semibold);
-}
-
-.tintTile {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-3);
-  padding: var(--spacing-4);
-  border-radius: var(--radius-container);
-  border: 1px solid var(--color-border);
-  background: var(--color-background-card);
-}
-
-.tintIcon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-element);
-  background: var(--color-neutral);
-  color: var(--color-text-secondary);
-  flex: none;
-}
-
-.cardBand {
-  padding: var(--spacing-4) var(--spacing-4) 0;
-}
-
-.rankRow {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-3);
-  padding: var(--spacing-2) 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.rankRow:last-child {
-  border-bottom: none;
-}
-
-.rankNo {
-  width: 20px;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-  flex: none;
-}
-
-.rankName {
-  flex: 1;
-  min-width: 0;
-  color: var(--color-text-primary);
-  text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rankName:hover {
-  text-decoration: underline;
-}
-
-.avgCell {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-1);
-  min-width: 140px;
-}
-
-.avgTrack {
-  height: 4px;
-  border-radius: var(--radius-full);
-  background: var(--color-background-gray);
-  overflow: hidden;
-}
-
-.avgFill {
-  display: block;
-  height: 100%;
-  border-radius: var(--radius-full);
-  background: var(--color-accent);
 }

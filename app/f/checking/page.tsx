@@ -1,9 +1,10 @@
-import {Stack} from '@astryxdesign/core/Stack';
+import {getTranslations} from 'next-intl/server';
 import {requireAction} from '@/lib/auth/current-user';
 import {filterOptions, questionQueue, type QuestionFilters} from '@/lib/checking/by-question';
 import {checkingQueue, questionsToCheck, type QueueQuestion} from '@/lib/checking/service';
 import {QueueScreen} from '@/components/checking/QueueScreen';
-import {QuestionQueue, QueueHeading, QueueTabs} from '@/components/checking/QuestionQueue';
+import {QuestionQueue, QueueTabs} from '@/components/checking/QuestionQueue';
+import {PageFrame} from '@/components/layout/PageFrame';
 import type {PaperKind} from '@prisma/client';
 
 /**
@@ -30,8 +31,21 @@ export default async function CheckingQueuePage({
   }>;
 }) {
   await requireAction('checking.manage');
+  const t = await getTranslations('checking');
   const query = await searchParams;
   const view = query.view === 'paper' ? 'paper' : 'question';
+
+  // One frame for both views (D-137): the title, how much is waiting, and the
+  // two groupings as the header's tabs.
+  const frame = (pending: number, children: React.ReactNode) => (
+    <PageFrame
+      title={t('queueTitle')}
+      subtitle={pending > 0 ? t('queueSubtitle', {count: pending}) : t('queueClear')}
+      tabs={<QueueTabs view={view} />}
+    >
+      {children}
+    </PageFrame>
+  );
 
   if (view === 'paper') {
     const papers = await checkingQueue();
@@ -42,33 +56,27 @@ export default async function CheckingQueuePage({
       );
     }
 
-    return (
-      <Stack gap={4}>
-        <QueueHeading />
-        <QueueTabs view="paper" />
-        <QueueScreen papers={papers} questionsByPaper={questionsByPaper} />
-      </Stack>
+    return frame(
+      papers.reduce((sum, paper) => sum + paper.pending, 0),
+      <QueueScreen papers={papers} questionsByPaper={questionsByPaper} />,
     );
   }
 
   const filters = toFilters(query);
   const [rows, options] = await Promise.all([questionQueue(filters), filterOptions()]);
 
-  return (
-    <Stack gap={4}>
-      <QueueHeading />
-      <QueueTabs view="question" />
-      <QuestionQueue
-        rows={rows}
-        options={options}
-        filters={{
-          streamId: query.stream,
-          batchId: query.batch,
-          kind: query.kind,
-          since: query.since,
-        }}
-      />
-    </Stack>
+  return frame(
+    rows.reduce((sum, row) => sum + row.pending, 0),
+    <QuestionQueue
+      rows={rows}
+      options={options}
+      filters={{
+        streamId: query.stream,
+        batchId: query.batch,
+        kind: query.kind,
+        since: query.since,
+      }}
+    />,
   );
 }
 

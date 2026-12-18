@@ -3,12 +3,13 @@ import {notFound} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Heading} from '@astryxdesign/core/Heading';
+import {Layout, LayoutContent} from '@astryxdesign/core/Layout';
+import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {requireAction} from '@/lib/auth/current-user';
-import {BackButton} from '@/components/shell/BackButton';
+import {BackLink} from '@/components/layout/BackLink';
 import {prisma} from '@/lib/prisma';
 import {RoadmapViewer} from '@/components/roadmaps/RoadmapViewer';
 import {roadmapForFaculty} from '@/lib/roadmaps/viewer';
-import styles from './page.module.css';
 
 /**
  * A teacher looking at a roadmap before the class does (M10A §7).
@@ -55,17 +56,29 @@ export default async function RoadmapPreview({params}: {params: Promise<{assetId
     : null;
   const backHref = subject ? `/f/roadmaps?course=${subject.courseId}` : '/f/roadmaps';
 
+  /*
+   * As the student's viewer page (D-137): an Astryx Layout with no pinned
+   * header, so the back link and title scroll with the page and the poster
+   * gets the window. The badge is the one difference a teacher sees.
+   */
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <BackButton href={backHref} label={back('allRoadmaps')} isCompact />
-        <div className={styles.headline}>
-          <Heading level={1}>{roadmap.title}</Heading>
-          <Badge label={t('previewBadge')} variant="info" />
-        </div>
-      </header>
+    <Layout
+      height="fill"
+      content={
+        <LayoutContent padding={3}>
+          <VStack gap={3}>
+            <VStack gap={2}>
+              <BackLink href={backHref} label={back('allRoadmaps')} />
+              <HStack gap={3} vAlign="center" wrap="wrap">
+                <Heading level={1}>{roadmap.title}</Heading>
+                <Badge label={t('previewBadge')} variant="info" />
+              </HStack>
+            </VStack>
 
-      <RoadmapViewer roadmap={roadmap} />
-    </div>
+            <RoadmapViewer roadmap={roadmap} />
+          </VStack>
+        </LayoutContent>
+      }
+    />
   );
 }

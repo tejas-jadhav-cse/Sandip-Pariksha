@@ -1,16 +1,18 @@
 'use client';
 
 import {useMemo, useState, useTransition} from 'react';
-import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
+import {Banner} from '@astryxdesign/core/Banner';
 import {Card} from '@astryxdesign/core/Card';
 import {Dialog} from '@astryxdesign/core/Dialog';
 import {Heading} from '@astryxdesign/core/Heading';
+import {LayoutPanel} from '@astryxdesign/core/Layout';
+import {Link as AstryxLink} from '@astryxdesign/core/Link';
 import {Selector} from '@astryxdesign/core/Selector';
-import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {HStack, Stack, VStack} from '@astryxdesign/core/Stack';
 import {
   Table,
   TableSelectionToolbar,
@@ -20,6 +22,7 @@ import {
 } from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import {useMediaQuery} from '@astryxdesign/core/hooks';
 import {
   type ActionState,
   moveToBatchAction,
@@ -32,11 +35,20 @@ import {AddStudentDialog} from './AddStudentDialog';
 import {ImportDialog, ImportPanel} from './ImportPanel';
 import {SlipPanel} from './SlipPanel';
 import styles from './StudentsScreen.module.css';
-import {CourseContent, CourseTabs, type CourseOption} from '@/components/shell/CourseSwitcher';
+import {PageFrame} from '@/components/layout/PageFrame';
+import {
+  CourseContent,
+  CourseTabs,
+  hasCourseTabs,
+  type CourseOption,
+} from '@/components/shell/CourseSwitcher';
 import type {FilterOptions, ImportView, SlipBrandingView, StudentView} from './types';
 
 /**
- * Students, import and login slips — design/FacultyStudents.dc.html.
+ * Students, import and login slips — design/FacultyStudents.dc.html, on the
+ * Astryx table-filter template (D-137): filters over the table, the bulk
+ * actions in the table's own selection toolbar, and the slip preview in the
+ * frame's end panel on a wide screen (under the table on a narrow one).
  *
  * One client component owns the selection, because four things act on it: the
  * toolbar above the table, the two bulk dialogs, and the slip panel beside it.
@@ -146,9 +158,9 @@ export function StudentsScreen({
         key: 'fullName',
         header: t('columnName'),
         renderCell: (student: StudentView) => (
-          <Link href={`/f/students/${student.userId}`} className={styles.nameLink}>
+          <AstryxLink href={`/f/students/${student.userId}`} color="primary" weight="medium">
             {student.fullName}
-          </Link>
+          </AstryxLink>
         ),
       },
       {key: 'className', header: t('columnClass'), width: pixel(110)},
@@ -181,161 +193,153 @@ export function StudentsScreen({
     [t],
   );
 
-  return (
-    <Stack gap={5} className={styles.page}>
-      <HStack justify="between" vAlign="center" wrap="wrap" gap={3}>
-        <Stack gap={0}>
-          <Heading level={1}>{t('title')}</Heading>
-          <Text color="secondary">{t('subtitle', {count: students.length})}</Text>
-        </Stack>
+  // The slip preview is the template's detail panel: beside the roll when
+  // there is room for both, under it when there is not.
+  const hasSidePanel = useMediaQuery('(min-width: 1180px)');
 
-        <HStack gap={2} wrap="wrap">
+  const slipPanel = (
+    <VStack gap={3}>
+      <SlipPanel
+        selected={selected}
+        branding={branding}
+        slipToken={state.slipToken}
+        issuedCount={state.count}
+        mayIssuePasswords={mayIssuePasswords}
+        isPending={pending}
+        onPrint={() => setDialog('reset')}
+      />
+
+      {state.ok === false && state.message ? (
+        <Banner status="error" collapsible={false} title={state.message} />
+      ) : null}
+    </VStack>
+  );
+
+  return (
+    <PageFrame
+      width="full"
+      title={t('title')}
+      subtitle={t('subtitle', {count: students.length})}
+      actions={
+        <>
           <Button
             variant="secondary"
-            size="lg"
             href="/api/templates/students"
             label={t('downloadTemplate')}
           />
-          <Button
-            variant="secondary"
-            size="lg"
-            label={t('addStudent')}
-            onClick={() => setDialog('add')}
-          />
-          <Button
-            variant="primary"
-            size="lg"
-            label={t('importButton')}
-            onClick={() => setDialog('import')}
-          />
-        </HStack>
-      </HStack>
-
+          <Button variant="secondary" label={t('addStudent')} onClick={() => setDialog('add')} />
+          <Button variant="primary" label={t('importButton')} onClick={() => setDialog('import')} />
+        </>
+      }
+      tabs={hasCourseTabs(courses, true) ? <CourseTabs courses={courses} withAll /> : undefined}
+      end={
+        hasSidePanel ? (
+          <LayoutPanel width={340} padding={6} hasDivider label={t('slipPreviewTitle')}>
+            {slipPanel}
+          </LayoutPanel>
+        ) : undefined
+      }
+    >
       <ImportPanel job={importJob} />
 
-      <CourseTabs courses={courses} withAll />
-
       <CourseContent>
-        <HStack gap={4} wrap="wrap" className={styles.columns}>
-          <Stack className={styles.tableColumn}>
-            <Card padding={0}>
-              <HStack gap={2} wrap="wrap" vAlign="center" className={styles.filters}>
-                <TextInput
-                  label={t('searchLabel')}
-                  isLabelHidden
-                  placeholder={t('searchPlaceholder')}
-                  value={search}
-                  onChange={setSearch}
-                  size="sm"
-                  width={220}
-                />
-                <Selector
-                  label={t('filterDivision')}
-                  isLabelHidden
-                  variant="secondary"
-                  size="sm"
-                  hasClear
-                  placeholder={t('filterDivision')}
-                  value={division}
-                  onChange={setDivision}
-                  options={options.divisions.map((item) => ({
-                    value: item,
-                    label: t('divisionOption', {division: item}),
-                  }))}
-                />
-              </HStack>
-
-              {selectionState.hasSelection ? (
-                <Stack className={styles.selectionBar}>
-                  <TableSelectionToolbar
-                    selection={selectionState}
-                    renderSelectionLabel={(count) => t('selected', {count})}
-                    clearLabel={t('clearSelection')}
-                    label={t('bulkActions')}
-                    startContent={
-                      <HStack gap={1} wrap="wrap" vAlign="center">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          label={t('setClass')}
-                          isDisabled={pending}
-                          onClick={() => setDialog('class')}
-                        />
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          label={t('moveToBatch')}
-                          isDisabled={pending || options.batches.length === 0}
-                          onClick={() => setDialog('batch')}
-                        />
-                        {mayIssuePasswords ? (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            label={t('resetPasswords')}
-                            isDisabled={pending}
-                            onClick={() => setDialog('reset')}
-                          />
-                        ) : null}
-                        {anyLocked ? (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            label={t('unlock')}
-                            isDisabled={pending}
-                            onClick={() => run(unlockAction)}
-                          />
-                        ) : null}
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          label={allBlocked ? t('unblock') : t('block')}
-                          isDisabled={pending}
-                          onClick={() =>
-                            allBlocked
-                              ? run(setBlockedAction, {blocked: 'false'})
-                              : setDialog('block')
-                          }
-                        />
-                      </HStack>
-                    }
-                  />
-                </Stack>
-              ) : null}
-
-              <Stack className={styles.tableScroll}>
-                <Table
-                  data={visible}
-                  columns={columns}
-                  idKey="userId"
-                  density="compact"
-                  hasHover
-                  textOverflow="truncate"
-                  plugins={{selection: selectionPlugin}}
-                  emptyState={<Text color="secondary">{t('noneMatch')}</Text>}
-                />
-              </Stack>
-            </Card>
-          </Stack>
-
-          <Stack gap={3} className={styles.aside}>
-            <SlipPanel
-              selected={selected}
-              branding={branding}
-              slipToken={state.slipToken}
-              issuedCount={state.count}
-              mayIssuePasswords={mayIssuePasswords}
-              isPending={pending}
-              onPrint={() => setDialog('reset')}
+        <VStack gap={4}>
+          <HStack gap={2} wrap="wrap" vAlign="center">
+            <TextInput
+              label={t('searchLabel')}
+              isLabelHidden
+              placeholder={t('searchPlaceholder')}
+              value={search}
+              onChange={setSearch}
+              width={260}
             />
+            <Selector
+              label={t('filterDivision')}
+              isLabelHidden
+              variant="secondary"
+              hasClear
+              placeholder={t('filterDivision')}
+              value={division}
+              onChange={setDivision}
+              options={options.divisions.map((item) => ({
+                value: item,
+                label: t('divisionOption', {division: item}),
+              }))}
+            />
+          </HStack>
 
-            {state.ok === false && state.message ? (
-              <Card padding={3} variant="red">
-                <Text>{state.message}</Text>
-              </Card>
+          <Card padding={0}>
+            {selectionState.hasSelection ? (
+              <TableSelectionToolbar
+                selection={selectionState}
+                renderSelectionLabel={(count) => t('selected', {count})}
+                clearLabel={t('clearSelection')}
+                label={t('bulkActions')}
+                startContent={
+                  <HStack gap={1} wrap="wrap" vAlign="center">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      label={t('setClass')}
+                      isDisabled={pending}
+                      onClick={() => setDialog('class')}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      label={t('moveToBatch')}
+                      isDisabled={pending || options.batches.length === 0}
+                      onClick={() => setDialog('batch')}
+                    />
+                    {mayIssuePasswords ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        label={t('resetPasswords')}
+                        isDisabled={pending}
+                        onClick={() => setDialog('reset')}
+                      />
+                    ) : null}
+                    {anyLocked ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        label={t('unlock')}
+                        isDisabled={pending}
+                        onClick={() => run(unlockAction)}
+                      />
+                    ) : null}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      label={allBlocked ? t('unblock') : t('block')}
+                      isDisabled={pending}
+                      onClick={() =>
+                        allBlocked ? run(setBlockedAction, {blocked: 'false'}) : setDialog('block')
+                      }
+                    />
+                  </HStack>
+                }
+              />
             ) : null}
-          </Stack>
-        </HStack>
+
+            <Stack className={styles.tableScroll}>
+              <Table
+                data={visible}
+                columns={columns}
+                idKey="userId"
+                density="compact"
+                dividers="rows"
+                hasHover
+                textOverflow="truncate"
+                plugins={{selection: selectionPlugin}}
+                emptyState={<Text color="secondary">{t('noneMatch')}</Text>}
+              />
+            </Stack>
+          </Card>
+
+          {hasSidePanel ? null : slipPanel}
+        </VStack>
       </CourseContent>
 
       <BulkDialogs
@@ -359,7 +363,7 @@ export function StudentsScreen({
       />
 
       <ImportDialog isOpen={dialog === 'import'} onClose={() => setDialog('none')} />
-    </Stack>
+    </PageFrame>
   );
 }
 
@@ -541,7 +545,7 @@ function ConfirmDialog({
         <Heading level={3}>{title}</Heading>
         <Text color="secondary">{description}</Text>
         {children}
-        <HStack gap={2} justify="end">
+        <HStack gap={2} hAlign="end">
           <Button variant="secondary" label={tCommon('cancel')} onClick={onClose} />
           <Button
             variant={isDestructive ? 'destructive' : 'primary'}

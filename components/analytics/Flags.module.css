@@ -1,11 +1,5 @@
 /* Integrity flags on every screen size (D-128). Astryx tokens only. */
 @layer app {
-  .page {
-    width: 100%;
-    max-width: 1360px;
-    min-width: 0;
-  }
-
   .results {
     min-width: 0;
   }

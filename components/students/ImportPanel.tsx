@@ -3,18 +3,21 @@
 import {useState, useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
+import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
 import {Dialog} from '@astryxdesign/core/Dialog';
 import {FileInput} from '@astryxdesign/core/FileInput';
+import {Grid} from '@astryxdesign/core/Grid';
 import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Step, Stepper} from '@astryxdesign/core/Stepper';
 import {Table, pixel} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {type ActionState, confirmImport, uploadStudentFile} from '@/app/f/students/actions';
-import styles from './StudentsScreen.module.css';
+import {PageSection} from '@/components/layout/PageFrame';
+import {StatTile} from '@/components/layout/StatTile';
 import type {ImportErrorView, ImportView} from './types';
 
 /**
@@ -68,7 +71,7 @@ export function ImportDialog({isOpen, onClose}: {isOpen: boolean; onClose: () =>
           status={state.ok === false ? {type: 'error', message: state.message} : undefined}
         />
 
-        <HStack gap={2} justify="between" vAlign="center" wrap="wrap">
+        <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
           <Button variant="ghost" href="/api/templates/students" label={t('downloadTemplate')} />
           <HStack gap={2}>
             <Button variant="secondary" label={tCommon('cancel')} onClick={onClose} />
@@ -131,135 +134,120 @@ export function ImportPanel({job}: {job: ImportView | null}) {
     {
       key: 'problem',
       header: t('columnProblem'),
-      renderCell: (row: ImportErrorView) => (
-        <Stack as="span" className={styles.errorText}>
-          <Text color="inherit">{row.problem}</Text>
-        </Stack>
-      ),
+      renderCell: (row: ImportErrorView) => <Text>{row.problem}</Text>,
     },
   ];
 
   return (
-    <Card padding={5}>
-      <Stack gap={4}>
-        <HStack justify="between" vAlign="center" wrap="wrap" gap={3}>
-          <Heading level={2}>{t('importHeading', {file: job.fileName})}</Heading>
-          <Stepper activeStep={done ? 2 : 1} density="compact">
-            <Step step={0} label={t('step1')} />
-            <Step step={1} label={t('step2')} />
-            <Step step={2} label={t('step3')} />
-          </Stepper>
-        </HStack>
+    <PageSection
+      title={t('importHeading', {file: job.fileName})}
+      actions={
+        <Stepper activeStep={done ? 2 : 1} density="compact">
+          <Step step={0} label={t('step1')} />
+          <Step step={1} label={t('step2')} />
+          <Step step={2} label={t('step3')} />
+        </Stepper>
+      }
+    >
+      <Grid columns={{minWidth: 180, max: 4}} gap={4}>
+        <StatTile value={job.totalRows} label={t('tileRows')} />
+        <StatTile value={job.ready} label={t('tileReady')} />
+        <StatTile value={job.errors.length} label={t('tileErrors')} />
+        <StatTile value={job.existing} label={t('tileExisting')} />
+      </Grid>
 
-        <Stack className={styles.tiles}>
-          <Tile value={job.totalRows} label={t('tileRows')} />
-          <Tile value={job.ready} label={t('tileReady')} tone="green" />
-          <Tile value={job.errors.length} label={t('tileErrors')} tone="red" />
-          <Tile value={job.existing} label={t('tileExisting')} />
-        </Stack>
+      {job.missingColumns.length > 0 ? (
+        <Banner
+          status="error"
+          collapsible={false}
+          title={t('missingColumns', {columns: job.missingColumns.join(', ')})}
+        />
+      ) : null}
+      {job.unknownColumns.length > 0 ? (
+        <Text color="secondary" type="supporting">
+          {t('unknownColumns', {columns: job.unknownColumns.join(', ')})}
+        </Text>
+      ) : null}
+      {job.newBatches.length > 0 ? (
+        <Text color="secondary" type="supporting">
+          {t('newBatches', {batches: job.newBatches.join(', ')})}
+        </Text>
+      ) : null}
 
-        {job.missingColumns.length > 0 ? (
-          <Stack as="span" className={styles.errorText}>
-            <Text color="inherit">
-              {t('missingColumns', {columns: job.missingColumns.join(', ')})}
-            </Text>
-          </Stack>
-        ) : null}
-        {job.unknownColumns.length > 0 ? (
-          <Text color="secondary" type="supporting">
-            {t('unknownColumns', {columns: job.unknownColumns.join(', ')})}
-          </Text>
-        ) : null}
-        {job.newBatches.length > 0 ? (
-          <Text color="secondary" type="supporting">
-            {t('newBatches', {batches: job.newBatches.join(', ')})}
-          </Text>
-        ) : null}
+      {job.errors.length > 0 ? (
+        <Card padding={0}>
+          <Table
+            data={job.errors}
+            columns={errorColumns}
+            idKey="rowNumber"
+            density="compact"
+            dividers="rows"
+          />
+        </Card>
+      ) : null}
 
-        {job.errors.length > 0 ? (
-          <Table data={job.errors} columns={errorColumns} idKey="rowNumber" density="compact" />
-        ) : null}
-
-        {done ? (
-          <Stack gap={3}>
-            <Text>{t('importDone', {count: state.count ?? 0})}</Text>
-            {state.slipToken ? (
-              <HStack gap={2} wrap="wrap">
-                <Button
-                  variant="primary"
-                  href={`/api/students/slips/${state.slipToken}`}
-                  label={t('printSlipsFor', {count: state.count ?? 0})}
-                />
-                <Button
-                  variant="secondary"
-                  href={`/api/students/slips/${state.slipToken}?format=list`}
-                  label={t('downloadList')}
-                />
-              </HStack>
-            ) : null}
-            <Text color="secondary" type="supporting">
-              {t('slipsOnce')}
-            </Text>
-            <HStack gap={2}>
-              <Button
-                variant="secondary"
-                label={t('importAnother')}
-                onClick={() => setReopen(true)}
-              />
-              <Button variant="ghost" label={t('importClose')} href="/f/students" />
-            </HStack>
-          </Stack>
-        ) : (
-          <Stack gap={3}>
-            {job.existing > 0 ? (
-              <CheckboxInput
-                label={t('updateExisting', {count: job.existing})}
-                value={updateExisting}
-                onChange={setUpdateExisting}
-              />
-            ) : null}
-            {state.ok === false && state.message ? (
-              <Stack as="span" className={styles.errorText}>
-                <Text color="inherit">{state.message}</Text>
-              </Stack>
-            ) : null}
-            <HStack gap={2} justify="end" wrap="wrap">
-              <Button
-                variant="secondary"
-                label={t('uploadFixedFile')}
-                onClick={() => setReopen(true)}
-              />
+      {done ? (
+        <Stack gap={3}>
+          <Text>{t('importDone', {count: state.count ?? 0})}</Text>
+          {state.slipToken ? (
+            <HStack gap={2} wrap="wrap">
               <Button
                 variant="primary"
-                label={
-                  job.errors.length > 0
-                    ? t('skipAndImport', {skip: job.errors.length, count: willImport})
-                    : t('importConfirm', {count: willImport})
-                }
-                isDisabled={pending || willImport === 0}
-                onClick={confirm}
+                href={`/api/students/slips/${state.slipToken}`}
+                label={t('printSlipsFor', {count: state.count ?? 0})}
+              />
+              <Button
+                variant="secondary"
+                href={`/api/students/slips/${state.slipToken}?format=list`}
+                label={t('downloadList')}
               />
             </HStack>
-          </Stack>
-        )}
-      </Stack>
+          ) : null}
+          <Text color="secondary" type="supporting">
+            {t('slipsOnce')}
+          </Text>
+          <HStack gap={2}>
+            <Button
+              variant="secondary"
+              label={t('importAnother')}
+              onClick={() => setReopen(true)}
+            />
+            <Button variant="ghost" label={t('importClose')} href="/f/students" />
+          </HStack>
+        </Stack>
+      ) : (
+        <Stack gap={3}>
+          {job.existing > 0 ? (
+            <CheckboxInput
+              label={t('updateExisting', {count: job.existing})}
+              value={updateExisting}
+              onChange={setUpdateExisting}
+            />
+          ) : null}
+          {state.ok === false && state.message ? (
+            <Banner status="error" collapsible={false} title={state.message} />
+          ) : null}
+          <HStack gap={2} hAlign="end" wrap="wrap">
+            <Button
+              variant="secondary"
+              label={t('uploadFixedFile')}
+              onClick={() => setReopen(true)}
+            />
+            <Button
+              variant="primary"
+              label={
+                job.errors.length > 0
+                  ? t('skipAndImport', {skip: job.errors.length, count: willImport})
+                  : t('importConfirm', {count: willImport})
+              }
+              isDisabled={pending || willImport === 0}
+              onClick={confirm}
+            />
+          </HStack>
+        </Stack>
+      )}
 
       <ImportDialog isOpen={reopen} onClose={() => setReopen(false)} />
-    </Card>
-  );
-}
-
-function Tile({value, label, tone}: {value: number; label: string; tone?: 'green' | 'red'}) {
-  return (
-    <Card variant={tone === 'green' ? 'green' : tone === 'red' ? 'red' : 'muted'} padding={3}>
-      <Stack gap={0}>
-        <Text size="2xl" weight="semibold" display="block">
-          {value}
-        </Text>
-        <Text color="secondary" type="supporting" display="block">
-          {label}
-        </Text>
-      </Stack>
-    </Card>
+    </PageSection>
   );
 }

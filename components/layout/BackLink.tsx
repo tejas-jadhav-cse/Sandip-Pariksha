@@ -7,7 +7,7 @@ import styles from './BackLink.module.css';
  * The way back to a page's real parent (D-127), as the Astryx detail-page
  * template draws it: a secondary link with a left arrow above the title, in
  * `PageFrame`'s `before` slot (D-137). It replaces the button-style
- * `BackButton` on pages that use the frame; faculty pages move in their phase.
+ * `BackButton` everywhere (D-137).
  *
  * The label names the destination ("Tests", "All roadmaps"). `back-button`
  * stays the test hook, so the back-button e2e spec covers both.

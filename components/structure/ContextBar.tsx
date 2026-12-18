@@ -1,5 +1,7 @@
-import {Text} from '@astryxdesign/core/Text';
-import styles from './ContextBar.module.css';
+'use client';
+
+import {useTranslations} from 'next-intl';
+import {BreadcrumbItem, Breadcrumbs} from '@astryxdesign/core/Breadcrumbs';
 
 /**
  * Where you are in the tree (M10A §2.1).
@@ -11,7 +13,10 @@ import styles from './ContextBar.module.css';
  * day run several subjects per course.
  *
  * Presentational on purpose: it takes four strings. The screens that own a
- * course picker keep it; this says what the picker settled on.
+ * course picker keep it; this says what the picker settled on. Astryx
+ * `Breadcrumbs` in the page frame's `before` slot, above the title, as the
+ * detail-page template places them (D-137). None of the parts is a link: the
+ * course tabs are how a teacher moves.
  */
 export interface StructureContext {
   school: string;
@@ -21,22 +26,16 @@ export interface StructureContext {
 }
 
 export function ContextBar({context}: {context: StructureContext}) {
+  const t = useTranslations('structure');
   const parts = [context.school, context.className, context.course, context.subject];
 
   return (
-    <nav className={styles.bar} aria-label="Where you are">
+    <Breadcrumbs label={t('whereYouAre')} variant="supporting" separator="›">
       {parts.map((part, index) => (
-        <span key={`${part}-${index}`} className={styles.part}>
-          {index > 0 ? (
-            <span className={styles.sep} aria-hidden="true">
-              ›
-            </span>
-          ) : null}
-          <Text type="supporting" color={index === parts.length - 1 ? 'primary' : 'secondary'}>
-            {part}
-          </Text>
-        </span>
+        <BreadcrumbItem key={`${part}-${index}`} isCurrent={index === parts.length - 1}>
+          {part}
+        </BreadcrumbItem>
       ))}
-    </nav>
+    </Breadcrumbs>
   );
 }
