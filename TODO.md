@@ -90,9 +90,9 @@ Security, low (full detail in SECURITY.md):
   database has no published port and is on an internal network.
 - **Issued passwords in Redis for 15 minutes** — Redis is password-protected
   and unreachable from outside the VM.
-- **Exports write no audit row; route handlers ignore
-  `mustChangePassword`; a socket outlives its session** — none exposes data
-  to a person who should not have it; G4's logging pass picks up the first.
+- **Route handlers ignore `mustChangePassword`; a socket outlives its
+  session** — neither exposes data to a person who should not have it.
+  (Exports are audited since G4, D-135.)
 - **`pnpm audit` is advisory** — `deploy.sh` prints it on every deploy
   but does not stop one; a high advisory in a dependency the app does not
   reach should not block an exam-week fix.

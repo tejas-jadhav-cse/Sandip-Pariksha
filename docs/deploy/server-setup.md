@@ -109,7 +109,7 @@ which is still signed in.)
 
 ```bash
 sudo apt-get update && sudo apt-get -y upgrade
-sudo apt-get install -y ufw fail2ban unattended-upgrades git
+sudo apt-get install -y ufw fail2ban unattended-upgrades git jq
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
 sudo ufw allow 22/tcp
@@ -341,6 +341,17 @@ Backups start by themselves every night at 02:30. Two things only you can do:
 It worked if it ends with **VERIFIED**, and `/sa/backups` shows *Off-server
 copy: Copied* and *Last restore check: Passed*.
 
+## 14. Being told when something is wrong
+
+Set up the two free watchers in [monitoring.md](monitoring.md): UptimeRobot
+for the health addresses, and healthchecks.io for the nightly backup and the
+worker (`BACKUP_PING_URL`, `WORKER_PING_URL` in `.env.production`). Then open
+**System health** (`/sa/system`) as the super admin: every service should be
+*Up*.
+
+Reading the logs, and following one request through them:
+[docs/runbook/logs.md](../runbook/logs.md).
+
 ---
 
 ## Later: deploying a new release
@@ -380,7 +391,8 @@ The full backup and restore guide (nightly backups, off-server copies) is in
 | What | Command |
 | --- | --- |
 | Is everything healthy? | `scripts/dc.sh ps` |
-| Follow one service's log | `scripts/dc.sh logs -f --tail 100 web` |
+| Follow one service's log | `scripts/logs.sh web` (`--errors`, `--pretty`, `--request <ID>`) |
+| Everything about one request | `scripts/logs.sh all --request <ID> --since 6h --no-follow` |
 | Which release is running? | `cat .deploy/current` |
 | What happened in past deploys | `cat .deploy/history` |
 | Memory and CPU per service | `docker stats --no-stream` |

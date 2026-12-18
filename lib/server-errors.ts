@@ -96,12 +96,28 @@ export function createBudget(perWindow = BUDGET_PER_MINUTE, windowMs = 60_000) {
 
 const budget = createBudget();
 
+/**
+ * Errors thrown on purpose, which are answers rather than faults. A
+ * `ForbiddenError` is how `requireAction` shows a page's "not allowed"
+ * screen (lib/auth/current-user.ts); recording it would fill the table with
+ * every curious click on a super-admin link. It is logged as a warning.
+ * Matched by name, so it holds across module copies and bundles.
+ */
+export function isExpectedError(error: unknown): boolean {
+  return error instanceof Error && error.name === 'ForbiddenError';
+}
+
 export async function recordServerError(input: ServerErrorInput): Promise<void> {
   const {message, stack} = describeError(input.error);
   const requestId = cleanRequestId(input.requestId) ?? randomUUID();
   const route = input.route.slice(0, 200);
   const method = input.method?.slice(0, 10) ?? null;
   const digest = input.digest?.slice(0, 64) ?? null;
+
+  if (isExpectedError(input.error)) {
+    logger.warn('request.refused', {service: input.service, route, method, requestId, reason: message});
+    return;
+  }
 
   logger.error('server.error', {
     service: input.service,

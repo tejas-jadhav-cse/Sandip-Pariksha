@@ -1,4 +1,4 @@
-import {userForAction} from '@/lib/http';
+import {auditExport, userForAction} from '@/lib/http';
 import {auditCsv, auditPage} from '@/lib/analytics/audit';
 
 /**
@@ -12,7 +12,7 @@ import {auditCsv, auditPage} from '@/lib/analytics/audit';
 const MAX_ROWS = 5000;
 
 export async function GET(request: Request): Promise<Response> {
-  const {refusal} = await userForAction('settings.manage');
+  const {user, refusal} = await userForAction('settings.manage');
   if (refusal) return refusal;
 
   const url = new URL(request.url);
@@ -27,6 +27,8 @@ export async function GET(request: Request): Promise<Response> {
   );
 
   const name = `audit-${new Date().toISOString().slice(0, 10)}.csv`;
+
+  await auditExport(user, 'audit-log.csv', 'AuditLog', null, {rows: page.rows.length});
 
   return new Response(auditCsv(page.rows), {
     headers: {

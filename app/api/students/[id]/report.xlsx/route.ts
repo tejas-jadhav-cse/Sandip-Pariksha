@@ -1,5 +1,5 @@
 import ExcelJS from 'exceljs';
-import {userForAction} from '@/lib/http';
+import {auditExport, userForAction} from '@/lib/http';
 import {studentProfile} from '@/lib/analytics/profile';
 
 /**
@@ -17,7 +17,7 @@ export async function GET(
   _request: Request,
   {params}: {params: Promise<{id: string}>},
 ): Promise<Response> {
-  const {refusal} = await userForAction('analytics.viewAll');
+  const {user, refusal} = await userForAction('analytics.viewAll');
   if (refusal) return refusal;
 
   const {id} = await params;
@@ -128,6 +128,8 @@ export async function GET(
   tests.getRow(1).font = {bold: true};
 
   const buffer = await book.xlsx.writeBuffer();
+
+  await auditExport(user, 'student-report.xlsx', 'StudentProfile', id);
 
   return new Response(buffer as ArrayBuffer, {
     headers: {

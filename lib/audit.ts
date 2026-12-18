@@ -132,6 +132,8 @@ export const AUDIT = {
   studentClassChanged: 'student.class.changed',
   studentBatchChanged: 'student.batch.changed',
   slipsPrinted: 'student.slips.printed',
+  /** Data left the system as a file (spec §16 "exports audited", Phase 2 G4). */
+  dataExported: 'data.exported',
   batchCreated: 'batch.created',
   batchRenamed: 'batch.renamed',
   batchDeleted: 'batch.deleted',

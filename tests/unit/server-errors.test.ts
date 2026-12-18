@@ -49,3 +49,13 @@ describe('the write budget', () => {
     expect(budget.take(start + 60_000)).toBe(true);
   });
 });
+
+describe('expected refusals', () => {
+  it('treats the "not allowed" page as an answer, not a fault', async () => {
+    const {isExpectedError} = await import('@/lib/server-errors');
+    const {ForbiddenError} = await import('@/lib/auth/current-user');
+    expect(isExpectedError(new ForbiddenError('settings.manage'))).toBe(true);
+    expect(isExpectedError(new Error('Not allowed'))).toBe(false);
+    expect(isExpectedError('ForbiddenError')).toBe(false);
+  });
+});

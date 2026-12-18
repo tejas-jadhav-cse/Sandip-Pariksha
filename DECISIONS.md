@@ -2830,3 +2830,57 @@ accent and greys only.
   Caddy up, then applies the deployed code's migrations. Measured: full
   restore from the off-server copy of the development data in 39 s, every
   table and all 10,789 objects identical.
+
+## D-135 — Phase 2 G4: health checks, monitoring, logs and the error table
+
+- **One health shape for every service** (`lib/health/checks.ts`): `status`
+  `ok | warn | down` and one check per dependency the service actually uses.
+  Web: database, Redis, storage, worker, backup age, disk. Live-exam server:
+  database, Redis, disk. Roadmap server: storage and disk only — G2 gives it
+  no database or Redis credentials, so "the age of the last backup" is not
+  something it can or should know. The worker keeps its Redis heartbeat.
+- **Critical vs warning.** Database, Redis, storage and a disk ≥ 90 % make a
+  service `down`; the worker, a stale backup and a disk ≥ 75 % make it `warn`.
+- **200 unless `?strict=1`.** Docker's health checks and `deploy.sh` keep
+  reading a plain 200 (a database blip must not restart the web app mid-exam,
+  as before); uptime monitors call with `?strict=1` and get a 503 when `down`.
+  `/api/health/backup` (G3) stays the separate backup monitor.
+- **The resource watch runs in the worker** every 15 minutes (disk, host
+  memory, `pg_database_size`, stored bytes) and writes `Setting
+  system.resources`; the System page reads it and calls it stopped after 35
+  minutes. The web process measures the disk itself on each page view too.
+  Memory thresholds 85/95 % are ours; the brief only fixed the disk's 75/90.
+- **The worker's healthchecks.io ping goes through the backup container.**
+  The worker has no route to the internet (G2, kept: it renders teachers'
+  HTML in Chromium). The backup container already has one and database
+  access; every 5 minutes it forwards each new `system.resources` time stamp
+  under 20 minutes old to `WORKER_PING_URL` (`/fail` when critical). A stopped
+  worker therefore stops the pings. Rejected: giving the worker egress;
+  a Caddy relay (more moving parts, a new internal listener).
+- **The System page is `/sa/system`** ("System health" in the sidebar, the
+  spec §12.4 entry that had no page). The overview keeps its four tiles and
+  links to it. "Active users now" = users seen in the last 5 minutes, from a
+  Redis sorted set touched by `getCurrentUser` (not awaited); the overview's
+  "online" uses it too, falling back to recent sign-ins. The overview's stored
+  bytes now come from the watch: listing every object on each view took
+  seconds. Internal URLs (`REALTIME_INTERNAL_URL`, `ROADMAP_INTERNAL_URL`)
+  let the web container reach the other two over the internal network; the
+  realtime check used the public `wss://` address, which the web container
+  cannot reach in production.
+- **Request IDs come from Caddy** (`{http.request.uuid}`), overwriting any
+  client value, sent to the app as `X-Request-Id`, returned to the browser,
+  and logged by Caddy as `request_id`. No Next.js middleware was added. The
+  app accepts only IDs of a safe shape and generates one otherwise.
+- **Logs:** `lib/logger.ts` adds `service` to every line and masks secrets
+  (field names, URL credentials, `password=`/`token=`, roadmap tickets via
+  `maskToken`). `scripts/logs.sh` follows a service with `--since`,
+  `--errors`, `--request` and `--pretty`; `docs/runbook/logs.md` explains them.
+- **Errors:** Next's `onRequestError` (web), `unhandledRejection` (realtime,
+  worker) and failed BullMQ jobs go to `recordServerError`: a log line and a
+  `ServerError` row, newest 1,000 kept (pruned on insert), at most 30 rows a
+  minute per process. `ForbiddenError` — how `requireAction` shows the "not
+  allowed" page — is an answer, not a fault: logged as `request.refused`,
+  never stored. Found in testing, where one faculty click on a super-admin
+  link filled a row.
+- **Closed A09 gaps while here:** every export writes a `data.exported` audit
+  row (`auditExport`), and refused sockets log `realtime.refused`.

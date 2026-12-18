@@ -1,5 +1,7 @@
 import {type CurrentUser, getCurrentUser} from './auth/current-user';
 import {type Action, can} from './rbac';
+import {AUDIT, audit} from './audit';
+import {requestContext} from './auth/session';
 
 /**
  * Cross-site protection and the capability check for route handlers (spec §16).
@@ -80,4 +82,28 @@ export async function userForAction(
   }
 
   return {user};
+}
+
+/**
+ * One audit row per export, naming what left the system and for whom (spec
+ * §16: "exports audited"; SECURITY.md A09, closed in Phase 2 G4). Awaited
+ * before the file is sent, and never fails the download (`audit` logs a
+ * write it could not make).
+ */
+export async function auditExport(
+  user: CurrentUser,
+  what: string,
+  entity: string,
+  entityId: string | null,
+  detail: Record<string, string | number | boolean | null> = {},
+): Promise<void> {
+  const {ip} = await requestContext().catch(() => ({ip: null}));
+  await audit({
+    actorId: user.id,
+    action: AUDIT.dataExported,
+    entity,
+    entityId,
+    after: {what, ...detail},
+    ip: ip ?? null,
+  });
 }

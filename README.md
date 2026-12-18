@@ -708,6 +708,8 @@ both domains on its own.
 | --- | --- |
 | [docs/deploy/server-setup.md](docs/deploy/server-setup.md) | From an empty VM to a working app, step by step, for someone who is not a sysadmin |
 | [docs/deploy/tuning.md](docs/deploy/tuning.md) | Every memory limit, pool size and Postgres setting, and why |
+| [docs/deploy/monitoring.md](docs/deploy/monitoring.md) | Health addresses, free uptime and job alerts (UptimeRobot, healthchecks.io), the System health page |
+| [docs/runbook/logs.md](docs/runbook/logs.md) | Reading the logs with `scripts/logs.sh`, and following one request by its ID |
 | [.env.production.example](.env.production.example) | Every production variable, with a comment |
 
 Releases are git tags, and `scripts/deploy.sh <tag>` is the only way one

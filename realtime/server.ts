@@ -6,7 +6,7 @@ import {loadDotEnv} from '../lib/load-dotenv';
 import {getEnv} from '../lib/env';
 import {createRedisConnection} from '../lib/redis';
 import {logger} from '../lib/logger';
-import {readSessionFromCookieHeader} from '../lib/auth/session';
+import {clientAddress, readSessionFromCookieHeader} from '../lib/auth/session';
 import {can} from '../lib/rbac';
 import {recordIntegrityEvent} from '../lib/attempts/exam';
 import {SWEEP_EVERY_MS, sweepExpiredAttempts} from '../lib/attempts/sweep';
@@ -20,7 +20,7 @@ import {
   isStrict,
   timed,
 } from '../lib/health/checks';
-import {recordServerError} from '../lib/server-errors';
+import {cleanRequestId, recordServerError} from '../lib/server-errors';
 import {subscribeIntegrity} from '../lib/live/bus';
 import {
   EVENT,
@@ -162,6 +162,18 @@ live.use((socket, next) => {
       () => null,
     );
     if (!session || session.user.deletedAt || session.user.status === 'BLOCKED') {
+      // A refused socket leaves a trace (SECURITY.md A09): which kind of
+      // refusal, from where, and the request ID Caddy put on the handshake.
+      const headerBag = new Headers();
+      for (const [name, value] of Object.entries(socket.handshake.headers)) {
+        if (typeof value === 'string') headerBag.set(name, value);
+      }
+      logger.warn('realtime.refused', {
+        reason: !session ? 'no_session' : session.user.status === 'BLOCKED' ? 'blocked' : 'deleted',
+        userId: session?.user.id ?? null,
+        ip: clientAddress(headerBag),
+        requestId: cleanRequestId(headerBag.get('x-request-id')),
+      });
       next(new Error('unauthenticated'));
       return;
     }

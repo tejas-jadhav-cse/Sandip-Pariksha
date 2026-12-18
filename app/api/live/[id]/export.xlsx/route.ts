@@ -1,5 +1,5 @@
 import ExcelJS from 'exceljs';
-import {userForAction} from '@/lib/http';
+import {auditExport, userForAction} from '@/lib/http';
 import {liveReport} from '@/lib/live/report';
 import {liveContext} from '@/lib/live/runtime';
 
@@ -16,7 +16,7 @@ export async function GET(
   _request: Request,
   {params}: {params: Promise<{id: string}>},
 ): Promise<Response> {
-  const {refusal} = await userForAction('liveExam.manage');
+  const {user, refusal} = await userForAction('liveExam.manage');
   if (refusal) return refusal;
 
   const {id} = await params;
@@ -91,6 +91,8 @@ export async function GET(
 
   const buffer = await book.xlsx.writeBuffer();
   const name = `${report.code}-report.xlsx`;
+
+  await auditExport(user, 'live-exam-results.xlsx', 'LiveExam', id);
 
   return new Response(buffer as ArrayBuffer, {
     headers: {

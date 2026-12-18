@@ -1,4 +1,4 @@
-import {userForAction} from '@/lib/http';
+import {auditExport, userForAction} from '@/lib/http';
 import {readBackupStatus} from '@/lib/backup-status';
 import {prisma} from '@/lib/prisma';
 import {storedBytes} from '@/lib/s3';
@@ -14,7 +14,7 @@ import {storedBytes} from '@/lib/s3';
  */
 
 export async function GET(): Promise<Response> {
-  const {refusal} = await userForAction('settings.manage');
+  const {user, refusal} = await userForAction('settings.manage');
   if (refusal) return refusal;
 
   const [backup, students, questions, attempts, bytes] = await Promise.all([
@@ -38,6 +38,8 @@ export async function GET(): Promise<Response> {
     // Everything in object storage: roadmaps, question images, papers.
     uploads: {bytes},
   };
+
+  await auditExport(user, 'backup-manifest.json', 'Setting', null);
 
   return new Response(JSON.stringify(manifest, null, 2), {
     headers: {

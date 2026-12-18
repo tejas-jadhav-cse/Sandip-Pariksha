@@ -1,4 +1,4 @@
-import {userForAction} from '@/lib/http';
+import {auditExport, userForAction} from '@/lib/http';
 import {liveReport} from '@/lib/live/report';
 import {liveContext} from '@/lib/live/runtime';
 import {buildLiveReportPdf} from '@/lib/pdf/live-report';
@@ -10,7 +10,7 @@ export async function GET(
   _request: Request,
   {params}: {params: Promise<{id: string}>},
 ): Promise<Response> {
-  const {refusal} = await userForAction('liveExam.manage');
+  const {user, refusal} = await userForAction('liveExam.manage');
   if (refusal) return refusal;
 
   const {id} = await params;
@@ -20,6 +20,8 @@ export async function GET(
   const [report, branding] = await Promise.all([liveReport(context), getBranding()]);
 
   const pdf = await buildLiveReportPdf(report, `${branding.collegeName} · ${branding.appName}`);
+
+  await auditExport(user, 'live-exam-results.pdf', 'LiveExam', id);
 
   return new Response(pdf as BodyInit, {
     headers: {

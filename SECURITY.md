@@ -22,7 +22,7 @@ would close it; everything else was read and found to hold.
 | A06 | Vulnerable and outdated components         | OK, one low gap             |
 | A07 | Identification and authentication failures | Fixed in G1; two low gaps   |
 | A08 | Software and data integrity failures       | OK, accepted trade noted    |
-| A09 | Security logging and monitoring failures   | GAP (exports not audited)   |
+| A09 | Security logging and monitoring failures   | Holds (closed in Phase 2 G4) |
 | A10 | Server-side request forgery                | Fixed in G1 and G2          |
 
 ### A01 Broken access control
@@ -325,20 +325,26 @@ What holds:
   two-academic-year rule. The roadmap ticket is masked in every log line
   (`docker/Caddyfile:57-62`, `roadmaps/server.ts:47`).
 
-Gaps:
+Closed in Phase 2 G4 (D-135):
 
-- **GAP (low) — exports are not audited**, though spec §16 says they must be:
-  `app/api/analytics/batch/[id]/export.xlsx/route.ts`,
-  `app/api/live/[id]/export.pdf/route.ts`,
-  `app/api/live/[id]/export.xlsx/route.ts`,
-  `app/api/students/[id]/report.xlsx/route.ts`,
-  `app/api/audit/export.csv/route.ts` and
-  `app/api/backups/manifest.json/route.ts` write no audit row. Fix: one
-  `audit()` call in each, naming what was exported.
-- **GAP (low) — refused sockets leave no trace.** An unauthenticated or
-  blocked realtime connection is refused silently
-  (`realtime/server.ts:127-129`), and `SECOND_LOGIN` (A04) is never recorded.
-  Fix: log the refusal with the address.
+- **Exports are audited.** Every export route writes a `data.exported` row
+  naming the file, the record and the address (`auditExport` in
+  `lib/http.ts`): batch analytics, live-exam results (PDF and Excel), the
+  student report, the audit CSV and the backup manifest.
+- **Refused sockets leave a trace.** A refused realtime connection logs
+  `realtime.refused` with the reason, the address and the request ID; a
+  second device is refused and recorded as `SECOND_LOGIN` on the paper
+  (`claimSeat`, since G1).
+- **Logs are structured and masked.** One JSON line per entry with the
+  service and, for requests, the request ID Caddy assigns. Secret-named
+  fields, connection-URL passwords, `password=`/`token=` in addresses and
+  roadmap tickets are masked before writing (`lib/logger.ts`).
+- **Unhandled errors are kept** in a capped table (newest 1,000) on
+  `/sa/system`, with route, time and request ID, under a write budget of 30
+  a minute per process so an error storm cannot become a database storm.
+- **Health addresses are public but say little**: a status per dependency,
+  the version and the free disk percentage; no hosts, paths or messages.
+  External monitoring is documented in `docs/deploy/monitoring.md`.
 
 ### A10 Server-side request forgery
 
