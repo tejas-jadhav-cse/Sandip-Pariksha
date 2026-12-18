@@ -56,8 +56,17 @@ each with one line on why it can wait. Nothing is silently skipped.
       written up in SECURITY.md; set before the first live exam.
 - [ ] **Screenshots of the MSBSHSE exam software** — layout constants are in
       `components/exam/layout.ts` when they arrive.
+- [ ] **Load test, failure drills and lab check on the real server** —
+      `docs/runbook/load-test.md`, `failure-drills.md` and `lab-check.md`;
+      send back `docs/runbook/load-test-report.md` filled in (Phase 2 G5).
 
 ## Can wait — and why
+
+- **Disconnects are not integrity events.** Spec §11 lists `DISCONNECT`
+  and `RECONNECT` with their duration; the control room shows a student as
+  *Disconnected*, but nothing is written to the integrity feed or the
+  student's flags. Found in G5 (D-136); a lost connection is not cheating, so
+  it waits for after launch.
 
 UI (D-137, Astryx templates):
 
@@ -177,7 +186,8 @@ A checklist, not a backlog: run each time. G7's exam-day runbook replaces it.
 - [ ] `/api/health`: database and worker true, from a lab PC.
 - [ ] The realtime server answers on `/rt/health`; Caddy still upgrades
       websockets on `/rt/*`.
-- [ ] Load test on staging with 350 virtual students against a production
-      build, then a dry run with one class on the lab PCs.
+- [ ] Before any exam bigger than the last one tested: the load test
+      (`docs/runbook/load-test.md`), then a dry run with one class on the lab
+      PCs (`docs/runbook/lab-check.md`).
 - [ ] Lab screens are at least 1024 × 768.
 - [ ] No deploy during the exam.

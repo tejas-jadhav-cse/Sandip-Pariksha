@@ -82,6 +82,15 @@ export function ExamScreen({
     onClosed: leave,
   });
 
+  // "Connection lost" from the first failed save until one succeeds — not
+  // just while the state says offline, which blinks to "saving" on every
+  // retry (Phase 2 G5 drills).
+  const [connectionLost, setConnectionLost] = useState(false);
+  useEffect(() => {
+    if (state === 'offline') setConnectionLost(true);
+    else if (state === 'idle' || state === 'closed') setConnectionLost(false);
+  }, [state]);
+
   // How long this question has been on the screen (spec §10.2).
   const shownAt = useRef(Date.now());
   const spend = useCallback(() => {
@@ -323,6 +332,15 @@ export function ExamScreen({
       {paused ? (
         <div className={styles.notice} role="status">
           <span>{t('pausedNotice')}</span>
+        </div>
+      ) : null}
+
+      {/* Saves are failing (the server is restarting, the network dropped):
+          the answers are in this browser's buffer and go up on the next
+          successful save, which also clears this bar (Phase 2 G5 drills). */}
+      {connectionLost ? (
+        <div className={styles.notice} role="status">
+          <span>{t('offlineNotice')}</span>
         </div>
       ) : null}
 

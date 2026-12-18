@@ -2923,3 +2923,48 @@ were rejected).
 - **Not changed:** the board-style exam screen and live-exam lobby (spec §10
   wants the board's look), and the roadmap viewer canvas.
 - Order: student area (this change), then faculty, super admin, sign-in.
+
+## D-136 — Phase 2 G5: load and failure testing on the real server
+
+- **Three tools instead of one script.** M9's `tests/load/live-exam.mjs`
+  needed the database to make accounts and mint sessions, so it could only
+  run where the database is — on a 2-vCPU server that would then measure
+  itself. Now `scripts/load/fixture.mjs` makes and removes the accounts and
+  the exam where the database is (in the worker image); `live-exam.mjs` and
+  `practice-rush.mjs` drive students over HTTP and Socket.IO only, from any
+  PC; `server-stats.sh` samples CPU, memory and Postgres connections on the
+  server. `tests/load/live-exam.mjs` stays as the one-machine wrapper, so the
+  M9 commands and `staging-check.mjs` still work. Kept as `.mjs`, not the
+  brief's `.ts`: they run with plain `node` on any PC (D-65's reasoning).
+- **Students take the real path.** Sign-in through the form (Argon2id
+  included; the server action posted without JavaScript, as a browser does
+  before hydration), the code page, the instructions page and its form, the
+  lobby page, the socket lobby, the exam page, then saves. M9 minted
+  sessions and skipped the pages, which is why it never noticed that its
+  exam code `LOA-D01` stopped being a valid code when the format changed;
+  the test exam is now `qqq-test-run`.
+- **The generator buffers like the exam screen.** A failed save is kept and
+  retried every 2 s for up to 2 minutes; sockets the server drops reconnect
+  by themselves; `--cut` takes one student offline and queues their answers.
+  The report separates *failed once* from *answers lost*. Normal runs keep
+  spec §16's budget (not one failed save); `--drill` judges by lost answers.
+- **Accounts are disposable.** `LOADVU…` students and `LOADFAC-01` in their
+  own batch; the passwords are random and printed once; `cleanup` removes
+  every row keyed on those logins or the test code, audit rows included —
+  they record a test, not a person.
+- **Drills run through `scripts/load/drill.sh`**, which refuses while any
+  real live exam is open. The disk fill writes one `fallocate`d file on
+  Docker's filesystem, up to 93 % at most, and `disk-clear` removes it.
+- **Found and fixed:** the exam screen gave a student no sign that saves were
+  failing (the answers were safe in IndexedDB, but nothing said so). It now
+  shows "Connection lost — reconnecting…" from the first failed save until
+  one succeeds; it does not blink off on each retry. E2E-tested by blocking
+  the save route.
+- **Found, not fixed (TODO):** disconnects are not recorded as
+  `DISCONNECT`/`RECONNECT` integrity events, although spec §11 lists them.
+- **Measured here only on a development server**, which proves the paths,
+  not the numbers (D-66): 20 students end to end; a drill rehearsal with 15
+  students, the live exam server killed mid-paper and one student cut off
+  for 30 s — every socket back, 0 answers lost, 15/15 submitted. The
+  numbers that count come from the owner's run on the real server
+  (`docs/runbook/load-test-report.md`).

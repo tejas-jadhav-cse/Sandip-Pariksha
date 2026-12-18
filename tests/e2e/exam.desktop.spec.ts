@@ -392,6 +392,52 @@ test.describe('a paper that ends without the student', () => {
   });
 });
 
+test.describe('a connection that drops mid-paper (Phase 2 G5 drills)', () => {
+  test('says so, keeps the answer, and saves it when the server is back', async ({page}) => {
+    test.slow();
+    // The assertions read English; whatever language the account was left in
+    // is put back afterwards.
+    const userId = await scienceUserId();
+    const {uiLanguage} = await db().user.findUniqueOrThrow({
+      where: {id: userId},
+      select: {uiLanguage: true},
+    });
+    await db().user.update({where: {id: userId}, data: {uiLanguage: 'en'}});
+    test.info().annotations.push({type: 'restores', description: `uiLanguage ${uiLanguage}`});
+    try {
+      await connectionDrill(page);
+    } finally {
+      await db().user.update({where: {id: userId}, data: {uiLanguage}});
+    }
+  });
+});
+
+async function connectionDrill(page: Page): Promise<void> {
+  {
+    const attemptId = await startFullMock(page);
+    await enterPaper(page);
+    await openSection(page, 'Q1');
+
+    // The server stops answering saves — an app restart, a dropped cable.
+    await page.route('**/api/attempts/*/save', (route) => route.abort('connectionrefused'));
+    await page.getByRole('textbox', {name: 'Your answer'}).fill('<table>');
+    const notice = page.getByRole('status').filter({hasText: 'Connection lost'});
+    await expect(notice).toBeVisible({timeout: 15_000});
+
+    // Back again: the next sweep (every 10 s) sends the buffer and the bar goes.
+    await page.unroute('**/api/attempts/*/save');
+    await expect(notice).toBeHidden({timeout: 20_000});
+
+    // Questions are shuffled per attempt, so look for the answer, not a position.
+    await expect
+      .poll(async () => {
+        const saved = await db().response.findMany({where: {attemptId}, select: {answer: true}});
+        return saved.some((row) => JSON.stringify(row.answer).includes('<table>'));
+      })
+      .toBe(true);
+  }
+}
+
 /** The question id at position 1 of a section, as the paper was built. */
 async function firstQuestionOf(attemptId: string, section: string): Promise<string> {
   const attempt = await db().attempt.findUniqueOrThrow({

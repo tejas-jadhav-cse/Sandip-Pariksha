@@ -536,8 +536,18 @@ VUS=100 MINUTES=10 node tests/load/live-exam.mjs
 ```
 
 It creates its own batch, students, paper and exam, runs them through a whole
-exam, prints the numbers and removes everything. Three budgets from spec §16:
-save p95 under 500 ms, start broadcast under 2 s, zero failed saves.
+exam (sign-in through the real form, instructions, lobby, start, saves,
+reconnects, submit), prints the numbers and removes everything. Budgets from
+spec §16: save p95 under 500 ms, start broadcast under 2 s, zero failed saves,
+no answer lost, every paper submitted.
+
+On the real server the same test is split in three (Phase 2 G5): the accounts
+are made on the server, 350 students are driven from another PC, and the server
+is sampled meanwhile. Step by step in
+[docs/runbook/load-test.md](docs/runbook/load-test.md), with the practice rush,
+the [failure drills](docs/runbook/failure-drills.md), the
+[lab check](docs/runbook/lab-check.md) and the
+[report to fill in](docs/runbook/load-test-report.md).
 
 Run it against a **production build**, not `pnpm dev`. The same run, 100
 students for ten minutes, measured on one laptop:

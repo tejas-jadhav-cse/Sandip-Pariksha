@@ -785,6 +785,7 @@
     "submitUnanswered": "{count, plural, one {One question has no answer in it.} other {# questions have no answer in them.}}",
     "submitMarked": "{count, plural, one {One question is marked for review. It will still be evaluated.} other {# questions are marked for review. They will still be evaluated.}}",
     "submitSaving": "Saving your last answers…",
+    "offlineNotice": "Connection lost — reconnecting. Your answers are kept on this computer and are saved as soon as the connection is back. Keep writing.",
     "keepWriting": "Keep writing",
     "submitConfirm": "Submit paper",
     "warningBanner": "Warning {number} of {limit}. You left the paper at {at}. This has been reported to your teacher. After {limit} warnings your paper is submitted.",
