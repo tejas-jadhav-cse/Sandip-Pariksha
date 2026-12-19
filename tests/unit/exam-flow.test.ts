@@ -12,6 +12,7 @@ import type {ExamAnswer} from '../../components/exam/types';
 import type {SectionCode} from '../../lib/engine/blueprint';
 import {awaitingStart, isWarning} from '../../lib/attempts/exam';
 import {customSelectionOf, sameSelection, secondsLeft} from '../../lib/attempts/open';
+import {toHistoryRow} from '../../lib/attempts/tests-catalogue';
 
 /**
  * The exam flow fixes of the 19 Dec 2026 UI review: who may sit a paper,
@@ -206,5 +207,26 @@ describe('resuming a custom mock', () => {
   it('knows nothing about a paper built before selections were kept', () => {
     expect(customSelectionOf({instantFeedback: false})).toBeNull();
     expect(customSelectionOf(null)).toBeNull();
+  });
+});
+
+describe('the Mock test tab’s record', () => {
+  const base = {
+    id: 'a1',
+    submittedAt: new Date('2026-12-18T10:00:00Z'),
+    startedAt: new Date('2026-12-18T07:30:00Z'),
+    paper: {kind: 'FULL_MOCK' as const, title: 'Mock test · XII Science', totalMarks: 80},
+  };
+
+  it('counts a paper still waiting on Q7/Q8 at what Q1–Q6 scored', () => {
+    // A best score that only counted checked papers said "Not attempted yet"
+    // to a student with forty-eight mocks waiting on their teacher.
+    const row = toHistoryRow({...base, scoreTotal: null, scoreAuto: 47, manualPending: true});
+    expect(row).toMatchObject({score: 47, pending: true, kind: 'FULL_MOCK'});
+  });
+
+  it('uses the total once a teacher has checked it', () => {
+    const row = toHistoryRow({...base, scoreTotal: 62, scoreAuto: 47, manualPending: false});
+    expect(row).toMatchObject({score: 62, pending: false});
   });
 });

@@ -268,8 +268,11 @@ test.describe('a bank with a hole in it', () => {
 
       // Not a smaller paper, and not a bare "something went wrong": the cell
       // a teacher has to fill (spec §8.1).
+      // Named by chapter and section, not by code (UI review, 19 Dec 2026).
       await expect(
-        page.getByText(`This paper cannot be built yet: ${BREAKABLE.code} Q1 still need more`),
+        page.getByText(
+          `the question bank is short for 4 ${BREAKABLE.name} (Q1 Fill in the blanks)`,
+        ),
       ).toBeVisible();
       await expect(page).toHaveURL(/\/s\/tests\/build/);
     } finally {
