@@ -37,7 +37,10 @@ test.describe('student Home v2', () => {
   test('opens the search pop-up from the bar, Ctrl+K and /, and closes on Esc', async ({page}) => {
     const dialog = page.getByRole('dialog', {name: 'Search'});
 
-    await page.getByRole('button', {name: /Search roadmaps, concepts/}).click();
+    // An Astryx ClickableCard: named by a hidden button for keyboards and
+    // screen readers; a pointer clicks the card's own words (D-137).
+    await expect(page.getByRole('button', {name: /Search roadmaps, concepts/})).toHaveCount(1);
+    await page.getByText('Search roadmaps, concepts, questions, papers', {exact: true}).click();
     await expect(dialog).toBeVisible();
     // The bar opens the pop-up; it does not navigate.
     await expect(page).toHaveURL(/\/s$/);

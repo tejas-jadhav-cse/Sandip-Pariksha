@@ -26,7 +26,6 @@ export function HomeSearchBar() {
     <ClickableCard
       label={t('placeholder')}
       onClick={openSearchPalette}
-      aria-haspopup="dialog"
       padding={3}
       maxWidth={640}
     >
