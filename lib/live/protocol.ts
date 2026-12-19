@@ -138,7 +138,47 @@ export interface ExtendRequest {
 export interface ParticipantRequest {
   liveExamId: string;
   userId: string;
+  /** Required: the audit record's only account of why (spec §15). */
   reason?: string;
+}
+
+/**
+ * Why the server said no to a teacher, or why the browser gave up waiting.
+ * The control room translates each one (`control.error.*`).
+ */
+export type FacultyRefusal =
+  | 'not-allowed'
+  | 'not-found'
+  | 'not-in-lobby'
+  | 'not-live'
+  | 'not-paused'
+  | 'not-writing'
+  | 'empty'
+  | 'reason-required'
+  | 'server-error'
+  /** Browser side: no answer in time. The action may still have happened. */
+  | 'timeout'
+  /** Browser side: not connected, so nothing was sent. */
+  | 'disconnected';
+
+/** Every faculty request's answer. */
+export interface FacultyAck {
+  ok: boolean;
+  reason?: FacultyRefusal;
+  /** `exam:start`: papers opened. */
+  started?: number;
+  /** `exam:end`: papers submitted. */
+  submitted?: number;
+  /** `exam:extend`, `exam:resume`: the new deadline. */
+  deadlineAt?: string | null;
+  /** `exam:extend`: students whose time moved. */
+  students?: number;
+}
+
+/** `faculty:watch`'s answer: the picture, and the recent integrity feed. */
+export interface WatchAck extends FacultyAck {
+  attendance?: AttendanceUpdate;
+  feed?: IntegrityFeedItem[];
 }
 
 // ---------------------------------------------------------------------------

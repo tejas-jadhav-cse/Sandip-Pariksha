@@ -13,6 +13,7 @@ import type {LiveContext} from './runtime';
  */
 
 export interface ResultRow {
+  userId: string;
   name: string;
   prn: string;
   division: string;
@@ -27,6 +28,7 @@ export interface ResultRow {
 }
 
 export interface AbsentRow {
+  userId: string;
   name: string;
   prn: string;
   division: string;
@@ -115,6 +117,7 @@ export async function liveReport(context: LiveContext): Promise<LiveReport> {
 
     if (!participant || !attempt) {
       absentees.push({
+        userId: student.userId,
         name: student.fullName,
         prn: student.prn,
         division: student.division,
@@ -123,6 +126,7 @@ export async function liveReport(context: LiveContext): Promise<LiveReport> {
     }
 
     results.push({
+      userId: student.userId,
       name: student.fullName,
       prn: student.prn,
       division: student.division,

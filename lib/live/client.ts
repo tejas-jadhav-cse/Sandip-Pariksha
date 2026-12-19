@@ -46,8 +46,19 @@ export function socketOrigin(url: string): string {
   return configured.origin;
 }
 
-/** Promisified emit, for the request/response events the protocol uses. */
-export function ask<T>(socket: Socket, event: string, payload: unknown): Promise<T> {
+/**
+ * Promisified emit, for the request/response events the protocol uses.
+ *
+ * Ten seconds unless the caller says otherwise: starting a full hall creates
+ * three hundred papers before it answers, so the control room gives Start
+ * and End longer.
+ */
+export function ask<T>(
+  socket: Socket,
+  event: string,
+  payload: unknown,
+  timeoutMs = 10_000,
+): Promise<T> {
   return new Promise((resolve) => {
     let settled = false;
     const done = (result: T) => {
@@ -59,6 +70,6 @@ export function ask<T>(socket: Socket, event: string, payload: unknown): Promise
     socket.emit(event, payload, done);
     // A server that never acknowledges must not leave a student's screen
     // waiting for ever with no way to try again.
-    setTimeout(() => done({ok: false, reason: 'timeout'} as T), 10_000);
+    setTimeout(() => done({ok: false, reason: 'timeout'} as T), timeoutMs);
   });
 }

@@ -147,3 +147,16 @@ export async function commitPaperAction(importId: unknown): Promise<CommitPaperR
     return {ok: false, reason: 'failed'};
   }
 }
+
+/**
+ * A live exam changed state in the control room (start, pause, resume, end).
+ *
+ * The change itself happens in the realtime process, which cannot reach this
+ * process's cached sidebar counts; the control room calls this once the
+ * server has acknowledged, so the "1 live" badge follows at once.
+ */
+export async function liveStateChangedAction(liveExamId: unknown): Promise<void> {
+  await requireAction('liveExam.run');
+  const examId = z.string().min(1).max(64).safeParse(liveExamId);
+  examsChanged(examId.success ? examId.data : undefined);
+}
