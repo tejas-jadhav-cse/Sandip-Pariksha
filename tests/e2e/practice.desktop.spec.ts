@@ -68,6 +68,10 @@ test.describe('a practice session (v2 §4)', () => {
         response.url().endsWith('/api/practice/sessions') && response.request().method() === 'POST',
     );
     await page.getByRole('button', {name: 'End practice'}).click();
+    // Ending with questions left asks first.
+    if (total > answered) {
+      await page.getByRole('alertdialog').getByRole('button', {name: 'End practice'}).click();
+    }
     expect((await saved).ok()).toBe(true);
     expect(posts).toHaveLength(1);
 
@@ -113,7 +117,7 @@ test.describe('a practice session (v2 §4)', () => {
   test('the chapter page starts a chapter session', async ({page}) => {
     await signIn(page, DEMO.science.loginId, DEMO.science.password);
     await page.goto(`/s/syllabus/${CONCEPT.chapter}`);
-    await page.getByRole('button', {name: 'Chapter test'}).click();
+    await page.getByRole('link', {name: 'Practise this chapter'}).click();
     await expect(page).toHaveURL(/\/s\/practice\/session\?chapter=SCI-1$/, {timeout: 30_000});
     await expect(page.getByText(/^Question 1 of \d+ · /)).toBeVisible();
   });
@@ -140,7 +144,7 @@ test.describe('a practice session (v2 §4)', () => {
     await signIn(page, DEMO.science.loginId, DEMO.science.password);
     await page.goto(`/s/practice/session?concept=${CONCEPT.code}`);
     await expect(page.getByText(/^Question 1 of \d+ · /)).toBeVisible();
-    // Check answer and End practice are the only buttons a question has.
+    // End practice, Skip and Check answer are the buttons a question has.
     const buttons = await page.getByRole('main').getByRole('button').allInnerTexts();
     expect(buttons.filter((label) => /save|later/i.test(label))).toEqual([]);
   });
@@ -291,10 +295,15 @@ async function answerWhateverIsAsked(page: Page): Promise<void> {
     return;
   }
 
+  // A match is checked once every item has one; an item already chosen in
+  // another row is disabled, so each row takes the first one still free.
   const matches = main.getByRole('combobox');
-  if ((await matches.count()) > 0) {
-    await matches.first().click();
-    await page.getByRole('option').first().click();
+  const rows = await matches.count();
+  if (rows > 0) {
+    for (let row = 0; row < rows; row += 1) {
+      await matches.nth(row).click();
+      await page.getByRole('option', {disabled: false}).first().click();
+    }
     return;
   }
 

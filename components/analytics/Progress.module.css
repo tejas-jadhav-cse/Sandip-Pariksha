@@ -1,27 +1,95 @@
 /* The score-trend chart on My progress (v2 §6). The page itself is Astryx
- * components on the page frame (D-137). Tokens only. */
-
-/* --- Score trend --------------------------------------------------------- */
+ * components on the page frame (D-137). Tokens only.
+ *
+ * Laid out as a small grid: the percentages in a column on the left, the plot
+ * beside them, the dates under the plot. The labels are HTML at their real
+ * size; only the lines are SVG, stretched to the plot (TrendChart.tsx). */
 
 .trend {
-  position: relative;
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: var(--spacing-2);
+  row-gap: var(--spacing-2);
   width: 100%;
 }
 
+/* --- Axes ----------------------------------------------------------------- */
+
+.yAxis,
+.xAxis {
+  position: relative;
+  font-size: var(--font-size-xs);
+  line-height: 1;
+  color: var(--color-text-secondary);
+}
+
+.yAxis {
+  grid-column: 1;
+  grid-row: 1;
+  /* As wide as "100%", so the plot starts where the labels end. */
+  min-width: 4ch;
+}
+
+.yTick {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+
+.xAxis {
+  grid-column: 2;
+  grid-row: 2;
+  height: var(--spacing-4);
+}
+
+.xTick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.xTick[data-edge='start'] {
+  transform: none;
+}
+
+.xTick[data-edge='end'] {
+  transform: translateX(-100%);
+}
+
+/* A phone keeps the first and the last date: in between they would collide. */
+@media (max-width: 767px) {
+  .xTickMinor {
+    display: none;
+  }
+}
+
+/* --- Plot ----------------------------------------------------------------- */
+
+.plot {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  display: block;
+  height: calc(var(--spacing-12) * 4);
+}
+
 .trendSvg {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  overflow: visible;
 }
 
 .grid {
   stroke: var(--color-border);
   stroke-width: 1;
-}
-
-.axis {
-  fill: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
+  vector-effect: non-scaling-stroke;
 }
 
 .line {
@@ -29,6 +97,7 @@
   stroke: var(--color-accent);
   stroke-width: 2.5;
   stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
 
 .average {
@@ -36,6 +105,7 @@
   stroke: var(--color-text-secondary);
   stroke-width: 2;
   stroke-dasharray: 4 5;
+  vector-effect: non-scaling-stroke;
 }
 
 .point {
@@ -48,6 +118,14 @@
   background: var(--color-accent);
   padding: 0;
   cursor: pointer;
+}
+
+/* A bigger target for a finger, without a bigger dot (spec §5.4: 44px). */
+.point::after {
+  content: '';
+  position: absolute;
+  inset: calc((44px - var(--spacing-3)) / -2);
+  border-radius: var(--radius-full);
 }
 
 .point:focus-visible {

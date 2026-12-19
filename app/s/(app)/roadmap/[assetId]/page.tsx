@@ -1,4 +1,4 @@
-import type {Viewport} from 'next';
+import type {Metadata, Viewport} from 'next';
 import {notFound} from 'next/navigation';
 import {BackLink} from '@/components/layout/BackLink';
 import {getTranslations} from 'next-intl/server';
@@ -6,7 +6,9 @@ import {Button} from '@astryxdesign/core/Button';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Layout, LayoutContent} from '@astryxdesign/core/Layout';
 import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
-import {requireUser} from '@/lib/auth/current-user';
+import {getCurrentUser, requireUser} from '@/lib/auth/current-user';
+import {prisma} from '@/lib/prisma';
+import {READABLE} from '@/lib/roadmaps/readable';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
 import {RoadmapViewer} from '@/components/roadmaps/RoadmapViewer';
 import {RoadmapJumpStrip} from '@/components/roadmaps/RoadmapJumpStrip';
@@ -27,6 +29,37 @@ function regionFrom(query: {x?: string; y?: string; w?: string; h?: string}) {
  * on a wall is read.
  */
 export const dynamic = 'force-dynamic';
+
+/** The roadmap's own name in the tab: "Chapter 3 · …" or "Complete syllabus". */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{assetId: string}>;
+}): Promise<Metadata> {
+  const {assetId} = await params;
+  const [user, t, nav] = await Promise.all([
+    getCurrentUser(),
+    getTranslations('roadmap'),
+    getTranslations('nav.student'),
+  ]);
+  const asset = user?.student
+    ? await prisma.roadmapAsset.findFirst({
+        where: {id: assetId, ...READABLE},
+        select: {chapterId: true},
+      })
+    : null;
+  if (!asset || !user?.student) return {title: nav('roadmap')};
+  if (!asset.chapterId) return {title: t('completeSyllabus')};
+  const chapter = await prisma.chapter.findFirst({
+    where: {id: asset.chapterId, stream: {code: user.student.streamCode}},
+    select: {number: true, name: true},
+  });
+  return {
+    title: chapter
+      ? `${t('chapterEyebrow', {number: chapter.number})} · ${chapter.name}`
+      : nav('roadmap'),
+  };
+}
 
 /**
  * No page zoom on a roadmap page (M10A polish, D-107).

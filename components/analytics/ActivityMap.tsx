@@ -11,9 +11,10 @@ import styles from './ActivityMap.module.css';
  * The GitHub-style activity map (v2 §1.4).
  *
  * Weeks are columns, Sunday at the top; five shades from the success token,
- * mixed with the card colour so the scale holds in light and dark. Every
- * square carries its own aria-label, and the summary line under the map says
- * the same thing in one sentence for anyone not reading squares.
+ * mixed with the card colour so the scale holds in light and dark. To a
+ * screen reader the map is one picture with a one-sentence summary (active
+ * days and the current streak), not ~360 separate images; the squares keep
+ * their tooltips for a pointer, and the line under the map says the same.
  *
  * The 52-week map is wider than a phone. It scrolls sideways inside its card,
  * starting at the right-hand end — this week is what a student looks for.
@@ -25,11 +26,14 @@ export function ActivityMap({
   grid,
   activeDays,
   weeks,
+  streak = 0,
   size = 'compact',
 }: {
   grid: ActivityGrid;
   activeDays: number;
   weeks: number;
+  /** The current streak, for the map's spoken summary. */
+  streak?: number;
   size?: 'compact' | 'full';
 }) {
   const t = useTranslations('activity');
@@ -37,8 +41,7 @@ export function ActivityMap({
   const scroller = useRef<HTMLDivElement>(null);
   // Tooltips come after hydration. Each one takes a React id, and with the
   // 52-week map's ~360 cells inside the page frame the ids the server and
-  // the browser generated stopped matching (D-137). Until then each cell
-  // still says the same thing through its aria-label.
+  // the browser generated stopped matching (D-137).
   const [hasTooltips, setHasTooltips] = useState(false);
   useEffect(() => setHasTooltips(true), []);
 
@@ -67,8 +70,8 @@ export function ActivityMap({
         <div
           className={styles.map}
           style={{'--weeks': grid.weeks.length} as React.CSSProperties}
-          role="group"
-          aria-label={t('mapLabel', {weeks})}
+          role="img"
+          aria-label={t('mapSummary', {days: activeDays, weeks, streak})}
         >
           <span className={styles.corner} aria-hidden="true" />
           <div className={styles.months} aria-hidden="true">
@@ -100,9 +103,7 @@ export function ActivityMap({
                       <span
                         className={`${styles.cell} ${SHADE_CLASS[cell.shade]}`}
                         style={{gridColumn: column + 1, gridRow: row + 1}}
-                        role="img"
-                        aria-label={describe(cell)}
-                        tabIndex={-1}
+                        aria-hidden="true"
                         data-day={cell.day}
                         data-shade={cell.shade}
                       />
@@ -112,9 +113,7 @@ export function ActivityMap({
                       key={cell.day}
                       className={`${styles.cell} ${SHADE_CLASS[cell.shade]}`}
                       style={{gridColumn: column + 1, gridRow: row + 1}}
-                      role="img"
-                      aria-label={describe(cell)}
-                      tabIndex={-1}
+                      aria-hidden="true"
                       data-day={cell.day}
                       data-shade={cell.shade}
                     />

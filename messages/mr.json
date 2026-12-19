@@ -486,21 +486,32 @@
   "syllabus": {
     "chapterHeading": "प्रकरण {number} · {name}",
     "boardMarks": "बोर्ड पेपरमध्ये {marks} गुण",
-    "sectionMarks": "{section} {marks}",
-    "sectionMarksOr": "{section} {marks} (+{optional} OR)",
     "doneOf": "{total} पैकी {done} पूर्ण",
     "breadcrumbChapter": "प्रकरण {number}",
-    "chapterTest": "प्रकरण चाचणी",
     "topics": "घटक",
     "noConcepts": "या प्रकरणात अजून संकल्पना नाहीत.",
-    "conceptSections": "संकल्पनेचे भाग",
-    "tabExplanation": "स्पष्टीकरण",
-    "tabQuickTest": "झटपट चाचणी",
     "conceptEyebrow": "संकल्पना {number} · {topic}",
     "noSummary": "या संकल्पनेचा सारांश अजून लिहिलेला नाही.",
     "comingSoonBody": "इयत्ता {standard} तयार आहे पण अजून खुली नाही. तिचा अभ्यासक्रम नव्या राज्य आराखड्यानुसार बदलणार असून तो प्रसिद्ध झाल्यावर भरला जाईल.",
     "comingSoonHint": "ती कधी खुली होईल हे तुमचे शिक्षक सांगतील.",
-    "chapterRoadmap": "प्रकरणाचा रोडमॅप"
+    "chapterRoadmap": "प्रकरणाचा रोडमॅप",
+    "sectionName": {
+      "Q1": "रिकाम्या जागा भरा",
+      "Q2": "चूक की बरोबर",
+      "Q3": "बहुपर्यायी, एक बरोबर",
+      "Q4": "बहुपर्यायी, दोन बरोबर",
+      "Q5": "बहुपर्यायी, तीन बरोबर",
+      "Q6": "जोड्या लावा",
+      "Q7": "थोडक्यात उत्तरे",
+      "Q8A": "कोड, भाग अ",
+      "Q8B": "कोड, भाग ब"
+    },
+    "sectionChip": "{name} · {marks} गुण",
+    "sectionChipOr": "{name} · {marks} गुण (+{optional} OR)",
+    "practiseChapter": "या प्रकरणाचा सराव करा",
+    "conceptDone": "पूर्ण",
+    "conceptNotDone": "अजून नाही",
+    "showOnRoadmap": "रोडमॅपवर दाखवा"
   },
   "questions": {
     "title": "प्रश्नपेढी",
@@ -674,7 +685,7 @@
   },
   "practice": {
     "title": "सराव",
-    "subtitle": "प्रत्येक प्रश्नपत्रिका {stream} मंडळाच्या आराखड्याप्रमाणे आहे. मॉक टेस्ट डेस्कटॉप परीक्षा स्क्रीनवर उघडतात.",
+    "subtitle": "तुमच्या {stream} अभ्यासक्रमातील वेळमर्यादा नसलेले प्रश्न, प्रत्येक प्रश्नानंतर उत्तरासह. वेळ असलेल्या प्रश्नपत्रिका 'परीक्षा' विभागात आहेत.",
     "tab": {
       "practice": "सराव"
     },
@@ -714,7 +725,6 @@
       "chapterTest": "प्र1–प्र6 प्रकार, मंडळाच्या प्रमाणात, प्रत्येकानंतर उत्तरासह.",
       "fullMock": "सर्व प्रकरणे, नेमका मंडळ आराखडा, परीक्षा स्क्रीनवर."
     },
-    "chapterTestTitle": "{chapter} · प्रकरण चाचणी",
     "metaUntimed": "{marks} गुण · वेळेशिवाय",
     "metaTimed": "{marks} गुण · {duration}",
     "bestScore": "सर्वोत्तम {marks} / {total}",
@@ -724,7 +734,7 @@
     "empty": {
       "practice": {
         "title": "अजून सरावासाठी काही नाही",
-        "body": "शिक्षकांनी एखाद्या प्रकरणाचे प्रश्न मंजूर करताच प्रकरण चाचण्या इथे दिसतील."
+        "body": "शिक्षकांनी एखाद्या प्रकरणाचे प्रश्न मंजूर करताच सराव इथे दिसेल."
       }
     },
     "shortBank": "ही प्रश्नपत्रिका अजून तयार होऊ शकत नाही: {cells} यांना अजून प्रश्न हवेत.",
@@ -742,8 +752,8 @@
     "columnMarks": "गुण",
     "startInExamScreen": "परीक्षा स्क्रीनवर सुरू करा",
     "durationNote": "कालावधी = {duration} मि. × गुण ÷ {total}, पुढील 5 मिनिटांपर्यंत.",
-    "quickTestTitle": "सराव · {name}",
-    "quickTestBlurb": "या संकल्पनेवर जास्तीत जास्त 25 प्रश्न, वेळमर्यादा नाही. प्रत्येक प्रश्नानंतर उत्तर आणि स्पष्टीकरण दिसेल.",
+    "quickTestTitle": "{name} चा सराव",
+    "quickTestBlurb": "या संकल्पनेवर जास्तीत जास्त 20 प्रश्न, वेळमर्यादा नाही. प्रत्येक प्रश्नानंतर उत्तर आणि स्पष्टीकरण दिसेल.",
     "startQuickTest": "या संकल्पनेचा सराव करा",
     "yourAnswer": "तुमचे उत्तर",
     "typeTheAnswer": "उत्तर लिहा",
@@ -751,7 +761,6 @@
     "false": "चूक",
     "selectExactly": "नेमके {count} पर्याय निवडा",
     "matchHint": "प्रत्येकासाठी उजवीकडील योग्य पर्याय निवडा.",
-    "matchWith": "याच्याशी जुळते",
     "choose": "निवडा",
     "checkedByHand": "हा प्रकार शिक्षक तपासतात.",
     "correct": "बरोबर.",
@@ -770,18 +779,18 @@
     "metaQuestions": "{count, plural, one {1 प्रश्न} other {# प्रश्न}} · वेळेशिवाय",
     "durationHours": "{hours} ता {minutes}",
     "durationMinutes": "{minutes} मिनिटे",
-    "sessionMeta": "वेळमर्यादा नाही · लगेच उत्तर",
+    "sessionMeta": "वेळमर्यादा नाही · प्रत्येक प्रश्नानंतर उत्तर",
     "sessionChapter": "सराव · {chapter}",
     "sessionConcept": "सराव · {concept}",
-    "sessionConcepts": "सराव · {count} कमकुवत संकल्पना",
+    "sessionConcepts": "सराव · {count} संकल्पना",
     "sessionType": "सराव · {type}",
     "typeName": {
       "FIB": "रिकाम्या जागा भरा",
       "TF": "चूक की बरोबर",
-      "MCQ1": "MCQ, एक बरोबर",
-      "MCQ2": "MCQ, दोन बरोबर",
-      "MCQ3": "MCQ, तीन बरोबर",
-      "MATCH": "जोड्या जुळवा"
+      "MCQ1": "बहुपर्यायी, एक बरोबर उत्तर",
+      "MCQ2": "बहुपर्यायी, दोन बरोबर उत्तरे",
+      "MCQ3": "बहुपर्यायी, तीन बरोबर उत्तरे",
+      "MATCH": "जोड्या लावा"
     },
     "sessionEmpty": "येथे अद्याप सरावाचे प्रश्न नाहीत. शिक्षक ते जोडत आहेत.",
     "sessionScore": "{count} पैकी {correct} बरोबर",
@@ -797,7 +806,30 @@
     "noQuestionsYet": "अजून प्रश्न नाहीत",
     "sessionSize": "या सत्रातील प्रश्न",
     "sessionSizeOption": "{count}",
-    "sessionSizeOnly": "या सत्रात {count, plural, one {# प्रश्न} other {# प्रश्न}}"
+    "sessionSizeOnly": "या सत्रात {count, plural, one {# प्रश्न} other {# प्रश्न}}",
+    "untimed": "वेळेशिवाय",
+    "byChapter": "प्रकरणानुसार",
+    "byType": "प्रश्नप्रकारानुसार",
+    "byTypeNote": "सर्व प्रकरणांतील एकाच प्रकारचे प्रश्न.",
+    "weakTitle": "तुमच्या कमकुवत संकल्पना",
+    "weakNote": "आतापर्यंत सर्वाधिक चुका झालेल्या संकल्पना.",
+    "weakEmpty": "संकल्पनांचे प्रश्न दोन-तीनदा सोडवल्यावर त्या इथे दिसतील, सर्वात कमकुवत आधी.",
+    "practiseWeak": "{count, plural, one {या संकल्पनेचा सराव करा} other {सर्व # चा सराव करा}}",
+    "notTried": "सोडवले नाही",
+    "previous": "मागील",
+    "skip": "वगळा",
+    "endTitle": "हा सराव संपवायचा?",
+    "endBody": "तुम्ही {count} पैकी {answered} सोडवले. ती उत्तरे 'माझी प्रगती' मध्ये मोजली जातील; बाकीचे सोडले जातील.",
+    "endBodyNothing": "अजून काहीही सोडवले नाही, त्यामुळे काहीही जतन होणार नाही.",
+    "keepGoing": "सुरू ठेवा",
+    "sessionSkipped": "{count} वगळले",
+    "sessionSaving": "'माझी प्रगती' मध्ये जतन होत आहे…",
+    "sessionSaved": "'माझी प्रगती' मध्ये जतन झाले.",
+    "readAgain": "हे पुन्हा वाचा",
+    "rightAnswer": "उत्तर: {answer}",
+    "matchQuestion": "जोड्या लावा",
+    "matchFor": "{item} ची जोडी",
+    "matchedOf": "{total} पैकी {done} जोड्या लावल्या. तपासण्यासाठी सर्व जोड्या लावा."
   },
   "exam": {
     "timeUsedLabel": "वापरलेला वेळ",
@@ -1470,7 +1502,6 @@
     "openLobby": "लॉबी उघडा",
     "readiness": "बोर्ड तयारी",
     "readinessLabel": "100 पैकी {value} बोर्ड तयारी",
-    "readinessDelta": "{delta, plural, =0 {मागील आठवड्यापासून बदल नाही} other {मागील आठवड्यापासून {delta}}}",
     "readinessNew": "हा आकडा हलण्यासाठी एक मॉक टेस्ट द्या",
     "series": "टेस्ट सिरीज · बोर्ड तयारी",
     "seriesPaper": "{total} पैकी पेपर {n}",
@@ -1478,7 +1509,6 @@
     "seriesCloses": "{date} रोजी बंद",
     "seriesAverage": "{done, plural, one {1 पूर्ण} other {# पूर्ण}} · सरासरी {average}",
     "seriesNone": "अजून काहीही दिलेले नाही",
-    "startPaper": "पेपर सुरू करा",
     "weak": "उजळणी करायच्या कमकुवत संकल्पना",
     "weakNone": "अजून काहीही कमकुवत नाही. परीक्षा दिल्यावर इथे दिसेल.",
     "practiseWeak": "{count, plural, one {ही संकल्पना} other {या # संकल्पना}} सराव करा",
@@ -1488,31 +1518,13 @@
     "recentResults": "अलीकडचे निकाल",
     "allResults": "सर्व निकाल",
     "noResults": "अजून एकही पेपर नाही. तुमचे निकाल इथे दिसतील.",
-    "pending": "Q7/Q8 बाकी",
-    "checked": "तपासले",
     "scoreFull": "{score} / {total}",
-    "scorePartial": "आतापर्यंत {score} / {total}",
-    "col": {
-      "test": "परीक्षा",
-      "type": "प्रकार",
-      "score": "गुण",
-      "status": "स्थिती"
-    },
-    "kind": {
-      "mock": "मॉक टेस्ट",
-      "model": "मॉडेल पेपर",
-      "pyq": "PYQ",
-      "series": "सिरीज",
-      "live": "लाइव्ह",
-      "custom": "कस्टम",
-      "practice": "सराव"
-    },
     "avgMock": "मॉक टेस्टची सरासरी",
     "avgMockNote": "शेवटच्या 3 मॉक टेस्ट",
     "avgMockNone": "अजून एकही मॉक टेस्ट नाही",
     "testsTaken": "दिलेल्या परीक्षा",
     "testsNote": "{mocks, plural, =0 {अजून एकही मॉक टेस्ट नाही} one {1 मॉक टेस्ट} other {# मॉक टेस्ट}}",
-    "readinessNoHistory": "तुलना करण्यासाठी आठवडाभर जुनी नोंद अजून नाही",
+    "readinessNoHistory": "अजून साप्ताहिक बदल दाखवण्यासारखा नाही",
     "seriesNoneOpen": "सध्या काहीही सुरू नाही",
     "classLine": "{standard}वी {stream} · तुकडी {division}",
     "stream": {
@@ -1581,27 +1593,44 @@
       "storedHere": "नोंदी तात्पुरत्या आहेत आणि फक्त या डिव्हाइसवर जतन होतात.",
       "notStored": "हा टॅब बंद केल्यावर नोंदी राहणार नाहीत."
     },
-    "classShort": "{standard}वी · तुकडी {division}"
+    "classShort": "{standard}वी · तुकडी {division}",
+    "liveLobbyOpen": "लॉबी उघडली आहे",
+    "liveDesktopOnly": "लॅबमधील डेस्कटॉपवरून सामील व्हा",
+    "liveBackToPaper": "माझ्या पेपरकडे परत जा",
+    "liveStartedNoEntry": "{at} वाजता सुरू झाली. उशिरा सामील होता येत नाही.",
+    "readinessUp": "या आठवड्यात +{delta}",
+    "readinessDown": "या आठवड्यात −{delta}",
+    "readinessSame": "या आठवड्यात बदल नाही",
+    "openSeries": "टेस्ट सिरीज उघडा"
   },
   "search": {
     "filterLabel": "निकाल फिल्टर करा",
     "title": "शोध",
-    "subtitle": "तुमच्या अभ्यासक्रमातील संकल्पना आणि रोडमॅप.",
+    "subtitle": "तुमच्या अभ्यासक्रमातील रोडमॅप, संकल्पना, प्रश्न आणि प्रश्नपत्रिका.",
     "label": "विषय शोधा",
     "placeholder": "उदा. PHP मधील कुकीज",
     "go": "शोधा",
     "startTitle": "तुमचा अभ्यासक्रम शोधा",
     "startBody": "किमान दोन अक्षरे लिहा — संकल्पनेचे नाव, घटक किंवा सारांशाचा भाग.",
     "noneTitle": "“{query}” साठी काहीही सापडले नाही",
-    "noneBody": "लहान शब्द वापरून पाहा, किंवा अभ्यासक्रमात प्रकरण उघडा.",
-    "countAll": "{count, plural, one {1 निकाल} other {# निकाल}}",
-    "countConcepts": "{count, plural, one {1 संकल्पना} other {# संकल्पना}}",
+    "noneBody": "लहान शब्द वापरून पाहा, किंवा 'अभ्यासक्रम आणि रोडमॅप' मधून प्रकरण उघडा.",
     "concepts": "संकल्पना",
     "conceptWhere": "{chapter} · {topic}",
     "open": "उघडा",
     "roadmaps": "रोडमॅपवर",
-    "countRoadmaps": "रोडमॅपवर {count}",
-    "openOnMap": "नकाशावर दाखवा"
+    "openOnMap": "नकाशावर दाखवा",
+    "resultsFor": "“{query}” साठी {count, plural, one {# निकाल} other {# निकाल}}",
+    "filterAll": "सर्व · {count}",
+    "filter": {
+      "roadmaps": "रोडमॅप · {count}",
+      "concepts": "संकल्पना · {count}",
+      "questions": "प्रश्न · {count}",
+      "papers": "प्रश्नपत्रिका · {count}"
+    },
+    "questions": "प्रश्न",
+    "papers": "प्रश्नपत्रिका",
+    "practise": "सराव करा",
+    "paperWhere": "{kind} · {marks} गुण"
   },
   "faculty": {
     "greeting": "नमस्कार, {name}",
@@ -1945,11 +1974,10 @@
   "roadmap": {
     "sectionComplete": "संपूर्ण अभ्यासक्रम",
     "sectionChapters": "प्रकरणे",
-    "title": "रोडमॅप",
-    "subtitle": "संपूर्ण विषय एका नकाशात, आणि प्रत्येक प्रकरणासाठी एक नकाशा.",
+    "subtitle": "तुमच्या अभ्यासक्रमातील प्रत्येक प्रकरण: त्याचा रोडमॅप, घटक आणि सराव.",
     "branches": "{count, plural, one {# शाखा} other {# शाखा}}",
-    "noneTitle": "अद्याप रोडमॅप नाही",
-    "noneBody": "तुमच्या शिक्षकांनी या विषयासाठी अद्याप रोडमॅप ठेवलेला नाही.",
+    "noneTitle": "अजून प्रकरणे नाहीत",
+    "noneBody": "तुमच्या शिक्षकांनी या विषयाची प्रकरणे किंवा रोडमॅप अजून तयार केलेले नाहीत.",
     "otherRoadmaps": "इतर रोडमॅप",
     "panel": "पॅनेल",
     "map": "नकाशा",
@@ -1966,7 +1994,7 @@
     "printThisView": "हे दृश्य छापा",
     "printWhole": "संपूर्ण छापा",
     "download": "PDF उतरवा",
-    "practiseChapter": "या प्रकरणाचा सराव करा",
+    "practiseChapter": "घटक आणि सराव",
     "canvas": "रोडमॅप कॅनव्हास",
     "jumpTo": "येथे जा",
     "jumpNav": "या विषयाचे रोडमॅप",
@@ -1974,7 +2002,10 @@
     "completeSyllabus": "संपूर्ण अभ्यासक्रम",
     "chapterEyebrow": "प्रकरण {number}",
     "chapterMarks": "{marks} गुण",
-    "paperMarks": "{marks} गुण · संपूर्ण पेपर"
+    "paperMarks": "{marks} गुण · संपूर्ण पेपर",
+    "noRoadmapYet": "अजून रोडमॅप नाही · घटक आणि सराव",
+    "topicsAndPractice": "घटक आणि सराव",
+    "previewNotReady": "पूर्वावलोकन अजून तयार नाही"
   },
   "roadmapBoard": {
     "title": "रोडमॅप",
@@ -2008,12 +2039,12 @@
     "live": "{n, plural, one {# लाइव्ह परीक्षा} other {# लाइव्ह परीक्षा}}",
     "none": "काहीही नाही",
     "summary": "मागील {weeks} आठवड्यांत {days, plural, =0 {एकही सक्रिय दिवस नाही} one {# सक्रिय दिवस} other {# सक्रिय दिवस}}",
-    "mapLabel": "मागील {weeks} आठवड्यांतील सराव",
     "mon": "सोम",
     "wed": "बुध",
     "fri": "शुक्र",
     "less": "कमी",
-    "more": "जास्त"
+    "more": "जास्त",
+    "mapSummary": "मागील {weeks} आठवड्यांत {days, plural, =0 {एकही सक्रिय दिवस नाही} one {# सक्रिय दिवस} other {# सक्रिय दिवस}}{streak, plural, =0 {} one {, सध्याची सलग मालिका # दिवस} other {, सध्याची सलग मालिका # दिवस}}"
   },
   "palette": {
     "label": "शोधा",
@@ -2027,7 +2058,9 @@
     "recent": "अलीकडील शोध",
     "seeAll": "“{query}” चे सर्व निकाल पहा",
     "empty": "काहीही सापडले नाही. लहान शब्द वापरून पहा.",
-    "typeToSearch": "शोधण्यासाठी किमान दोन अक्षरे टाइप करा"
+    "typeToSearch": "शोधण्यासाठी किमान दोन अक्षरे टाइप करा",
+    "failed": "शोध होऊ शकला नाही. कनेक्शन तपासून पुन्हा प्रयत्न करा.",
+    "retry": "पुन्हा प्रयत्न करा"
   },
   "tests": {
     "title": "परीक्षा",
@@ -2170,31 +2203,34 @@
     "estimateTitle": "अंदाजे बोर्ड गुण",
     "estimate": "{low}–{high} / {total}",
     "estimateOne": "{score} / {total}",
-    "estimateNote": "तुमच्या शेवटच्या 3 पूर्ण प्रश्नपत्रिकांवर आधारित अंदाज.",
-    "estimateEmpty": "अंदाज पाहण्यासाठी 3 पूर्ण प्रश्नपत्रिका (सराव, मॉडेल किंवा PYQ) द्या.",
+    "estimateNote": "तुमच्या शेवटच्या 3 पूर्ण तपासलेल्या पूर्ण प्रश्नपत्रिकांवर आधारित अंदाज.",
+    "estimateEmpty": "अंदाज पाहण्यासाठी 3 पूर्ण प्रश्नपत्रिका (मॉक, मॉडेल किंवा PYQ) द्या आणि त्या तपासल्या जाऊ द्या.",
     "chapters": "प्रकरणांची तयारी",
-    "chaptersNote": "सर्वाधिक धोक्यातील गुण आधी. सरावासाठी प्रकरणावर क्लिक करा.",
-    "colChapter": "प्रकरण",
-    "colAccuracy": "अचूकता",
-    "colBoardMarks": "बोर्ड गुण",
-    "colAtRisk": "धोक्यात",
+    "chaptersNote": "सर्वाधिक धोक्यातील गुण आधी. सरावासाठी प्रकरण निवडा.",
     "notTried": "सोडवले नाही",
-    "marksAtRisk": "{marks} गुण",
     "chaptersEmpty": "प्रकरणाची तयारी पाहण्यासाठी त्याचा सराव करा.",
     "types": "प्रश्नप्रकार",
     "typesEmpty": "प्रकारानुसार अचूकता पाहण्यासाठी Q1–Q6 चे काही प्रश्न सोडवा.",
     "typeName": {
       "FIB": "रिकाम्या जागा भरा",
       "TF": "चूक की बरोबर",
-      "MCQ1": "MCQ, एक बरोबर",
-      "MCQ2": "MCQ, दोन बरोबर",
-      "MCQ3": "MCQ, तीन बरोबर",
-      "MATCH": "जोड्या जुळवा"
+      "MCQ1": "बहुपर्यायी, एक बरोबर उत्तर",
+      "MCQ2": "बहुपर्यायी, दोन बरोबर उत्तरे",
+      "MCQ3": "बहुपर्यायी, तीन बरोबर उत्तरे",
+      "MATCH": "जोड्या लावा"
     },
     "weak": "कमकुवत संकल्पना",
     "weakEmpty": "किमान 5 वेळा सोडवलेल्या संकल्पना येथे, सर्वात कमकुवत आधी, दिसतील.",
     "practiseThese": "यांचा सराव करा",
-    "trendCount": "{count, plural, one {तुमची 1 प्रश्नपत्रिका} other {तुमच्या शेवटच्या # प्रश्नपत्रिका}}"
+    "trendCount": "{count, plural, one {तुमची 1 प्रश्नपत्रिका} other {तुमच्या शेवटच्या # प्रश्नपत्रिका}}",
+    "chapterLine": "{marks} बोर्ड गुण · {risk} गुण धोक्यात",
+    "estimateWaiting": "{count, plural, one {# प्रश्नपत्रिका} other {# प्रश्नपत्रिका}} Q7/Q8 तपासणीसाठी थांबल्या आहेत. शिक्षकांनी तपासल्यावर प्रश्नपत्रिका इथे मोजली जाते.",
+    "estimateWaitingNewer": "{count, plural, one {# नवीन प्रश्नपत्रिका} other {# नवीन प्रश्नपत्रिका}} Q7/Q8 तपासणीसाठी थांबल्या आहेत आणि अजून मोजल्या नाहीत.",
+    "results": "निकाल",
+    "resultsCount": "{count, plural, one {# प्रश्नपत्रिका} other {# प्रश्नपत्रिका}}",
+    "resultsEmptyTitle": "अजून निकाल नाहीत",
+    "resultsEmpty": "तुम्ही सादर केलेली प्रत्येक प्रश्नपत्रिका — मॉक टेस्ट, पेपर, टेस्ट सिरीज आणि लाइव्ह परीक्षा — इथे दिसेल.",
+    "resultsPages": "निकालांची पाने"
   },
   "courseSwitcher": {
     "label": "अभ्यासक्रम",
@@ -2831,5 +2867,17 @@
     "backToPage": "पानावर परत",
     "refusedWrite": "जतन झाले नाही: तुम्ही कोणाच्या रूपात पाहत आहात आणि म्हणून पाहा फक्त पाहण्यासाठी आहे. आधी लाल पट्टीतील बाहेर पडा दाबा.",
     "refusedRead": "कोणाच्या रूपात पाहताना हे उपलब्ध नाही."
+  },
+  "results": {
+    "kind": {
+      "FULL_MOCK": "मॉक टेस्ट",
+      "CUSTOM": "स्वतःची मॉक टेस्ट",
+      "MODEL": "मॉडेल पेपर",
+      "PYQ": "PYQ",
+      "SERIES": "टेस्ट सिरीज",
+      "LIVE": "लाइव्ह परीक्षा"
+    },
+    "pending": "Q7/Q8 बाकी",
+    "checked": "तपासले"
   }
 }

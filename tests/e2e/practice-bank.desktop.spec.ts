@@ -95,7 +95,9 @@ test('uploaded, approved questions reach Practice, and a 10-question session use
   await page.goto('/s/practice');
   const card = page.getByTestId('practice-card').filter({hasText: CHAPTER.name});
   await expect(card).toContainText('No questions yet');
-  await expect(card.getByRole('button', {name: 'Start'})).toBeDisabled();
+  // Said where the Start button would be, not behind a disabled button.
+  await expect(card.getByRole('link', {name: 'Start'})).toHaveCount(0);
+  await expect(card.getByRole('button', {name: 'Start'})).toHaveCount(0);
   await signOut(page);
 
   // --- Upload and approve ---------------------------------------------------

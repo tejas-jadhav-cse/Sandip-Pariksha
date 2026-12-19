@@ -9,7 +9,7 @@ import {
 } from '@/lib/engine/check';
 import {DEFAULT_SCORING_RULES, type ScoringRules, scoreAuto} from '@/lib/engine/score';
 import {type PaperItemRef, type ViewableQuestion, buildPaperView} from '@/lib/engine/view';
-import {pickBatch, SESSION_MAX} from '@/lib/practice/batch';
+import {pickBatch, SESSION_MAX, SESSION_SIZE} from '@/lib/practice/batch';
 import {mulberry32} from '@/lib/engine/random';
 
 /**
@@ -256,11 +256,13 @@ describe('picking a practice batch (v2 §4)', () => {
     ...Array.from({length: 6}, (_, i) => ({id: `m${i}`, type: 'MATCH' as const})),
   ];
 
-  it('makes 25 displayed questions: 24 singles and one match of four pairs', () => {
+  it('makes 20 displayed questions by default: 19 singles and one match of four pairs', () => {
+    // 20: the middle of the 10 / 20 / 30 a chapter card offers (D-125).
+    expect(SESSION_SIZE).toBe(20);
     const batch = pickBatch(pool, mulberry32(7));
     const pairs = batch.filter((item) => item.section === 'Q6');
     expect(pairs).toHaveLength(4);
-    expect(batch.length - pairs.length + 1).toBe(25);
+    expect(batch.length - pairs.length + 1).toBe(20);
     expect(new Set(batch.map((item) => item.questionId)).size).toBe(batch.length);
   });
 
@@ -281,5 +283,4 @@ describe('picking a practice batch (v2 §4)', () => {
     );
     expect(batch.map((item) => item.questionId)).toEqual(['f']);
   });
-
 });

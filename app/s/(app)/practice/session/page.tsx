@@ -1,3 +1,4 @@
+import type {Metadata} from 'next';
 import {notFound, redirect} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {type QType} from '@prisma/client';
@@ -9,6 +10,7 @@ import {requireUser} from '@/lib/auth/current-user';
 import {studentContext} from '@/lib/attempts/context';
 import {type PracticeScope, startPracticeSession} from '@/lib/practice/session';
 import {SESSION_MAX} from '@/lib/practice/batch';
+import {sessionKey} from '@/lib/practice/resume';
 import {PageFrame} from '@/components/layout/PageFrame';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
 import {SessionRunner} from '@/components/practice/SessionRunner';
@@ -16,9 +18,11 @@ import {SessionRunner} from '@/components/practice/SessionRunner';
 /**
  * A practice session (v2 §4).
  *
- * Rendering this page IS the one request that starts it: the batch — 20 to
+ * Rendering this page IS the one request that starts it: the batch — up to
  * 30 questions with their answers and explanations — comes down with the
- * page, and the browser checks every answer itself.
+ * page, and the browser checks every answer itself. A refresh brings a new
+ * draw down too, but the runner carries on with the batch this tab already
+ * holds (lib/practice/resume.ts).
  *
  * In the shared frame (D-137) at the reading width: the back button and the
  * session's title in the header, one question at a time underneath.
@@ -31,6 +35,10 @@ import {SessionRunner} from '@/components/practice/SessionRunner';
  */
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  return {title: (await getTranslations('nav.student'))('practice')};
+}
 
 type Params = {chapter?: string; concept?: string; type?: string; mode?: string; count?: string};
 
@@ -89,6 +97,10 @@ export default async function PracticeSessionPage({searchParams}: {searchParams:
   return (
     <PageFrame before={backButton} title={title} width="narrow">
       <SessionRunner
+        // Each draw is its own session: "Practise again" to this same address
+        // must start afresh, not keep the finished one on screen.
+        key={batch.seed}
+        storageKey={sessionKey(user.id, query)}
         kind={scope.kind}
         chapterId={batch.chapterId}
         conceptId={batch.conceptId}

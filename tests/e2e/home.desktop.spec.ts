@@ -97,7 +97,8 @@ test.describe('quick start', () => {
     await page.goto('/s');
     const chips = page.getByRole('navigation', {name: 'Start a chapter'});
     await expect(chips.getByRole('link')).toHaveCount(6);
-    await chips.getByRole('link', {name: '3', exact: true}).click();
+    // The chip shows the number; its name (and tooltip) is the chapter.
+    await chips.getByRole('link', {name: 'Practise chapter 3: Advanced JavaScript'}).click();
     await expect(page).toHaveURL(/\/s\/practice\/session\?chapter=SCI-3$/);
   });
 });

@@ -23,18 +23,24 @@ test.describe('student Home v2', () => {
     await expect(page.getByText(/continue\s+learning/i)).toHaveCount(0);
   });
 
-  test('shows a 20-week activity map with a text summary', async ({page}) => {
-    await expect(page.getByRole('group', {name: 'Activity over the last 20 weeks'})).toBeVisible();
-    await expect(page.getByText(/active days? in the last 20 weeks$/)).toBeVisible();
-    // Every square has its own label: "14 Dec: …".
+  test('shows a 52-week activity map with a text summary (D-138)', async ({page}) => {
+    // One picture to a screen reader, summarised in a sentence.
+    await expect(page.getByRole('img', {name: /active days? in the last 52 weeks/})).toBeVisible();
+    await expect(page.getByText(/active days? in the last 52 weeks$/)).toBeVisible();
+    // A square says its day on hover: "14 Dec: …".
     const today = page.locator('[data-day]').last();
-    await expect(today).toHaveAttribute('aria-label', /^\d{1,2} [A-Z][a-z]{2}: /);
+    await expect(today).toHaveAttribute('aria-hidden', 'true');
+    await today.hover();
+    await expect(page.getByRole('tooltip')).toHaveText(/^\d{1,2} [A-Z][a-z]{2}: /);
   });
 
   test('opens the search pop-up from the bar, Ctrl+K and /, and closes on Esc', async ({page}) => {
     const dialog = page.getByRole('dialog', {name: 'Search'});
 
-    await page.getByRole('button', {name: /Search roadmaps, concepts/}).click();
+    // An Astryx ClickableCard: named by a hidden button for keyboards and
+    // screen readers; a pointer clicks the card's own words (D-137).
+    await expect(page.getByRole('button', {name: /Search roadmaps, concepts/})).toHaveCount(1);
+    await page.getByText('Search roadmaps, concepts, questions, papers', {exact: true}).click();
     await expect(dialog).toBeVisible();
     // The bar opens the pop-up; it does not navigate.
     await expect(page).toHaveURL(/\/s$/);

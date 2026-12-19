@@ -12,3 +12,11 @@
   width: 100%;
   overflow: hidden;
 }
+
+/* A finger's target on a phone (spec §5.4): a one-line row is still 44px. */
+@media (max-width: 767px) {
+  .item {
+    min-height: 44px;
+    justify-content: center;
+  }
+}

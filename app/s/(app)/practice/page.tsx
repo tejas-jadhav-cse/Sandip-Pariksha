@@ -1,15 +1,18 @@
+import type {Metadata} from 'next';
 import {redirect} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {requireUser} from '@/lib/auth/current-user';
 import {practiceCatalogue, type CatalogueCard} from '@/lib/attempts/catalogue';
 import {studentContext} from '@/lib/attempts/context';
+import {practiceSuggestions} from '@/lib/practice/suggestions';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
 import {PracticeScreen} from '@/components/practice/PracticeScreen';
 import type {PaperCardView} from '@/components/practice/types';
 
 /**
- * Practice (spec §12.2, v2 §3): untimed, instant answers. The timed papers
- * that used to share this page as tabs are under Tests.
+ * Practice (spec §12.2, v2 §3): untimed, instant answers — by chapter, by
+ * question type, or on the student's weak concepts. The timed papers that
+ * used to share this page as tabs are under Tests.
  *
  * Std 11 sees "Coming soon" here as everywhere else until its NEP syllabus
  * lands (spec §1, §2.5) — there is no blueprint to build a paper from, and an
@@ -17,6 +20,10 @@ import type {PaperCardView} from '@/components/practice/types';
  */
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  return {title: (await getTranslations('nav.student'))('practice')};
+}
 
 export default async function PracticePage({
   searchParams,
@@ -41,7 +48,10 @@ export default async function PracticePage({
     );
   }
 
-  const catalogue = await practiceCatalogue(user, context);
+  const [catalogue, suggestions] = await Promise.all([
+    practiceCatalogue(user, context),
+    practiceSuggestions(context),
+  ]);
 
   /**
    * "80 m · 2 h 30", the way the design writes a paper's size
@@ -49,7 +59,8 @@ export default async function PracticePage({
    * than marks says so instead.
    */
   const metaFor = (card: CatalogueCard): string => {
-    if (card.questionCount === 0) return t('noQuestionsYet');
+    // The card says "No questions yet" where its Start button would be.
+    if (card.questionCount === 0) return t('untimed');
     if (card.questionCount !== null) return t('metaQuestions', {count: card.questionCount});
     if (card.durationMin === null) return t('metaUntimed', {marks: card.marks});
     return t('metaTimed', {marks: card.marks, duration: durationLabel(card.durationMin)});
@@ -66,7 +77,7 @@ export default async function PracticePage({
   const toCard = (card: CatalogueCard): PaperCardView => ({
     id: card.id,
     kind: card.kind,
-    title: card.kind === 'CHAPTER' ? t('chapterTestTitle', {chapter: card.title}) : card.title,
+    title: card.title,
     description: t(`description.${card.descriptionKey}`, card.descriptionValues),
     meta: metaFor(card),
     best:
@@ -83,7 +94,19 @@ export default async function PracticePage({
       card.sessionCapacity === undefined ? undefined : sessionSizes(card.sessionCapacity),
   });
 
-  return <PracticeScreen papers={catalogue.practice.map(toCard)} streamName={context.streamName} />;
+  return (
+    <PracticeScreen
+      papers={catalogue.practice.map(toCard)}
+      streamName={context.streamName}
+      types={suggestions.types.map((entry) => ({
+        type: entry.type,
+        code: SECTION_OF_TYPE[entry.type] ?? '',
+        name: t(`typeName.${entry.type}`),
+        accuracy: entry.accuracy,
+      }))}
+      weak={suggestions.weak}
+    />
+  );
 }
 
 /** 10, 20 and 30 questions, each capped at what the chapter can show (D-125). */
@@ -94,6 +117,16 @@ function sessionSizes(capacity: number): number[] {
 }
 
 const SESSION_SIZES = [10, 20, 30] as const;
+
+/** The board's section for each practice type (spec §2.1). */
+const SECTION_OF_TYPE: Record<string, string> = {
+  FIB: 'Q1',
+  TF: 'Q2',
+  MCQ1: 'Q3',
+  MCQ2: 'Q4',
+  MCQ3: 'Q5',
+  MATCH: 'Q6',
+};
 
 /** Where each retired `?tab=` now lives. */
 const OLD_TABS: Record<string, string> = {

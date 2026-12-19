@@ -8,6 +8,12 @@
     border-bottom: 1px solid var(--color-border);
   }
 
+  /* What the slot shows until the poster has drawn (RoadmapThumbnail.tsx). */
+  .placeholder {
+    position: absolute;
+    inset: 0;
+  }
+
   .frame {
     position: absolute;
     top: 0;
@@ -19,5 +25,12 @@
     /* A picture, not a page: clicks go to the card's link. */
     pointer-events: none;
     user-select: none;
+    /* Shown once it has loaded, so the placeholder is not covered by an
+     * empty white frame meanwhile. */
+    visibility: hidden;
+  }
+
+  .frame[data-loaded='true'] {
+    visibility: visible;
   }
 }

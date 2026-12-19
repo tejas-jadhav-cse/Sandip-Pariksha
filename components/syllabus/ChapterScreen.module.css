@@ -1,0 +1,21 @@
+/* The chapter page's two columns (ChapterScreen.tsx): the topic tree beside
+ * the concept from 1024px, one column below. CSS rather than a media-query
+ * hook, so a phone's first paint is already one column. */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .layout {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+}
+
+/* Scrolled to on a phone: clear of the page header's edge. */
+.detail {
+  scroll-margin-top: var(--spacing-4);
+  min-width: 0;
+}

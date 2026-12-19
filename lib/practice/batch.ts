@@ -6,15 +6,16 @@ import type {QuestionTypeCode} from '../questions/definition';
 /**
  * Picking a practice session's questions out of a pool (v2 §4) — pure.
  *
- * A session is 20–30 questions: `SESSION_SIZE` displayed questions where the
- * pool allows, fewer when it does not. Match pairs are one displayed question
+ * A session is `SESSION_SIZE` displayed questions where the pool allows (the
+ * middle of the 10 / 20 / 30 a chapter card offers, D-125), fewer when it
+ * does not, never more than `SESSION_MAX`. Match pairs are one displayed question
  * of up to four pairs, as the board prints Q6 (D-16), and only when there are
  * at least two pairs to match.
  *
  * Varied per session by the random source; the cached bundle is the same.
  */
 
-export const SESSION_SIZE = 25;
+export const SESSION_SIZE = 20;
 export const SESSION_MAX = 30;
 export const MATCH_PAIRS = {min: 2, max: 4} as const;
 

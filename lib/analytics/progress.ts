@@ -65,8 +65,10 @@ export interface StudentProgress {
   chapters: ChapterRisk[];
   types: TypeBar[];
   weak: WeakConceptRow[];
-  /** Out of the blueprint's total, from the last three full papers. */
-  estimate: {low: number; high: number; total: number} | null;
+  /** Out of the blueprint's total, from the last three fully checked full papers. */
+  estimate: {low: number; high: number; total: number; waiting: number} | null;
+  /** Full papers still waiting for Q7/Q8, newer than any the estimate used. */
+  estimateWaiting: number;
 }
 
 const OBJECTIVE: readonly QType[] = [
@@ -146,6 +148,36 @@ export function percentOf(
     return {percent: ((row.scoreAuto ?? 0) / row.autoMarks) * 100, partial: true};
   }
   return null;
+}
+
+/**
+ * The estimated board score, from the last three full 80-mark papers that are
+ * fully checked — the same basis as Home's "Average mock test" and the
+ * readiness score, so the two pages cannot tell one student two stories.
+ *
+ * A paper whose Q7/Q8 wait for a teacher is left out rather than scaled up
+ * from Q1–Q6 or counted with its unchecked marks as zero (which once showed
+ * "0 / 80" here beside "13 / 80" on Home). `waiting` counts the full papers
+ * newer than the newest one used that are still waiting, so the page can say
+ * the estimate is behind and why.
+ *
+ * `rows` oldest first.
+ */
+export function fullPaperEstimate(
+  rows: readonly Pick<ScoredRow, 'kind' | 'totalMarks' | 'scoreTotal' | 'manualPending'>[],
+  total: number,
+): {estimate: {low: number; high: number; total: number; waiting: number} | null; waiting: number} {
+  const full = rows.filter((row) => FULL_KINDS.has(row.kind) && row.totalMarks === total);
+  const isChecked = (row: (typeof full)[number]) => !row.manualPending && row.scoreTotal !== null;
+
+  const lastChecked = full.reduce((at, row, index) => (isChecked(row) ? index : at), -1);
+  const waiting = full.slice(lastChecked + 1).filter((row) => !isChecked(row)).length;
+
+  const percents = full
+    .filter(isChecked)
+    .map((row) => ((row.scoreTotal ?? 0) / row.totalMarks) * 100);
+  const range = boardEstimate(percents, total);
+  return {estimate: range ? {...range, waiting} : null, waiting};
 }
 
 /** min–max of the last three full papers, scaled to the board total. */
@@ -270,12 +302,7 @@ export async function studentProgress(
     .slice(0, 10);
 
   // --- Board estimate --------------------------------------------------------
-  const total = context.blueprint.totalMarks || 80;
-  const fullPercents = mine.flatMap((row) => {
-    if (!FULL_KINDS.has(row.kind) || row.totalMarks !== total) return [];
-    const scored = percentOf(row);
-    return scored ? [scored.percent] : [];
-  });
+  const {estimate, waiting} = fullPaperEstimate(mine, context.blueprint.totalMarks || 80);
 
   return {
     activity,
@@ -284,6 +311,7 @@ export async function studentProgress(
     chapters,
     types,
     weak,
-    estimate: boardEstimate(fullPercents, total),
+    estimate,
+    estimateWaiting: waiting,
   };
 }

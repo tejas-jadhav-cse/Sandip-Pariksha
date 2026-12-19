@@ -246,7 +246,7 @@ test('a roadmap offers the chapterâ€™s practice, and the preview is the studentâ
   await page.waitForURL(/\/s\/roadmap\/[a-z0-9]+$/);
 
   // Neither is a dead end: reading here, practising there.
-  await expect(page.getByRole('link', {name: 'Practise this chapter'})).toBeVisible();
+  await expect(page.getByRole('link', {name: 'Topics and practice'})).toBeVisible();
 
   const assetId = page.url().split('/').pop()!.split('?')[0]!;
 

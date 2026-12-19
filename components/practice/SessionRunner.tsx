@@ -2,18 +2,25 @@
 
 import {useCallback, useEffect, useMemo, useRef, useState, useTransition} from 'react';
 import {useTranslations} from 'next-intl';
+import {AlertDialog} from '@astryxdesign/core/AlertDialog';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Divider} from '@astryxdesign/core/Divider';
 import {Heading} from '@astryxdesign/core/Heading';
+import {List, ListItem} from '@astryxdesign/core/List';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
+import {Skeleton} from '@astryxdesign/core/Skeleton';
+import {Spinner} from '@astryxdesign/core/Spinner';
 import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {type AnswerInput, type KeyedQuestion, checkShown} from '@/lib/engine/check';
 import type {ScoringRules} from '@/lib/engine/score';
 import type {ViewQuestion} from '@/lib/engine/view';
-import {QuestionCard} from './QuestionCard';
+import {type SavedSession, clearSession, readSession, writeSession} from '@/lib/practice/resume';
+import {isAnswered} from '@/lib/practice/draft';
+import {QuestionCard, wordedAnswer} from './QuestionCard';
+import {QuestionText} from './QuestionText';
 import type {Draft, RunnerQuestion, RunnerResult} from './types';
 
 /**
@@ -25,6 +32,12 @@ import type {Draft, RunnerQuestion, RunnerResult} from './types';
  * practice", the last question, or the tab closing) the answers not yet sent
  * are posted — by `navigator.sendBeacon` if the page is going away — keyed by
  * a session id made here, so every part adds to one session.
+ *
+ * A question can be skipped (it is not answered, so it is not wrong either)
+ * and the student can step back to earlier ones. The batch, the answers and
+ * the place are kept in this tab's sessionStorage, so a refresh carries on
+ * with the same questions instead of drawing new ones — still without asking
+ * the server anything more (D-113).
  *
  * Laid out as the Astryx form-wizard template's step (D-137): the page frame
  * holds the title, then a progress track, one question with no card around
@@ -42,6 +55,8 @@ export interface SessionRunnerProps {
   rules: ScoringRules;
   /** Where "Practise again" goes: this same session, freshly drawn. */
   againHref: string;
+  /** This student and this session's address: where the tab keeps its place. */
+  storageKey: string;
 }
 
 interface Tally {
@@ -50,30 +65,94 @@ interface Tally {
   marks: number;
   possible: number;
   wrong: number;
+  skipped: number;
 }
 
+/**
+ * Chooses the batch: the one this tab was already working through, if the
+ * page was refreshed, else the one the server just drew. Until it has looked
+ * (sessionStorage is only there in the browser) it shows a placeholder, so
+ * the first paint is never a question that is about to be swapped.
+ */
 export function SessionRunner(props: SessionRunnerProps) {
+  const [start, setStart] = useState<SavedSession | null>(null);
+  // The batch this page was rendered with. Decided once per mount: the page
+  // gives each drawn batch its own key, so a new draw is a new mount.
+  const drawn = useRef(props);
+
+  useEffect(() => {
+    const fresh = drawn.current;
+    setStart(
+      readSession(fresh.storageKey) ?? {
+        v: 1,
+        questions: fresh.questions.map((question) => ({...question, result: null})),
+        keys: fresh.keys,
+        seed: fresh.seed,
+        rules: fresh.rules,
+        drafts: {},
+        index: 0,
+        skipped: [],
+        results: [],
+        sent: [],
+        clientId: newClientId(),
+        startedAt: new Date().toISOString(),
+      },
+    );
+  }, []);
+
+  if (!start) {
+    return (
+      <VStack gap={6} aria-busy="true">
+        <Skeleton height={8} radius="rounded" />
+        <Skeleton height={28} />
+        <Skeleton height={160} />
+      </VStack>
+    );
+  }
+  return <Session {...props} start={start} />;
+}
+
+function Session(props: SessionRunnerProps & {start: SavedSession}) {
   const t = useTranslations('practice');
   const [, startTransition] = useTransition();
+  const {start, storageKey} = props;
 
-  const byId = useMemo(() => new Map(props.keys.map((key) => [key.id, key])), [props.keys]);
-  const [questions, setQuestions] = useState<RunnerQuestion[]>(() =>
-    props.questions.map((question) => ({...question, result: null})),
-  );
-  const [index, setIndex] = useState(0);
-  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const byId = useMemo(() => new Map(start.keys.map((key) => [key.id, key])), [start.keys]);
+  const [questions, setQuestions] = useState<RunnerQuestion[]>(start.questions);
+  const [index, setIndex] = useState(start.index);
+  const [drafts, setDrafts] = useState<Record<string, Draft>>(start.drafts);
+  const [skipped, setSkipped] = useState<string[]>(start.skipped);
   const [finished, setFinished] = useState<Tally | null>(null);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
+  const [isConfirmingEnd, setIsConfirmingEnd] = useState(false);
+  const primary = useRef<HTMLButtonElement>(null);
 
   // Per bank question, for the summary. A ref, so the unload handler reads
   // the latest without re-subscribing on every answer.
-  const results = useRef(new Map<string, {isCorrect: boolean; marksAwarded: number}>());
+  const results = useRef(new Map(start.results));
   // Which answers the server already has. Each post carries only the rest,
   // so a beacon when the tab was hidden and the post at the end add up to
   // one session without counting anything twice (D-118).
-  const sentIds = useRef(new Set<string>());
-  const startedAt = useRef(new Date());
-  const clientId = useRef(newClientId());
+  const sentIds = useRef(new Set(start.sent));
+  const startedAt = useRef(new Date(start.startedAt));
+  const clientId = useRef(start.clientId);
+
+  // What a refresh needs to carry on, kept current for the unload handler.
+  const progress = useRef({questions, drafts, index, skipped});
+
+  const save = useCallback(() => {
+    writeSession(storageKey, {
+      ...start,
+      ...progress.current,
+      results: [...results.current],
+      sent: [...sentIds.current],
+    });
+  }, [start, storageKey]);
+
+  useEffect(() => {
+    progress.current = {questions, drafts, index, skipped};
+    if (!finished) save();
+  }, [questions, drafts, index, skipped, finished, save]);
 
   /** The answers not yet sent, marked as sent; null when there are none. */
   const takeUnsent = useCallback(() => {
@@ -96,13 +175,17 @@ export function SessionRunner(props: SessionRunnerProps) {
     [props.kind, props.chapterId, props.conceptId],
   );
 
-  // Closing the tab mid-session still saves what was done.
+  // Closing the tab mid-session still saves what was done. What was sent is
+  // written to the tab's storage too, so the page a refresh brings back does
+  // not send it again.
+  const isDone = finished !== null;
   useEffect(() => {
     const flush = () => {
       const part = takeUnsent();
       if (!part) return;
       const body = new Blob([JSON.stringify(summary(part))], {type: 'text/plain'});
       navigator.sendBeacon('/api/practice/sessions', body);
+      if (!isDone) save();
     };
     const onHidden = () => {
       if (document.visibilityState === 'hidden') flush();
@@ -115,12 +198,14 @@ export function SessionRunner(props: SessionRunnerProps) {
       // Leaving for another page inside the app unmounts this: same thing.
       flush();
     };
-  }, [summary, takeUnsent]);
+  }, [summary, takeUnsent, save, isDone]);
 
   const question = questions[index];
   const draft = question ? (drafts[question.questionId] ?? emptyDraft(question)) : null;
   const answered = questions.filter((entry) => entry.result !== null);
-  const earned = answered.reduce((total, entry) => total + (entry.result?.marksAwarded ?? 0), 0);
+  const skippedOpen = questions.filter(
+    (entry) => entry.result === null && skipped.includes(entry.questionId),
+  );
 
   const setDraft = useCallback(
     (next: Draft) => {
@@ -130,15 +215,23 @@ export function SessionRunner(props: SessionRunnerProps) {
     [question],
   );
 
-  const end = () => {
+  /** `alsoSkipped`: the last question, skipped on the way out. */
+  const end = (alsoSkipped?: string) => {
+    setIsConfirmingEnd(false);
+    const skippedCount =
+      skippedOpen.length +
+      (alsoSkipped && !skippedOpen.some((entry) => entry.questionId === alsoSkipped) ? 1 : 0);
     const tally: Tally = {
       attempted: answered.length,
       correct: answered.filter((entry) => entry.result?.isCorrect).length,
-      marks: earned,
+      marks: answered.reduce((total, entry) => total + (entry.result?.marksAwarded ?? 0), 0),
       possible: answered.reduce((total, entry) => total + (entry.result?.marksPossible ?? 0), 0),
       wrong: answered.filter((entry) => !entry.result?.isCorrect).length,
+      skipped: skippedCount,
     };
     setFinished(tally);
+    // The session is over: a refresh or "Practise again" starts a new one.
+    clearSession(storageKey);
     const part = takeUnsent();
     if (!part) {
       setSaveState(results.current.size > 0 ? 'saved' : 'idle');
@@ -161,6 +254,7 @@ export function SessionRunner(props: SessionRunnerProps) {
   };
 
   if (finished) {
+    const wrong = questions.filter((entry) => entry.result && !entry.result.isCorrect);
     return (
       <VStack gap={6}>
         <VStack gap={4}>
@@ -188,11 +282,66 @@ export function SessionRunner(props: SessionRunnerProps) {
             {finished.wrong > 0 ? (
               <Badge variant="error" label={t('sessionWrong', {count: finished.wrong})} />
             ) : null}
+            {finished.skipped > 0 ? (
+              <Badge variant="neutral" label={t('sessionSkipped', {count: finished.skipped})} />
+            ) : null}
           </HStack>
+          {saveState === 'saving' ? (
+            <HStack gap={2} vAlign="center" role="status">
+              <Spinner size="sm" aria-label={t('sessionSaving')} />
+              <Text type="supporting" color="secondary">
+                {t('sessionSaving')}
+              </Text>
+            </HStack>
+          ) : saveState === 'saved' ? (
+            <Text type="supporting" color="secondary" role="status">
+              {t('sessionSaved')}
+            </Text>
+          ) : null}
         </VStack>
 
         {saveState === 'failed' ? (
           <Banner status="warning" collapsible={false} title={t('sessionSaveFailed')} />
+        ) : null}
+
+        {/* The ones to read again, each with its right answer (and the
+            explanation where the question has one). */}
+        {wrong.length > 0 ? (
+          <VStack gap={3} as="section">
+            <Heading level={3}>{t('readAgain')}</Heading>
+            <List hasDividers edge="flush">
+              {wrong.map((entry) => (
+                <ListItem
+                  key={entry.questionId}
+                  align="first-line"
+                  label={
+                    <Text>
+                      {entry.type === 'MATCH' ? (
+                        t('matchQuestion')
+                      ) : (
+                        <QuestionText questionId={entry.questionId} text={entry.body} />
+                      )}
+                    </Text>
+                  }
+                  description={
+                    <VStack gap={1}>
+                      <Text type="supporting">
+                        {t('rightAnswer', {answer: wordedAnswer(entry, t, {withPairs: true})})}
+                      </Text>
+                      {entry.result?.explanation ? (
+                        <Text type="supporting" color="secondary">
+                          <QuestionText
+                            questionId={entry.questionId}
+                            text={entry.result.explanation}
+                          />
+                        </Text>
+                      ) : null}
+                    </VStack>
+                  }
+                />
+              ))}
+            </List>
+          </VStack>
         ) : null}
 
         <Divider />
@@ -210,9 +359,11 @@ export function SessionRunner(props: SessionRunnerProps) {
 
   const isLast = index === questions.length - 1;
   const hasAnswer = question.result !== null;
+  const canCheck = isAnswered(draft);
 
   const check = () => {
-    const outcome = checkShown(question, inputsFor(question, draft), byId, props.seed, props.rules);
+    if (hasAnswer || !canCheck) return;
+    const outcome = checkShown(question, inputsFor(question, draft), byId, start.seed, start.rules);
     for (const entry of outcome.perQuestion) {
       results.current.set(entry.questionId, {
         isCorrect: entry.isCorrect,
@@ -227,7 +378,25 @@ export function SessionRunner(props: SessionRunnerProps) {
       explanation: outcome.explanation,
     };
     setQuestions((all) => all.map((entry, at) => (at === index ? {...entry, result} : entry)));
+    setSkipped((all) => all.filter((id) => id !== question.questionId));
+    // Enter again goes on: the same button now says "Next question".
+    requestAnimationFrame(() => primary.current?.focus());
   };
+
+  const next = () => (isLast ? end() : setIndex(index + 1));
+
+  const skip = () => {
+    setSkipped((all) => (all.includes(question.questionId) ? all : [...all, question.questionId]));
+    if (isLast) {
+      // Nothing after it: the session ends here, as Finish would.
+      end(question.questionId);
+    } else {
+      setIndex(index + 1);
+    }
+  };
+
+  // Ending early asks first; ending on the last answered question does not.
+  const askToEnd = () => (answered.length === questions.length ? end() : setIsConfirmingEnd(true));
 
   return (
     <VStack gap={6}>
@@ -237,42 +406,63 @@ export function SessionRunner(props: SessionRunnerProps) {
         label={t('questionOf', {
           number: index + 1,
           count: questions.length,
-          section: question.section,
+          section: t(`typeName.${question.type}`),
         })}
-        value={index + (hasAnswer ? 1 : 0)}
+        value={answered.length + skippedOpen.length}
         max={questions.length}
       />
 
-      <QuestionCard question={question} draft={draft} onDraft={setDraft} isBusy={false} />
+      <QuestionCard
+        key={question.questionId}
+        question={question}
+        draft={draft}
+        onDraft={setDraft}
+        isBusy={false}
+        onEnter={check}
+      />
 
       <VStack gap={4}>
         <Divider />
         <HStack gap={3} vAlign="center" wrap="wrap">
-          <Button variant="secondary" label={t('endPractice')} onClick={end} />
+          <Button variant="secondary" label={t('endPractice')} onClick={askToEnd} />
           <StackItem size="fill">
             <Text type="supporting" color="secondary">
               {t('sessionScore', {
-                correct: answered.filter((e) => e.result?.isCorrect).length,
+                correct: answered.filter((entry) => entry.result?.isCorrect).length,
                 count: answered.length,
               })}
             </Text>
           </StackItem>
-          {hasAnswer ? (
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            {index > 0 ? (
+              <Button variant="ghost" label={t('previous')} onClick={() => setIndex(index - 1)} />
+            ) : null}
+            {hasAnswer ? null : <Button variant="secondary" label={t('skip')} onClick={skip} />}
             <Button
+              ref={primary}
               variant="primary"
-              label={isLast ? t('finish') : t('nextQuestion')}
-              onClick={isLast ? end : () => setIndex(index + 1)}
+              label={hasAnswer ? (isLast ? t('finish') : t('nextQuestion')) : t('checkAnswer')}
+              onClick={hasAnswer ? next : check}
+              isDisabled={!hasAnswer && !canCheck}
             />
-          ) : (
-            <Button
-              variant="primary"
-              label={t('checkAnswer')}
-              onClick={check}
-              isDisabled={!isAnswered(draft)}
-            />
-          )}
+          </HStack>
         </HStack>
       </VStack>
+
+      <AlertDialog
+        isOpen={isConfirmingEnd}
+        onOpenChange={setIsConfirmingEnd}
+        title={t('endTitle')}
+        description={
+          answered.length === 0
+            ? t('endBodyNothing')
+            : t('endBody', {answered: answered.length, count: questions.length})
+        }
+        actionLabel={t('endPractice')}
+        actionVariant="primary"
+        cancelLabel={t('keepGoing')}
+        onAction={() => end()}
+      />
     </VStack>
   );
 }
@@ -299,21 +489,6 @@ function emptyDraft(question: RunnerQuestion): Draft {
       };
     default:
       return {kind: 'none'};
-  }
-}
-
-function isAnswered(draft: Draft): boolean {
-  switch (draft.kind) {
-    case 'text':
-      return draft.value.trim().length > 0;
-    case 'bool':
-      return draft.value !== null;
-    case 'choice':
-      return draft.indexes.length > 0;
-    case 'match':
-      return Object.values(draft.picks).some((pick) => pick !== null);
-    default:
-      return false;
   }
 }
 
