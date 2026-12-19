@@ -22,7 +22,7 @@
       "port": 3100,
       "env": {
         "NEXT_DIST_DIR": ".next-review",
-        "NODE_OPTIONS": "--max-old-space-size=4096"
+        "NODE_OPTIONS": "--max-old-space-size=6144"
       }
     }
   ]

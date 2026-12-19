@@ -23,9 +23,13 @@ async function setExamDate(page: Page, value: string): Promise<void> {
   // A fill before hydration sets the DOM but not React's state, and the save
   // then sends the old date. The form is ready once the page is quiet.
   await page.waitForLoadState('networkidle');
-  await page.getByLabel('HSC IT exam date').fill(value);
-  await page.getByRole('button', {name: 'Save settings'}).click();
-  await expect(page.getByText('Saved.')).toBeVisible({timeout: 20_000});
+  // The text box itself: the DateInput's calendar button carries the label too.
+  await page.getByRole('textbox', {name: 'HSC IT exam date'}).fill(value);
+  const save = page.getByRole('button', {name: 'Save settings'});
+  // Save is offered only with a change (D-142): the same date needs no save.
+  if (await save.isDisabled()) return;
+  await save.click();
+  await expect(page.getByText('Settings saved').first()).toBeVisible({timeout: 20_000});
 }
 
 test.describe('the board exam countdown', () => {

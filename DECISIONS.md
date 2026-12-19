@@ -3458,3 +3458,45 @@ and the average is the mean Q1–Q6 score of submitted papers out of what
 those sections are worth. Each row opens the control room's results, where
 the per-question report lives (D-148). The XLSX export adds "Chapters" and
 "Live exams" sheets.
+
+## D-150 — The paper builder (spec §12.3, §8.1)
+
+`/f/papers` → "Build a paper" places a model paper or a live exam paper
+from the bank, cell by cell against the blueprint; PYQs stay upload-only (a
+previous-year paper is transcribed, not built). A built paper is stored like
+an uploaded one (`Paper` + `PaperItem`, same sections, positions and OR
+groups), marked `settings.built`, and opens in the builder while it is a
+Draft nobody has sat; a published or used one opens read-only with
+"Duplicate to edit". Auto-fill uses the full mock's cells
+(`fullPaperCells`) and least-seen order, "seen" meaning class-wide paper
+appearances (practice keeps no per-question record). The pool is PUBLISHED
+questions of the course plus the paper's own; never a question RESERVED by
+another live paper; a live paper also skips questions in a published model,
+PYQ or series paper, since reserving those would not hide them from
+students. A live paper reserves its questions from its first save (in a
+transaction) and releases dropped ones unless another live paper holds
+them; deleting a built live paper releases them too. An incomplete Draft can
+be saved, but Publish / Mark ready is refused (`incomplete`) until every
+cell is full and the marks equal the blueprint — never a smaller paper.
+Papers now also lists live exam papers, "Ready" when published. Open: an
+uploaded live paper deleted from Papers keeps its questions RESERVED (they
+were created reserved); `releaseReservedQuestions` after an exam releases
+every reserved question of the paper, including any a duplicated live
+paper still shares.
+
+## D-151 — Phone tabs and Home on a phone (owner, 19 Dec 2026)
+
+The student's bottom tabs are **Home, Roadmaps, Practice, Tests, Profile**,
+replacing spec §12.2's Home, Learn, Practice, Progress: "Learn" did not say
+what it opened and Tests had no tab. Live exam is not a tab (it needs a lab
+desktop). The new **Profile** page (`/s/profile`) holds the identity card,
+My progress, Live exam, Change password, Help, About, the language switch
+and Sign out; the Profile tab stays selected on My progress, Live exam,
+results and reviews. Faculty keep their four tabs; the bar sizes its
+columns to the number of tabs. On a phone the content column grows with the
+page, so the bar's height, a gap and the home-indicator inset come after the
+last card instead of hiding it. Home on a phone: the notes button sits on
+the greeting's line (PageFrame `titleEnd`), the countdown and streak share
+one line in shorter wording, "Start a chapter" is a list of numbered
+chapter names (no hover on a phone to show a chip's name), and the activity
+map opens on the current week and stays there until the student scrolls.

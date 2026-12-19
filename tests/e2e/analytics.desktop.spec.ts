@@ -231,12 +231,21 @@ test.describe('the super admin', () => {
     await signInSuperAdmin(page);
     await page.goto('/sa/settings');
 
-    await page.getByRole('textbox', {name: 'Application name'}).fill('IT Practice');
+    // Save is offered only with a change (UI review, D-142), and the result
+    // is a toast. A different value first, then the real one back.
+    const name = page.getByRole('textbox', {name: 'Application name'});
+    await name.fill('IT Practice E2E');
     await page.getByRole('button', {name: 'Save settings'}).click();
-    await expect(page.getByText('Saved.')).toBeVisible({timeout: 20_000});
+    await expect(page.getByText('Settings saved').first()).toBeVisible({timeout: 20_000});
+    await expect
+      .poll(async () => (await db().setting.findUnique({where: {key: 'branding.appName'}}))?.value)
+      .toBe('IT Practice E2E');
 
-    const row = await db().setting.findUnique({where: {key: 'branding.appName'}});
-    expect(row?.value).toBe('IT Practice');
+    await name.fill('IT Practice');
+    await page.getByRole('button', {name: 'Save settings'}).click();
+    await expect
+      .poll(async () => (await db().setting.findUnique({where: {key: 'branding.appName'}}))?.value)
+      .toBe('IT Practice');
   });
 });
 
