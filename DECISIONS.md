@@ -3420,3 +3420,20 @@ out is a write and is refused while viewing. A red Banner with Exit sits
 above every area. Audit: `viewAs.start`, `viewAs.page` (each page render),
 `viewAs.blockedWrite`, `viewAs.end`; the actor is the super admin. Without
 the cookie the middleware does nothing but read one cookie.
+
+## D-148 — Live exam question analysis (spec §14.3)
+
+After a live exam ends, the control room and its exports show, per question
+in paper order, % correct, how many attempted it, average marks and the
+commonest wrong answers, plus the spread of Q1–Q6 marks and of checked
+totals in tenths of the marks. "% correct" is out of every paper handed in
+(a blank is not correct) and means full marks, so Q4/Q5 partial credit shows
+only in the average. Answers are compared in canonical form (bank option
+index, Q6 right-item text, fill-in-the-blank answers through `normalise()`),
+so shuffling never splits one option into several. Q6 is one row per pair
+(D-16). Q7/Q8 show the average over marked answers and "n checked of m",
+where m comes from the checking queue's `wantedAnswers` (D-58). Answers are
+read from rows and packed attempts alike (D-116), in one snapshot, and by
+`liveExamId` (a paper can be reused by another exam). The figures appear
+only once the exam has ended: mid-exam they would describe whoever handed
+in first. Question health and discrimination stay Phase 2.
