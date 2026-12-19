@@ -33,7 +33,7 @@ test('a teacher creates, renames and deletes a batch', async ({page}) => {
     await page.getByRole('button', {name: 'New batch'}).click();
     await page.getByRole('textbox', {name: 'Batch'}).fill(name);
     await submit(page, page.getByRole('button', {name: 'New batch', exact: true}).last());
-    await expect(page.getByRole('cell', {name})).toBeVisible();
+    await expect(page.getByRole('cell', {name, exact: true})).toBeVisible();
 
     // Rename and Delete sit behind the row's MoreMenu; Members is the one
     // action in sight.
@@ -42,7 +42,7 @@ test('a teacher creates, renames and deletes a batch', async ({page}) => {
     await page.getByRole('menuitem', {name: 'Rename'}).click();
     await page.getByRole('textbox', {name: 'Batch'}).fill(renamed);
     await submit(page, page.getByRole('button', {name: 'Save'}));
-    await expect(page.getByRole('cell', {name: renamed})).toBeVisible();
+    await expect(page.getByRole('cell', {name: renamed, exact: true})).toBeVisible();
 
     await page
       .getByRole('row', {name: new RegExp(renamed)})
@@ -50,7 +50,7 @@ test('a teacher creates, renames and deletes a batch', async ({page}) => {
       .click();
     await page.getByRole('menuitem', {name: 'Delete'}).click();
     await submit(page, page.getByRole('button', {name: 'Delete', exact: true}).last());
-    await expect(page.getByRole('cell', {name: renamed})).toHaveCount(0);
+    await expect(page.getByRole('cell', {name: renamed, exact: true})).toHaveCount(0);
   } finally {
     await db().batch.deleteMany({where: {name: {in: [name, renamed]}}});
   }

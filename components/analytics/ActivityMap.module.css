@@ -18,6 +18,12 @@
 .scroller {
   overflow-x: auto;
   padding-bottom: var(--spacing-1);
+  border-radius: var(--radius-inner);
+}
+
+.scroller:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .map {

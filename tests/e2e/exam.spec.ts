@@ -69,7 +69,7 @@ test('an exam opens on a desktop and is refused on a phone', async ({page}, test
     return;
   }
 
-  await page.getByRole('button', {name: 'Start'}).first().click();
+  await page.getByRole('button', {name: /^(Start|Resume)$/}).first().click(); // an open mock is resumed (D-144)
   await page.waitForURL(/\/s\/exam\/[a-z0-9]+$/, {timeout: 60_000});
 
   await expect(page.getByRole('heading', {name: 'Open this exam on a desktop'})).toHaveCount(0);

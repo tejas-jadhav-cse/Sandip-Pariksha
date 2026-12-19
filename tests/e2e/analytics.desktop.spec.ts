@@ -97,7 +97,8 @@ test.describe('a teacher', () => {
       page.getByRole('heading', {name: /Good (morning|afternoon|evening)/}),
     ).toBeVisible();
     await expect(
-      page.locator('#astryx-app-shell-main').getByText('Students', {exact: true}),
+      // Visible only: the phone tab bar (hidden on a desktop) says Students too.
+      page.locator('#astryx-app-shell-main').getByText('Students', {exact: true}).filter({visible: true}),
     ).toBeVisible();
     await expect(page.getByRole('heading', {name: 'Alerts'})).toBeVisible();
     await expect(page.getByRole('heading', {name: 'Roadmap coverage'})).toBeVisible();

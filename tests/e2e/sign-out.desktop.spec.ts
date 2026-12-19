@@ -67,7 +67,7 @@ test.describe('sign out asks first', () => {
       await page.goto(`/s/exam/${open.id}`);
     } else {
       await page.goto('/s/tests');
-      await page.getByRole('button', {name: 'Start'}).first().click();
+      await page.getByRole('button', {name: /^(Start|Resume)$/}).first().click(); // an open mock is resumed (D-144)
     }
     await page.waitForURL(/\/s\/exam\/[a-z0-9]+$/, {timeout: 60_000});
     await expect(page.locator('body')).not.toContainText('Sign out');

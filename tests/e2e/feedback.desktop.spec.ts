@@ -82,7 +82,7 @@ test('a student in the pilot batch sends feedback', async ({page}) => {
 test('the exam screen never shows it', async ({page}) => {
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/tests');
-  await page.getByRole('button', {name: 'Start'}).first().click();
+  await page.getByRole('button', {name: /^(Start|Resume)$/}).first().click(); // an open mock is resumed (D-144)
   await page.waitForURL(/\/s\/exam\/[a-z0-9]+$/, {timeout: 60_000});
   await page.waitForLoadState('networkidle').catch(() => undefined);
   await expect(page.getByRole('button', {name: 'Feedback'})).toHaveCount(0);

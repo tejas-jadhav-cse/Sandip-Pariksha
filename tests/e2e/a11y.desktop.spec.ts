@@ -62,7 +62,7 @@ test('student screens', async ({page}) => {
 test('the exam screen and the result page', async ({page}) => {
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/tests');
-  await page.getByRole('button', {name: 'Start'}).first().click();
+  await page.getByRole('button', {name: /^(Start|Resume)$/}).first().click(); // an open mock is resumed (D-144)
   await page.waitForURL(/\/s\/exam\/[a-z0-9]+$/, {timeout: 60_000});
   const attemptId = page.url().split('/').pop()!;
 

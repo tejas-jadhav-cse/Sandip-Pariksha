@@ -93,7 +93,9 @@ export function ActivityMap({
 
   return (
     <figure className={`${styles.figure} ${size === 'full' ? styles.full : styles.compact}`}>
-      <div className={styles.scroller} ref={scroller}>
+      {/* Focusable, so a keyboard can scroll the map sideways on a narrow
+          screen (axe: scrollable-region-focusable). */}
+      <div className={styles.scroller} ref={scroller} tabIndex={0}>
         <div
           className={styles.map}
           style={{'--weeks': grid.weeks.length} as React.CSSProperties}
