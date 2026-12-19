@@ -143,6 +143,7 @@ test('faculty pages go back to their parent', async ({page}) => {
   await expectBack(page, `/f/checking/q/${questionId}`, '/f/checking', 'All submissions');
   await expectBack(page, '/f/live/new', '/f/live', 'Live exams');
   await expectBack(page, `/f/live/${liveId}`, '/f/live', 'Live exams');
+  await expectBack(page, `/f/live/${liveId}/edit`, '/f/live', 'Live exams');
   await expectBack(page, `/f/papers/${modelId}`, `/f/papers?course=${science.id}`, 'Papers');
   if (roadmap) {
     await expectBack(page, `/f/roadmaps/${roadmap.id}`, /^\/f\/roadmaps\?course=/, 'All roadmaps');

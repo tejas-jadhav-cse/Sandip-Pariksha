@@ -1,11 +1,12 @@
+import type {Metadata} from 'next';
 import {getTranslations} from 'next-intl/server';
 import {requireAction} from '@/lib/auth/current-user';
-import {filterOptions, questionQueue, type QuestionFilters} from '@/lib/checking/by-question';
+import {filterOptions, questionQueue} from '@/lib/checking/by-question';
+import {toFilters} from '@/lib/checking/filters';
 import {checkingQueue, questionsToCheck, type QueueQuestion} from '@/lib/checking/service';
 import {QueueScreen} from '@/components/checking/QueueScreen';
 import {QuestionQueue, QueueTabs} from '@/components/checking/QuestionQueue';
 import {PageFrame} from '@/components/layout/PageFrame';
-import type {PaperKind} from '@prisma/client';
 
 /**
  * The checking queue (spec §12.3).
@@ -15,9 +16,17 @@ import type {PaperKind} from '@prisma/client';
  * consistent — and the only grouping that joins up students whose generated
  * mocks are each their own paper (D-60, D-61). BY PAPER is the one spec §12.3
  * describes and the right one for a faculty-built paper.
+ *
+ * Both count "waiting" with the same rule (lib/checking/pending.ts), so the
+ * subtitle here, the dashboard and the sidebar badge show one number.
  */
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('checking');
+  return {title: t('queueTitle')};
+}
 
 export default async function CheckingQueuePage({
   searchParams,
@@ -78,24 +87,4 @@ export default async function CheckingQueuePage({
       }}
     />,
   );
-}
-
-/** Turns the URL's filters into the ones the queue takes (D-43). */
-export function toFilters(query: {
-  stream?: string;
-  batch?: string;
-  kind?: string;
-  since?: string;
-}): QuestionFilters {
-  const days = Number(query.since);
-
-  return {
-    streamId: query.stream || undefined,
-    batchId: query.batch || undefined,
-    kind: (query.kind as PaperKind) || undefined,
-    since:
-      Number.isFinite(days) && days > 0
-        ? new Date(Date.now() - days * 24 * 60 * 60 * 1000)
-        : undefined,
-  };
 }

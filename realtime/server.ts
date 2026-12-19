@@ -1,5 +1,5 @@
 import {createServer} from 'node:http';
-import {IntegrityType} from '@prisma/client';
+import {IntegrityType, SubmitReason} from '@prisma/client';
 import {Server, type Socket} from 'socket.io';
 import {createAdapter} from '@socket.io/redis-adapter';
 import {loadDotEnv} from '../lib/load-dotenv';
@@ -44,6 +44,7 @@ import {
   markDisconnected,
   openLobby,
   pauseExam,
+  recentIntegrityFeed,
   recordHeartbeat,
   rejoinExam,
   removeParticipant,
@@ -324,8 +325,12 @@ live.on('connection', (raw) => {
   });
 
   // --- Faculty: watching the control room ---------------------------------
+  //
+  // Every faculty handler answers, whatever happens: a teacher pressing Start
+  // in front of 300 students must hear "it failed, and why" at once, not wait
+  // ten seconds for a timeout because a query threw (`safely`).
   socket.on(EVENT.watch, (payload: WatchRequest, ack?: (result: unknown) => void) => {
-    void (async () => {
+    void safely('watch', ack, async () => {
       if (!isFaculty(user)) {
         ack?.({ok: false, reason: 'not-allowed'});
         return;
@@ -338,12 +343,19 @@ live.on('connection', (raw) => {
 
       socket.data.liveExamId = context.id;
       await socket.join(facultyRoom(context.id));
-      ack?.({ok: true, attendance: await attendance(context)});
-    })();
+      // The feed comes with it, so a reload or a reconnect starts from the
+      // record rather than from an empty list (an extra field: older control
+      // rooms ignore it).
+      const [picture, feed] = await Promise.all([
+        attendance(context),
+        recentIntegrityFeed(context.id),
+      ]);
+      ack?.({ok: true, attendance: picture, feed});
+    });
   });
 
   socket.on(EVENT.start, (payload: WatchRequest, ack?: (result: unknown) => void) => {
-    void (async () => {
+    void safely('start', ack, async () => {
       const context = await facultyContext(user, payload?.liveExamId);
       if (!context) {
         ack?.({ok: false, reason: 'not-allowed'});
@@ -373,11 +385,11 @@ live.on('connection', (raw) => {
 
       ack?.({ok: true, started: result.started.length});
       await broadcastAttendance(context.id);
-    })();
+    });
   });
 
   socket.on(EVENT.extend, (payload: ExtendRequest, ack?: (result: unknown) => void) => {
-    void (async () => {
+    void safely('extend', ack, async () => {
       const context = await facultyContext(user, payload?.liveExamId);
       if (!context) {
         ack?.({ok: false, reason: 'not-allowed'});
@@ -402,15 +414,15 @@ live.on('connection', (raw) => {
         });
       }
 
-      ack?.({ok: true, deadlineAt: result.deadlineAt});
+      ack?.({ok: true, deadlineAt: result.deadlineAt, students: result.userIds.length});
       await broadcastAttendance(context.id);
-    })();
+    });
   });
 
   socket.on(
     EVENT.message,
     (payload: WatchRequest & {text: string}, ack?: (result: unknown) => void) => {
-      void (async () => {
+      void safely('message', ack, async () => {
         const context = await facultyContext(user, payload?.liveExamId);
         if (!context) {
           ack?.({ok: false, reason: 'not-allowed'});
@@ -430,12 +442,12 @@ live.on('connection', (raw) => {
           at: new Date().toISOString(),
         });
         ack?.({ok: true});
-      })();
+      });
     },
   );
 
   socket.on(EVENT.pause, (payload: WatchRequest, ack?: (result: unknown) => void) => {
-    void (async () => {
+    void safely('pause', ack, async () => {
       const context = await facultyContext(user, payload?.liveExamId);
       if (!context) {
         ack?.({ok: false, reason: 'not-allowed'});
@@ -447,16 +459,21 @@ live.on('connection', (raw) => {
         pausedAt.set(context.id, Date.now());
         live.to(examRoom(context.id)).emit(EVENT.examPaused, {at: new Date().toISOString()});
       }
-      ack?.({ok: paused});
+      ack?.(paused ? {ok: true} : {ok: false, reason: 'not-live'});
       await broadcastAttendance(context.id);
-    })();
+    });
   });
 
   socket.on(EVENT.resume, (payload: WatchRequest, ack?: (result: unknown) => void) => {
-    void (async () => {
+    void safely('resume', ack, async () => {
       const context = await facultyContext(user, payload?.liveExamId);
       if (!context) {
         ack?.({ok: false, reason: 'not-allowed'});
+        return;
+      }
+
+      if (context.state !== 'PAUSED') {
+        ack?.({ok: false, reason: 'not-paused'});
         return;
       }
 
@@ -468,48 +485,70 @@ live.on('connection', (raw) => {
         deadlineAt: result?.deadlineAt ?? null,
         serverNow: new Date().toISOString(),
       });
-      ack?.({ok: true});
+      ack?.({ok: true, deadlineAt: result?.deadlineAt ?? null});
       await broadcastAttendance(context.id);
-    })();
+    });
   });
 
   socket.on(EVENT.forceSubmit, (payload: ParticipantRequest, ack?: (r: unknown) => void) => {
-    void (async () => {
+    void safely('forceSubmit', ack, async () => {
       const context = await facultyContext(user, payload?.liveExamId);
       if (!context || !payload?.userId) {
         ack?.({ok: false, reason: 'not-allowed'});
         return;
       }
+      // The reason is the only account of why a paper was closed early
+      // (spec §15), so there is no force-submit without one.
+      const note = String(payload.reason ?? '').slice(0, 500).trim();
+      if (!note) {
+        ack?.({ok: false, reason: 'reason-required'});
+        return;
+      }
 
-      const attemptId = await forceSubmit(user.id, context, payload.userId);
+      const attemptId = await forceSubmit(
+        user.id,
+        context,
+        payload.userId,
+        SubmitReason.FACULTY_FORCE,
+        note,
+      );
+      if (!attemptId) {
+        ack?.({ok: false, reason: 'not-writing'});
+        return;
+      }
       await tellStudent(context.id, payload.userId, {
         reason: 'FORCED',
         resultUrl: attemptId ? `/s/result/${attemptId}` : null,
       });
 
-      ack?.({ok: Boolean(attemptId)});
+      ack?.({ok: true});
       await broadcastAttendance(context.id);
-    })();
+    });
   });
 
   socket.on(EVENT.remove, (payload: ParticipantRequest, ack?: (r: unknown) => void) => {
-    void (async () => {
+    void safely('remove', ack, async () => {
       const context = await facultyContext(user, payload?.liveExamId);
       if (!context || !payload?.userId) {
         ack?.({ok: false, reason: 'not-allowed'});
         return;
       }
+      const note = String(payload.reason ?? '').slice(0, 500).trim();
+      if (!note) {
+        ack?.({ok: false, reason: 'reason-required'});
+        return;
+      }
 
-      await removeParticipant(user.id, context, payload.userId, payload.reason ?? '');
+      await removeParticipant(user.id, context, payload.userId, note);
       await tellStudent(context.id, payload.userId, {reason: 'REMOVED', resultUrl: null});
 
       ack?.({ok: true});
       await broadcastAttendance(context.id);
-    })();
+    });
   });
 
   socket.on(EVENT.end, (payload: WatchRequest, ack?: (result: unknown) => void) => {
-    void (async () => {
+    void safely('end', ack, async () => {
       const context = await facultyContext(user, payload?.liveExamId);
       if (!context) {
         ack?.({ok: false, reason: 'not-allowed'});
@@ -534,7 +573,7 @@ live.on('connection', (raw) => {
 
       ack?.({ok: true, submitted: result.submitted});
       await broadcastAttendance(context.id);
-    })();
+    });
   });
 
   socket.on('disconnect', (reason) => {
@@ -553,6 +592,25 @@ live.on('connection', (raw) => {
     })();
   });
 });
+
+/**
+ * Runs a faculty handler and makes sure it answers. A handler that throws —
+ * a database blip, a bad payload — acks `server-error` at once instead of
+ * leaving the control room to time out, and is recorded like any other
+ * server error. A second ack after one was sent is ignored by Socket.IO.
+ */
+async function safely(
+  event: string,
+  ack: ((result: unknown) => void) | undefined,
+  run: () => Promise<void>,
+): Promise<void> {
+  try {
+    await run();
+  } catch (error: unknown) {
+    await recordServerError({service: 'realtime', route: `live:${event}`, error});
+    ack?.({ok: false, reason: 'server-error'});
+  }
+}
 
 /** This student's other sockets in the exam room, on any instance. */
 async function otherSocketsOf(liveExamId: string, userId: string, exceptId: string) {

@@ -246,8 +246,13 @@ test.describe('a live exam', () => {
       .toBe(true);
 
     // --- The teacher gives everyone five more minutes ---------------------
+    // Confirmed in a dialog (5 minutes is the default), then a toast.
     const before = await clockOf(students[0]!);
     await faculty.getByRole('button', {name: 'Extend time'}).click();
+    await faculty.getByRole('dialog').getByRole('button', {name: 'Add 5 min'}).click();
+    await expect(faculty.getByText(/Added 5 min for everybody still writing/)).toBeVisible({
+      timeout: 20_000,
+    });
     await expect
       .poll(async () => (await clockOf(students[0]!)) > before + 240, {timeout: 20_000})
       .toBe(true);
@@ -333,6 +338,11 @@ test.describe('a live exam', () => {
     expect(exam.endedAt).not.toBeNull();
 
     await expect(faculty.getByRole('heading', {name: 'Export'})).toBeVisible({timeout: 30_000});
+    // The results are in the page, not only in the exports (spec §12.3).
+    await expect(faculty.getByRole('heading', {name: /^Results · 3$/})).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(faculty.getByRole('heading', {name: /^Absent · 1$/})).toBeVisible();
 
     const workbook = await faculty.request.get(`/api/live/${examId}/export.xlsx`);
     expect(workbook.ok()).toBe(true);

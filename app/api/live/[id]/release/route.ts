@@ -20,6 +20,9 @@ export async function POST(
 
   const {id} = await params;
   const result = await releaseReservedQuestions(user, id);
+  if (!result.ok) {
+    return Response.json(result, {status: result.reason === 'not-found' ? 404 : 409});
+  }
 
-  return Response.json({ok: true, ...result});
+  return Response.json(result);
 }

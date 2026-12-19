@@ -1,4 +1,4 @@
-import {PubStatus} from '@prisma/client';
+import {LiveState, PubStatus} from '@prisma/client';
 import {audit} from '../audit';
 import type {CurrentUser} from '../auth/current-user';
 import {prisma} from '../prisma';
@@ -53,18 +53,21 @@ export async function reservedSummary(paperId: string): Promise<ReservedSummary>
 export async function releaseReservedQuestions(
   user: CurrentUser,
   liveExamId: string,
-): Promise<{released: number}> {
+): Promise<{ok: true; released: number} | {ok: false; reason: 'not-found' | 'not-ended'}> {
   const exam = await prisma.liveExam.findUnique({
     where: {id: liveExamId},
     select: {paperId: true, state: true},
   });
-  if (!exam) return {released: 0};
+  if (!exam) return {ok: false, reason: 'not-found'};
+  // Only after the exam: released mid-exam, its questions would start
+  // turning up in the practice mocks of students still writing it.
+  if (exam.state !== LiveState.ENDED) return {ok: false, reason: 'not-ended'};
 
   const items = await prisma.paperItem.findMany({
     where: {paperId: exam.paperId, question: {status: PubStatus.RESERVED}},
     select: {questionId: true},
   });
-  if (items.length === 0) return {released: 0};
+  if (items.length === 0) return {ok: true, released: 0};
 
   const ids = items.map((item) => item.questionId);
   await prisma.question.updateMany({
@@ -80,5 +83,5 @@ export async function releaseReservedQuestions(
     after: {released: ids.length, paperId: exam.paperId},
   });
 
-  return {released: ids.length};
+  return {ok: true, released: ids.length};
 }

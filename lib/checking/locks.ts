@@ -89,9 +89,23 @@ export async function heldLocks(
   }
 }
 
-export async function releaseLock(attemptId: string, questionId: string): Promise<void> {
+/**
+ * Lets go of a lock. With a holder, only if that holder has it: a teacher
+ * moving on (Skip, Previous) must never free an answer somebody else opened.
+ */
+export async function releaseLock(
+  attemptId: string,
+  questionId: string,
+  holder?: LockHolder,
+): Promise<void> {
   try {
-    await getRedis().del(key(attemptId, questionId));
+    const redis = getRedis();
+    if (holder) {
+      const current = await redis.get(key(attemptId, questionId));
+      const held = current ? (JSON.parse(current) as LockHolder) : null;
+      if (held && held.facultyId !== holder.facultyId) return;
+    }
+    await redis.del(key(attemptId, questionId));
   } catch {
     // It will expire by itself.
   }

@@ -9,7 +9,15 @@ import {packIfDone, paperAnswers, responsesOf, unpackAttempt} from '../attempts/
 import {itemsOfPaper} from '../attempts/paper-items';
 import type {QuestionTypeCode} from '../questions/definition';
 import {scoringRules} from '../scoring';
-import {type LockHolder, heldLocks, releaseLock, takeLock} from './locks';
+import {type LockHolder, releaseLock, takeLock} from './locks';
+import {
+  DEFAULT_SHORT_ATTEMPT,
+  answerKey,
+  loadManualAnswers,
+  needsMarkFor,
+  tallyByPaper,
+} from './pending';
+import {pickAnswer} from './pick';
 
 /**
  * Q7 and Q8 checking (spec §12.3, §9.3).
@@ -28,9 +36,7 @@ import {type LockHolder, heldLocks, releaseLock, takeLock} from './locks';
  * checker is never asked whether an answer counts: the screen tells them.
  */
 
-/** How many Q7 answers count, when the paper's blueprint does not say. */
-/** Q7 offers eight and counts five, unless the blueprint says otherwise. */
-export const DEFAULT_SHORT_ATTEMPT = 5;
+export {DEFAULT_SHORT_ATTEMPT} from './pending';
 
 const MANUAL_TYPES: readonly QuestionTypeCode[] = ['SHORT', 'CODE'];
 
@@ -60,69 +66,37 @@ export interface QueuePaper {
  * Q7.3" across a class, not "Aarav's paper" end to end.
  */
 export async function checkingQueue(): Promise<QueuePaper[]> {
-  const pendingAttempts = await prisma.attempt.findMany({
-    where: {status: AttemptStatus.SUBMITTED, manualPending: true, isPreview: false},
-    select: {
-      id: true,
-      submittedAt: true,
-      paper: {select: {id: true, title: true, kind: true, stream: {select: {name: true}}}},
-    },
+  // The same rows and the same `needsMark` set as the by-question queue and
+  // the sidebar badge (lib/checking/pending.ts): a blank answer, a sixth Q7
+  // answer or an undecided Q8 option is counted the same way on every screen.
+  const rows = await loadManualAnswers();
+  if (rows.length === 0) return [];
+
+  const tallies = tallyByPaper(rows, await needsMarkFor(rows.map((row) => row.attemptId)));
+  if (tallies.length === 0) return [];
+
+  const papers = await prisma.paper.findMany({
+    where: {id: {in: tallies.map((tally) => tally.paperId)}},
+    select: {id: true, title: true, kind: true, stream: {select: {name: true}}},
   });
+  const byId = new Map(papers.map((paper) => [paper.id, paper]));
 
-  if (pendingAttempts.length === 0) return [];
-
-  const counts = await prisma.response.groupBy({
-    by: ['attemptId'],
-    where: {
-      attemptId: {in: pendingAttempts.map((attempt) => attempt.id)},
-      question: {type: {in: ['SHORT', 'CODE']}},
-    },
-    _count: {_all: true},
+  return tallies.flatMap((tally) => {
+    const paper = byId.get(tally.paperId);
+    if (!paper) return [];
+    return [
+      {
+        paperId: paper.id,
+        title: paper.title,
+        kind: paper.kind,
+        streamName: paper.stream.name,
+        pending: tally.pending,
+        checked: tally.checked,
+        students: tally.students,
+        lastSubmittedAt: tally.lastSubmittedAt,
+      },
+    ];
   });
-
-  const checkedCounts = await prisma.response.groupBy({
-    by: ['attemptId'],
-    where: {
-      attemptId: {in: pendingAttempts.map((attempt) => attempt.id)},
-      question: {type: {in: ['SHORT', 'CODE']}},
-      checkedAt: {not: null},
-    },
-    _count: {_all: true},
-  });
-
-  const total = new Map(counts.map((row) => [row.attemptId, row._count._all]));
-  const done = new Map(checkedCounts.map((row) => [row.attemptId, row._count._all]));
-
-  const byPaper = new Map<string, QueuePaper>();
-  for (const attempt of pendingAttempts) {
-    const row = byPaper.get(attempt.paper.id) ?? {
-      paperId: attempt.paper.id,
-      title: attempt.paper.title,
-      kind: attempt.paper.kind,
-      streamName: attempt.paper.stream.name,
-      pending: 0,
-      checked: 0,
-      students: 0,
-      lastSubmittedAt: null,
-    };
-
-    const checked = done.get(attempt.id) ?? 0;
-    row.checked += checked;
-    row.pending += (total.get(attempt.id) ?? 0) - checked;
-    row.students += 1;
-    if (
-      !row.lastSubmittedAt ||
-      (attempt.submittedAt && attempt.submittedAt > row.lastSubmittedAt)
-    ) {
-      row.lastSubmittedAt = attempt.submittedAt;
-    }
-
-    byPaper.set(attempt.paper.id, row);
-  }
-
-  return [...byPaper.values()]
-    .filter((row) => row.pending > 0)
-    .sort((a, b) => (b.lastSubmittedAt?.getTime() ?? 0) - (a.lastSubmittedAt?.getTime() ?? 0));
 }
 
 export interface QueueQuestion {
@@ -163,14 +137,11 @@ export async function questionsToCheck(paperId: string): Promise<QueueQuestion[]
   // "1 left" has to mean one answer somebody must read. A sixth Q7 answer,
   // or the weaker of two Q8 options, needs no mark however it was written
   // (spec §9.2), so it is not left — it is done.
-  const countsFor = await countsPerAttempt(
-    paperId,
-    responses.map((response) => response.attemptId),
-  );
+  const wanted = await needsMarkFor(responses.map((response) => response.attemptId));
 
   const counts = new Map<string, {total: number; checked: number}>();
   for (const response of responses) {
-    if (!countsFor.get(`${response.attemptId}:${response.questionId}`)) continue;
+    if (!wanted.has(answerKey(response.attemptId, response.questionId))) continue;
     const entry = counts.get(response.questionId) ?? {total: 0, checked: 0};
     entry.total += 1;
     if (response.checkedAt) entry.checked += 1;
@@ -229,6 +200,11 @@ export interface AnswerToCheck {
   remark: string | null;
   /** False when Q7's five-of-eight or Q8's better-of-two leaves it out. */
   counts: boolean;
+  /**
+   * The student has been told a total: changing a mark now is a re-check,
+   * with a reason on the record and a word to them (spec §9.3).
+   */
+  released: boolean;
   isCode: boolean;
   codeLanguage: string | null;
   /** Which OR option this is, for Q8 (spec §2.1). */
@@ -259,20 +235,22 @@ export interface CheckingView {
   lockedBy: LockHolder | null;
   checked: number;
   total: number;
+  /** An answer before this one exists, so Previous can go there. */
+  hasPrevious: boolean;
 }
 
 /**
  * Everything the checking screen draws, for one question and one answer.
  *
  * `after` moves to the next unchecked answer past a given attempt, which is
- * what Save-and-next sends. Without it the screen opens on the first one that
- * nobody else has locked.
+ * what Save-and-next and Skip send; `before` walks back for Previous. Without
+ * either the screen opens on the first one that nobody else has locked.
  */
 export async function checkingView(
   user: CurrentUser,
   paperId: string,
   questionId: string,
-  options: {after?: string; includeChecked?: boolean} = {},
+  options: {after?: string; before?: string; includeChecked?: boolean} = {},
 ): Promise<CheckingView | null> {
   const paper = await prisma.paper.findUnique({
     where: {id: paperId},
@@ -306,53 +284,25 @@ export async function checkingView(
 
   const checked = responses.filter((response) => response.checkedAt !== null).length;
 
-  // Which of these actually count, per attempt (spec §9.2).
-  const counts = await countsPerAttempt(
-    paperId,
-    responses.map((response) => response.attemptId),
+  // Which of these count or still need a mark, per attempt (spec §9.2).
+  const wanted = await needsMarkFor(responses.map((response) => response.attemptId));
+
+  const {chosen, lockedBy, hasPrevious} = await pickAnswer(
+    responses,
+    questionId,
+    wanted,
+    holderFor(user),
+    {after: options.after, before: options.before, reviewing: options.includeChecked === true},
   );
 
-  const locks = await heldLocks(
-    responses.map((response) => ({attemptId: response.attemptId, questionId})),
-  );
-  const me = holderFor(user);
-
-  const startAt = options.after
-    ? responses.findIndex((response) => response.attemptId === options.after) + 1
-    : 0;
-
-  let chosen: (typeof responses)[number] | null = null;
-  let lockedBy: LockHolder | null = null;
-
-  for (let step = 0; step < responses.length; step += 1) {
-    const response = responses[(startAt + step) % responses.length]!;
-    if (response.checkedAt && !options.includeChecked) continue;
-    // An answer that cannot count needs no marks, so the queue skips it.
-    if (!counts.get(`${response.attemptId}:${questionId}`)) continue;
-
-    const held = locks.get(`${response.attemptId}:${questionId}`);
-    if (held && held.facultyId !== me.facultyId) {
-      lockedBy ??= held;
-      continue;
-    }
-
-    const taken = await takeLock(response.attemptId, questionId, me);
-    if (!taken.ok) {
-      lockedBy ??= taken.heldBy;
-      continue;
-    }
-
-    chosen = response;
-    break;
-  }
-
-  const hidden = true;
-  const studentNames = chosen
-    ? await prisma.studentProfile.findMany({
-        where: {userId: chosen.attempt.userId},
-        select: {userId: true, fullName: true},
+  // Hidden by default on the screen, for fairness rather than secrecy (D-59):
+  // the toggle in the header shows it.
+  const chosenAttempt = chosen
+    ? await prisma.attempt.findUnique({
+        where: {id: chosen.attemptId},
+        select: {manualPending: true, user: {select: {student: {select: {fullName: true}}}}},
       })
-    : [];
+    : null;
 
   return {
     paperId: paper.id,
@@ -375,14 +325,15 @@ export async function checkingView(
           questionId,
           index: responses.indexOf(chosen) + 1,
           count: responses.length,
-          studentName: hidden
-            ? null
-            : (studentNames.find((row) => row.userId === chosen!.attempt.userId)?.fullName ?? null),
+          studentName: chosenAttempt?.user.student?.fullName ?? null,
           answer: typeof chosen.answer === 'string' ? chosen.answer : '',
           timeSpentS: chosen.timeSpentS,
           marksAwarded: chosen.marksAwarded,
           remark: chosen.remark,
-          counts: true,
+          // Reached only while reviewing: an answer outside the wanted set
+          // does not count however it is marked, and the screen says so.
+          counts: wanted.has(answerKey(chosen.attemptId, questionId)),
+          released: chosenAttempt ? !chosenAttempt.manualPending : false,
           isCode: question.type === 'CODE',
           codeLanguage: question.codeLanguage,
           orOption: item.orGroup === null ? null : item.position,
@@ -395,6 +346,7 @@ export async function checkingView(
     lockedBy,
     checked,
     total: responses.length,
+    hasPrevious,
   };
 }
 
@@ -454,34 +406,6 @@ function holderFor(user: CurrentUser): LockHolder {
   return {facultyId: user.id, name: user.faculty?.name ?? user.name};
 }
 
-/** `${attemptId}:${questionId}` → does this answer count toward the total? */
-async function countsPerAttempt(
-  paperId: string,
-  attemptIds: readonly string[],
-): Promise<Map<string, boolean>> {
-  const out = new Map<string, boolean>();
-  if (attemptIds.length === 0) return out;
-
-  const rules = await scoringRules();
-  const shortAttempt = await shortAttemptFor(paperId);
-
-  for (const attemptId of new Set(attemptIds)) {
-    const responses = await manualResponsesFor(attemptId);
-    const total = manualTotal(responses, shortAttempt, rules);
-
-    // `needsMark`, not `counted`. An unmarked Q8 option whose sibling has a
-    // mark is not in `counted` — "the better of the two" has provisionally
-    // picked the marked one — but it is exactly the answer somebody still
-    // has to read, and asking `counted` skips it forever.
-    const wanted = new Set([...total.needsMark, ...total.counted]);
-    for (const response of responses) {
-      out.set(`${attemptId}:${response.questionId}`, wanted.has(response.questionId));
-    }
-  }
-
-  return out;
-}
-
 /** Every manual answer on one attempt, in the shape `manualTotal` wants. */
 export async function manualResponsesFor(attemptId: string): Promise<ManualResponse[]> {
   const attempt = await prisma.attempt.findUnique({
@@ -539,7 +463,7 @@ export async function shortAttemptFor(paperId: string): Promise<number> {
 
 export type SaveMarkOutcome =
   | {ok: true; attemptFinished: boolean; scoreTotal: number | null}
-  | {ok: false; reason: 'gone' | 'locked' | 'invalid'};
+  | {ok: false; reason: 'gone' | 'locked' | 'invalid' | 'released'};
 
 /**
  * Records one mark and, if that was the last one the paper was waiting on,
@@ -558,12 +482,20 @@ export async function saveMark(
     select: {
       marksAwarded: true,
       remark: true,
-      attempt: {select: {id: true, userId: true, paperId: true, status: true}},
+      checkedAt: true,
+      attempt: {
+        select: {id: true, userId: true, paperId: true, status: true, manualPending: true},
+      },
       question: {select: {marks: true, type: true, conceptId: true}},
     },
   });
   if (!response || response.attempt.status !== AttemptStatus.SUBMITTED) {
     return {ok: false, reason: 'gone'};
+  }
+  // The student has been told a total: changing a mark now is a re-check,
+  // which needs a reason and tells them (spec §9.3) — not a quiet overwrite.
+  if (response.checkedAt && !response.attempt.manualPending) {
+    return {ok: false, reason: 'released'};
   }
 
   // Half marks, and never more than the question is worth (spec §9.2).

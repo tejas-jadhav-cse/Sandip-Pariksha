@@ -1,0 +1,6 @@
+/* The control room's own rules (spec §12.3). Tokens only. */
+
+/* Under five minutes the clock turns red, as the students' own does. */
+.clockUrgent {
+  color: var(--color-error);
+}

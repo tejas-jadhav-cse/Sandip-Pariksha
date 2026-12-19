@@ -40,6 +40,10 @@ export interface AnswerView {
   isCode: boolean;
   orOption: number | null;
   hints: {text: string; found: boolean}[];
+  /** False when Q7's five-of-eight or Q8's better-of-two leaves it out. */
+  counts: boolean;
+  /** The student has been told a total, so a change is a re-check (spec §9.3). */
+  released: boolean;
 }
 
 export interface QuestionRowView {
@@ -65,6 +69,8 @@ export interface CheckingScreenProps {
     paperTitle: string;
     /** Where Save-and-next goes back to: a paper's question, or a question. */
     basePath?: string;
+    /** The queue's filters, kept on every step through the answers. */
+    baseQuery?: Record<string, string>;
     question: CheckingQuestionView;
     questions: QueueQuestionView[];
     answer: AnswerView | null;
@@ -73,5 +79,7 @@ export interface CheckingScreenProps {
     total: number;
     /** Opened to change a mark that has already been given (spec §9.3). */
     reviewing: boolean;
+    /** An answer before this one exists, so Previous can go there. */
+    hasPrevious: boolean;
   };
 }

@@ -99,6 +99,19 @@ export interface PaperImportResult {
   items: number;
 }
 
+/** Why a previewed workbook could not become a paper; the screen translates it. */
+export type PaperImportFailure = 'gone' | 'no-cover' | 'row-problems' | 'no-stream';
+
+export class PaperImportError extends Error {
+  constructor(
+    readonly code: PaperImportFailure,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'PaperImportError';
+  }
+}
+
 /**
  * Creates the paper, its items and the questions behind them.
  *
@@ -113,19 +126,26 @@ export async function commitPaperImport(
   kind: PaperKind = PaperKind.LIVE,
 ): Promise<PaperImportResult> {
   const job = await readPaperImport(id);
-  if (!job) throw new Error('That upload is no longer available');
+  if (!job) throw new PaperImportError('gone', 'That upload is no longer available');
 
   const {preview} = job;
-  if (!preview.cover) throw new Error('The Paper sheet is missing or unreadable');
+  if (!preview.cover) {
+    throw new PaperImportError('no-cover', 'The Paper sheet is missing or unreadable');
+  }
   if (preview.errors.length > 0) {
-    throw new Error('Fix the rows with problems before creating the paper');
+    throw new PaperImportError(
+      'row-problems',
+      'Fix the rows with problems before creating the paper',
+    );
   }
 
   const stream = await prisma.stream.findUnique({
     where: {code: preview.cover.streamCode},
     select: {id: true},
   });
-  if (!stream) throw new Error(`No stream with code ${preview.cover.streamCode}`);
+  if (!stream) {
+    throw new PaperImportError('no-stream', `No stream with code ${preview.cover.streamCode}`);
+  }
 
   // The questions first: the paper's items point at them.
   //

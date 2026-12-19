@@ -71,9 +71,11 @@ export async function QueueScreen({
                           ? t('allChecked')
                           : t('leftCount', {count: question.remaining})}
                       </Text>
+                      {/* Secondary, as in the by-question view: a row action,
+                          not the page's one primary (D-57, D-120). */}
                       <Button
                         href={`/f/checking/${paper.paperId}/${question.questionId}${question.remaining > 0 ? '' : '?review=1'}`}
-                        variant={question.remaining > 0 ? 'primary' : 'secondary'}
+                        variant="secondary"
                         size="sm"
                         label={question.remaining > 0 ? t('check') : t('review')}
                       />

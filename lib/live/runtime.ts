@@ -5,9 +5,16 @@ import {scheduleAutoSubmit} from '../attempts/queue';
 import {finishAttempt} from '../attempts/service';
 import {packLiveExamIfComplete} from '../attempts/packed';
 import {prisma} from '../prisma';
-import type {AttendanceRow, AttendanceUpdate, JoinResult, LobbyExam} from './protocol';
+import {numberFeed} from './control-room';
+import type {
+  AttendanceRow,
+  AttendanceUpdate,
+  IntegrityFeedItem,
+  JoinResult,
+  LobbyExam,
+} from './protocol';
 import {normaliseExamCode} from './code';
-import {liveRules} from './service';
+import {liveDuration, liveRules} from './service';
 
 /**
  * What a live exam actually does (spec §15).
@@ -83,7 +90,8 @@ export async function liveContext(idOrCode: string): Promise<LiveContext | null>
     batchIds: exam.batchIds,
     scheduledAt: exam.scheduledAt,
     deadlineAt: exam.deadlineAt,
-    durationMin: exam.paper.durationMin,
+    // The exam's own duration when the teacher set one, else the paper's.
+    durationMin: liveDuration(exam.rules, exam.paper.durationMin),
     totalMarks: exam.paper.totalMarks,
     sections: new Set(exam.paper.items.map((item) => item.section)).size,
     questionCount: exam.paper.items.length,
@@ -443,12 +451,16 @@ export async function extendTime(
   };
 }
 
-/** Submits one student's paper early, at a teacher's word. */
+/**
+ * Submits one student's paper early, at a teacher's word. `note` is the
+ * teacher's reason, which goes on the audit record (spec §15).
+ */
 export async function forceSubmit(
   actorId: string,
   context: LiveContext,
   userId: string,
   reason: SubmitReason = SubmitReason.FACULTY_FORCE,
+  note?: string,
 ): Promise<string | null> {
   const attempt = await prisma.attempt.findFirst({
     where: {liveExamId: context.id, userId, status: AttemptStatus.IN_PROGRESS},
@@ -472,7 +484,7 @@ export async function forceSubmit(
     action: 'live.forceSubmit',
     entity: 'Attempt',
     entityId: attempt.id,
-    after: {userId, reason},
+    after: {userId, reason, note: note?.trim() || null},
   });
 
   return attempt.id;
@@ -485,7 +497,7 @@ export async function removeParticipant(
   userId: string,
   reason: string,
 ): Promise<void> {
-  await forceSubmit(actorId, context, userId, SubmitReason.FACULTY_FORCE);
+  await forceSubmit(actorId, context, userId, SubmitReason.FACULTY_FORCE, reason);
   await prisma.liveParticipant.update({
     where: {liveExamId_userId: {liveExamId: context.id, userId}},
     data: {status: ParticipantStatus.REMOVED},
@@ -686,6 +698,56 @@ function readDevice(device: unknown): string | null {
   const raw = device as {ua?: string; screen?: string; lab?: string} | null;
   if (!raw) return null;
   return [raw.lab, raw.screen].filter(Boolean).join(' · ') || null;
+}
+
+/**
+ * The newest integrity events of one exam, as the control room's feed shows
+ * them (spec §11, §12.3).
+ *
+ * The live feed only carries what happens while a teacher is watching, so a
+ * reload — or a reconnect after the network dropped — used to show an empty
+ * feed beside a Flags tile reading 12. The rows are the record (D-64); this
+ * reads them back in the feed's own shape.
+ */
+export async function recentIntegrityFeed(
+  liveExamId: string,
+  limit = 50,
+): Promise<IntegrityFeedItem[]> {
+  const latest = await prisma.integrityEvent.findMany({
+    where: {attempt: {liveExamId}},
+    orderBy: {at: 'desc'},
+    take: limit,
+    select: {attemptId: true},
+  });
+  if (latest.length === 0) return [];
+
+  // Every event of those students, so each line can say which warning it
+  // was; the newest `limit` are kept.
+  const events = await prisma.integrityEvent.findMany({
+    where: {attemptId: {in: [...new Set(latest.map((event) => event.attemptId))]}},
+    select: {
+      attemptId: true,
+      type: true,
+      at: true,
+      countsAsWarning: true,
+      attempt: {
+        select: {userId: true, user: {select: {student: {select: {fullName: true, prn: true}}}}},
+      },
+    },
+  });
+
+  return numberFeed(
+    events.map((event) => ({
+      attemptId: event.attemptId,
+      userId: event.attempt.userId,
+      name: event.attempt.user.student?.fullName ?? '',
+      prn: event.attempt.user.student?.prn ?? '',
+      type: event.type,
+      at: event.at,
+      countsAsWarning: event.countsAsWarning,
+    })),
+    limit,
+  );
 }
 
 /** Is this paper's bank still reserved? Used by the end-of-exam prompt. */
