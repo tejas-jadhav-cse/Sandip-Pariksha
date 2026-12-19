@@ -30,8 +30,14 @@ test.describe('student Home v2', () => {
     // A square says its day on hover: "14 Dec: …".
     const today = page.locator('[data-day]').last();
     await expect(today).toHaveAttribute('aria-hidden', 'true');
-    await today.hover();
-    await expect(page.getByRole('tooltip')).toHaveText(/^\d{1,2} [A-Z][a-z]{2}: /);
+    // Tooltips attach after hydration (D-137), so hover until one shows.
+    await expect(async () => {
+      await page.mouse.move(0, 0);
+      await today.hover();
+      await expect(page.getByRole('tooltip')).toHaveText(/^\d{1,2} [A-Z][a-z]{2}: /, {
+        timeout: 2_000,
+      });
+    }).toPass({timeout: 20_000});
   });
 
   test('opens the search pop-up from the bar, Ctrl+K and /, and closes on Esc', async ({page}) => {

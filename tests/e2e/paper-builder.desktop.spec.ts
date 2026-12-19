@@ -50,7 +50,7 @@ test('a model paper is auto-filled, saved as a draft and published', async ({pag
   await expect(page.getByText('Complete · 80 marks')).toBeVisible();
 
   await page.getByRole('button', {name: 'Save draft'}).click();
-  await expect(page.getByText('Draft saved.')).toBeVisible();
+  await expect(page.getByText('Draft saved.').first()).toBeVisible();
   await expect(page).toHaveURL(/\/f\/papers\/[^/]+\/build$/);
 
   const paper = await db().paper.findFirstOrThrow({
@@ -85,7 +85,7 @@ test('a live exam paper reserves its questions and is offered for a live exam', 
   await page.getByRole('button', {name: 'Auto-fill from blueprint'}).click();
   await expect(page.getByText('Complete · 80 marks')).toBeVisible();
   await page.getByRole('button', {name: 'Save draft'}).click();
-  await expect(page.getByText('Draft saved.')).toBeVisible();
+  await expect(page.getByText('Draft saved.').first()).toBeVisible();
 
   const paper = await db().paper.findFirstOrThrow({
     where: {title: LIVE},

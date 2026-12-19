@@ -315,7 +315,7 @@ test.describe('a live exam', () => {
 
     for (const page of [students[0]!, students[1]!]) {
       await page.waitForURL(/\/s\/result\/[a-z0-9]+$/, {timeout: 60_000});
-      await expect(page.getByText(/Paper submitted/i)).toBeVisible();
+      await expect(page.getByRole('heading', {name: 'Paper submitted'})).toBeVisible();
     }
 
     // --- The report agrees with all of it ---------------------------------

@@ -75,7 +75,7 @@ test('a model paper and a PYQ upload, with marks from the blueprint', async ({pa
   const dialog = page.getByTestId('paper-upload');
   await expect(dialog).toContainText(`Ready: ${PAPER_QUESTIONS} questions, 80 marks`);
   await dialog.getByRole('button', {name: 'Create paper'}).click();
-  await expect(page.getByText(`${MODEL} was created as a draft`)).toBeVisible();
+  await expect(page.getByText(`${MODEL} was created as a draft`).first()).toBeVisible();
 
   const row = page.getByRole('row').filter({hasText: MODEL});
   await expect(row.getByText('Model paper', {exact: true})).toBeVisible();
@@ -86,7 +86,7 @@ test('a model paper and a PYQ upload, with marks from the blueprint', async ({pa
   await fillAndCheck(page, {title: PYQ, tag: 'pyq', pyqYear: 'March 2023', pdf: true});
   await dialog.getByRole('switch', {name: 'Also use these questions in Practice?'}).click();
   await dialog.getByRole('button', {name: 'Create paper'}).click();
-  await expect(page.getByText(`${PYQ} was created as a draft`)).toBeVisible();
+  await expect(page.getByText(`${PYQ} was created as a draft`).first()).toBeVisible();
   await expect(page.getByRole('row').filter({hasText: PYQ}).getByText('PYQ 2023')).toBeVisible();
 
   // Marks are the blueprint's, never the file's; questions are in the bank.

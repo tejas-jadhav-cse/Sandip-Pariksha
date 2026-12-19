@@ -24,7 +24,9 @@ async function setExamDate(page: Page, value: string): Promise<void> {
   // then sends the old date. The form is ready once the page is quiet.
   await page.waitForLoadState('networkidle');
   // The text box itself: the DateInput's calendar button carries the label too.
-  await page.getByRole('textbox', {name: 'HSC IT exam date'}).fill(value);
+  // The first labelled element is the text box; the calendar button after
+  // it carries the label too.
+  await page.getByLabel('HSC IT exam date').first().fill(value);
   const save = page.getByRole('button', {name: 'Save settings'});
   // Save is offered only with a change (D-142): the same date needs no save.
   if (await save.isDisabled()) return;

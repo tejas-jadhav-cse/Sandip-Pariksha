@@ -274,8 +274,11 @@ test.describe('a bank with a hole in it', () => {
       // a teacher has to fill (spec §8.1).
       // Named by chapter and section, not by code (UI review, 19 Dec 2026).
       await expect(
+        // The chapter's full name, which may carry a bracketed subtitle.
         page.getByText(
-          `the question bank is short for 4 ${BREAKABLE.name} (Q1 Fill in the blanks)`,
+          new RegExp(
+            `the question bank is short for 4 ${BREAKABLE.name}.*\\(Q1 Fill in the blanks\\)`,
+          ),
         ),
       ).toBeVisible();
       await expect(page).toHaveURL(/\/s\/tests\/build/);
