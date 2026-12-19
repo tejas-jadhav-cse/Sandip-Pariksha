@@ -1,7 +1,9 @@
 'use client';
 
-import {useState, useTransition} from 'react';
+import {useEffect, useState, useTransition} from 'react';
+import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
+import {useToast} from '@astryxdesign/core/Toast';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Dialog} from '@astryxdesign/core/Dialog';
@@ -11,6 +13,7 @@ import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {type ActionState, addStudentAction} from '@/app/f/students/actions';
 import type {FilterOptions} from './types';
+import {useStudentError} from './useStudentAction';
 
 /**
  * One student at a time — the late admission the ERP export missed.
@@ -44,6 +47,14 @@ export function AddStudentDialog({
   );
   const [state, setState] = useState<ActionState>(EMPTY);
   const [pending, startTransition] = useTransition();
+  const router = useRouter();
+  const showToast = useToast();
+  const errorText = useStudentError();
+
+  // A dialog opened again starts clean, not on the last attempt's error.
+  useEffect(() => {
+    if (isOpen) setState(EMPTY);
+  }, [isOpen]);
 
   const submit = (): void => {
     const formData = new FormData();
@@ -55,14 +66,21 @@ export function AddStudentDialog({
     formData.append('academicYearLabel', academicYear ?? '');
 
     startTransition(async () => {
-      const result = await addStudentAction(EMPTY, formData);
+      let result: ActionState;
+      try {
+        result = await addStudentAction(EMPTY, formData);
+      } catch {
+        result = {ok: false, error: 'failed'};
+      }
       setState(result);
       if (result.ok) {
         setPrn('');
         setFullName('');
         setDivision('');
         setRollNo('');
+        showToast({body: t('toast.added', {name: String(result.values?.name ?? '')})});
         onDone(result);
+        router.refresh();
       }
     });
   };
@@ -114,16 +132,25 @@ export function AddStudentDialog({
           width="100%"
         />
 
-        {state.ok === false && state.message ? (
-          <Banner status="error" collapsible={false} title={state.message} />
+        {/* Beside the form it is about: the dialog covers the page. */}
+        {state.ok === false ? (
+          <Banner status="error" collapsible={false} title={errorText(state)} />
         ) : null}
 
         <HStack gap={2} justify="end">
           <Button variant="secondary" label={tCommon('cancel')} onClick={onClose} />
           <Button
             variant="primary"
-            label={pending ? tCommon('submitting') : t('addStudent')}
-            isDisabled={pending}
+            label={t('addStudent')}
+            isLoading={pending}
+            isDisabled={
+              pending ||
+              prn.trim() === '' ||
+              fullName.trim() === '' ||
+              !streamCode ||
+              division.trim() === '' ||
+              !academicYear
+            }
             onClick={submit}
           />
         </HStack>

@@ -28,6 +28,8 @@ export interface ProfileHeader {
 
 export interface EngagementWeek {
   label: string;
+  /** The first moment of the week (the chart labels it by this date). */
+  from: Date;
   /** Days in that week with any answer saved. */
   activeDays: number;
 }
@@ -173,7 +175,7 @@ export async function studentProfile(userId: string): Promise<StudentProfile | n
         })
         .map((attempt) => attempt.startedAt.toISOString().slice(0, 10)),
     );
-    weeks.push({label: `${4 - index}`, activeDays: days.size});
+    weeks.push({label: `${4 - index}`, from: new Date(from), activeDays: days.size});
   }
 
   const hours = new Map<number, number>();

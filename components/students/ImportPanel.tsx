@@ -1,6 +1,6 @@
 'use client';
 
-import {useState, useTransition} from 'react';
+import {useEffect, useState, useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Banner} from '@astryxdesign/core/Banner';
@@ -14,11 +14,13 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Step, Stepper} from '@astryxdesign/core/Stepper';
 import {Table, pixel} from '@astryxdesign/core/Table';
+import {StatusDot} from '@astryxdesign/core/StatusDot';
 import {Text} from '@astryxdesign/core/Text';
 import {type ActionState, confirmImport, uploadStudentFile} from '@/app/f/students/actions';
 import {PageSection} from '@/components/layout/PageFrame';
 import {StatTile} from '@/components/layout/StatTile';
 import type {ImportErrorView, ImportView} from './types';
+import {useLeaveWarning, useStudentError} from './useStudentAction';
 
 /**
  * The import stepper — design/FacultyStudents.dc.html.
@@ -39,6 +41,11 @@ export function ImportDialog({isOpen, onClose}: {isOpen: boolean; onClose: () =>
   const [file, setFile] = useState<File | null>(null);
   const [state, setState] = useState<ActionState>(EMPTY);
   const [pending, startTransition] = useTransition();
+  const errorText = useStudentError();
+
+  useEffect(() => {
+    if (isOpen) setState(EMPTY);
+  }, [isOpen]);
 
   const upload = (): void => {
     if (!file) return;
@@ -46,7 +53,12 @@ export function ImportDialog({isOpen, onClose}: {isOpen: boolean; onClose: () =>
     formData.append('file', file);
 
     startTransition(async () => {
-      const result = await uploadStudentFile(EMPTY, formData);
+      let result: ActionState;
+      try {
+        result = await uploadStudentFile(EMPTY, formData);
+      } catch {
+        result = {ok: false, error: 'failed'};
+      }
       setState(result);
       if (result.ok && result.importJobId) {
         setFile(null);
@@ -68,7 +80,7 @@ export function ImportDialog({isOpen, onClose}: {isOpen: boolean; onClose: () =>
           accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           value={file}
           onChange={(value) => setFile(Array.isArray(value) ? (value[0] ?? null) : value)}
-          status={state.ok === false ? {type: 'error', message: state.message} : undefined}
+          status={state.ok === false ? {type: 'error', message: errorText(state)} : undefined}
         />
 
         <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
@@ -77,7 +89,8 @@ export function ImportDialog({isOpen, onClose}: {isOpen: boolean; onClose: () =>
             <Button variant="secondary" label={tCommon('cancel')} onClick={onClose} />
             <Button
               variant="primary"
-              label={pending ? tCommon('submitting') : t('importUpload')}
+              label={t('importUpload')}
+              isLoading={pending}
               isDisabled={!file || pending}
               onClick={upload}
             />
@@ -96,6 +109,11 @@ export function ImportPanel({job}: {job: ImportView | null}) {
   const [state, setState] = useState<ActionState>(EMPTY);
   const [pending, startTransition] = useTransition();
   const [reopen, setReopen] = useState(false);
+  const [slipsTaken, setSlipsTaken] = useState(false);
+  const errorText = useStudentError();
+
+  // The new passwords exist only behind the slip link until it is used.
+  useLeaveWarning(Boolean(state.slipToken) && !slipsTaken);
 
   if (!job) return null;
 
@@ -108,7 +126,11 @@ export function ImportPanel({job}: {job: ImportView | null}) {
     if (updateExisting) formData.append('updateExisting', 'on');
 
     startTransition(async () => {
-      setState(await confirmImport(EMPTY, formData));
+      try {
+        setState(await confirmImport(EMPTY, formData));
+      } catch {
+        setState({ok: false, error: 'failed'});
+      }
       router.refresh();
     });
   };
@@ -152,7 +174,17 @@ export function ImportPanel({job}: {job: ImportView | null}) {
       <Grid columns={{minWidth: 180, max: 4}} gap={4}>
         <StatTile value={job.totalRows} label={t('tileRows')} />
         <StatTile value={job.ready} label={t('tileReady')} />
-        <StatTile value={job.errors.length} label={t('tileErrors')} />
+        <StatTile
+          value={job.errors.length}
+          label={t('tileErrors')}
+          // Error-toned when there is anything to fix (spec §5.4).
+          media={
+            job.errors.length > 0 ? (
+              <StatusDot variant="error" label={t('tileErrorsNote')} />
+            ) : undefined
+          }
+          hint={job.errors.length > 0 ? t('tileErrorsNote') : undefined}
+        />
         <StatTile value={job.existing} label={t('tileExisting')} />
       </Grid>
 
@@ -195,11 +227,13 @@ export function ImportPanel({job}: {job: ImportView | null}) {
                 variant="primary"
                 href={`/api/students/slips/${state.slipToken}`}
                 label={t('printSlipsFor', {count: state.count ?? 0})}
+                onClick={() => setSlipsTaken(true)}
               />
               <Button
                 variant="secondary"
                 href={`/api/students/slips/${state.slipToken}?format=list`}
                 label={t('downloadList')}
+                onClick={() => setSlipsTaken(true)}
               />
             </HStack>
           ) : null}
@@ -224,8 +258,8 @@ export function ImportPanel({job}: {job: ImportView | null}) {
               onChange={setUpdateExisting}
             />
           ) : null}
-          {state.ok === false && state.message ? (
-            <Banner status="error" collapsible={false} title={state.message} />
+          {state.ok === false ? (
+            <Banner status="error" collapsible={false} title={errorText(state)} />
           ) : null}
           <HStack gap={2} hAlign="end" wrap="wrap">
             <Button
@@ -240,6 +274,7 @@ export function ImportPanel({job}: {job: ImportView | null}) {
                   ? t('skipAndImport', {skip: job.errors.length, count: willImport})
                   : t('importConfirm', {count: willImport})
               }
+              isLoading={pending}
               isDisabled={pending || willImport === 0}
               onClick={confirm}
             />

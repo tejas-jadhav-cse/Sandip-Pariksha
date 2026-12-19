@@ -1,14 +1,12 @@
 'use client';
 
-import {useMemo, useState, useTransition} from 'react';
-import {useRouter} from 'next/navigation';
+import {useEffect, useMemo, useState} from 'react';
+import {useSearchParams} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
-import {Banner} from '@astryxdesign/core/Banner';
 import {Card} from '@astryxdesign/core/Card';
-import {Dialog} from '@astryxdesign/core/Dialog';
-import {Heading} from '@astryxdesign/core/Heading';
+import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {LayoutPanel} from '@astryxdesign/core/Layout';
 import {Link as AstryxLink} from '@astryxdesign/core/Link';
 import {Selector} from '@astryxdesign/core/Selector';
@@ -17,24 +15,49 @@ import {
   Table,
   TableSelectionToolbar,
   pixel,
+  useTablePagination,
   useTableSelection,
   useTableSelectionState,
+  useTableSortable,
 } from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useMediaQuery} from '@astryxdesign/core/hooks';
+import {Users} from 'lucide-react';
 import {
-  type ActionState,
   moveToBatchAction,
   resetPasswordsAction,
   setBlockedAction,
   setClassAction,
   unlockAction,
+  type ActionState,
 } from '@/app/f/students/actions';
+import {
+  NO_FILTERS,
+  ROLL_STATUSES,
+  STUDENT_STATUS_TONE,
+  type RollFilters,
+  type RollSort,
+  asRollStatus,
+  daysSince,
+  filterRoll,
+  hasFilters,
+  hiddenSelected,
+  pageOf,
+  rollStatus,
+  sortRoll,
+} from '@/lib/students/roll';
 import {AddStudentDialog} from './AddStudentDialog';
 import {ImportDialog, ImportPanel} from './ImportPanel';
 import {SlipPanel} from './SlipPanel';
+import {
+  BlockDialog,
+  MoveToBatchDialog,
+  ResetPasswordsDialog,
+  SetClassDialog,
+} from './StudentDialogs';
 import styles from './StudentsScreen.module.css';
+import {useLeaveWarning, useStudentAction} from './useStudentAction';
 import {PageFrame} from '@/components/layout/PageFrame';
 import {
   CourseContent,
@@ -48,23 +71,28 @@ import type {FilterOptions, ImportView, SlipBrandingView, StudentView} from './t
  * Students, import and login slips — design/FacultyStudents.dc.html, on the
  * Astryx table-filter template (D-137): filters over the table, the bulk
  * actions in the table's own selection toolbar, and the slip preview in the
- * frame's end panel on a wide screen (under the table on a narrow one).
+ * frame's end panel on a wide screen (under the table on a narrow one) once
+ * there is something to print.
  *
  * One client component owns the selection, because four things act on it: the
- * toolbar above the table, the two bulk dialogs, and the slip panel beside it.
- * Filtering happens here too, over the whole roll (DECISIONS.md D-27), so a
- * teacher who filters to one division keeps the people they already ticked in
- * another.
+ * toolbar above the table, the bulk dialogs, and the slip panel beside it.
+ * Filtering, sorting and paging happen here too, over the whole roll
+ * (DECISIONS.md D-27, `lib/students/roll.ts`), so a teacher who filters to one
+ * division keeps the people they already ticked in another — and the toolbar
+ * says how many of them the filters are hiding.
+ *
+ * The filters are mirrored into the address bar (without a server round
+ * trip), so a link such as the dashboard's `?status=inactive` opens the roll
+ * already filtered.
  *
  * Everything that writes goes through a server action, and every one of those
- * checks the capability again before it touches a row (spec §6).
+ * checks the capability again before it touches a row (spec §6). Each says
+ * how it went in a toast.
  */
 
 type OpenDialog = 'none' | 'class' | 'batch' | 'reset' | 'block' | 'add' | 'import';
 
-type BulkAction = (previous: ActionState, formData: FormData) => Promise<ActionState>;
-
-const EMPTY: ActionState = {ok: true};
+const PAGE_SIZES = [25, 50, 100];
 
 export function StudentsScreen({
   courses,
@@ -83,27 +111,61 @@ export function StudentsScreen({
   mayIssuePasswords: boolean;
 }) {
   const t = useTranslations('students');
-  const router = useRouter();
+  const params = useSearchParams();
 
-  const [search, setSearch] = useState('');
-  const [division, setDivision] = useState<string | null>(null);
+  const [filters, setFilters] = useState<RollFilters>(() => ({
+    search: params.get('q') ?? '',
+    division: params.get('division') || null,
+    batchId: params.get('batch') || null,
+    status: asRollStatus(params.get('status')),
+  }));
+  const [sort, setSort] = useState<RollSort | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
 
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [dialog, setDialog] = useState<OpenDialog>('none');
-  const [state, setState] = useState<ActionState>(EMPTY);
-  const [pending, startTransition] = useTransition();
+  const [slips, setSlips] = useState<{token: string; count: number; taken: boolean} | null>(null);
+  const {run, isPending} = useStudentAction();
 
-  const visible = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return students.filter((student) => {
-      if (term && !`${student.prn} ${student.fullName}`.toLowerCase().includes(term)) return false;
-      if (division && student.division !== division) return false;
-      return true;
-    });
-  }, [students, search, division]);
+  // Freshly issued passwords live only behind the slip link: warn before the
+  // page goes while they have not been downloaded.
+  useLeaveWarning(Boolean(slips && !slips.taken));
+
+  // The dashboard's "Import students" lands here with ?open=import.
+  useEffect(() => {
+    if (params.get('open') !== 'import') return;
+    setDialog('import');
+    const url = new URL(window.location.href);
+    url.searchParams.delete('open');
+    window.history.replaceState(null, '', url);
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Changes the filters, back to page one, and writes them to the address. */
+  const filterBy = (change: Partial<RollFilters>): void => {
+    const next = {...filters, ...change};
+    setFilters(next);
+    setPage(1);
+    const url = new URL(window.location.href);
+    const write = (key: string, value: string | null) =>
+      value ? url.searchParams.set(key, value) : url.searchParams.delete(key);
+    write('q', next.search.trim() || null);
+    write('division', next.division);
+    write('batch', next.batchId);
+    write('status', next.status);
+    window.history.replaceState(null, '', url);
+  };
+
+  const matching = useMemo(
+    () => sortRoll(filterRoll(students, filters), sort),
+    [students, filters, sort],
+  );
+  const shown = pageOf(matching, page, pageSize);
 
   const {selectionConfig, selectionState} = useTableSelectionState({
-    data: visible,
+    data: shown.rows,
     idKey: 'userId',
     selectedKeys,
     setSelectedKeys,
@@ -112,35 +174,64 @@ export function StudentsScreen({
     ...selectionConfig,
     getRowLabel: (student: StudentView) => student.fullName,
   });
+  const sortPlugin = useTableSortable<StudentView>({
+    sort: sort ? [sort] : [],
+    onSortChange: (next) => {
+      const first = next[0];
+      setSort(
+        first ? {sortKey: first.sortKey as RollSort['sortKey'], direction: first.direction} : null,
+      );
+      setPage(1);
+    },
+  });
+  const paginationPlugin = useTablePagination<StudentView>({
+    page: shown.page,
+    onPageChange: setPage,
+    totalItems: matching.length,
+    pageSize,
+    pageSizeOptions: PAGE_SIZES,
+    onPageSizeChange: (size) => {
+      setPageSize(size);
+      setPage(1);
+    },
+    position: matching.length > pageSize ? 'below' : 'none',
+    label: t('pagination'),
+  });
 
   const selected = useMemo(
     () => students.filter((student) => selectedKeys.has(student.userId)),
     [students, selectedKeys],
   );
-
-  /**
-   * Runs a bulk action over the current selection. The result is held so the
-   * screen can say what happened — and, after passwords are issued, carry the
-   * one-time token the slips download needs.
-   */
-  const run = (action: BulkAction, extra?: Record<string, string>): void => {
-    const formData = new FormData();
-    for (const student of selected) formData.append('userId', student.userId);
-    for (const [key, value] of Object.entries(extra ?? {})) formData.append(key, value);
-
-    startTransition(async () => {
-      const result = await action(EMPTY, formData);
-      setState(result);
-      setDialog('none');
-      // A selection that produced slips stays, so the aside still names them.
-      if (result.ok && !result.slipToken) setSelectedKeys(new Set());
-      router.refresh();
-    });
-  };
+  const hidden = hiddenSelected(selectedKeys, matching);
+  const selectedMatching = matching.length - countUnselected(matching, selectedKeys);
 
   const anyLocked = selected.some((student) => student.isLocked);
   const allBlocked =
     selected.length > 0 && selected.every((student) => student.status === 'BLOCKED');
+  const ids = selected.map((student) => student.userId);
+
+  const keepSlips = (result: ActionState) => {
+    if (result.ok && result.slipToken) {
+      setSlips({token: result.slipToken, count: result.count ?? 0, taken: false});
+    }
+  };
+
+  /**
+   * Runs a bulk action over the selection. On success the dialog closes and,
+   * unless passwords were issued (the slip panel still names them), the
+   * selection clears; either way a toast says what happened.
+   */
+  const act = (
+    action: Parameters<typeof run>[0],
+    extra: Record<string, string>,
+    success: (result: ActionState) => string,
+  ) =>
+    run(action, ids, extra, success, (result) => {
+      if (!result.ok) return;
+      keepSlips(result);
+      setDialog('none');
+      if (!result.slipToken) setSelectedKeys(new Set());
+    });
 
   const columns = useMemo(
     () => [
@@ -148,6 +239,7 @@ export function StudentsScreen({
         key: 'prn',
         header: t('columnPrn'),
         width: pixel(150),
+        sortable: true,
         renderCell: (student: StudentView) => (
           <Text type="code" display="block">
             {student.prn}
@@ -157,6 +249,7 @@ export function StudentsScreen({
       {
         key: 'fullName',
         header: t('columnName'),
+        sortable: true,
         renderCell: (student: StudentView) => (
           <AstryxLink href={`/f/students/${student.userId}`} color="primary" weight="medium">
             {student.fullName}
@@ -175,7 +268,8 @@ export function StudentsScreen({
       {
         key: 'lastLoginAt',
         header: t('columnLastActive'),
-        width: pixel(130),
+        width: pixel(140),
+        sortable: true,
         renderCell: (student: StudentView) => (
           <Text color="secondary">{lastActiveLabel(student, t)}</Text>
         ),
@@ -185,8 +279,8 @@ export function StudentsScreen({
         header: t('columnStatus'),
         width: pixel(120),
         renderCell: (student: StudentView) => {
-          const status = statusOf(student);
-          return <Badge variant={STATUS_VARIANT[status]} label={t(`status_${status}`)} />;
+          const status = rollStatus(student);
+          return <Badge variant={STUDENT_STATUS_TONE[status]} label={t(`status_${status}`)} />;
         },
       },
     ],
@@ -194,26 +288,25 @@ export function StudentsScreen({
   );
 
   // The slip preview is the template's detail panel: beside the roll when
-  // there is room for both, under it when there is not.
+  // there is room for both, under it when there is not — and only once there
+  // is something to print, so the roll has the width the rest of the time.
   const hasSidePanel = useMediaQuery('(min-width: 1180px)');
+  const showSlips = selected.length > 0 || slips !== null;
 
-  const slipPanel = (
-    <VStack gap={3}>
-      <SlipPanel
-        selected={selected}
-        branding={branding}
-        slipToken={state.slipToken}
-        issuedCount={state.count}
-        mayIssuePasswords={mayIssuePasswords}
-        isPending={pending}
-        onPrint={() => setDialog('reset')}
-      />
+  const slipPanel = showSlips ? (
+    <SlipPanel
+      selected={selected}
+      branding={branding}
+      slipToken={slips?.token}
+      issuedCount={slips?.count}
+      mayIssuePasswords={mayIssuePasswords}
+      isPending={isPending}
+      onPrint={() => setDialog('reset')}
+      onDownloaded={() => setSlips((current) => (current ? {...current, taken: true} : current))}
+    />
+  ) : null;
 
-      {state.ok === false && state.message ? (
-        <Banner status="error" collapsible={false} title={state.message} />
-      ) : null}
-    </VStack>
-  );
+  const isEmptyRoll = students.length === 0;
 
   return (
     <PageFrame
@@ -233,7 +326,7 @@ export function StudentsScreen({
       }
       tabs={hasCourseTabs(courses, true) ? <CourseTabs courses={courses} withAll /> : undefined}
       end={
-        hasSidePanel ? (
+        hasSidePanel && slipPanel ? (
           <LayoutPanel width={340} padding={6} hasDivider label={t('slipPreviewTitle')}>
             {slipPanel}
           </LayoutPanel>
@@ -243,112 +336,245 @@ export function StudentsScreen({
       <ImportPanel job={importJob} />
 
       <CourseContent>
-        <VStack gap={4}>
-          <HStack gap={2} wrap="wrap" vAlign="center">
-            <TextInput
-              label={t('searchLabel')}
-              isLabelHidden
-              placeholder={t('searchPlaceholder')}
-              value={search}
-              onChange={setSearch}
-              width={260}
-            />
-            <Selector
-              label={t('filterDivision')}
-              isLabelHidden
-              variant="secondary"
-              hasClear
-              placeholder={t('filterDivision')}
-              value={division}
-              onChange={setDivision}
-              options={options.divisions.map((item) => ({
-                value: item,
-                label: t('divisionOption', {division: item}),
-              }))}
-            />
-          </HStack>
+        {isEmptyRoll ? (
+          <EmptyState
+            icon={<Users size={32} aria-hidden="true" />}
+            title={t('emptyTitle')}
+            description={t('emptyBody')}
+            actions={
+              <>
+                <Button
+                  variant="primary"
+                  label={t('emptyImport')}
+                  onClick={() => setDialog('import')}
+                />
+                <Button
+                  variant="secondary"
+                  label={t('addStudent')}
+                  onClick={() => setDialog('add')}
+                />
+              </>
+            }
+          />
+        ) : (
+          <VStack gap={4}>
+            <HStack gap={2} wrap="wrap" vAlign="center">
+              <TextInput
+                label={t('searchLabel')}
+                isLabelHidden
+                placeholder={t('searchPlaceholder')}
+                value={filters.search}
+                onChange={(value: string) => filterBy({search: value})}
+                width={240}
+              />
+              <Selector
+                label={t('filterDivision')}
+                isLabelHidden
+                variant="secondary"
+                hasClear
+                placeholder={t('filterDivision')}
+                value={filters.division}
+                onChange={(value) => filterBy({division: value})}
+                options={options.divisions.map((item) => ({
+                  value: item,
+                  label: t('divisionOption', {division: item}),
+                }))}
+              />
+              <Selector
+                label={t('filterBatch')}
+                isLabelHidden
+                variant="secondary"
+                hasClear
+                placeholder={t('filterBatch')}
+                value={filters.batchId}
+                onChange={(value) => filterBy({batchId: value})}
+                options={options.batches.map((batch) => ({value: batch.id, label: batch.name}))}
+              />
+              <Selector
+                label={t('filterStatus')}
+                isLabelHidden
+                variant="secondary"
+                hasClear
+                placeholder={t('filterStatus')}
+                value={filters.status}
+                onChange={(value) => filterBy({status: asRollStatus(value)})}
+                options={ROLL_STATUSES.map((status) => ({
+                  value: status,
+                  label: t(`status_${status}`),
+                }))}
+              />
+              {hasFilters(filters) ? (
+                <Button
+                  variant="ghost"
+                  label={t('clearFilters')}
+                  onClick={() => filterBy(NO_FILTERS)}
+                />
+              ) : null}
+              <Text type="supporting" color="secondary">
+                {t('matching', {count: matching.length, total: students.length})}
+              </Text>
+            </HStack>
 
-          <Card padding={0}>
-            {selectionState.hasSelection ? (
-              <TableSelectionToolbar
-                selection={selectionState}
-                renderSelectionLabel={(count) => t('selected', {count})}
-                clearLabel={t('clearSelection')}
-                label={t('bulkActions')}
-                startContent={
-                  <HStack gap={1} wrap="wrap" vAlign="center">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      label={t('setClass')}
-                      isDisabled={pending}
-                      onClick={() => setDialog('class')}
-                    />
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      label={t('moveToBatch')}
-                      isDisabled={pending || options.batches.length === 0}
-                      onClick={() => setDialog('batch')}
-                    />
-                    {mayIssuePasswords ? (
+            <Card padding={0}>
+              {selectionState.hasSelection ? (
+                <TableSelectionToolbar
+                  selection={selectionState}
+                  renderSelectionLabel={(count) =>
+                    hidden > 0 ? t('selectedHidden', {count, hidden}) : t('selected', {count})
+                  }
+                  clearLabel={t('clearSelection')}
+                  label={t('bulkActions')}
+                  startContent={
+                    <HStack gap={1} wrap="wrap" vAlign="center">
+                      {selectedMatching < matching.length ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          label={t('selectAllMatching', {count: matching.length})}
+                          onClick={() =>
+                            setSelectedKeys(
+                              (current) =>
+                                new Set([...current, ...matching.map((row) => row.userId)]),
+                            )
+                          }
+                        />
+                      ) : null}
                       <Button
                         variant="ghost"
                         size="sm"
-                        label={t('resetPasswords')}
-                        isDisabled={pending}
-                        onClick={() => setDialog('reset')}
+                        label={t('setClass')}
+                        isDisabled={isPending}
+                        onClick={() => setDialog('class')}
                       />
-                    ) : null}
-                    {anyLocked ? (
                       <Button
                         variant="ghost"
                         size="sm"
-                        label={t('unlock')}
-                        isDisabled={pending}
-                        onClick={() => run(unlockAction)}
+                        label={t('moveToBatch')}
+                        isDisabled={isPending || options.batches.length === 0}
+                        onClick={() => setDialog('batch')}
                       />
-                    ) : null}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      label={allBlocked ? t('unblock') : t('block')}
-                      isDisabled={pending}
-                      onClick={() =>
-                        allBlocked ? run(setBlockedAction, {blocked: 'false'}) : setDialog('block')
+                      {mayIssuePasswords ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          label={t('resetPasswords')}
+                          isDisabled={isPending}
+                          onClick={() => setDialog('reset')}
+                        />
+                      ) : null}
+                      {anyLocked ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          label={t('unlock')}
+                          isDisabled={isPending}
+                          onClick={() =>
+                            act(unlockAction, {}, (result) =>
+                              t('toast.unlocked', {count: result.count ?? 0}),
+                            )
+                          }
+                        />
+                      ) : null}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        label={allBlocked ? t('unblock') : t('block')}
+                        isDisabled={isPending}
+                        onClick={() =>
+                          allBlocked
+                            ? act(setBlockedAction, {blocked: 'false'}, (result) =>
+                                t('toast.unblocked', {count: result.count ?? 0}),
+                              )
+                            : setDialog('block')
+                        }
+                      />
+                    </HStack>
+                  }
+                />
+              ) : null}
+
+              <Stack className={styles.tableScroll}>
+                <Table
+                  data={shown.rows}
+                  columns={columns}
+                  idKey="userId"
+                  density="compact"
+                  dividers="rows"
+                  hasHover
+                  textOverflow="truncate"
+                  rowCount={matching.length}
+                  rowIndexStart={(shown.page - 1) * pageSize + 1}
+                  plugins={{
+                    selection: selectionPlugin,
+                    sort: sortPlugin,
+                    pagination: paginationPlugin,
+                  }}
+                  emptyState={
+                    <EmptyState
+                      isCompact
+                      title={t('noneMatch')}
+                      actions={
+                        <Button
+                          variant="secondary"
+                          label={t('clearFilters')}
+                          onClick={() => filterBy(NO_FILTERS)}
+                        />
                       }
                     />
-                  </HStack>
-                }
-              />
-            ) : null}
+                  }
+                />
+              </Stack>
+            </Card>
 
-            <Stack className={styles.tableScroll}>
-              <Table
-                data={visible}
-                columns={columns}
-                idKey="userId"
-                density="compact"
-                dividers="rows"
-                hasHover
-                textOverflow="truncate"
-                plugins={{selection: selectionPlugin}}
-                emptyState={<Text color="secondary">{t('noneMatch')}</Text>}
-              />
-            </Stack>
-          </Card>
-
-          {hasSidePanel ? null : slipPanel}
-        </VStack>
+            {hasSidePanel ? null : slipPanel}
+          </VStack>
+        )}
       </CourseContent>
 
-      <BulkDialogs
-        open={dialog}
-        onClose={() => setDialog('none')}
-        options={options}
+      <SetClassDialog
+        isOpen={dialog === 'class'}
         count={selected.length}
-        isPending={pending}
-        onRun={run}
+        streams={options.streams}
+        isPending={isPending}
+        onClose={() => setDialog('none')}
+        onConfirm={(change) =>
+          act(setClassAction, change, (result) => t('toast.classSet', {count: result.count ?? 0}))
+        }
+      />
+      <MoveToBatchDialog
+        isOpen={dialog === 'batch'}
+        count={selected.length}
+        batches={options.batches}
+        isPending={isPending}
+        onClose={() => setDialog('none')}
+        onConfirm={(batchId) =>
+          act(moveToBatchAction, {batchId}, (result) =>
+            t('toast.moved', {
+              count: result.count ?? 0,
+              batch: options.batches.find((batch) => batch.id === batchId)?.name ?? '',
+            }),
+          )
+        }
+      />
+      <ResetPasswordsDialog
+        isOpen={dialog === 'reset'}
+        count={selected.length}
+        isPending={isPending}
+        onClose={() => setDialog('none')}
+        onConfirm={() =>
+          act(resetPasswordsAction, {}, (result) => t('toast.reset', {count: result.count ?? 0}))
+        }
+      />
+      <BlockDialog
+        isOpen={dialog === 'block'}
+        count={selected.length}
+        isPending={isPending}
+        onClose={() => setDialog('none')}
+        onConfirm={() =>
+          act(setBlockedAction, {blocked: 'true'}, (result) =>
+            t('toast.blocked', {count: result.count ?? 0}),
+          )
+        }
       />
 
       <AddStudentDialog
@@ -356,9 +582,8 @@ export function StudentsScreen({
         options={options}
         onClose={() => setDialog('none')}
         onDone={(result) => {
-          setState(result);
+          keepSlips(result);
           setDialog('none');
-          router.refresh();
         }}
       />
 
@@ -367,38 +592,10 @@ export function StudentsScreen({
   );
 }
 
-// ---------------------------------------------------------------------------
-// Status
-// ---------------------------------------------------------------------------
-
-type Status = 'blocked' | 'locked' | 'new' | 'inactive' | 'active';
-
-/**
- * Spec §5.4 wants muted status pills, not solid ones: on a table of three
- * hundred rows a wall of saturated colour is noise. Astryx's semantic variants
- * are solid, and its colour-named variants are the tinted pairs the design
- * uses (`--color-background-green` on `--color-text-green`).
- */
-const STATUS_VARIANT: Record<Status, 'red' | 'orange' | 'blue' | 'yellow' | 'green'> = {
-  blocked: 'red',
-  locked: 'orange',
-  new: 'blue',
-  inactive: 'yellow',
-  active: 'green',
-};
-
-/** A student who has not signed in for this long reads as inactive. */
-const INACTIVE_AFTER_DAYS = 7;
-
-export function statusOf(student: StudentView): Status {
-  if (student.status === 'BLOCKED') return 'blocked';
-  if (student.isLocked) return 'locked';
-  if (!student.lastLoginAt) return 'new';
-  return daysSince(student.lastLoginAt) > INACTIVE_AFTER_DAYS ? 'inactive' : 'active';
-}
-
-function daysSince(iso: string): number {
-  return Math.floor((Date.now() - Date.parse(iso)) / 86_400_000);
+function countUnselected(rows: readonly StudentView[], selected: ReadonlySet<string>): number {
+  let count = 0;
+  for (const row of rows) if (!selected.has(row.userId)) count += 1;
+  return count;
 }
 
 type Translate = ReturnType<typeof useTranslations<'students'>>;
@@ -410,151 +607,4 @@ function lastActiveLabel(student: StudentView, t: Translate): string {
   if (days <= 0) return t('lastActiveToday');
   if (days === 1) return t('lastActiveYesterday');
   return t('lastActiveDays', {days});
-}
-
-// ---------------------------------------------------------------------------
-// Bulk dialogs
-// ---------------------------------------------------------------------------
-
-function BulkDialogs({
-  open,
-  onClose,
-  options,
-  count,
-  isPending,
-  onRun,
-}: {
-  open: OpenDialog;
-  onClose: () => void;
-  options: FilterOptions;
-  count: number;
-  isPending: boolean;
-  onRun: (action: BulkAction, extra?: Record<string, string>) => void;
-}) {
-  const t = useTranslations('students');
-  const [streamCode, setStreamCode] = useState<string | null>(null);
-  const [division, setDivision] = useState('');
-  const [batchId, setBatchId] = useState<string | null>(null);
-
-  return (
-    <>
-      <ConfirmDialog
-        isOpen={open === 'class'}
-        title={t('setClassTitle')}
-        description={t('setClassBody', {count})}
-        confirmLabel={t('setClass')}
-        isPending={isPending}
-        onClose={onClose}
-        onConfirm={() =>
-          onRun(setClassAction, {streamCode: streamCode ?? '', division: division.trim()})
-        }
-      >
-        <Selector
-          label={t('filterStream')}
-          hasClear
-          value={streamCode}
-          onChange={setStreamCode}
-          placeholder={t('unchanged')}
-          options={options.streams.map((item) => ({value: item.code, label: item.name}))}
-          width="100%"
-        />
-        <TextInput
-          label={t('filterDivision')}
-          value={division}
-          onChange={setDivision}
-          placeholder={t('unchanged')}
-          width="100%"
-        />
-      </ConfirmDialog>
-
-      <ConfirmDialog
-        isOpen={open === 'batch'}
-        title={t('moveToBatchTitle')}
-        description={t('moveToBatchBody', {count})}
-        confirmLabel={t('moveToBatch')}
-        isPending={isPending}
-        onClose={onClose}
-        onConfirm={() => onRun(moveToBatchAction, {batchId: batchId ?? ''})}
-      >
-        <Selector
-          label={t('moveToBatch')}
-          hasClear
-          value={batchId}
-          onChange={setBatchId}
-          options={options.batches.map((batch) => ({value: batch.id, label: batch.name}))}
-          width="100%"
-        />
-      </ConfirmDialog>
-
-      <ConfirmDialog
-        isOpen={open === 'reset'}
-        title={t('resetTitle')}
-        description={t('resetBody', {count})}
-        confirmLabel={t('resetConfirm', {count})}
-        isPending={isPending}
-        onClose={onClose}
-        onConfirm={() => onRun(resetPasswordsAction)}
-      />
-
-      <ConfirmDialog
-        isOpen={open === 'block'}
-        title={t('blockTitle')}
-        description={t('blockBody', {count})}
-        confirmLabel={t('block')}
-        isDestructive
-        isPending={isPending}
-        onClose={onClose}
-        onConfirm={() => onRun(setBlockedAction, {blocked: 'true'})}
-      />
-    </>
-  );
-}
-
-function ConfirmDialog({
-  isOpen,
-  title,
-  description,
-  confirmLabel,
-  isDestructive,
-  isPending,
-  onClose,
-  onConfirm,
-  children,
-}: {
-  isOpen: boolean;
-  title: string;
-  description: string;
-  confirmLabel: string;
-  isDestructive?: boolean;
-  isPending: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-  children?: React.ReactNode;
-}) {
-  const tCommon = useTranslations('common');
-
-  return (
-    <Dialog
-      isOpen={isOpen}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
-      purpose="form"
-    >
-      <Stack gap={4} padding={1}>
-        <Heading level={3}>{title}</Heading>
-        <Text color="secondary">{description}</Text>
-        {children}
-        <HStack gap={2} hAlign="end">
-          <Button variant="secondary" label={tCommon('cancel')} onClick={onClose} />
-          <Button
-            variant={isDestructive ? 'destructive' : 'primary'}
-            label={isPending ? tCommon('submitting') : confirmLabel}
-            isDisabled={isPending}
-            onClick={onConfirm}
-          />
-        </HStack>
-      </Stack>
-    </Dialog>
-  );
 }

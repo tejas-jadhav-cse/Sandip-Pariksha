@@ -229,7 +229,51 @@
     "downloadList": "Download credential list",
     "prnIsLogin": "This becomes the student’s login ID.",
     "rollNo": "Roll number",
-    "academicYear": "Academic year"
+    "academicYear": "Academic year",
+    "filterBatch": "Batch",
+    "filterStatus": "Status",
+    "clearFilters": "Clear filters",
+    "matching": "{count} of {total}",
+    "pagination": "Student list pages",
+    "selectedHidden": "{count} selected ({hidden} hidden by filters)",
+    "selectAllMatching": "Select all {count} matching",
+    "emptyTitle": "No students yet",
+    "emptyBody": "Import the department's class list (CSV or Excel) to create accounts and print login slips.",
+    "emptyImport": "Import your class list",
+    "chooseBatch": "Choose a batch",
+    "setClassNeedsOne": "Choose a stream, a division, or both.",
+    "resetAndPrintFor": "Reset passwords and print slips for {count, plural, one {# student} other {# students}}",
+    "tileErrorsNote": "These rows will not import",
+    "toast": {
+      "classSet": "Class and stream changed for {count, plural, one {# student} other {# students}}.",
+      "moved": "{count, plural, one {# student} other {# students}} added to {batch}.",
+      "removed": "{count, plural, one {# student} other {# students}} taken out of {batch}.",
+      "reset": "New passwords issued for {count, plural, one {# student} other {# students}}. Print the slips now — they are shown only once.",
+      "blocked": "{count, plural, one {# account} other {# accounts}} blocked.",
+      "unblocked": "{count, plural, one {# account} other {# accounts}} unblocked.",
+      "unlocked": "{count, plural, one {# account} other {# accounts}} unlocked.",
+      "added": "{name} added. Print their slip now — the password is shown only once."
+    },
+    "error": {
+      "chooseFile": "Choose a CSV or Excel file first.",
+      "fileTooLarge": "That file is larger than 5 MB.",
+      "unreadableFile": "That file could not be read: {detail}",
+      "importGone": "That import is no longer available. Upload the file again.",
+      "selectStudents": "Select at least one student.",
+      "noneFound": "None of those students could be found.",
+      "chooseClassChange": "Choose a stream, a division, or both.",
+      "chooseBatch": "Choose a batch.",
+      "streamMissing": "That stream does not exist.",
+      "yearMissing": "That academic year does not exist.",
+      "batchMissing": "That batch does not exist any more.",
+      "prnTaken": "PRN {prn} is already in the system.",
+      "prnRequired": "PRN is required.",
+      "nameRequired": "Full name is required.",
+      "streamRequired": "Choose a stream.",
+      "divisionRequired": "Division is required.",
+      "yearRequired": "Choose an academic year.",
+      "failed": "That could not be saved. Try again."
+    }
   },
   "batches": {
     "title": "Batches",
@@ -1407,7 +1451,6 @@
     "meta": "PRN {prn} · {className} · {batches}",
     "lastActive": "Last signed in {at}",
     "neverSignedIn": "Has never signed in",
-    "manage": "Manage student",
     "exportReport": "Export report",
     "kpi": {
       "readiness": "Readiness",
@@ -1450,7 +1493,6 @@
     "noFlags": "None",
     "flags": "{count, plural, one {1 warning} other {# warnings}}",
     "engagement": "Engagement · last 4 weeks",
-    "days": "{count} d",
     "engagementNote": "{practice, plural, one {1 practice test} other {# practice tests}} · most active {hour}",
     "hourRange": "{from}:00–{to}:00",
     "noHour": "no pattern yet",
@@ -1467,7 +1509,17 @@
     "notePlaceholder": "Only teachers see this. It is never shown to the student or exported.",
     "saveNote": "Save note",
     "noteSaved": "Saved.",
-    "notePrivate": "Private to teachers."
+    "notePrivate": "Private to teachers.",
+    "changeClass": "Change class or stream",
+    "resetPassword": "Reset password",
+    "moreActions": "More actions for this student",
+    "leaveBatch": "Remove from {batch}",
+    "slipTitle": "New password for {name}",
+    "locked": "Locked",
+    "thisWeek": "This week",
+    "openFlags": "{count, plural, one {1 warning} other {# warnings}}: open the integrity flags",
+    "noteSavedToast": "Note saved.",
+    "noteFailed": "The note could not be saved. Try again."
   },
   "batchAnalytics": {
     "title": "Batch analytics",
@@ -2498,6 +2550,8 @@
     "pdf": "Download PDF"
   },
   "pageTitle": {
-    "dashboard": "Dashboard"
+    "dashboard": "Dashboard",
+    "students": "Students",
+    "student": "{name} · Student analytics"
   }
 }

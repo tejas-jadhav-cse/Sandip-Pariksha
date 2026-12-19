@@ -14,6 +14,7 @@ export type StudentView = {
   standard: number;
   division: string;
   batchNames: string[];
+  batchIds: string[];
   /** ISO timestamp, or null for a student who has never signed in. */
   lastLoginAt: string | null;
   status: 'ACTIVE' | 'BLOCKED';

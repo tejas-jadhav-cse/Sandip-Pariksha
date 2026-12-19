@@ -100,22 +100,54 @@ export async function deleteBatch(actorId: string, id: string): Promise<void> {
   });
 }
 
+/**
+ * Takes students out of one batch. Each student gets their own audit entry,
+ * as joining a batch does (`moveToBatch`): "when did Aarav leave 12 Sci A IT"
+ * is a question about Aarav.
+ */
 export async function removeFromBatch(
   actorId: string,
   batchId: string,
   studentUserIds: readonly string[],
 ): Promise<number> {
-  const removed = await prisma.batchStudent.deleteMany({
+  const batch = await prisma.batch.findUnique({where: {id: batchId}, select: {name: true}});
+  if (!batch) return 0;
+
+  const links = await prisma.batchStudent.findMany({
     where: {batchId, studentId: {in: [...studentUserIds]}},
+    select: {studentId: true, student: {select: {prn: true}}},
+  });
+  if (links.length === 0) return 0;
+
+  const removed = await prisma.batchStudent.deleteMany({
+    where: {batchId, studentId: {in: links.map((link) => link.studentId)}},
   });
 
-  await audit({
-    actorId,
-    action: AUDIT.studentBatchChanged,
-    entity: 'Batch',
-    entityId: batchId,
-    after: {removed: removed.count},
-  });
+  for (const link of links) {
+    await audit({
+      actorId,
+      action: AUDIT.studentBatchChanged,
+      entity: 'StudentProfile',
+      entityId: link.studentId,
+      before: {batch: batch.name},
+      after: {prn: link.student.prn, removedFrom: batch.name},
+    });
+  }
 
   return removed.count;
+}
+
+/** Who is in one batch, for its member list (spec §12.3 Batches). */
+export async function batchMembers(
+  batchId: string,
+): Promise<{userId: string; prn: string; fullName: string; division: string}[]> {
+  const links = await prisma.batchStudent.findMany({
+    where: {batchId, student: {user: {deletedAt: null}}},
+    select: {
+      student: {select: {userId: true, prn: true, fullName: true, division: true}},
+    },
+  });
+  return links
+    .map((link) => link.student)
+    .sort((a, b) => a.division.localeCompare(b.division) || a.fullName.localeCompare(b.fullName));
 }

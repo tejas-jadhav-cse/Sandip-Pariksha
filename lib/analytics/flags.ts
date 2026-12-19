@@ -35,6 +35,8 @@ export interface FlagFilters {
   type?: IntegrityType;
   liveExamId?: string;
   userId?: string;
+  /** One student's one paper — the row a profile's test links to. */
+  attemptId?: string;
 }
 
 export interface FlagPage {
@@ -47,12 +49,18 @@ export interface FlagPage {
 const PAGE = 100;
 
 export async function flagPage(filters: FlagFilters = {}): Promise<FlagPage> {
+  // One attempt condition holding every attempt filter: spread one after
+  // another, a second `attempt` key would silently replace the first.
+  const attempt: Prisma.AttemptWhereInput = {
+    ...(filters.liveExamId ? {liveExamId: filters.liveExamId} : {}),
+    ...(filters.userId ? {userId: filters.userId} : {}),
+    ...(filters.attemptId ? {id: filters.attemptId} : {}),
+  };
   const where: Prisma.IntegrityEventWhereInput = {
     ...(filters.reviewed === 'yes' ? {reviewed: true} : {}),
     ...(filters.reviewed === 'no' ? {reviewed: false} : {}),
     ...(filters.type ? {type: filters.type} : {}),
-    ...(filters.liveExamId ? {attempt: {liveExamId: filters.liveExamId}} : {}),
-    ...(filters.userId ? {attempt: {userId: filters.userId}} : {}),
+    ...(Object.keys(attempt).length > 0 ? {attempt} : {}),
   };
 
   const [events, total, unreviewed, liveExams] = await Promise.all([

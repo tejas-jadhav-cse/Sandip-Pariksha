@@ -229,7 +229,51 @@
     "downloadList": "पासवर्ड यादी डाउनलोड करा",
     "prnIsLogin": "हाच विद्यार्थ्याचा लॉगिन ID होतो.",
     "rollNo": "हजेरी क्रमांक",
-    "academicYear": "शैक्षणिक वर्ष"
+    "academicYear": "शैक्षणिक वर्ष",
+    "filterBatch": "बॅच",
+    "filterStatus": "स्थिती",
+    "clearFilters": "फिल्टर काढा",
+    "matching": "{total} पैकी {count}",
+    "pagination": "विद्यार्थी यादीची पाने",
+    "selectedHidden": "{count} निवडले ({hidden} फिल्टरमुळे लपलेले)",
+    "selectAllMatching": "जुळणारे सर्व {count} निवडा",
+    "emptyTitle": "अजून विद्यार्थी नाहीत",
+    "emptyBody": "खाती तयार करण्यासाठी आणि लॉगिन स्लिप छापण्यासाठी विभागाची वर्ग यादी (CSV किंवा Excel) आयात करा.",
+    "emptyImport": "तुमची वर्ग यादी आयात करा",
+    "chooseBatch": "बॅच निवडा",
+    "setClassNeedsOne": "शाखा, तुकडी किंवा दोन्ही निवडा.",
+    "resetAndPrintFor": "{count, plural, one {# विद्यार्थ्याचा} other {# विद्यार्थ्यांचे}} पासवर्ड रीसेट करून स्लिप छापा",
+    "tileErrorsNote": "या ओळी आयात होणार नाहीत",
+    "toast": {
+      "classSet": "{count, plural, one {# विद्यार्थ्याचा} other {# विद्यार्थ्यांचा}} वर्ग आणि शाखा बदलली.",
+      "moved": "{count, plural, one {# विद्यार्थी} other {# विद्यार्थी}} {batch} मध्ये जोडले.",
+      "removed": "{count, plural, one {# विद्यार्थी} other {# विद्यार्थी}} {batch} मधून काढले.",
+      "reset": "{count, plural, one {# विद्यार्थ्यासाठी} other {# विद्यार्थ्यांसाठी}} नवीन पासवर्ड दिले. स्लिप आत्ताच छापा — त्या एकदाच दिसतात.",
+      "blocked": "{count, plural, one {# खाते} other {# खाती}} ब्लॉक केली.",
+      "unblocked": "{count, plural, one {# खाते} other {# खाती}} अनब्लॉक केली.",
+      "unlocked": "{count, plural, one {# खाते} other {# खाती}} अनलॉक केली.",
+      "added": "{name} जोडले. त्यांची स्लिप आत्ताच छापा — पासवर्ड एकदाच दिसतो."
+    },
+    "error": {
+      "chooseFile": "आधी CSV किंवा Excel फाइल निवडा.",
+      "fileTooLarge": "ती फाइल 5 MB पेक्षा मोठी आहे.",
+      "unreadableFile": "ती फाइल वाचता आली नाही: {detail}",
+      "importGone": "ही आयात आता उपलब्ध नाही. फाइल पुन्हा अपलोड करा.",
+      "selectStudents": "किमान एक विद्यार्थी निवडा.",
+      "noneFound": "त्यापैकी एकही विद्यार्थी सापडला नाही.",
+      "chooseClassChange": "शाखा, तुकडी किंवा दोन्ही निवडा.",
+      "chooseBatch": "बॅच निवडा.",
+      "streamMissing": "ती शाखा अस्तित्वात नाही.",
+      "yearMissing": "ते शैक्षणिक वर्ष अस्तित्वात नाही.",
+      "batchMissing": "ती बॅच आता अस्तित्वात नाही.",
+      "prnTaken": "PRN {prn} आधीच प्रणालीत आहे.",
+      "prnRequired": "PRN आवश्यक आहे.",
+      "nameRequired": "पूर्ण नाव आवश्यक आहे.",
+      "streamRequired": "शाखा निवडा.",
+      "divisionRequired": "तुकडी आवश्यक आहे.",
+      "yearRequired": "शैक्षणिक वर्ष निवडा.",
+      "failed": "ते जतन करता आले नाही. पुन्हा प्रयत्न करा."
+    }
   },
   "batches": {
     "title": "बॅच",
@@ -1407,7 +1451,6 @@
     "meta": "PRN {prn} · {className} · {batches}",
     "lastActive": "शेवटचे लॉगिन {at}",
     "neverSignedIn": "कधीही लॉगिन झालेले नाही",
-    "manage": "विद्यार्थी व्यवस्थापन",
     "exportReport": "अहवाल निर्यात करा",
     "kpi": {
       "readiness": "तयारी",
@@ -1450,7 +1493,6 @@
     "noFlags": "काहीही नाही",
     "flags": "{count, plural, one {1 नोंद} other {# नोंदी}}",
     "engagement": "सहभाग · मागील 4 आठवडे",
-    "days": "{count} दिवस",
     "engagementNote": "{practice, plural, one {1 सराव परीक्षा} other {# सराव परीक्षा}} · सर्वाधिक सक्रिय {hour}",
     "hourRange": "{from}:00–{to}:00",
     "noHour": "अजून नमुना नाही",
@@ -1467,7 +1509,17 @@
     "notePlaceholder": "ही फक्त शिक्षकांना दिसते. विद्यार्थ्याला दाखवली जात नाही किंवा निर्यात होत नाही.",
     "saveNote": "टीप जतन करा",
     "noteSaved": "जतन झाले.",
-    "notePrivate": "फक्त शिक्षकांसाठी."
+    "notePrivate": "फक्त शिक्षकांसाठी.",
+    "changeClass": "वर्ग किंवा शाखा बदला",
+    "resetPassword": "पासवर्ड रीसेट करा",
+    "moreActions": "या विद्यार्थ्यासाठी आणखी क्रिया",
+    "leaveBatch": "{batch} मधून काढा",
+    "slipTitle": "{name} साठी नवीन पासवर्ड",
+    "locked": "लॉक केलेले",
+    "thisWeek": "हा आठवडा",
+    "openFlags": "{count, plural, one {1 इशारा} other {# इशारे}}: सचोटी नोंदी उघडा",
+    "noteSavedToast": "नोंद जतन केली.",
+    "noteFailed": "नोंद जतन करता आली नाही. पुन्हा प्रयत्न करा."
   },
   "batchAnalytics": {
     "title": "बॅच विश्लेषण",
@@ -2498,6 +2550,8 @@
     "pdf": "PDF डाउनलोड करा"
   },
   "pageTitle": {
-    "dashboard": "डॅशबोर्ड"
+    "dashboard": "डॅशबोर्ड",
+    "students": "विद्यार्थी",
+    "student": "{name} · विद्यार्थी विश्लेषण"
   }
 }
