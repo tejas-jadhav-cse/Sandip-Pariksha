@@ -96,6 +96,14 @@ After the UI review (19 Dec 2026, D-142 to D-148):
   unused since the heat-map cells became buttons.
 - **Marathi strings added in the review are machine-drafted** and join the
   native-speaker review below.
+- **The full e2e suite overloads `next dev`.** On this PC the dev server
+  restarts at its memory threshold during a 248-test run (even with a 10 GB
+  heap), and every test in flight then fails with "connection refused". Run
+  e2e with `--workers=1` and rerun failed files on a fresh server, or run
+  it in CI. Every spec passed that way on 19 Dec 2026 (D-142 to D-151).
+- **`question-template.test.ts` "byte-for-byte the same" flakes rarely**
+  (failed once in many runs, passed on every rerun; untouched by the review).
+  Probably two builds straddling a clock tick in the workbook's metadata.
 
 - **Launch readiness by school and subject.** Today it shows every subject
   to every teacher; there is one school and no teacher–subject link. Phase 3
