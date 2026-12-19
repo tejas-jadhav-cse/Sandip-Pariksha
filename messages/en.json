@@ -1727,7 +1727,7 @@
     "unreviewed": "{count, plural, one {1 unreviewed} other {# unreviewed}}",
     "filterReviewed": "Status",
     "allFlags": "All flags",
-    "onlyUnreviewed": "Not reviewed",
+    "onlyUnreviewed": "To review",
     "onlyReviewed": "Reviewed",
     "filterExam": "Live exam",
     "allExams": "All exams",
@@ -1782,7 +1782,17 @@
     "openStudent": "Student profile",
     "timelineFor": "Timeline for {name}",
     "zoneNote": "Times are India Standard Time.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "rowActions": "More actions for {name}",
+    "markAll": "Mark all reviewed",
+    "markAllCount": "Mark all {count} reviewed",
+    "markAllTitle": "Mark {count, plural, one {# flag} other {# flags}} of {name} reviewed?",
+    "markAllNoteHint": "The same note goes on each of them. Flags already reviewed keep theirs.",
+    "markAllDone": "{count, plural, =0 {Nothing was left to review.} one {# flag marked reviewed.} other {# flags marked reviewed.}}",
+    "reviewSaved": "Marked reviewed.",
+    "reviewFailed": "That review could not be saved. Try again.",
+    "studentChip": "Student: {name}",
+    "attemptChip": "One paper: {title}"
   },
   "health": {
     "title": "System health",
@@ -2741,6 +2751,7 @@
     "questions": "Question bank",
     "papers": "Papers",
     "paperPreview": "Paper preview",
-    "analytics": "Batch analytics"
+    "analytics": "Batch analytics",
+    "flags": "Integrity flags"
   }
 }

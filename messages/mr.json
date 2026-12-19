@@ -1727,7 +1727,7 @@
     "unreviewed": "{count, plural, one {1 न तपासलेली} other {# न तपासलेल्या}}",
     "filterReviewed": "स्थिती",
     "allFlags": "सर्व नोंदी",
-    "onlyUnreviewed": "न तपासलेल्या",
+    "onlyUnreviewed": "तपासायच्या",
     "onlyReviewed": "तपासलेल्या",
     "filterExam": "लाइव्ह परीक्षा",
     "allExams": "सर्व परीक्षा",
@@ -1782,7 +1782,17 @@
     "openStudent": "विद्यार्थ्याचे प्रोफाइल",
     "timelineFor": "{name} ची वेळरेषा",
     "zoneNote": "वेळा भारतीय प्रमाणवेळेनुसार आहेत.",
-    "cancel": "रद्द करा"
+    "cancel": "रद्द करा",
+    "rowActions": "{name} साठी आणखी क्रिया",
+    "markAll": "सर्व तपासल्या म्हणून नोंदवा",
+    "markAllCount": "सर्व {count} तपासल्या म्हणून नोंदवा",
+    "markAllTitle": "{name} च्या {count, plural, one {# नोंदीला} other {# नोंदींना}} तपासले म्हणून नोंदवायचे?",
+    "markAllNoteHint": "प्रत्येकावर हीच टीप जाईल. आधी तपासलेल्या नोंदींची टीप तशीच राहील.",
+    "markAllDone": "{count, plural, =0 {तपासायचे काहीही उरले नव्हते.} one {# नोंद तपासली म्हणून नोंदवली.} other {# नोंदी तपासल्या म्हणून नोंदवल्या.}}",
+    "reviewSaved": "तपासले म्हणून नोंदवले.",
+    "reviewFailed": "ही तपासणी जतन करता आली नाही. पुन्हा प्रयत्न करा.",
+    "studentChip": "विद्यार्थी: {name}",
+    "attemptChip": "एक पेपर: {title}"
   },
   "health": {
     "title": "प्रणाली स्थिती",
@@ -2741,6 +2751,7 @@
     "questions": "प्रश्नपेढी",
     "papers": "पेपर",
     "paperPreview": "पेपर पूर्वावलोकन",
-    "analytics": "बॅच विश्लेषण"
+    "analytics": "बॅच विश्लेषण",
+    "flags": "सचोटी नोंदी"
   }
 }

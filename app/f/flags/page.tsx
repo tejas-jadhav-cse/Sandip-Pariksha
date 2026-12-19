@@ -1,9 +1,11 @@
+import type {Metadata} from 'next';
 import {IntegrityType} from '@prisma/client';
-import {getFormatter} from 'next-intl/server';
+import {getFormatter, getTranslations} from 'next-intl/server';
 import {requireAction} from '@/lib/auth/current-user';
 import {flagPage, type FlagRow} from '@/lib/analytics/flags';
+import {prisma} from '@/lib/prisma';
 import {FlagsScreen, type FlagGroupView, type FlagsView} from '@/components/analytics/FlagsScreen';
-import {reviewFlagAction} from './actions';
+import {reviewFlagAction, reviewFlagsAction} from './actions';
 
 /**
  * Integrity flags (spec §12.3).
@@ -13,16 +15,33 @@ import {reviewFlagAction} from './actions';
  * them one row per student per paper, which is the question a teacher asks
  * ("who, in which exam, how often"), with every event in that row's timeline
  * (D-128). Times are India Standard Time, as the exam hall's clock is.
+ *
+ * The status filter opens on "To review": the screen is for the flags still
+ * waiting on a teacher, and `?reviewed=all` or `yes` shows the rest.
+ * `?student=` narrows to one student (the control room links each row
+ * there) and `?attempt=` to one student's one paper (the student profile's
+ * test rows link there).
  */
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('pageTitle');
+  return {title: t('flags')};
+}
 
 const ZONE = 'Asia/Kolkata';
 
 export default async function FlagsPage({
   searchParams,
 }: {
-  searchParams: Promise<{reviewed?: string; type?: string; exam?: string}>;
+  searchParams: Promise<{
+    reviewed?: string;
+    type?: string;
+    exam?: string;
+    student?: string;
+    attempt?: string;
+  }>;
 }) {
   await requireAction('integrity.review');
   const format = await getFormatter();
@@ -31,11 +50,31 @@ export default async function FlagsPage({
   const type =
     query.type && query.type in IntegrityType ? (query.type as IntegrityType) : undefined;
 
-  const page = await flagPage({
-    reviewed: query.reviewed === 'yes' || query.reviewed === 'no' ? query.reviewed : undefined,
-    type,
-    liveExamId: query.exam || undefined,
-  });
+  // No `reviewed` in the URL is "to review"; `all` is everything.
+  const reviewed: 'yes' | 'no' | 'all' =
+    query.reviewed === 'yes' || query.reviewed === 'all' ? query.reviewed : 'no';
+
+  const [page, student, attempt] = await Promise.all([
+    flagPage({
+      reviewed: reviewed === 'all' ? undefined : reviewed,
+      type,
+      liveExamId: query.exam || undefined,
+      userId: query.student || undefined,
+      attemptId: query.attempt || undefined,
+    }),
+    query.student
+      ? prisma.studentProfile.findUnique({
+          where: {userId: query.student},
+          select: {fullName: true},
+        })
+      : null,
+    query.attempt
+      ? prisma.attempt.findUnique({
+          where: {id: query.attempt},
+          select: {paper: {select: {title: true}}},
+        })
+      : null,
+  ]);
 
   const stamp = (at: Date) =>
     format.dateTime(at, {
@@ -84,13 +123,17 @@ export default async function FlagsPage({
     liveExams: page.liveExams,
     types: Object.values(IntegrityType),
     filters: {
-      reviewed: query.reviewed ?? '',
+      reviewed,
       type: query.type ?? '',
       liveExamId: query.exam ?? '',
+      studentId: query.student ?? '',
+      studentName: student?.fullName ?? '',
+      attemptId: query.attempt ?? '',
+      attemptTitle: attempt?.paper.title ?? '',
     },
   };
 
-  return <FlagsScreen view={view} review={reviewFlagAction} />;
+  return <FlagsScreen view={view} review={reviewFlagAction} reviewAll={reviewFlagsAction} />;
 }
 
 /** Newest first, one group per attempt, events newest first inside it. */

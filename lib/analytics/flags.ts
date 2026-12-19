@@ -162,3 +162,25 @@ export async function reviewFlag(
 
   return {ok: true};
 }
+
+/**
+ * "Mark all reviewed" for one student's paper: every event still waiting gets
+ * the same verdict and note, each audited on its own, as one review would be.
+ * Events already reviewed keep the note they were given.
+ */
+export async function reviewFlags(
+  user: CurrentUser,
+  ids: readonly string[],
+  note: string,
+): Promise<{ok: boolean; count: number}> {
+  const waiting = await prisma.integrityEvent.findMany({
+    where: {id: {in: [...ids]}, reviewed: false},
+    select: {id: true},
+  });
+  let count = 0;
+  for (const event of waiting) {
+    const result = await reviewFlag(user, event.id, note);
+    if (result.ok) count += 1;
+  }
+  return {ok: true, count};
+}
