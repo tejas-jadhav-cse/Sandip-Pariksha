@@ -87,7 +87,9 @@ test.describe('a teacher', () => {
     await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
     await page.goto('/f');
 
-    await expect(page.getByRole('heading', {name: /Good day/})).toBeVisible();
+    await expect(
+      page.getByRole('heading', {name: /Good (morning|afternoon|evening)/}),
+    ).toBeVisible();
     await expect(
       page.locator('#astryx-app-shell-main').getByText('Students', {exact: true}),
     ).toBeVisible();
@@ -147,7 +149,9 @@ test.describe('a teacher', () => {
     await page.getByTestId('flags-table').getByRole('button', {name: 'Timeline'}).first().click();
     const timeline = page.getByTestId('flag-timeline');
     await timeline.getByRole('button', {name: 'Review'}).first().click();
-    await timeline.getByRole('textbox', {name: 'What you make of it'}).fill('Screen glare, checked.');
+    await timeline
+      .getByRole('textbox', {name: 'What you make of it'})
+      .fill('Screen glare, checked.');
     await timeline.getByRole('button', {name: 'Save', exact: true}).click();
 
     // Which row the table happens to show first is not the point; that one

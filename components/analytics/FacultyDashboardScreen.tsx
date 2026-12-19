@@ -19,8 +19,9 @@ import {
 } from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {PageFrame, PageSection} from '@/components/layout/PageFrame';
-import {StatTile} from '@/components/layout/StatTile';
-import {BarRow} from './Chart';
+import type {LiveCardKind} from '@/lib/analytics/live-card';
+import {LIVE_STATE_TONE} from '@/lib/ui/status-tone';
+import {LinkedStatTile} from './LinkedStatTile';
 
 /**
  * The faculty dashboard — design/FacultyDashboard.dc.html, and
@@ -29,11 +30,11 @@ import {BarRow} from './Chart';
  *
  * Opened first thing in the morning to answer one question: what needs me
  * today. So the live exam and the alerts come before the counts, and every
- * alert is a link to the screen where it is dealt with.
+ * alert, tile and queue row is a link to the screen where it is dealt with.
  */
 
 export interface FacultyDashboardView {
-  name: string;
+  greeting: string;
   today: string;
   yearLabel: string;
   students: number;
@@ -43,69 +44,109 @@ export interface FacultyDashboardView {
   pendingChecks: number;
   pendingPapers: number;
   coveragePercent: number;
-  liveToday: {
+  /** What the live-exam card shows (pickLiveCard), or nothing open at all. */
+  liveCard: {
+    kind: LiveCardKind;
     id: string;
     title: string;
-    stateKey: string;
+    stateKey: keyof typeof LIVE_STATE_TONE;
     meta: string;
+    /** A line saying the exam needs ending or rescheduling, for a stale one. */
+    note: string | null;
     present: number;
     allowed: number;
   } | null;
   alerts: {key: string; tone: 'error' | 'warning'; text: string; href: string}[];
-  queue: {paperId: string; title: string; batches: string; pending: number}[];
-  coverage: {code: string; name: string; slots: number; questions: number; thin: boolean}[];
+  queue: {
+    paperId: string;
+    title: string;
+    stream: string;
+    meta: string;
+    pending: number;
+    href: string;
+  }[];
+  coverage: {code: string; name: string; hasRoadmap: boolean; questions: number; thin: boolean}[];
+  thinTarget: number;
 }
 
 export async function FacultyDashboardScreen({view}: {view: FacultyDashboardView}) {
   const t = await getTranslations('faculty');
-  const live = view.liveToday;
+  const live = view.liveCard;
+  // Before an exam opens, nobody can have joined: the count is who may.
+  const showsPresence = live ? live.kind === 'now' || live.stateKey === 'LOBBY' : false;
 
   return (
     <PageFrame
       width="wide"
-      title={t('greeting', {name: view.name})}
+      title={view.greeting}
       subtitle={t('todayLine', {date: view.today, year: view.yearLabel})}
       actions={
         <>
-          <Button href="/f/students" variant="secondary" label={t('importStudents')} />
-          <Button href="/f/questions" variant="secondary" label={t('uploadQuestions')} />
+          {/* Straight into the import and the upload, not just their pages. */}
+          <Button href="/f/students?open=import" variant="secondary" label={t('importStudents')} />
+          <Button
+            href="/f/questions?open=import"
+            variant="secondary"
+            label={t('uploadQuestions')}
+          />
           <Button href="/f/live/new" variant="primary" label={t('createLive')} />
         </>
       }
     >
-      {/* --- The counts: the scorecard template's tiles ------------------- */}
+      {/* --- The counts: the scorecard template's tiles, each a link ------ */}
       <Grid columns={{minWidth: 220, max: 4}} gap={4}>
-        <StatTile label={t('kpi.students')} value={view.students} hint={view.streamSplit} />
-        <StatTile
+        <LinkedStatTile
+          href="/f/students"
+          linkLabel={t('kpi.studentsLink', {count: view.students})}
+          label={t('kpi.students')}
+          value={view.students}
+          hint={view.streamSplit}
+        />
+        <LinkedStatTile
+          href="/f/students?status=active"
+          linkLabel={t('kpi.activeLink', {count: view.activeThisWeek})}
           label={t('kpi.active')}
           value={view.activeThisWeek}
           hint={t('kpi.activeNote', {percent: view.activePercent})}
         />
-        <StatTile
+        <LinkedStatTile
+          href="/f/checking"
+          linkLabel={t('kpi.pendingLink', {count: view.pendingChecks})}
           label={t('kpi.pending')}
           value={view.pendingChecks}
           hint={t('kpi.pendingNote', {papers: view.pendingPapers})}
         />
-        <StatTile
+        <LinkedStatTile
+          href="/f/roadmaps"
+          linkLabel={t('kpi.coverageLink', {percent: view.coveragePercent})}
           label={t('kpi.coverage')}
           value={`${view.coveragePercent}%`}
           hint={t('kpi.coverageNote')}
         />
       </Grid>
 
-      {/* --- Today's live exam and the alerts ------------------------------ */}
+      {/* --- The live exam and the alerts ---------------------------------- */}
       <Grid columns={{minWidth: 320, max: live ? 2 : 1}} gap={6}>
         {live ? (
-          <PageSection title={t('liveTodayTitle')}>
+          <PageSection title={t(`liveCard.${live.kind}`)}>
             <Card padding={5}>
               <VStack gap={4}>
                 <HStack gap={4} hAlign="between" vAlign="start" wrap="wrap">
                   <VStack gap={2}>
                     <HStack gap={2}>
-                      <Badge variant="warning" label={t(`state.${live.stateKey}`)} />
+                      <Badge
+                        variant={LIVE_STATE_TONE[live.stateKey]}
+                        label={t(`state.${live.stateKey}`)}
+                      />
                     </HStack>
                     <Heading level={3}>{live.title}</Heading>
                     <Text color="secondary">{live.meta}</Text>
+                    {live.note ? (
+                      <HStack gap={2} vAlign="center">
+                        <StatusDot variant="warning" label={t('alertSoon')} />
+                        <Text>{live.note}</Text>
+                      </HStack>
+                    ) : null}
                   </VStack>
                   <Button
                     href={`/f/live/${live.id}`}
@@ -113,24 +154,28 @@ export async function FacultyDashboardScreen({view}: {view: FacultyDashboardView
                     label={t('openControlRoom')}
                   />
                 </HStack>
-                <VStack gap={2}>
-                  <HStack gap={3} hAlign="between" wrap="wrap">
-                    <Text weight="medium">
-                      {t('presentOf', {present: live.present, allowed: live.allowed})}
-                    </Text>
-                    <Text color="secondary">
-                      {t('notJoined', {count: Math.max(0, live.allowed - live.present)})}
-                    </Text>
-                  </HStack>
-                  {/* How full the hall is, as the design draws it. */}
-                  <ProgressBar
-                    value={live.present}
-                    max={Math.max(live.allowed, 1)}
-                    variant="success"
-                    label={t('presentOf', {present: live.present, allowed: live.allowed})}
-                    isLabelHidden
-                  />
-                </VStack>
+                {showsPresence ? (
+                  <VStack gap={2}>
+                    <HStack gap={3} hAlign="between" wrap="wrap">
+                      <Text weight="medium">
+                        {t('presentOf', {present: live.present, allowed: live.allowed})}
+                      </Text>
+                      <Text color="secondary">
+                        {t('notJoined', {count: Math.max(0, live.allowed - live.present)})}
+                      </Text>
+                    </HStack>
+                    {/* How full the hall is, as the design draws it. */}
+                    <ProgressBar
+                      value={live.present}
+                      max={Math.max(live.allowed, 1)}
+                      variant="success"
+                      label={t('presentOf', {present: live.present, allowed: live.allowed})}
+                      isLabelHidden
+                    />
+                  </VStack>
+                ) : (
+                  <Text color="secondary">{t('liveCard.allowed', {count: live.allowed})}</Text>
+                )}
               </VStack>
             </Card>
           </PageSection>
@@ -146,7 +191,10 @@ export async function FacultyDashboardScreen({view}: {view: FacultyDashboardView
                   <ListItem
                     key={alert.key}
                     href={alert.href}
-                    label={alert.text}
+                    align="first-line"
+                    // A node, not a string: a string label is cut to one line
+                    // with an ellipsis, and an alert has to be read whole.
+                    label={<Text>{alert.text}</Text>}
                     startContent={
                       <StatusDot
                         variant={alert.tone}
@@ -179,7 +227,7 @@ export async function FacultyDashboardScreen({view}: {view: FacultyDashboardView
                 <TableHeader>
                   <TableRow>
                     <TableHeaderCell>{t('col.paper')}</TableHeaderCell>
-                    <TableHeaderCell>{t('col.stream')}</TableHeaderCell>
+                    <TableHeaderCell>{t('col.course')}</TableHeaderCell>
                     <TableHeaderCell>{t('col.toCheck')}</TableHeaderCell>
                   </TableRow>
                 </TableHeader>
@@ -187,10 +235,18 @@ export async function FacultyDashboardScreen({view}: {view: FacultyDashboardView
                   {view.queue.map((paper) => (
                     <TableRow key={paper.paperId}>
                       <TableCell>
-                        <Text weight="medium">{paper.title}</Text>
+                        {/* The row's link (Astryx: a link in the main cell). */}
+                        <VStack gap={0}>
+                          <AstryxLink href={paper.href} color="primary" weight="medium">
+                            {paper.title}
+                          </AstryxLink>
+                          <Text type="supporting" color="secondary">
+                            {paper.meta}
+                          </Text>
+                        </VStack>
                       </TableCell>
                       <TableCell>
-                        <Text color="secondary">{paper.batches}</Text>
+                        <Text color="secondary">{paper.stream}</Text>
                       </TableCell>
                       <TableCell>
                         <Text weight="medium">{paper.pending}</Text>
@@ -203,19 +259,40 @@ export async function FacultyDashboardScreen({view}: {view: FacultyDashboardView
           </Card>
         </PageSection>
 
-        <PageSection title={t('coverageTitle')} description={t('coverageNote')}>
-          <Card padding={5}>
-            <VStack gap={4}>
-              {view.coverage.map((chapter) => (
-                <BarRow
-                  key={chapter.code}
-                  label={chapter.name}
-                  value={chapter.slots}
-                  caption={chapter.slots > 0 ? t('roadmapUp') : t('roadmapMissing')}
-                  trailing={t('questions', {count: chapter.questions})}
-                />
-              ))}
-            </VStack>
+        <PageSection
+          title={t('coverageTitle')}
+          description={t('coverageNote', {target: view.thinTarget})}
+        >
+          <Card padding={view.coverage.length === 0 ? 5 : 2}>
+            {view.coverage.length === 0 ? (
+              <Text color="secondary">{t('coverageEmpty')}</Text>
+            ) : (
+              <List hasDividers density="compact">
+                {view.coverage.map((chapter) => (
+                  <ListItem
+                    key={chapter.code}
+                    label={<Text>{chapter.name}</Text>}
+                    endContent={
+                      <HStack gap={2} vAlign="center" wrap="wrap" hAlign="end">
+                        <Badge
+                          variant={chapter.hasRoadmap ? 'green' : 'neutral'}
+                          label={chapter.hasRoadmap ? t('roadmapUp') : t('roadmapMissing')}
+                        />
+                        {/* Under 60 approved questions a mock can come up
+                            short (spec §12.3): red, the error tone. */}
+                        <Badge
+                          variant={chapter.thin ? 'red' : 'neutral'}
+                          label={t('questionsOf', {
+                            count: chapter.questions,
+                            target: view.thinTarget,
+                          })}
+                        />
+                      </HStack>
+                    }
+                  />
+                ))}
+              </List>
+            )}
           </Card>
         </PageSection>
       </Grid>

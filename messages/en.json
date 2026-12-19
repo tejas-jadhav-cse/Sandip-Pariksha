@@ -1330,7 +1330,6 @@
     "openOnMap": "Show me on the map"
   },
   "faculty": {
-    "greeting": "Good day, {name}",
     "todayLine": "{date} · academic year {year}",
     "importStudents": "Import students",
     "uploadQuestions": "Upload questions",
@@ -1343,7 +1342,11 @@
       "pending": "Pending checks",
       "pendingNote": "{papers, plural, =0 {nothing waiting} one {Q7/Q8 answers on 1 paper} other {Q7/Q8 answers across # papers}}",
       "coverage": "Roadmap coverage",
-      "coverageNote": "chapters with a roadmap, every course"
+      "coverageNote": "chapters with a roadmap, every course",
+      "studentsLink": "Students: {count}. Open the student list",
+      "activeLink": "Active this week: {count}. Open the active students",
+      "pendingLink": "Pending checks: {count}. Open the checking queue",
+      "coverageLink": "Roadmap coverage: {percent}%. Open the roadmaps"
     },
     "state": {
       "SCHEDULED": "Scheduled",
@@ -1359,7 +1362,6 @@
     "notJoined": "{count, plural, =0 {everybody has joined} other {# not joined yet}}",
     "alerts": "Alerts",
     "noAlerts": "Nothing needs you right now.",
-    "liveTodayTitle": "Today's live exam",
     "alertUrgent": "Needs action now",
     "alertSoon": "Worth a look",
     "alert": {
@@ -1373,14 +1375,32 @@
     "queueEmpty": "Nothing to check. Every submitted paper has its total.",
     "col": {
       "paper": "Paper",
-      "stream": "Stream",
-      "toCheck": "To check"
+      "toCheck": "To check",
+      "course": "Course"
     },
     "coverageTitle": "Roadmap coverage",
-    "coverageNote": "roadmap · approved questions",
-    "questions": "{count} Qs",
     "roadmapUp": "Roadmap up",
-    "roadmapMissing": "No roadmap"
+    "roadmapMissing": "No roadmap",
+    "greetingAt": {
+      "morning": "Good morning, {name}",
+      "afternoon": "Good afternoon, {name}",
+      "evening": "Good evening, {name}"
+    },
+    "liveCard": {
+      "now": "Live now",
+      "today": "Today's live exam",
+      "staleLobby": "Lobby left open",
+      "next": "Next live exam",
+      "staleScheduled": "Live exam that never started",
+      "staleLobbyNote": "Lobby open since {date} — end or reschedule it.",
+      "staleScheduledNote": "Scheduled for {date} and never opened — reschedule or end it.",
+      "allowed": "{count, plural, =0 {No students in its batches yet} one {1 student in its batches} other {# students in its batches}}"
+    },
+    "queueMeta": "{students, plural, one {1 student} other {# students}} · last submitted {date}",
+    "queueMetaNoDate": "{students, plural, one {1 student} other {# students}}",
+    "coverageNote": "Roadmap status and approved questions; red under {target}",
+    "questionsOf": "{count} of {target} questions",
+    "coverageEmpty": "No chapters yet. Add them under Structure."
   },
   "profile": {
     "blocked": "Blocked",
@@ -2476,5 +2496,8 @@
       "faculty": "Faculty guide"
     },
     "pdf": "Download PDF"
+  },
+  "pageTitle": {
+    "dashboard": "Dashboard"
   }
 }

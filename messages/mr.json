@@ -1330,7 +1330,6 @@
     "openOnMap": "नकाशावर दाखवा"
   },
   "faculty": {
-    "greeting": "नमस्कार, {name}",
     "todayLine": "{date} · शैक्षणिक वर्ष {year}",
     "importStudents": "विद्यार्थी आयात करा",
     "uploadQuestions": "प्रश्न अपलोड करा",
@@ -1343,7 +1342,11 @@
       "pending": "तपासणी बाकी",
       "pendingNote": "{papers, plural, =0 {काहीही बाकी नाही} one {1 पेपरवरील Q7/Q8 उत्तरे} other {# पेपरवरील Q7/Q8 उत्तरे}}",
       "coverage": "रोडमॅप व्याप्ती",
-      "coverageNote": "रोडमॅप असलेले प्रकरण, सर्व अभ्यासक्रम"
+      "coverageNote": "रोडमॅप असलेले प्रकरण, सर्व अभ्यासक्रम",
+      "studentsLink": "विद्यार्थी: {count}. विद्यार्थी यादी उघडा",
+      "activeLink": "या आठवड्यात सक्रिय: {count}. सक्रिय विद्यार्थी उघडा",
+      "pendingLink": "तपासणी बाकी: {count}. तपासणी रांग उघडा",
+      "coverageLink": "रोडमॅप व्याप्ती: {percent}%. रोडमॅप उघडा"
     },
     "state": {
       "SCHEDULED": "नियोजित",
@@ -1359,7 +1362,6 @@
     "notJoined": "{count, plural, =0 {सर्वजण सामील झाले} other {# अजून सामील झालेले नाहीत}}",
     "alerts": "सूचना",
     "noAlerts": "सध्या तुमच्या लक्षाची गरज असलेले काहीही नाही.",
-    "liveTodayTitle": "आजची लाइव्ह परीक्षा",
     "alertUrgent": "लगेच लक्ष द्या",
     "alertSoon": "एकदा पाहून घ्या",
     "alert": {
@@ -1373,14 +1375,32 @@
     "queueEmpty": "तपासायचे काहीही नाही. प्रत्येक सादर पेपरला त्याचे एकूण गुण आहेत.",
     "col": {
       "paper": "पेपर",
-      "stream": "शाखा",
-      "toCheck": "तपासायचे"
+      "toCheck": "तपासायचे",
+      "course": "अभ्यासक्रम"
     },
     "coverageTitle": "रोडमॅप व्याप्ती",
-    "coverageNote": "रोडमॅप · मंजूर प्रश्न",
-    "questions": "{count} प्रश्न",
     "roadmapUp": "रोडमॅप उपलब्ध",
-    "roadmapMissing": "रोडमॅप नाही"
+    "roadmapMissing": "रोडमॅप नाही",
+    "greetingAt": {
+      "morning": "सुप्रभात, {name}",
+      "afternoon": "नमस्कार, {name}",
+      "evening": "शुभ संध्याकाळ, {name}"
+    },
+    "liveCard": {
+      "now": "आता सुरू आहे",
+      "today": "आजची लाइव्ह परीक्षा",
+      "staleLobby": "लॉबी उघडी राहिली आहे",
+      "next": "पुढील लाइव्ह परीक्षा",
+      "staleScheduled": "सुरू न झालेली लाइव्ह परीक्षा",
+      "staleLobbyNote": "{date} पासून लॉबी उघडी आहे — ती संपवा किंवा पुन्हा नियोजित करा.",
+      "staleScheduledNote": "{date} साठी नियोजित होती पण कधीच उघडली नाही — पुन्हा नियोजित करा किंवा संपवा.",
+      "allowed": "{count, plural, =0 {त्याच्या बॅचमध्ये अजून विद्यार्थी नाहीत} one {त्याच्या बॅचमध्ये 1 विद्यार्थी} other {त्याच्या बॅचमध्ये # विद्यार्थी}}"
+    },
+    "queueMeta": "{students, plural, one {1 विद्यार्थी} other {# विद्यार्थी}} · शेवटचे सादर {date}",
+    "queueMetaNoDate": "{students, plural, one {1 विद्यार्थी} other {# विद्यार्थी}}",
+    "coverageNote": "रोडमॅपची स्थिती आणि मंजूर प्रश्न; {target} पेक्षा कमी असल्यास लाल",
+    "questionsOf": "{target} पैकी {count} प्रश्न",
+    "coverageEmpty": "अजून प्रकरणे नाहीत. ती रचना विभागात जोडा."
   },
   "profile": {
     "blocked": "बंद केलेले",
@@ -2476,5 +2496,8 @@
       "faculty": "शिक्षक मार्गदर्शक"
     },
     "pdf": "PDF डाउनलोड करा"
+  },
+  "pageTitle": {
+    "dashboard": "डॅशबोर्ड"
   }
 }
