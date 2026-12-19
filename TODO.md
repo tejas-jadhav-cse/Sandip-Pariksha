@@ -72,6 +72,31 @@ each with one line on why it can wait. Nothing is silently skipped.
 
 ## Can wait — and why
 
+After the UI review (19 Dec 2026, D-142 to D-148):
+
+- **Upload and import messages are still English.** The screens' own errors
+  are translated keys now, but `/api/questions/upload`, `/api/papers/import`,
+  `/api/roadmaps/upload` and the importers' row-by-row problem text answer in
+  English. Teachers read them in a table next to the row; translate when the
+  importers next change.
+- **`releaseQ7Q8: false` is only half honoured.** The review page hides
+  checked Q7/Q8 marks for such a live exam, but the result's total still
+  appears once checked. It defaults to true and no screen turns it off yet.
+- **Generated paper titles are stored in English** ("Mock test · Science",
+  "Custom mock · 3 chapters"). Words them in the UI language at display time
+  when the Tests list next changes.
+- **Home's "Average mock test" reads the latest 50 attempts** (shared with the
+  faculty profile). A student with 50 newer unchecked papers would see "No
+  mock test yet" while My progress shows an estimate. Only e2e accounts get
+  there today.
+- **Opening a sign-in page ends "view as" without an audit row** (the
+  middleware has no database; Exit is audited) — D-147.
+- **Tidy-ups**: `components/analytics/LinkedStatTile.tsx` copies `StatTile`
+  on a ClickableCard (give `StatTile` an `href`); `Chart.tsx`'s `HeatRow` is
+  unused since the heat-map cells became buttons.
+- **Marathi strings added in the review are machine-drafted** and join the
+  native-speaker review below.
+
 - **Launch readiness by school and subject.** Today it shows every subject
   to every teacher; there is one school and no teacher–subject link. Phase 3
   U1 brings the scoping (D-139).
@@ -84,9 +109,6 @@ each with one line on why it can wait. Nothing is silently skipped.
 
 UI (D-137, Astryx templates):
 
-- **The control room's header is tall on a phone** (title, then clock and
-  buttons, all pinned). `PageFrame` has no option for a header that scrolls
-  away on small screens; the roadmap viewer avoids the frame for that reason.
 - **Dev-mode hydration warning on student Home, Result and the faculty
   dashboard.** On some loads React generates a different id for a
   `ProgressBar` label on the server and in the browser. React's id encoding
@@ -114,9 +136,8 @@ Launch and exams:
   the teacher one look; tune after the pilot's checking (G7).
 - **A published model or PYQ paper can be picked for a live exam.** The live
   rules now apply to it; whether students have seen it is the teacher's call.
-- **Student photos in the exam top bar.** Optional in the spec.
-- **"Practise weak concepts" opens Practice, not a ready-made test.** One
-  extra click; the concept test generator is there when somebody asks.
+- **Student photos in the exam top bar** stay out until there is photo
+  data; the empty "Photo" box was removed in the UI review (D-144).
 
 Security, low (full detail in SECURITY.md):
 
