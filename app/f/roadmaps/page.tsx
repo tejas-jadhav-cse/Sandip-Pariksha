@@ -1,3 +1,5 @@
+import type {Metadata} from 'next';
+import {getTranslations} from 'next-intl/server';
 import {requireAction} from '@/lib/auth/current-user';
 import {READABLE} from '@/lib/roadmaps/readable';
 import {RoadmapBoardScreen} from '@/components/roadmaps/RoadmapBoardScreen';
@@ -15,6 +17,11 @@ import {courseChoices} from '@/lib/structure/courses';
  * another (D-122). Without it, the best default below.
  */
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('pageTitle');
+  return {title: t('roadmaps')};
+}
 
 export default async function RoadmapsPage({
   searchParams,

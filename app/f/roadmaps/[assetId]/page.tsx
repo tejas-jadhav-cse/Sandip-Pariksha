@@ -1,4 +1,4 @@
-import type {Viewport} from 'next';
+import type {Metadata, Viewport} from 'next';
 import {notFound} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {Badge} from '@astryxdesign/core/Badge';
@@ -37,6 +37,11 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('pageTitle');
+  return {title: t('roadmapPreview')};
+}
 
 export default async function RoadmapPreview({params}: {params: Promise<{assetId: string}>}) {
   const {assetId} = await params;

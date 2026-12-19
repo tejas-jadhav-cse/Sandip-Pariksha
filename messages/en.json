@@ -1868,7 +1868,11 @@
     "replacementFailed": "Students still see the previous roadmap. The replacement failed: {reason}",
     "noSubject": "No subject to put roadmaps against",
     "noSubjectHint": "Add a subject to this course under Structure first.",
-    "seedNote": "A chapter roadmap also fills in that chapter’s topics and concepts, which questions are tagged to. Nothing with questions is ever removed."
+    "seedNote": "A chapter roadmap also fills in that chapter’s topics and concepts, which questions are tagged to. Nothing with questions is ever removed.",
+    "purpose": "Put up one roadmap per chapter, and the complete-syllabus map. Students study from these.",
+    "seedNoteLabel": "How a roadmap fills in topics and concepts",
+    "networkFailed": "the upload did not reach the server",
+    "bulkProgress": "{done} of {total} uploaded"
   },
   "activity": {
     "practice": "{n, plural, one {# practice session} other {# practice sessions}}",
@@ -2646,6 +2650,8 @@
     "students": "Students",
     "student": "{name} · Student analytics",
     "batches": "Batches",
-    "structure": "Structure"
+    "structure": "Structure",
+    "roadmaps": "Roadmaps",
+    "roadmapPreview": "Roadmap preview"
   }
 }
