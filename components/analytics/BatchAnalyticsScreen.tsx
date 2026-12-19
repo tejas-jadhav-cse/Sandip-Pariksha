@@ -25,13 +25,17 @@ import {Text} from '@astryxdesign/core/Text';
 import {Users} from 'lucide-react';
 import {PageFrame, PageSection} from '@/components/layout/PageFrame';
 import {StatTile} from '@/components/layout/StatTile';
+import type {ChapterMatrix} from '@/lib/analytics/batch-matrix';
+import {BatchChapterMatrix} from './BatchChapterMatrix';
+import {BatchLiveAttendance, type LiveAttendanceView} from './BatchLiveAttendance';
 import {Columns, Ring} from './Chart';
 
 /**
  * Batch analytics (spec §14.3), on the Astryx scorecard template (D-137).
  *
  * A class rather than a student: how the marks spread, who is at each end,
- * who has stopped turning up, and what each paper did to everybody.
+ * who has stopped turning up, each student's chapters side by side, who came
+ * to the live exams, and what each paper did to everybody.
  *
  * A client component only because the batch picker writes to the URL;
  * everything it shows was computed on the server.
@@ -68,6 +72,11 @@ export interface BatchAnalyticsView {
     href: string | null;
     fraction: number | null;
   }[];
+  /** The chapter × student heat-map; null when the course has no chapters. */
+  heat: ChapterMatrix | null;
+  live: LiveAttendanceView[];
+  /** More started live exams than `live` shows. */
+  liveMore: boolean;
 }
 
 /** How many inactive students show before "See all". */
@@ -232,6 +241,12 @@ export function BatchAnalyticsScreen({view}: {view: BatchAnalyticsView}) {
               </Card>
             </PageSection>
           </Grid>
+
+          {/* --- Each student's chapters, side by side --------------------- */}
+          <BatchChapterMatrix matrix={view.heat} hasStudents={view.students > 0} />
+
+          {/* --- Who came to the live exams ------------------------------- */}
+          <BatchLiveAttendance exams={view.live} hasMore={view.liveMore} />
 
           {/* --- Every paper the batch sat -------------------------------- */}
           <PageSection title={t('papers')}>

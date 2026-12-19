@@ -96,6 +96,34 @@ export default async function BatchAnalyticsPage({
         fraction:
           paper.average === null || paper.totalMarks <= 0 ? null : paper.average / paper.totalMarks,
       })) ?? [],
+    heat: data?.matrix ?? null,
+    live:
+      data?.live.map((exam) => ({
+        id: exam.id,
+        title: exam.title,
+        state: exam.state,
+        date: format.dateTime(exam.at, {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        }),
+        allowed: exam.allowed,
+        present: exam.present,
+        absent: exam.absent,
+        average:
+          exam.averageAuto === null
+            ? '—'
+            : format.number(exam.averageAuto, {maximumFractionDigits: 1}),
+        autoMarks: exam.autoMarks,
+        fraction:
+          exam.averageAuto === null || exam.autoMarks <= 0
+            ? null
+            : exam.averageAuto / exam.autoMarks,
+        href: exam.href,
+      })) ?? [],
+    liveMore: data?.liveMore ?? false,
   };
 
   return <BatchAnalyticsScreen view={view} />;

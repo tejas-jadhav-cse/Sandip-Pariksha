@@ -1,13 +1,15 @@
 import ExcelJS from 'exceljs';
 import {auditExport, userForAction} from '@/lib/http';
 import {batchAnalytics} from '@/lib/analytics/batch';
+import {percentOf} from '@/lib/analytics/batch-matrix';
 
 /**
  * A batch's analytics as a workbook (spec §14.4).
  *
- * Three sheets: every student with their average and flags, the spread of
- * marks, and what each paper did. The per-student rows carry the PRN so the
- * file joins to the department's own list.
+ * Every student with their average and flags, the spread of marks, what each
+ * paper did, every student's chapters (the heat-map) and who came to each
+ * live exam. The per-student rows carry the PRN so the file joins to the
+ * department's own list.
  */
 
 export async function GET(
@@ -76,6 +78,78 @@ export async function GET(
     });
   }
   papers.getRow(1).font = {bold: true};
+
+  // The chapter × student heat-map as numbers: a percentage where the
+  // student has answered something in the chapter, blank where they have
+  // not (not tried is not 0%). The batch average is the last row.
+  if (data.matrix) {
+    const matrix = data.matrix;
+    const chapters = book.addWorksheet('Chapters');
+    chapters.columns = [
+      {header: 'PRN', key: 'prn', width: 18},
+      {header: 'Name', key: 'name', width: 28},
+      ...matrix.chapters.map((chapter) => ({
+        header: `Ch ${chapter.number} ${chapter.name} %`,
+        key: chapter.code,
+        width: 16,
+      })),
+      {header: 'Overall %', key: 'overall', width: 12},
+      {header: 'Answers', key: 'answers', width: 10},
+    ];
+    const percent = (accuracy: number | null) => (accuracy === null ? '' : percentOf(accuracy));
+    for (const row of matrix.rows) {
+      chapters.addRow({
+        prn: row.prn,
+        name: row.fullName,
+        ...Object.fromEntries(
+          matrix.chapters.map((chapter, index) => [
+            chapter.code,
+            percent(row.cells[index]!.accuracy),
+          ]),
+        ),
+        overall: percent(row.overall.accuracy),
+        answers: row.overall.attempts,
+      });
+    }
+    chapters.addRow({
+      prn: '',
+      name: 'Batch average',
+      ...Object.fromEntries(
+        matrix.chapters.map((chapter, index) => [
+          chapter.code,
+          percent(matrix.averages[index]!.accuracy),
+        ]),
+      ),
+      overall: percent(matrix.overallAverage.accuracy),
+      answers: '',
+    }).font = {bold: true};
+    chapters.getRow(1).font = {bold: true};
+  }
+
+  const live = book.addWorksheet('Live exams');
+  live.columns = [
+    {header: 'Exam', key: 'title', width: 36},
+    {header: 'Code', key: 'code', width: 12},
+    {header: 'Started', key: 'at', width: 22},
+    {header: 'Allowed', key: 'allowed', width: 10},
+    {header: 'Present', key: 'present', width: 10},
+    {header: 'Absent', key: 'absent', width: 10},
+    {header: 'Average Q1–Q6', key: 'average', width: 14},
+    {header: 'Q1–Q6 out of', key: 'outOf', width: 12},
+  ];
+  for (const exam of data.live) {
+    live.addRow({
+      title: exam.title,
+      code: exam.code,
+      at: exam.at.toISOString(),
+      allowed: exam.allowed,
+      present: exam.present,
+      absent: exam.absent,
+      average: exam.averageAuto === null ? '' : Math.round(exam.averageAuto * 10) / 10,
+      outOf: exam.autoMarks,
+    });
+  }
+  live.getRow(1).font = {bold: true};
 
   const buffer = await book.xlsx.writeBuffer();
 

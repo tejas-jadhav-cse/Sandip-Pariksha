@@ -1,4 +1,5 @@
 import {type Page, expect, test} from '@playwright/test';
+import ExcelJS from 'exceljs';
 import {DEMO, db, signIn, signInSuperAdmin} from './helpers/auth';
 
 /**
@@ -180,10 +181,20 @@ test.describe('a teacher', () => {
     await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
     await page.goto(`/f/analytics?batch=${batch.id}`);
     await expect(page.getByRole('heading', {name: 'Batch analytics'})).toBeVisible();
+    // The chapter × student heat-map and live-exam attendance (spec §14.3).
+    await expect(page.getByRole('heading', {name: 'Chapters by student'})).toBeVisible();
+    await expect(page.getByRole('heading', {name: 'Live-exam attendance'})).toBeVisible();
 
     const workbook = await page.request.get(`/api/analytics/batch/${batch.id}/export.xlsx`);
     expect(workbook.ok()).toBe(true);
     expect(workbook.headers()['content-type']).toContain('spreadsheetml');
+
+    const body = await workbook.body();
+    const bytes = new ArrayBuffer(body.byteLength);
+    new Uint8Array(bytes).set(body);
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(bytes);
+    expect(book.getWorksheet('Live exams')).toBeDefined();
   });
 });
 
