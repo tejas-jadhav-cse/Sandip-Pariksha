@@ -3172,3 +3172,80 @@ creator.
   belongs to; the tag `v1.0.0` marks it, and `deploy.sh` deploys tags only.
 - Corrected while writing the guides: the live-exam rules' labels in the
   exam-day runbook, and the checkbox wording in the runbook and lab check.
+
+## D-142 — UI review (19 Dec 2026): what was fixed, and what was kept on purpose
+
+An owner-requested UI/UX audit of every screen (student and faculty first)
+listed about 170 problems. Each was checked against the code and against
+the decisions above before fixing; the ones below were **kept on purpose**
+because an earlier owner decision covers them:
+
+- Sign out stays red and asks first (D-111). The sign-in page stays the
+  Astryx login card, not the split hero (D-119). The 52-week activity map
+  stays and still scrolls sideways on narrow screens (D-138). The notes
+  panel stays open by default from 1280px (D-137). Both exam-code formats
+  stay valid (D-114). Readiness stays on Home, not My progress (D-115).
+  Back links keep their fixed real parents, never browser history (D-127).
+  Integrity flags keep their three layouts and their back link (D-128).
+  Batch analytics stays neutral (D-131). `/f/readiness` stays out of the
+  menu (D-139).
+- **No route `loading.tsx`** (D-120 still holds). The "nothing happens after
+  a click" problem is solved instead by a page-loading bar: every app link
+  reports Next's `useLinkStatus` to one indeterminate Astryx ProgressBar
+  pinned to the top of the window (`components/NavProgress.tsx`), shown only
+  after 120 ms so a prefetched page never flashes it. Hand-built links use
+  `AppLink` so they report too.
+- **Phones paint the phone layout first.** The role layouts read a phone
+  guess from the request (`Sec-CH-UA-Mobile`, else the user agent;
+  `lib/device.ts`) and hand it to `useIsPhone` as its server answer
+  (`DeviceProvider`); after hydration the media query rules. Tablets count
+  as desktop, as the 768px breakpoint already did.
+- **On a phone the page header scrolls away** (PageFrame `Layout
+  height="auto"` below 768px): pinned, Home's greeting, chips and actions
+  held about 40% of a 390px screen. Desktop keeps the pinned header (D-137).
+  The phone top bar shows only the app name: the college line spilled out
+  of its 48px row over the page.
+- **Faculty sidebar counts** (spec §12.3): Live exams shows "N live" (red)
+  or "N lobby" (yellow), Checking the Q7/Q8 answers waiting, Integrity flags
+  the unreviewed warnings. One college-wide answer, cached 30 s in process
+  (`lib/faculty/nav-counts.ts`) and dropped after a mark or review is saved;
+  "waiting" is the checking page's own `needsMark` rule, so badge, queue
+  and dashboard agree.
+- **Faculty phone tabs**: Dashboard, Students, Live exams, Checking (spec
+  §12.3), the same bar students have. The selected tab also gets a top
+  border, so it is not told apart by colour and weight alone.
+- **One toast viewport** (Astryx `LayerProvider` at the root, kept clear of
+  the phone tab bar) for action results everywhere.
+- **404s keep the menu**: each role area has a `not-found.tsx` and a
+  catch-all `[...missing]` route that calls `notFound()`, so an unknown
+  address under `/s`, `/f` or `/sa` answers 404 inside the shell.
+- **The worker banner has two audiences**: faculty get a plain warning
+  ("Some automatic jobs are paused … tell the IT admin before a live
+  exam"); the super admin, who can fix it, gets the technical text and now
+  sees it too.
+- **Status colours** come from one map (`lib/ui/status-tone.ts`), the muted
+  fills of spec §5.4.
+- **College name**: the Settings value is shown everywhere once the super
+  admin changes it from the default; until then the catalogue's translation
+  (Marathi script in Marathi) is shown (`displayCollegeName`).
+- **Change password** is linked from every sidebar footer (the page said
+  "from the account menu" and no link existed), shows passwords on request,
+  and has a way out: sign out when forced (a shared lab PC), Cancel when
+  chosen.
+- **Sign-in** checks for empty fields before a request counts toward the
+  lockout and warns when Caps Lock is on.
+- **Super admin**: number settings are Astryx NumberInputs (0.6 can be
+  typed); Save is offered only with changes and confirmed by a toast;
+  leaving with unsaved settings or blueprint edits asks first; closing or
+  reopening a year, resetting a teacher's password and blocking a teacher
+  are confirmed; teachers can be edited (the action existed with no
+  screen). Server messages in these screens are returned as keys and
+  translated; blueprint issues carry a `code` and `values` (the English
+  `message` stays for logs and tests).
+- **Logo upload** (spec §12.4) replaces the typed path: PNG, JPEG or WebP up
+  to 1 MB, checked by magic bytes; SVG refused because it is served from our
+  origin and can carry script. Stored privately, served at
+  `/branding/logo/<version>` with an immutable cache.
+- `scripts/i18n-set.mjs` adds a string to `en.json` and `mr.json` in one
+  step. Marathi added in this review is machine-drafted and joins the
+  native-speaker review in TODO.md.
