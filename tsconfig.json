@@ -47,6 +47,7 @@
     ".next",
     ".next-build",
     ".next-review",
+    ".claude",
     "dist",
     "theme.template.ts"
   ]

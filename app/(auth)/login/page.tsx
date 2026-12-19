@@ -13,10 +13,13 @@ import {AuthFrame} from '@/components/auth/AuthFrame';
 import {FormBanner} from '@/components/auth/FormBanner';
 import {SignInForm} from '@/components/auth/SignInForm';
 import {getCurrentUser} from '@/lib/auth/current-user';
-import {CREATOR, getBranding} from '@/lib/branding';
+import {CREATOR, displayCollegeName, getBranding} from '@/lib/branding';
 import {homePathFor} from '@/lib/rbac';
 
-export const metadata: Metadata = {title: 'Sign in'};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('login');
+  return {title: t('metaTitle')};
+}
 
 /**
  * Students and faculty sign in here. The layout is the Astryx `login-card`
@@ -52,7 +55,7 @@ export default async function LoginPage({
         <VStack gap={3} hAlign="center">
           <BrandMark
             title={branding.appName}
-            subtitle={tCommon('collegeName')}
+            subtitle={displayCollegeName(branding, tCommon('collegeName'))}
             logoPath={branding.logoPath}
           />
           <Badge variant="neutral" label={tCommon('subjectBadge')} />

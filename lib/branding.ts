@@ -1,6 +1,6 @@
 import {getEnv} from './env';
 import type {SlipBranding} from './pdf/slips';
-import {getSetting} from './settings';
+import {SETTING_DEFAULTS, getSetting} from './settings';
 
 /**
  * The product's name, in one place (Phase 2 §G1.3).
@@ -82,6 +82,22 @@ export async function getBranding(): Promise<Branding> {
 }
 
 export {monogram} from './monogram';
+
+/**
+ * The college's name as the interface shows it.
+ *
+ * The super admin can rename the college in Settings, and every screen must
+ * follow. But the message catalogues hold the name in each language (Marathi
+ * script in mr.json), which the single setting cannot. So: while the setting
+ * is empty or still the built-in default, the catalogue's translation is
+ * shown; once the super admin types a name, that name is shown everywhere,
+ * in every language — a proper noun the college chose.
+ */
+export function displayCollegeName(branding: Pick<Branding, 'collegeName'>, translated: string): string {
+  const name = branding.collegeName.trim();
+  if (!name || name === SETTING_DEFAULTS['branding.collegeName']) return translated;
+  return name;
+}
 
 /**
  * What goes at the top of a printed slip (spec §13.6).

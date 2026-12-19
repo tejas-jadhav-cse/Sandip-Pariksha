@@ -1,17 +1,20 @@
 'use client';
 
-import {useState, useTransition} from 'react';
+import {useEffect, useState, useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
+import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {DateInput} from '@astryxdesign/core/DateInput';
 import {Divider} from '@astryxdesign/core/Divider';
+import {NumberInput} from '@astryxdesign/core/NumberInput';
 import {Selector} from '@astryxdesign/core/Selector';
 import {HStack} from '@astryxdesign/core/Stack';
 import {Switch} from '@astryxdesign/core/Switch';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import {useToast} from '@astryxdesign/core/Toast';
 import {FormSection} from '@/components/layout/FormSection';
 import {PageFrame} from '@/components/layout/PageFrame';
 
@@ -25,6 +28,12 @@ import {PageFrame} from '@/components/layout/PageFrame';
  *
  * The readiness weights are here because the formula is a judgement, not a
  * board rule (spec §9.4).
+ *
+ * Numbers are Astryx NumberInputs: the old text fields turned every keystroke
+ * into a number, so "0." snapped back to "0" and a weight of 0.6 could not be
+ * typed. Save is offered only when something changed, an "Unsaved changes"
+ * badge says so, leaving the page with unsaved edits asks first, and the
+ * result is a toast rather than a banner at the top of a long form.
  */
 
 /** The YYYY-MM-DD string Astryx's DateInput takes. */
@@ -53,18 +62,26 @@ export function SettingsScreen({
   save,
 }: {
   view: SettingsView;
-  save: (values: SettingsView) => Promise<{ok: boolean; message?: string}>;
+  save: (values: SettingsView) => Promise<{ok: boolean; messageKey?: string}>;
 }) {
   const t = useTranslations('adminSettings');
   const router = useRouter();
   const [values, setValues] = useState(view);
-  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const showToast = useToast();
+  const isDirty = JSON.stringify(values) !== JSON.stringify(view);
+
+  // Closing the tab or reloading with unsaved edits asks first.
+  useEffect(() => {
+    if (!isDirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isDirty]);
 
   const set = <K extends keyof SettingsView>(key: K, value: SettingsView[K]) => {
     setValues((all) => ({...all, [key]: value}));
-    setSaved(false);
   };
 
   const weightTotal = values.weightConcepts + values.weightMocks + values.weightSyllabus;
@@ -74,26 +91,33 @@ export function SettingsScreen({
       title={t('title')}
       subtitle={t('subtitle')}
       actions={
-        <Button
-          variant="primary"
-          label={t('save')}
-          isDisabled={pending}
-          onClick={() =>
-            startTransition(async () => {
-              const result = await save(values);
-              if (result.ok) {
-                setSaved(true);
-                setError(null);
-                router.refresh();
-              } else {
-                setError(result.message ?? t('saveFailed'));
-              }
-            })
-          }
-        />
+        <>
+          {isDirty ? <Badge variant="yellow" label={t('unsaved')} /> : null}
+          <Button
+            variant="primary"
+            label={t('save')}
+            isLoading={pending}
+            isDisabled={!isDirty}
+            onClick={() =>
+              startTransition(async () => {
+                const result = await save(values);
+                if (result.ok) {
+                  setError(null);
+                  showToast({body: t('savedToast')});
+                  router.refresh();
+                } else {
+                  setError(
+                    result.messageKey && t.has(`error.${result.messageKey}`)
+                      ? t(`error.${result.messageKey}`)
+                      : t('saveFailed'),
+                  );
+                }
+              })
+            }
+          />
+        </>
       }
     >
-      {saved ? <Banner status="success" collapsible={false} title={t('saved')} /> : null}
       {error ? <Banner status="error" collapsible={false} title={error} /> : null}
 
       <FormSection title={t('branding')}>
@@ -164,25 +188,31 @@ export function SettingsScreen({
           value={values.showRank}
           onChange={(value: boolean) => set('showRank', value)}
         />
-        <TextInput
+        <NumberInput
           label={t('sessionTimeout')}
-          inputMode="numeric"
-          value={String(values.sessionTimeoutHours)}
-          onChange={(value: string) => set('sessionTimeoutHours', Number(value))}
+          value={values.sessionTimeoutHours}
+          onChange={(value) => set('sessionTimeoutHours', value)}
           description={t('sessionTimeoutHint')}
+          min={1}
+          max={24 * 30}
+          step={1}
         />
         <HStack gap={3} wrap="wrap">
-          <TextInput
+          <NumberInput
             label={t('loginAttempts')}
-            inputMode="numeric"
-            value={String(values.loginAttempts)}
-            onChange={(value: string) => set('loginAttempts', Number(value))}
+            value={values.loginAttempts}
+            onChange={(value) => set('loginAttempts', value)}
+            min={3}
+            max={50}
+            step={1}
           />
-          <TextInput
+          <NumberInput
             label={t('loginLockMinutes')}
-            inputMode="numeric"
-            value={String(values.loginLockMinutes)}
-            onChange={(value: string) => set('loginLockMinutes', Number(value))}
+            value={values.loginLockMinutes}
+            onChange={(value) => set('loginLockMinutes', value)}
+            min={1}
+            max={24 * 60}
+            step={1}
           />
         </HStack>
       </FormSection>
@@ -191,23 +221,29 @@ export function SettingsScreen({
 
       <FormSection title={t('readiness')} description={t('readinessHint')}>
         <HStack gap={3} wrap="wrap">
-          <TextInput
+          <NumberInput
             label={t('weightConcepts')}
-            inputMode="decimal"
-            value={String(values.weightConcepts)}
-            onChange={(value: string) => set('weightConcepts', Number(value))}
+            value={values.weightConcepts}
+            onChange={(value) => set('weightConcepts', value)}
+            min={0}
+            max={1}
+            step={0.01}
           />
-          <TextInput
+          <NumberInput
             label={t('weightMocks')}
-            inputMode="decimal"
-            value={String(values.weightMocks)}
-            onChange={(value: string) => set('weightMocks', Number(value))}
+            value={values.weightMocks}
+            onChange={(value) => set('weightMocks', value)}
+            min={0}
+            max={1}
+            step={0.01}
           />
-          <TextInput
+          <NumberInput
             label={t('weightSyllabus')}
-            inputMode="decimal"
-            value={String(values.weightSyllabus)}
-            onChange={(value: string) => set('weightSyllabus', Number(value))}
+            value={values.weightSyllabus}
+            onChange={(value) => set('weightSyllabus', value)}
+            min={0}
+            max={1}
+            step={0.01}
           />
         </HStack>
         {Math.abs(weightTotal - 1) < 0.001 ? (

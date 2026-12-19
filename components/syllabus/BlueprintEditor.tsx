@@ -1,6 +1,6 @@
 'use client';
 
-import {useMemo, useState, useTransition} from 'react';
+import {useEffect, useMemo, useState, useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
@@ -60,6 +60,15 @@ export function BlueprintEditor({blueprints}: {blueprints: BlueprintEditorView[]
   }, [current, edits]);
 
   const report = useMemo(() => (working ? validateBlueprint(working) : null), [working]);
+
+  // Edits to either course are lost on reload or close; ask first.
+  const hasAnyEdits = Object.keys(edits).length > 0;
+  useEffect(() => {
+    if (!hasAnyEdits) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [hasAnyEdits]);
 
   if (!current || !working || !report) {
     return (
@@ -238,9 +247,13 @@ export function BlueprintEditor({blueprints}: {blueprints: BlueprintEditorView[]
                   const wanted = target(code);
                   return (
                     <td key={code}>
-                      <Text color={total === wanted ? 'primary' : 'accent'} weight="semibold">
-                        {total}
-                      </Text>
+                      {/* A short column is an error, and must read as one:
+                          near-black "accent" looked the same as a correct total. */}
+                      <Stack as="span" className={total === wanted ? undefined : styles.errorText}>
+                        <Text color={total === wanted ? 'primary' : 'inherit'} weight="semibold">
+                          {total}
+                        </Text>
+                      </Stack>
                       {total === wanted ? null : (
                         <Text color="secondary" type="supporting" display="block">
                           {t('ofTarget', {target: wanted})}
@@ -260,7 +273,7 @@ export function BlueprintEditor({blueprints}: {blueprints: BlueprintEditorView[]
             {report.issues.slice(0, 4).map((issue) => (
               <Stack as="span" key={issue.message} className={styles.errorText}>
                 <Text color="inherit" type="supporting">
-                  {issue.message}
+                  {t(`issue.${issue.code}`, issue.values)}
                 </Text>
               </Stack>
             ))}

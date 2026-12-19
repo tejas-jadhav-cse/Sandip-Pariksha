@@ -3,7 +3,7 @@ import {NextIntlClientProvider} from 'next-intl';
 import {getLocale, getMessages, getTranslations} from 'next-intl/server';
 import {Theme} from '@astryxdesign/core/theme';
 import {defaultThemeSlug, themes} from '@/astryx-themes';
-import {getBranding} from '@/lib/branding';
+import {displayCollegeName, getBranding} from '@/lib/branding';
 import {LayerProvider} from '@astryxdesign/core/Layer';
 import {AppLinkProvider} from '@/components/AppLinkProvider';
 import {NavProgressProvider} from '@/components/NavProgress';
@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const icon = branding.logoPath ?? '/brand-icon';
   return {
     title: {
-      default: `${branding.appName} · ${t('collegeName')}`,
+      default: `${branding.appName} · ${displayCollegeName(branding, t('collegeName'))}`,
       template: `%s · ${branding.appName}`,
     },
     applicationName: branding.appName,

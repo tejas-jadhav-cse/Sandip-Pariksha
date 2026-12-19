@@ -14,7 +14,10 @@ import {homePathFor} from '@/lib/rbac';
  */
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {title: 'Privacy'};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('common');
+  return {title: t('privacy')};
+}
 
 export default async function PrivacyPage() {
   const [t, locale, user] = await Promise.all([getTranslations('help'), getLocale(), getCurrentUser()]);

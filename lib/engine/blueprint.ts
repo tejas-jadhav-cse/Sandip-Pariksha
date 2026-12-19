@@ -38,8 +38,23 @@ export interface Blueprint {
 
 export interface BlueprintIssue {
   section?: SectionCode;
+  /** English, for logs and tests. Screens translate `code` with `values`. */
   message: string;
+  /** A key under `syllabusAdmin.issue` in the message catalogues. */
+  code: BlueprintIssueCode;
+  values: Record<string, string | number>;
 }
+
+export type BlueprintIssueCode =
+  | 'duplicate'
+  | 'missing'
+  | 'sectionShort'
+  | 'optionalShort'
+  | 'negative'
+  | 'notWhole'
+  | 'total'
+  | 'unknownColumn'
+  | 'duration';
 
 export interface BlueprintReport {
   ok: boolean;
@@ -123,13 +138,23 @@ export function validateBlueprint(blueprint: Blueprint): BlueprintReport {
   const seen = new Set<string>();
   for (const section of blueprint.sections) {
     if (seen.has(section.code)) {
-      issues.push({section: section.code, message: `Section ${section.code} appears twice.`});
+      issues.push({
+        section: section.code,
+        message: `Section ${section.code} appears twice.`,
+        code: 'duplicate',
+        values: {section: section.code},
+      });
     }
     seen.add(section.code);
   }
   for (const code of SECTION_CODES) {
     if (!seen.has(code)) {
-      issues.push({section: code, message: `Section ${code} is missing.`});
+      issues.push({
+        section: code,
+        message: `Section ${code} is missing.`,
+        code: 'missing',
+        values: {section: code},
+      });
     }
   }
 
@@ -143,6 +168,8 @@ export function validateBlueprint(blueprint: Blueprint): BlueprintReport {
       issues.push({
         section: code,
         message: `Section ${code} carries ${sectionTargets[code]} marks but the chapters supply ${sectionTotals[code]}.`,
+        code: 'sectionShort',
+        values: {section: code, target: sectionTargets[code], supplied: sectionTotals[code]},
       });
     }
 
@@ -151,6 +178,8 @@ export function validateBlueprint(blueprint: Blueprint): BlueprintReport {
       issues.push({
         section: code,
         message: `Section ${code} offers ${optionalTarget} optional marks but the chapters supply ${optionalTotals[code]}.`,
+        code: 'optionalShort',
+        values: {section: code, target: optionalTarget, supplied: optionalTotals[code]},
       });
     }
 
@@ -159,7 +188,12 @@ export function validateBlueprint(blueprint: Blueprint): BlueprintReport {
     );
     for (const [chapter, marks] of cells) {
       if (marks < 0) {
-        issues.push({section: code, message: `${chapter} has negative marks in ${code}.`});
+        issues.push({
+          section: code,
+          message: `${chapter} has negative marks in ${code}.`,
+          code: 'negative',
+          values: {chapter, section: code},
+        });
         continue;
       }
       const needed = questionsForCell(section, marks);
@@ -167,6 +201,8 @@ export function validateBlueprint(blueprint: Blueprint): BlueprintReport {
         issues.push({
           section: code,
           message: `${chapter} has ${marks} marks in ${code}, which is not a whole number of ${section.marksEach}-mark questions.`,
+          code: 'notWhole',
+          values: {chapter, marks, section: code, each: section.marksEach},
         });
       }
     }
@@ -174,18 +210,26 @@ export function validateBlueprint(blueprint: Blueprint): BlueprintReport {
 
   const grandTotal = SECTION_CODES.reduce((total, code) => total + sectionTotals[code], 0);
   if (grandTotal !== blueprint.totalMarks) {
-    issues.push({message: `Paper totals ${grandTotal} marks, not ${blueprint.totalMarks}.`});
+    issues.push({
+      message: `Paper totals ${grandTotal} marks, not ${blueprint.totalMarks}.`,
+      code: 'total',
+      values: {total: grandTotal, target: blueprint.totalMarks},
+    });
   }
 
   const unknownSections = Object.values(blueprint.matrix).flatMap((row) =>
     Object.keys(row).filter((key) => !SECTION_CODES.includes(key as SectionCode)),
   );
   for (const key of new Set(unknownSections)) {
-    issues.push({message: `Matrix has a column "${key}" that is not a section.`});
+    issues.push({
+      message: `Matrix has a column "${key}" that is not a section.`,
+      code: 'unknownColumn',
+      values: {column: key},
+    });
   }
 
   if (blueprint.durationMin <= 0) {
-    issues.push({message: 'Duration must be more than zero minutes.'});
+    issues.push({message: 'Duration must be more than zero minutes.', code: 'duration', values: {}});
   }
 
   return {

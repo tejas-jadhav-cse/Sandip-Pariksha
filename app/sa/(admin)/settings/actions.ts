@@ -34,13 +34,16 @@ const KEYS = {
   weightSyllabus: 'readiness.weightSyllabus',
 } as const;
 
+/** A key under `adminSettings.error` in the message catalogues. */
+type SettingsErrorKey = 'collegeNameEmpty' | 'logoPath' | 'examDate' | 'weightsZero';
+
 export async function saveSettingsAction(
   values: SettingsView,
-): Promise<{ok: boolean; message?: string}> {
+): Promise<{ok: boolean; messageKey?: SettingsErrorKey}> {
   const user = await requireAction('settings.manage');
 
   const collegeName = values.collegeName.trim();
-  if (!collegeName) return {ok: false, message: 'The college name cannot be empty.'};
+  if (!collegeName) return {ok: false, messageKey: 'collegeNameEmpty'};
 
   // The product names may be left empty: empty means "use the environment
   // value" (lib/branding.ts), which is how a deployment sets its own name.
@@ -49,15 +52,12 @@ export async function saveSettingsAction(
   const tagline = values.tagline.trim().slice(0, 140);
   const logoPath = values.logoPath.trim();
   if (logoPath && !safeLogoPath(logoPath)) {
-    return {
-      ok: false,
-      message: 'The logo must be a path like /branding/logo.png or an https:// address.',
-    };
+    return {ok: false, messageKey: 'logoPath'};
   }
 
   const examDate = values.examDate.trim();
   if (examDate && Number.isNaN(new Date(examDate).getTime())) {
-    return {ok: false, message: 'That exam date could not be read.'};
+    return {ok: false, messageKey: 'examDate'};
   }
 
   const language = values.defaultLanguage === 'mr' ? 'mr' : 'en';
@@ -74,7 +74,7 @@ export async function saveSettingsAction(
     weightSyllabus: clamp(values.weightSyllabus, 0, 1),
   };
   if (weights.weightConcepts + weights.weightMocks + weights.weightSyllabus === 0) {
-    return {ok: false, message: 'At least one readiness weight must be above zero.'};
+    return {ok: false, messageKey: 'weightsZero'};
   }
 
   const next: Record<string, unknown> = {

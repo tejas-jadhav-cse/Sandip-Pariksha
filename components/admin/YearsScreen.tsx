@@ -3,6 +3,7 @@
 import {useState, useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
+import {AlertDialog} from '@astryxdesign/core/AlertDialog';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
@@ -11,7 +12,9 @@ import {HStack} from '@astryxdesign/core/Stack';
 import {Table, pixel} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import {useToast} from '@astryxdesign/core/Toast';
 import {PageFrame, PageSection} from '@/components/layout/PageFrame';
+import type {YearActionResult} from '@/app/sa/(admin)/years/actions';
 
 /**
  * Academic years (spec §12.4 `/sa/years`): the list, a new year, and close or
@@ -26,7 +29,7 @@ export type YearRow = {
   batches: number;
 };
 
-type Result = {ok: true} | {ok: false; message: string};
+type Result = YearActionResult;
 
 export function YearsScreen({
   years,
@@ -38,10 +41,15 @@ export function YearsScreen({
   setStatus: (id: string, status: 'OPEN' | 'CLOSED') => Promise<Result>;
 }) {
   const t = useTranslations('adminYears');
+  const tCommon = useTranslations('common');
   const router = useRouter();
   const [label, setLabel] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Closing or reopening changes what "the current year" is for everyone,
+  // so it is asked first (it used to run on one click).
+  const [confirming, setConfirming] = useState<YearRow | null>(null);
+  const showToast = useToast();
 
   const run = (work: () => Promise<Result>, after?: () => void) =>
     startTransition(async () => {
@@ -51,7 +59,7 @@ export function YearsScreen({
         after?.();
         router.refresh();
       } else {
-        setProblem(result.message);
+        setProblem(t(`error.${result.messageKey}`, result.values ?? {}));
       }
     });
 
@@ -63,7 +71,7 @@ export function YearsScreen({
       width: pixel(130),
       renderCell: (year: YearRow) =>
         year.status === 'OPEN' ? (
-          <Badge variant="success" label={t('open')} />
+          <Badge variant="green" label={t('open')} />
         ) : (
           <Badge variant="neutral" label={t('closed')} />
         ),
@@ -90,7 +98,7 @@ export function YearsScreen({
           size="sm"
           isDisabled={pending}
           label={year.status === 'OPEN' ? t('close') : t('reopen')}
-          onClick={() => run(() => setStatus(year.id, year.status === 'OPEN' ? 'CLOSED' : 'OPEN'))}
+          onClick={() => setConfirming(year)}
         />
       ),
     },
@@ -99,6 +107,39 @@ export function YearsScreen({
   return (
     <PageFrame title={t('title')} subtitle={t('subtitle')}>
       {problem ? <Banner status="error" collapsible={false} title={problem} /> : null}
+
+      <AlertDialog
+        isOpen={confirming !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setConfirming(null);
+        }}
+        title={
+          confirming?.status === 'OPEN'
+            ? t('confirmCloseTitle', {label: confirming.label})
+            : t('confirmReopenTitle', {label: confirming?.label ?? ''})
+        }
+        description={confirming?.status === 'OPEN' ? t('confirmCloseBody') : t('confirmReopenBody')}
+        cancelLabel={tCommon('cancel')}
+        actionLabel={confirming?.status === 'OPEN' ? t('close') : t('reopen')}
+        actionVariant={confirming?.status === 'OPEN' ? 'destructive' : 'primary'}
+        isActionLoading={pending}
+        onAction={() => {
+          const year = confirming;
+          if (!year) return;
+          const closing = year.status === 'OPEN';
+          run(
+            () => setStatus(year.id, closing ? 'CLOSED' : 'OPEN'),
+            () => {
+              setConfirming(null);
+              showToast({
+                body: closing
+                  ? t('closedToast', {label: year.label})
+                  : t('reopenedToast', {label: year.label}),
+              });
+            },
+          );
+        }}
+      />
 
       <Card padding={0}>
         <Table data={years} columns={columns} idKey="id" density="compact" dividers="rows" />
@@ -119,7 +160,10 @@ export function YearsScreen({
             onClick={() =>
               run(
                 () => create(label),
-                () => setLabel(''),
+                () => {
+                  showToast({body: t('createdToast', {label: label.trim()})});
+                  setLabel('');
+                },
               )
             }
           />

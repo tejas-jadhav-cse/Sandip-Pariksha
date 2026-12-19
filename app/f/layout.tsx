@@ -4,7 +4,7 @@ import {WorkerBanner} from '@/components/admin/WorkerBanner';
 import {appVersion} from '@/lib/version';
 import {RoleShell, type NavBadges} from '@/components/shell/RoleShell';
 import {DeviceProvider} from '@/components/useIsPhone';
-import {getBranding} from '@/lib/branding';
+import {displayCollegeName, getBranding} from '@/lib/branding';
 import {guardArea} from '@/lib/auth/guard';
 import {isPhoneRequest} from '@/lib/device';
 import {facultyNavCounts} from '@/lib/faculty/nav-counts';
@@ -22,11 +22,12 @@ export default async function FacultyLayout({children}: {children: React.ReactNo
   const guard = await guardArea('faculty', '/f');
   if (!guard.allowed) return <AccessDenied user={guard.user} />;
 
-  const [branding, isPhone, counts, t] = await Promise.all([
+  const [branding, isPhone, counts, t, tCommon] = await Promise.all([
     getBranding(),
     isPhoneRequest(),
     facultyNavCounts().catch(() => null),
     getTranslations('nav'),
+    getTranslations('common'),
   ]);
 
   const badges: NavBadges = {};
@@ -45,6 +46,7 @@ export default async function FacultyLayout({children}: {children: React.ReactNo
       <RoleShell
         version={appVersion()}
         appName={branding.appName}
+        collegeName={displayCollegeName(branding, tCommon('collegeName'))}
         role="faculty"
         user={{name: guard.user.name, loginId: guard.user.loginId}}
         banner={<WorkerBanner audience="faculty" />}

@@ -14,19 +14,19 @@ import {isYearLabel} from '@/lib/academic-year';
  * current, which is what the faculty dashboard and the import read.
  */
 
-export type YearActionResult = {ok: true} | {ok: false; message: string};
+/** `messageKey` is under `adminYears.error` in the message catalogues. */
+export type YearActionResult =
+  | {ok: true}
+  | {ok: false; messageKey: 'format' | 'exists' | 'gone'; values?: {label: string}};
 
 export async function createYearAction(label: string): Promise<YearActionResult> {
   const user = await requireAction('academicYear.manage');
   const clean = label.trim();
   if (!isYearLabel(clean)) {
-    return {
-      ok: false,
-      message: 'Write the year as 2027-28: the start year, a dash, the next year.',
-    };
+    return {ok: false, messageKey: 'format'};
   }
   if (await prisma.academicYear.findUnique({where: {label: clean}})) {
-    return {ok: false, message: `${clean} already exists.`};
+    return {ok: false, messageKey: 'exists', values: {label: clean}};
   }
 
   const year = await prisma.academicYear.create({data: {label: clean}});
@@ -47,7 +47,7 @@ export async function setYearStatusAction(
 ): Promise<YearActionResult> {
   const user = await requireAction('academicYear.manage');
   const year = await prisma.academicYear.findUnique({where: {id}});
-  if (!year) return {ok: false, message: 'That year no longer exists.'};
+  if (!year) return {ok: false, messageKey: 'gone'};
   const next = status === 'CLOSED' ? 'CLOSED' : 'OPEN';
   if (year.status === next) return {ok: true};
 

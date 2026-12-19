@@ -3,6 +3,7 @@
 import {useActionState, useState} from 'react';
 import {useTranslations} from 'next-intl';
 import {Button} from '@astryxdesign/core/Button';
+import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
 import {Stack} from '@astryxdesign/core/Stack';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {changePassword} from '@/lib/auth/actions';
@@ -21,6 +22,8 @@ export function ChangePasswordForm() {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [isVisible, setIsVisible] = useState(false);
+  const fieldType = isVisible ? 'text' : 'password';
   const [state, formAction, isPending] = useActionState(
     changePassword,
     EMPTY_CHANGE_PASSWORD_STATE,
@@ -53,7 +56,7 @@ export function ChangePasswordForm() {
 
         <TextInput
           label={t('currentLabel')}
-          type="password"
+          type={fieldType}
           value={current}
           onChange={setCurrent}
           size="lg"
@@ -64,7 +67,7 @@ export function ChangePasswordForm() {
         <TextInput
           label={t('newLabel')}
           description={t('rule', {min: MIN_PASSWORD_LENGTH})}
-          type="password"
+          type={fieldType}
           value={next}
           onChange={setNext}
           size="lg"
@@ -74,7 +77,7 @@ export function ChangePasswordForm() {
         />
         <TextInput
           label={t('confirmLabel')}
-          type="password"
+          type={fieldType}
           value={confirm}
           onChange={setConfirm}
           size="lg"
@@ -84,13 +87,15 @@ export function ChangePasswordForm() {
           status={mismatch ? {type: 'error', message: t('mismatch')} : undefined}
         />
 
+        <CheckboxInput label={t('showPasswords')} value={isVisible} onChange={setIsVisible} />
+
         <Button
           type="submit"
           variant="primary"
           size="lg"
           width="100%"
           label={isPending ? t('submitting') : t('submit')}
-          isDisabled={isPending}
+          isLoading={isPending}
         />
       </Stack>
     </form>

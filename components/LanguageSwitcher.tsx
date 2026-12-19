@@ -1,7 +1,7 @@
 'use client';
 
 import {useTransition} from 'react';
-import {useLocale} from 'next-intl';
+import {useLocale, useTranslations} from 'next-intl';
 import {useRouter} from 'next/navigation';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {setLanguage} from '@/lib/auth/actions';
@@ -17,6 +17,7 @@ import {LOCALE_COOKIE, LOCALE_LABELS, LOCALES, isLocale} from '@/lib/i18n/locale
  */
 export function LanguageSwitcher({size = 'sm'}: {size?: 'sm' | 'md' | 'lg'}) {
   const locale = useLocale();
+  const t = useTranslations('common');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -26,14 +27,20 @@ export function LanguageSwitcher({size = 'sm'}: {size?: 'sm' | 'md' | 'lg'}) {
     document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
 
     startTransition(async () => {
-      await setLanguage(next);
+      // Saving to the account is a bonus; the cookie already switched this
+      // browser, so a failed save must not stop the page from re-rendering.
+      try {
+        await setLanguage(next);
+      } catch {
+        // Signed out, or the server is busy: the cookie still holds.
+      }
       router.refresh();
     });
   }
 
   return (
     <SegmentedControl
-      label="Language"
+      label={t('language')}
       value={locale}
       onChange={handleChange}
       size={size}

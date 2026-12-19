@@ -23,7 +23,8 @@
     "privacy": "Privacy",
     "loadingPage": "Loading the page…",
     "search": "Search",
-    "mainTabs": "Main sections"
+    "mainTabs": "Main sections",
+    "changePassword": "Change password"
   },
   "login": {
     "cardTitle": "Sign in",
@@ -46,7 +47,13 @@
     "blockedTitle": "This account is blocked",
     "blocked": "Ask your IT teacher to unblock it.",
     "haveCode": "Have a test code?",
-    "or": "or"
+    "or": "or",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "capsLockOn": "Caps Lock is on",
+    "loginIdRequired": "Type your PRN or faculty ID",
+    "passwordRequired": "Type your password",
+    "metaTitle": "Sign in"
   },
   "superAdminLogin": {
     "appSubtitle": "System administration",
@@ -98,7 +105,12 @@
     "sameAsOldTitle": "That is your current password",
     "sameAsOld": "Choose a different one.",
     "notSignedInTitle": "You are signed out",
-    "notSignedIn": "Sign in again, then change your password."
+    "notSignedIn": "Sign in again, then change your password.",
+    "metaTitle": "Change password",
+    "showPasswords": "Show passwords",
+    "signOutInstead": "Not you? Sign out",
+    "back": "Back",
+    "cancel": "Cancel"
   },
   "nav": {
     "student": {
@@ -266,7 +278,31 @@
     "slipsReady": "A password was issued for {count, plural, one {# faculty member} other {# faculty members}}.",
     "printSlips": "Print slips",
     "downloadList": "Download credential list",
-    "slipsOnce": "Passwords are stored only as a hash. Once this page is left, reset the password to print a new slip."
+    "slipsOnce": "Passwords are stored only as a hash. Once this page is left, reset the password to print a new slip.",
+    "metaTitle": "Faculty accounts",
+    "columnLastLogin": "Last sign-in",
+    "never": "Never",
+    "edit": "Edit",
+    "editTitle": "Edit {name}",
+    "save": "Save",
+    "more": "More actions for {name}",
+    "confirmResetTitle": "Reset {name}'s password?",
+    "confirmResetBody": "Their current password stops working at once. You get a slip with the new one to print and hand over.",
+    "confirmBlockTitle": "Block {name}?",
+    "confirmBlockBody": "They are signed out and cannot sign in until you unblock them. Their papers, live exams and marks stay.",
+    "blockedToast": "{name} blocked",
+    "unblockedToast": "{name} unblocked",
+    "unlockedToast": "{name} unlocked",
+    "savedToast": "Changes saved",
+    "error": {
+      "idRequired": "Give the faculty member a login ID",
+      "nameRequired": "Name is required",
+      "idInUse": "{id} is already in use",
+      "notFound": "That faculty member does not exist",
+      "chooseOne": "Choose a faculty member",
+      "selfBlock": "You cannot block your own account",
+      "failed": "That could not be saved. Try again."
+    }
   },
   "errors": {
     "notFoundTitle": "Page not found",
@@ -286,10 +322,10 @@
     "import": "Import syllabus file",
     "downloadTemplate": "Download template",
     "uploading": "Reading the file…",
-    "tileActiveVersion": "ACTIVE VERSION",
-    "tileLiveStandards": "VISIBLE TO STUDENTS",
-    "tileConcepts": "CONCEPTS",
-    "tileQuestions": "APPROVED QUESTIONS",
+    "tileActiveVersion": "Active version",
+    "tileLiveStandards": "Visible to students",
+    "tileConcepts": "Concepts",
+    "tileQuestions": "Approved questions",
     "tileNone": "None yet",
     "tileStandardList": "Std {list}",
     "badgeActive": "Active {label}",
@@ -358,7 +394,18 @@
     "creating": "Creating…",
     "draftCreated": "Draft “{label}” created with {count, plural, one {# concept} other {# concepts}}. Activate it below when the tree looks right.",
     "draftNote": "Rows with problems are left out. Fix them and import again to add them later.",
-    "reviewClose": "Close"
+    "reviewClose": "Close",
+    "issue": {
+      "duplicate": "Section {section} appears twice.",
+      "missing": "Section {section} is missing.",
+      "sectionShort": "{section} carries {target} marks but the chapters supply {supplied}.",
+      "optionalShort": "{section} offers {target} optional marks but the chapters supply {supplied}.",
+      "negative": "{chapter} has negative marks in {section}.",
+      "notWhole": "{chapter} has {marks} marks in {section}, which is not a whole number of {each}-mark questions.",
+      "total": "The paper totals {total} marks, not {target}.",
+      "unknownColumn": "The matrix has a column \"{column}\" that is not a section.",
+      "duration": "Duration must be more than zero minutes."
+    }
   },
   "structure": {
     "title": "Structure",
@@ -1645,7 +1692,15 @@
     "shortNameHint": "Under the icon on a phone's home screen. Empty uses the application name.",
     "tagline": "Tagline",
     "logoPath": "Logo",
-    "logoPathHint": "A path such as /branding/logo.png, or an https:// address. Empty shows the app's initials."
+    "logoPathHint": "A path such as /branding/logo.png, or an https:// address. Empty shows the app's initials.",
+    "error": {
+      "collegeNameEmpty": "The college name cannot be empty.",
+      "logoPath": "The logo must be a path like /branding/logo.png or an https:// address.",
+      "examDate": "That exam date could not be read.",
+      "weightsZero": "At least one readiness weight must be above zero."
+    },
+    "unsaved": "Unsaved changes",
+    "savedToast": "Settings saved"
   },
   "roadmap": {
     "sectionComplete": "Complete syllabus",
@@ -1811,7 +1866,11 @@
     "signInTo": "Sign in to join {title}",
     "signInToJoin": "Sign in to join the exam",
     "signInWhy": "Use your own PRN and password. Your answers and result belong to you.",
-    "studentsOnly": "Only students can join a live exam. Sign out and sign in with a PRN."
+    "studentsOnly": "Only students can join a live exam. Sign out and sign in with a PRN.",
+    "backToSignIn": "Back to sign in",
+    "goToMyHome": "Go to my dashboard",
+    "signOutToJoin": "Sign out, then sign in as the student",
+    "metaTitle": "Join an exam"
   },
   "liveInstructions": {
     "subject": "Subject",
@@ -2059,7 +2118,19 @@
     "newYear": "New academic year",
     "newYearHint": "For example 2027-28.",
     "create": "Add year",
-    "promotionLater": "Moving a class from 11th to 12th comes with the next phase."
+    "promotionLater": "Moving a class from 11th to 12th comes with the next phase.",
+    "error": {
+      "format": "Write the year as 2027-28: the start year, a dash, the next year.",
+      "exists": "{label} already exists.",
+      "gone": "That year no longer exists."
+    },
+    "confirmCloseTitle": "Close {label}?",
+    "confirmCloseBody": "It stops being the current year: the dashboard and new imports use the open year. Its students, batches and results are kept, and you can reopen it.",
+    "confirmReopenTitle": "Reopen {label}?",
+    "confirmReopenBody": "It becomes a current year again for the dashboard and new imports.",
+    "closedToast": "{label} closed",
+    "reopenedToast": "{label} reopened",
+    "createdToast": "{label} created"
   },
   "backups": {
     "title": "Backups and export",

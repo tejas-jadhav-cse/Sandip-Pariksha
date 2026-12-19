@@ -4,6 +4,7 @@ import {revalidatePath} from 'next/cache';
 import {z} from 'zod';
 import {requireAction} from '@/lib/auth/current-user';
 import {
+  FacultyIdInUseError,
   createFaculty,
   resetFacultyPasswords,
   setFacultyBlocked,
@@ -17,22 +18,33 @@ import {storeSlipBatch} from '@/lib/students/slip-batch';
  * says so rather than the route: `faculty.manage` belongs to one role.
  */
 
+/** A key under `facultyAccounts.error` in the message catalogues. */
+export type FacultyErrorKey =
+  | 'idRequired'
+  | 'nameRequired'
+  | 'idInUse'
+  | 'notFound'
+  | 'chooseOne'
+  | 'selfBlock'
+  | 'failed';
+
 export interface FacultyActionState {
   ok: boolean;
-  message?: string;
+  messageKey?: FacultyErrorKey;
+  values?: Record<string, string>;
   slipToken?: string;
   count?: number;
 }
 
 const newFaculty = z.object({
-  facultyId: z.string().trim().min(1, 'Give the faculty member a login ID'),
-  name: z.string().trim().min(1, 'Name is required'),
+  facultyId: z.string().trim().min(1, 'idRequired'),
+  name: z.string().trim().min(1, 'nameRequired'),
   email: z.string().trim().optional(),
   mobile: z.string().trim().optional(),
 });
 
-function fail(message: string): FacultyActionState {
-  return {ok: false, message};
+function fail(messageKey: FacultyErrorKey, values?: Record<string, string>): FacultyActionState {
+  return {ok: false, messageKey, values};
 }
 
 export async function createFacultyAction(
@@ -42,7 +54,10 @@ export async function createFacultyAction(
   const me = await requireAction('faculty.manage');
 
   const parsed = newFaculty.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Check the details');
+  if (!parsed.success) {
+    const key = parsed.error.issues[0]?.message;
+    return fail(key === 'idRequired' || key === 'nameRequired' ? key : 'failed');
+  }
 
   try {
     const issued = await createFaculty(me.id, parsed.data);
@@ -55,7 +70,8 @@ export async function createFacultyAction(
     revalidatePath('/sa/faculty');
     return {ok: true, count: 1, slipToken};
   } catch (error) {
-    return fail(error instanceof Error ? error.message : 'That account could not be created');
+    if (error instanceof FacultyIdInUseError) return fail('idInUse', {id: error.facultyId});
+    return fail('failed');
   }
 }
 
@@ -66,7 +82,7 @@ export async function updateFacultyAction(
   const me = await requireAction('faculty.manage');
 
   const userId = String(formData.get('userId') ?? '');
-  if (!userId) return fail('That faculty member does not exist');
+  if (!userId) return fail('notFound');
 
   try {
     await updateFaculty(me.id, userId, {
@@ -77,7 +93,7 @@ export async function updateFacultyAction(
     revalidatePath('/sa/faculty');
     return {ok: true};
   } catch (error) {
-    return fail(error instanceof Error ? error.message : 'That change could not be saved');
+    return fail(error instanceof Error && /does not exist/.test(error.message) ? 'notFound' : 'failed');
   }
 }
 
@@ -88,10 +104,10 @@ export async function resetFacultyPasswordAction(
   const me = await requireAction('faculty.manage');
 
   const userIds = formData.getAll('userId').map(String).filter(Boolean);
-  if (userIds.length === 0) return fail('Choose a faculty member');
+  if (userIds.length === 0) return fail('chooseOne');
 
   const issued = await resetFacultyPasswords(me.id, userIds);
-  if (issued.length === 0) return fail('None of those accounts could be found');
+  if (issued.length === 0) return fail('notFound');
 
   const slipToken = await storeSlipBatch({
     issuedById: me.id,
@@ -111,8 +127,8 @@ export async function setFacultyBlockedAction(
   const me = await requireAction('faculty.manage');
 
   const userId = String(formData.get('userId') ?? '');
-  if (!userId) return fail('That faculty member does not exist');
-  if (userId === me.id) return fail('You cannot block your own account');
+  if (!userId) return fail('notFound');
+  if (userId === me.id) return fail('selfBlock');
 
   await setFacultyBlocked(me.id, userId, formData.get('blocked') === 'true');
   revalidatePath('/sa/faculty');
@@ -126,7 +142,7 @@ export async function unlockFacultyAction(
   const me = await requireAction('faculty.manage');
 
   const userId = String(formData.get('userId') ?? '');
-  if (!userId) return fail('That faculty member does not exist');
+  if (!userId) return fail('notFound');
 
   await unlockFaculty(me.id, userId);
   revalidatePath('/sa/faculty');

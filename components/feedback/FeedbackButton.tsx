@@ -91,8 +91,11 @@ function FeedbackDialogButton({who}: {who: Audience}) {
             <>
               {state === 'failed' ? <Banner status="error" collapsible={false} title={t('failed')} /> : null}
               <VStack gap={2}>
-                {/* The control's own label is for screen readers only. */}
-                <Text weight="medium">{t(`${who}.rating`)}</Text>
+                {/* The control's own label is for screen readers only, so this
+                    visible copy is hidden from them: read once, not twice. */}
+                <Text weight="medium" aria-hidden="true">
+                  {t(`${who}.rating`)}
+                </Text>
                 <SegmentedControl label={t(`${who}.rating`)} value={rating} onChange={setRating} layout="fill">
                   {['1', '2', '3', '4', '5'].map((value) => (
                     <SegmentedControlItem key={value} value={value} label={value} />

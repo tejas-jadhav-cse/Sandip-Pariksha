@@ -1,9 +1,12 @@
+'use client';
+
 import type {CSSProperties, ReactNode} from 'react';
 import {Card} from '@astryxdesign/core/Card';
 import {Center} from '@astryxdesign/core/Center';
 import {Heading} from '@astryxdesign/core/Heading';
 import {VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
+import {useIsPhone} from '@/components/useIsPhone';
 
 /**
  * The frame every sign-in screen sits in — the Astryx `login-card` template
@@ -15,6 +18,9 @@ import {Text} from '@astryxdesign/core/Text';
  * The background is painted here rather than inherited, as the template
  * does, so a page wrapped in a dark `Theme` (the super-admin sign-in) comes
  * out dark edge to edge.
+ *
+ * On a phone the page and card padding step down (16px and 20px instead of
+ * 24px and 32px): at 390px the desktop padding left the form 278px wide.
  */
 
 const PAGE_STYLE: CSSProperties = {backgroundColor: 'var(--color-background-body)'};
@@ -39,12 +45,19 @@ export function AuthFrame({
   footer?: ReactNode;
   width?: number;
 }) {
+  const isPhone = useIsPhone();
   return (
-    <Center role="main" axis="both" padding={6} minHeight="100dvh" style={PAGE_STYLE}>
+    <Center
+      role="main"
+      axis="both"
+      padding={isPhone ? 4 : 6}
+      minHeight="100dvh"
+      style={PAGE_STYLE}
+    >
       <VStack gap={5} hAlign="center" width="100%" maxWidth={width}>
         {lockup}
 
-        <Card padding={8} width="100%">
+        <Card padding={isPhone ? 5 : 8} width="100%">
           <VStack gap={5} hAlign="stretch">
             <VStack gap={1} hAlign="center">
               {eyebrow}

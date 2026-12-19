@@ -1,11 +1,15 @@
+import type {Metadata} from 'next';
 import {redirect} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
+import {VStack} from '@astryxdesign/core/Stack';
 import {AuthFrame} from '@/components/auth/AuthFrame';
 import {SignInForm} from '@/components/auth/SignInForm';
 import {LanguageSwitcher} from '@/components/LanguageSwitcher';
+import {signOut} from '@/lib/auth/actions';
 import {getCurrentUser} from '@/lib/auth/current-user';
+import {homePathFor} from '@/lib/rbac';
 import {requestContext} from '@/lib/auth/session';
 import {normaliseExamCode} from '@/lib/live/code-format';
 import {joinTitle, resolveJoinCode} from '@/lib/live/join';
@@ -20,6 +24,11 @@ import {joinTitle, resolveJoinCode} from '@/lib/live/join';
  */
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('join');
+  return {title: t('metaTitle')};
+}
 
 export default async function JoinLinkPage({params}: {params: Promise<{code: string}>}) {
   const {code: raw} = await params;
@@ -49,8 +58,15 @@ export default async function JoinLinkPage({params}: {params: Promise<{code: str
       footer={<LanguageSwitcher />}
     >
       {user ? (
-        // A teacher's or admin's session cannot sit an exam.
-        <Banner status="warning" title={t('studentsOnly')} collapsible={false} />
+        // A teacher's or admin's session cannot sit an exam. Say so, and give
+        // both ways on: back to their own work, or out so a student can sign in.
+        <VStack gap={3}>
+          <Banner status="warning" title={t('studentsOnly')} collapsible={false} />
+          <Button href={homePathFor(user.role)} variant="primary" label={t('goToMyHome')} />
+          <form action={signOut}>
+            <Button type="submit" variant="secondary" width="100%" label={t('signOutToJoin')} />
+          </form>
+        </VStack>
       ) : (
         <SignInForm next={`/join/${code}`} />
       )}

@@ -7,7 +7,9 @@ import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {VStack} from '@astryxdesign/core/Stack';
 import {Switch} from '@astryxdesign/core/Switch';
-import {TextInput} from '@astryxdesign/core/TextInput';
+import {Badge} from '@astryxdesign/core/Badge';
+import {NumberInput} from '@astryxdesign/core/NumberInput';
+import {useToast} from '@astryxdesign/core/Toast';
 import {PageFrame} from '@/components/layout/PageFrame';
 import type {LiveRuleDefaults} from '@/lib/settings';
 
@@ -27,14 +29,17 @@ export function IntegrityDefaultsScreen({
   save: (values: LiveRuleDefaults) => Promise<{ok: boolean}>;
 }) {
   const t = useTranslations('adminIntegrity');
+  const tSettings = useTranslations('adminSettings');
   const router = useRouter();
   const [values, setValues] = useState(view);
-  const [status, setStatus] = useState<'idle' | 'saved' | 'failed'>('idle');
+  const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
+  const showToast = useToast();
+  const isDirty = JSON.stringify(values) !== JSON.stringify(view);
 
   const set = <K extends keyof LiveRuleDefaults>(key: K, value: LiveRuleDefaults[K]) => {
     setValues((all) => ({...all, [key]: value}));
-    setStatus('idle');
+    setFailed(false);
   };
 
   return (
@@ -43,35 +48,40 @@ export function IntegrityDefaultsScreen({
       title={t('title')}
       subtitle={t('subtitle')}
       actions={
-        <Button
-          variant="primary"
-          label={t('save')}
-          isDisabled={pending}
-          onClick={() =>
-            startTransition(async () => {
-              const result = await save(values);
-              setStatus(result.ok ? 'saved' : 'failed');
-              if (result.ok) router.refresh();
-            })
-          }
-        />
+        <>
+          {isDirty ? <Badge variant="yellow" label={tSettings('unsaved')} /> : null}
+          <Button
+            variant="primary"
+            label={t('save')}
+            isLoading={pending}
+            isDisabled={!isDirty}
+            onClick={() =>
+              startTransition(async () => {
+                const result = await save(values);
+                setFailed(!result.ok);
+                if (result.ok) {
+                  showToast({body: t('saved')});
+                  router.refresh();
+                }
+              })
+            }
+          />
+        </>
       }
     >
-      {status === 'saved' ? (
-        <Banner status="success" collapsible={false} title={t('saved')} />
-      ) : null}
-      {status === 'failed' ? (
+      {failed ? (
         <Banner status="error" collapsible={false} title={t('saveFailed')} />
       ) : null}
 
       <VStack gap={5}>
-        <TextInput
+        <NumberInput
           label={t('warningLimit')}
           description={t('warningLimitHint')}
-          inputMode="numeric"
-          value={String(values.warningLimit)}
-          onChange={(value: string) => set('warningLimit', Number(value))}
-          width={160}
+          value={values.warningLimit}
+          onChange={(value) => set('warningLimit', value)}
+          min={1}
+          max={10}
+          step={1}
         />
         <Switch
           label={t('autoSubmit')}

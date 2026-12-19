@@ -14,7 +14,10 @@ import {homePathFor} from '@/lib/rbac';
  */
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {title: 'Help'};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('common');
+  return {title: t('help')};
+}
 
 const PDF: Record<GuideKey, Record<'en' | 'mr', string>> = {
   student: {en: '/guides/student-guide-en.pdf', mr: '/guides/student-guide-mr.pdf'},
@@ -43,7 +46,10 @@ export default async function HelpPage({searchParams}: {searchParams: Promise<{g
       actions={
         <>
           <Button href={user ? homePathFor(user.role) : '/login'} variant="ghost" label={user ? t('back') : t('toSignIn')} />
-          <Button href={`/help?guide=${other}`} variant="secondary" label={t(`open.${other}`)} />
+          {/* A signed-in student has no use for the faculty guide. */}
+          {user?.role === 'STUDENT' ? null : (
+            <Button href={`/help?guide=${other}`} variant="secondary" label={t(`open.${other}`)} />
+          )}
           <Button href={PDF[guide][lang]} variant="primary" label={t('pdf')} />
         </>
       }

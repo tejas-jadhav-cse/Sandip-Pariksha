@@ -54,9 +54,17 @@ export interface NewFaculty {
   mobile?: string | null;
 }
 
+/** The login ID is taken. A type, so the screen can say so in the UI language. */
+export class FacultyIdInUseError extends Error {
+  constructor(readonly facultyId: string) {
+    super(`${facultyId} is already in use`);
+    this.name = 'FacultyIdInUseError';
+  }
+}
+
 export async function createFaculty(actorId: string, input: NewFaculty): Promise<SlipStudent> {
   const clash = await prisma.user.findUnique({where: {loginId: input.facultyId}});
-  if (clash) throw new Error(`${input.facultyId} is already in use`);
+  if (clash) throw new FacultyIdInUseError(input.facultyId);
 
   const password = generatePassword();
   const user = await prisma.user.create({

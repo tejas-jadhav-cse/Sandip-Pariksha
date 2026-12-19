@@ -3,7 +3,7 @@ import {AccessDenied} from '@/components/auth/AccessDenied';
 import {appVersion} from '@/lib/version';
 import {RoleShell} from '@/components/shell/RoleShell';
 import {DeviceProvider} from '@/components/useIsPhone';
-import {getBranding} from '@/lib/branding';
+import {displayCollegeName, getBranding} from '@/lib/branding';
 import {guardArea} from '@/lib/auth/guard';
 import {isPhoneRequest} from '@/lib/device';
 import {courseTone} from '@/lib/ui/status-tone';
@@ -19,10 +19,11 @@ export default async function StudentLayout({children}: {children: React.ReactNo
   const guard = await guardArea('student', '/s');
   if (!guard.allowed) return <AccessDenied user={guard.user} />;
 
-  const [branding, isPhone, t] = await Promise.all([
+  const [branding, isPhone, t, tCommon] = await Promise.all([
     getBranding(),
     isPhoneRequest(),
     getTranslations('home'),
+    getTranslations('common'),
   ]);
   const student = guard.user.student;
   const courseName = student
@@ -36,6 +37,7 @@ export default async function StudentLayout({children}: {children: React.ReactNo
       <RoleShell
         version={appVersion()}
         appName={branding.appName}
+        collegeName={displayCollegeName(branding, tCommon('collegeName'))}
         role="student"
         user={{
           name: guard.user.name,

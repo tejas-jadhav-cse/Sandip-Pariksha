@@ -10,12 +10,21 @@ import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {BrandMark} from '@/components/BrandMark';
 import {getCurrentUser} from '@/lib/auth/current-user';
-import {CREATOR, CREATOR_LINKEDIN, ROADMAP_CREDITS, getBranding} from '@/lib/branding';
+import {
+  CREATOR,
+  CREATOR_LINKEDIN,
+  ROADMAP_CREDITS,
+  displayCollegeName,
+  getBranding,
+} from '@/lib/branding';
 import {homePathFor} from '@/lib/rbac';
 import {appVersion} from '@/lib/version';
 import styles from '../login/page.module.css';
 
-export const metadata: Metadata = {title: 'About'};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('common');
+  return {title: t('about')};
+}
 export const dynamic = 'force-dynamic';
 
 /**
@@ -47,7 +56,7 @@ export default async function AboutPage() {
       </Link>,
     ],
     [t('roadmaps'), t('roadmapNames', {first, second})],
-    [t('college'), tCommon('collegeName')],
+    [t('college'), displayCollegeName(branding, tCommon('collegeName'))],
   ];
 
   return (

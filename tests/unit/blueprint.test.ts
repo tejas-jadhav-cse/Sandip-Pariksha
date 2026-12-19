@@ -140,12 +140,22 @@ describe('validateBlueprint rejects', () => {
     const report = validateBlueprint(broken((b) => (b.matrix['SCI-1']!.Q1 = 1)));
     expect(report.ok).toBe(false);
     expect(report.issues.some((i) => i.section === 'Q1' && /supply 9/.test(i.message))).toBe(true);
+    // The screen translates the code with its values (UI review).
+    expect(report.issues).toContainEqual(
+      expect.objectContaining({
+        code: 'sectionShort',
+        values: {section: 'Q1', target: 10, supplied: 9},
+      }),
+    );
   });
 
   it('a paper that no longer totals 80', () => {
     const report = validateBlueprint(broken((b) => (b.matrix['SCI-5']!.Q2 = 4)));
     expect(report.ok).toBe(false);
     expect(report.issues.some((i) => /totals 81 marks/.test(i.message))).toBe(true);
+    expect(report.issues).toContainEqual(
+      expect.objectContaining({code: 'total', values: {total: 81, target: 80}}),
+    );
   });
 
   it('a cell that is not a whole number of questions', () => {

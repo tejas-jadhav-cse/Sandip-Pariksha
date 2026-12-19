@@ -1,9 +1,10 @@
+import {getTranslations} from 'next-intl/server';
 import {AccessDenied} from '@/components/auth/AccessDenied';
 import {WorkerBanner} from '@/components/admin/WorkerBanner';
 import {appVersion} from '@/lib/version';
 import {RoleShell} from '@/components/shell/RoleShell';
 import {DeviceProvider} from '@/components/useIsPhone';
-import {getBranding} from '@/lib/branding';
+import {displayCollegeName, getBranding} from '@/lib/branding';
 import {guardArea} from '@/lib/auth/guard';
 import {isPhoneRequest} from '@/lib/device';
 
@@ -18,13 +19,18 @@ export default async function SuperAdminLayout({children}: {children: React.Reac
   const guard = await guardArea('superAdmin', '/sa');
   if (!guard.allowed) return <AccessDenied user={guard.user} />;
 
-  const [branding, isPhone] = await Promise.all([getBranding(), isPhoneRequest()]);
+  const [branding, isPhone, tCommon] = await Promise.all([
+    getBranding(),
+    isPhoneRequest(),
+    getTranslations('common'),
+  ]);
 
   return (
     <DeviceProvider isPhone={isPhone}>
       <RoleShell
         version={appVersion()}
         appName={branding.appName}
+        collegeName={displayCollegeName(branding, tCommon('collegeName'))}
         role="superAdmin"
         user={{name: guard.user.name, loginId: guard.user.loginId}}
         banner={<WorkerBanner audience="admin" />}

@@ -17,15 +17,16 @@ export function AboutDialog({
   isOpen,
   onOpenChange,
   appName,
+  collegeName,
   version,
 }: {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   appName: string;
+  collegeName: string;
   version: string;
 }) {
   const t = useTranslations('about');
-  const tCommon = useTranslations('common');
   const [first, second] = ROADMAP_CREDITS;
 
   const rows: [string, React.ReactNode][] = [
@@ -42,7 +43,7 @@ export function AboutDialog({
       </Link>,
     ],
     [t('roadmaps'), t('roadmapNames', {first, second})],
-    [t('college'), tCommon('collegeName')],
+    [t('college'), collegeName],
   ];
 
   return (

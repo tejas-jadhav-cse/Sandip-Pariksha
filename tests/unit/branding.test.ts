@@ -1,6 +1,12 @@
 import {describe, expect, it} from 'vitest';
 import {isYearLabel} from '../../lib/academic-year';
-import {CREATOR, DEFAULT_BRANDING, resolveBranding, safeLogoPath} from '../../lib/branding';
+import {
+  CREATOR,
+  DEFAULT_BRANDING,
+  displayCollegeName,
+  resolveBranding,
+  safeLogoPath,
+} from '../../lib/branding';
 import {monogram} from '../../lib/monogram';
 import {SETTING_DEFAULTS} from '../../lib/settings';
 import {DEFAULT_SETTINGS} from '../../prisma/seed/settings';
@@ -79,5 +85,23 @@ describe('academic year labels', () => {
     expect(isYearLabel('2027-29')).toBe(false);
     expect(isYearLabel('2027')).toBe(false);
     expect(isYearLabel('27-28')).toBe(false);
+  });
+});
+
+describe('displayCollegeName (UI review)', () => {
+  const translated = 'संदीप युनिव्हर्सिटी · ज्युनिअर कॉलेज, नाशिक';
+
+  it('shows the translation while the setting is empty or the default', () => {
+    expect(displayCollegeName({collegeName: ''}, translated)).toBe(translated);
+    expect(displayCollegeName({collegeName: '  '}, translated)).toBe(translated);
+    expect(
+      displayCollegeName({collegeName: SETTING_DEFAULTS['branding.collegeName']}, translated),
+    ).toBe(translated);
+  });
+
+  it('shows the name the super admin typed, in every language', () => {
+    expect(displayCollegeName({collegeName: ' New College, Pune '}, translated)).toBe(
+      'New College, Pune',
+    );
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import {useActionState, useState} from 'react';
+import {useActionState, useState, type FormEvent, type KeyboardEvent} from 'react';
 import {useTranslations} from 'next-intl';
 import {Eye, EyeOff} from 'lucide-react';
 import {Button} from '@astryxdesign/core/Button';
@@ -22,16 +22,35 @@ import {FormBanner} from './FormBanner';
  *
  * Astryx inputs are controlled, so the values are held in state; `htmlName`
  * is what puts them into the FormData the action receives.
+ *
+ * Two things a lab PC needs: an empty field is caught here, before a request
+ * counts against the five-attempt lockout, and Caps Lock is called out while
+ * the password is typed — PRN passwords are case-sensitive and slips are
+ * printed in mixed case.
  */
 export function SignInForm({next}: {next?: string}) {
   const t = useTranslations('login');
   const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const [isCapsLockOn, setIsCapsLockOn] = useState(false);
+  const [missing, setMissing] = useState<{loginId: boolean; password: boolean}>({
+    loginId: false,
+    password: false,
+  });
   const [state, formAction, isPending] = useActionState(signIn, EMPTY_SIGN_IN_STATE);
 
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const next = {loginId: loginId.trim() === '', password: password === ''};
+    setMissing(next);
+    if (next.loginId || next.password) event.preventDefault();
+  };
+  const readCapsLock = (event: KeyboardEvent<HTMLInputElement>) => {
+    setIsCapsLockOn(event.getModifierState?.('CapsLock') ?? false);
+  };
+
   return (
-    <form action={formAction} noValidate>
+    <form action={formAction} onSubmit={onSubmit} noValidate>
       <Stack gap={4}>
         {state.error === 'lockedOut' ? (
           <FormBanner
@@ -60,7 +79,11 @@ export function SignInForm({next}: {next?: string}) {
           label={t('loginIdLabel')}
           placeholder={t('loginIdPlaceholder')}
           value={loginId}
-          onChange={setLoginId}
+          onChange={(value: string) => {
+            setLoginId(value);
+            if (value.trim()) setMissing((prev) => ({...prev, loginId: false}));
+          }}
+          status={missing.loginId ? {type: 'error', message: t('loginIdRequired')} : undefined}
           size="lg"
           htmlName="loginId"
           autoComplete="username"
@@ -76,7 +99,18 @@ export function SignInForm({next}: {next?: string}) {
               label={t('passwordLabel')}
               type={isPasswordVisible ? 'text' : 'password'}
               value={password}
-              onChange={setPassword}
+              onChange={(value: string) => {
+                setPassword(value);
+                if (value) setMissing((prev) => ({...prev, password: false}));
+              }}
+              onKeyDown={readCapsLock}
+              status={
+                missing.password
+                  ? {type: 'error', message: t('passwordRequired')}
+                  : isCapsLockOn
+                    ? {type: 'warning', message: t('capsLockOn')}
+                    : undefined
+              }
               size="lg"
               htmlName="password"
               autoComplete="current-password"
@@ -89,7 +123,9 @@ export function SignInForm({next}: {next?: string}) {
             size="lg"
             isIconOnly
             icon={isPasswordVisible ? <EyeOff size={18} /> : <Eye size={18} />}
-            label={t('togglePassword')}
+            // The label says what pressing it will do, so the state is never
+            // carried by the icon alone.
+            label={isPasswordVisible ? t('hidePassword') : t('showPassword')}
             onClick={() => setIsPasswordVisible((visible) => !visible)}
           />
         </HStack>
@@ -100,7 +136,7 @@ export function SignInForm({next}: {next?: string}) {
           size="lg"
           width="100%"
           label={isPending ? t('submitting') : t('submit')}
-          isDisabled={isPending}
+          isLoading={isPending}
         />
       </Stack>
     </form>

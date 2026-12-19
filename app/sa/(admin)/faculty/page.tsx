@@ -1,9 +1,13 @@
 import type {Metadata} from 'next';
+import {getTranslations} from 'next-intl/server';
 import {FacultyScreen} from '@/components/faculty/FacultyScreen';
 import {requireAction} from '@/lib/auth/current-user';
 import {listFaculty} from '@/lib/faculty/service';
 
-export const metadata: Metadata = {title: 'Faculty accounts'};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('facultyAccounts');
+  return {title: t('metaTitle')};
+}
 
 /** Faculty accounts (spec §12.4) — create, reset passwords, print slips. */
 export default async function FacultyAccountsPage() {

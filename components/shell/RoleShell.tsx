@@ -8,7 +8,7 @@ import {AppShell} from '@astryxdesign/core/AppShell';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Card} from '@astryxdesign/core/Card';
 import {LayerProvider} from '@astryxdesign/core/Layer';
-import {Info, Search} from 'lucide-react';
+import {Info, KeyRound, Search} from 'lucide-react';
 import {Button} from '@astryxdesign/core/Button';
 import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesign/core/SideNav';
 import {Stack, StackItem, VStack} from '@astryxdesign/core/Stack';
@@ -53,6 +53,7 @@ export function RoleShell({
   role,
   user,
   appName,
+  collegeName,
   version,
   banner,
   badges,
@@ -69,6 +70,8 @@ export function RoleShell({
   badges?: NavBadges;
   /** From lib/branding.ts, resolved by the layout (Phase 2 §G1.3). */
   appName: string;
+  /** `displayCollegeName` (lib/branding.ts): the setting, or its translation. */
+  collegeName: string;
   /** The running version, for the About pop-up (lib/version.ts). */
   version: string;
   /**
@@ -103,7 +106,7 @@ export function RoleShell({
               headingHref={items[0]?.href ?? '/'}
               // The phone's top bar is one 48px row: a second line spilled
               // under it and over the page.
-              subheading={isPhone ? undefined : tCommon('collegeName')}
+              subheading={isPhone ? undefined : collegeName}
             />
           }
           // Search was only reachable from Home's bar or a keyboard shortcut a
@@ -154,6 +157,18 @@ export function RoleShell({
                   {/* Own lines: side by side they wrapped in the 240px nav. */}
                   <LanguageSwitcher />
                   {user ? <SignOutButton role={role} /> : null}
+                  {/* The one way to choose your own password after the first
+                      sign-in: the page said "from the account menu", and there
+                      was no such link. */}
+                  {user ? (
+                    <Button
+                      href="/change-password"
+                      variant="ghost"
+                      size="sm"
+                      icon={<KeyRound size={16} />}
+                      label={tCommon('changePassword')}
+                    />
+                  ) : null}
                   <Button
                     onClick={() => setIsAboutOpen(true)}
                     variant="ghost"
@@ -165,6 +180,7 @@ export function RoleShell({
                     isOpen={isAboutOpen}
                     onOpenChange={setIsAboutOpen}
                     appName={appName}
+                    collegeName={collegeName}
                     version={version}
                   />
                 </Stack>
