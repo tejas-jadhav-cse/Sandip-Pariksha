@@ -1717,7 +1717,9 @@
     "kpiStudents": "विद्यार्थी",
     "kpiScored": "गुण मिळालेले",
     "kpiInactive": "7 दिवस निष्क्रिय",
-    "kpiPapers": "दिलेले पेपर"
+    "kpiPapers": "दिलेले पेपर",
+    "seeAll": "सर्व {count} पहा",
+    "showFewer": "कमी दाखवा"
   },
   "flags": {
     "title": "नोंदी",
@@ -2738,6 +2740,7 @@
     "roadmapPreview": "रोडमॅप पूर्वावलोकन",
     "questions": "प्रश्नपेढी",
     "papers": "पेपर",
-    "paperPreview": "पेपर पूर्वावलोकन"
+    "paperPreview": "पेपर पूर्वावलोकन",
+    "analytics": "बॅच विश्लेषण"
   }
 }

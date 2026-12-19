@@ -1,5 +1,6 @@
 'use client';
 
+import {useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
@@ -7,6 +8,7 @@ import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Grid} from '@astryxdesign/core/Grid';
+import {Link as AstryxLink} from '@astryxdesign/core/Link';
 import {List, ListItem} from '@astryxdesign/core/List';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
 import {Selector} from '@astryxdesign/core/Selector';
@@ -62,9 +64,14 @@ export interface BatchAnalyticsView {
     sat: number;
     average: string;
     totalMarks: number;
+    /** A preview or a control room, where one exists for this paper. */
+    href: string | null;
     fraction: number | null;
   }[];
 }
+
+/** How many inactive students show before "See all". */
+const INACTIVE_SHOWN = 10;
 
 /** Top or bottom ten: a numbered list, each name opening the student. */
 function Ranked({
@@ -102,6 +109,8 @@ function Ranked({
 export function BatchAnalyticsScreen({view}: {view: BatchAnalyticsView}) {
   const t = useTranslations('batchAnalytics');
   const router = useRouter();
+  const [allInactive, setAllInactive] = useState(false);
+  const inactiveShown = allInactive ? view.inactive : view.inactive.slice(0, INACTIVE_SHOWN);
 
   return (
     <PageFrame
@@ -114,7 +123,10 @@ export function BatchAnalyticsScreen({view}: {view: BatchAnalyticsView}) {
             label={t('batch')}
             isLabelHidden
             value={view.selectedId ?? ''}
-            onChange={(value: string) => router.push(`/f/analytics?batch=${value}`)}
+            onChange={(value: string) => {
+              setAllInactive(false);
+              router.push(`/f/analytics?batch=${value}`);
+            }}
             options={view.batches.map((batch) => ({
               value: batch.id,
               label: t('batchOption', {name: batch.name, count: batch.students}),
@@ -193,16 +205,29 @@ export function BatchAnalyticsScreen({view}: {view: BatchAnalyticsView}) {
                 {view.inactive.length === 0 ? (
                   <Text color="secondary">{t('allActive')}</Text>
                 ) : (
-                  <List hasDividers density="compact">
-                    {view.inactive.slice(0, 10).map((student) => (
-                      <ListItem
-                        key={student.userId}
-                        href={`/f/students/${student.userId}`}
-                        label={student.fullName}
-                        endContent={<Text color="secondary">{student.lastActive}</Text>}
+                  <VStack gap={2}>
+                    <List hasDividers density="compact">
+                      {inactiveShown.map((student) => (
+                        <ListItem
+                          key={student.userId}
+                          href={`/f/students/${student.userId}`}
+                          label={student.fullName}
+                          endContent={<Text color="secondary">{student.lastActive}</Text>}
+                        />
+                      ))}
+                    </List>
+                    {/* The list used to stop at ten without saying so. */}
+                    {view.inactive.length > INACTIVE_SHOWN ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        label={
+                          allInactive ? t('showFewer') : t('seeAll', {count: view.inactive.length})
+                        }
+                        onClick={() => setAllInactive((current) => !current)}
                       />
-                    ))}
-                  </List>
+                    ) : null}
+                  </VStack>
                 )}
               </Card>
             </PageSection>
@@ -227,7 +252,13 @@ export function BatchAnalyticsScreen({view}: {view: BatchAnalyticsView}) {
                     {view.papers.map((paper) => (
                       <TableRow key={paper.paperId}>
                         <TableCell>
-                          <Text weight="medium">{paper.title}</Text>
+                          {paper.href ? (
+                            <AstryxLink href={paper.href} color="primary" weight="medium">
+                              {paper.title}
+                            </AstryxLink>
+                          ) : (
+                            <Text weight="medium">{paper.title}</Text>
+                          )}
                         </TableCell>
                         <TableCell>
                           <Badge variant="neutral" label={t(`kind.${paper.kindKey}`)} />

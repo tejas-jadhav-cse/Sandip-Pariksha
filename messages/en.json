@@ -1717,7 +1717,9 @@
     "kpiStudents": "Students",
     "kpiScored": "With a score",
     "kpiInactive": "Inactive 7 days",
-    "kpiPapers": "Papers sat"
+    "kpiPapers": "Papers sat",
+    "seeAll": "See all {count}",
+    "showFewer": "Show fewer"
   },
   "flags": {
     "title": "Integrity flags",
@@ -2738,6 +2740,7 @@
     "roadmapPreview": "Roadmap preview",
     "questions": "Question bank",
     "papers": "Papers",
-    "paperPreview": "Paper preview"
+    "paperPreview": "Paper preview",
+    "analytics": "Batch analytics"
   }
 }
