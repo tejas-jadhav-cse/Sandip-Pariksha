@@ -510,6 +510,64 @@
       "openStudents": "Students उघडा",
       "openLive": "Live exams उघडा",
       "openPapers": "Papers उघडा"
+    },
+    "moreFor": "{name} साठी आणखी क्रिया",
+    "expand": "{name} उघडा",
+    "collapse": "{name} मिटवा",
+    "expandAll": "सर्व उघडा",
+    "collapseAll": "सर्व मिटवा",
+    "archiveClass": "विद्यार्थ्यांपासून लपवा",
+    "openRoadmap": "रोडमॅप उघडा",
+    "openQuestions": "प्रश्नपेढीत उघडा",
+    "save": "जतन करा",
+    "renameTitle": "{level} {name} चे नाव बदला",
+    "numberRange": "{min} ते {max} मधील पूर्ण संख्या",
+    "toast": {
+      "added": "{name} जोडले.",
+      "renamed": "नाव बदलून {name} केले.",
+      "deleted": "{name} हटवले."
+    },
+    "confirm": {
+      "publishClass": {
+        "title": "{name} विद्यार्थ्यांसाठी सुरू करायचे?",
+        "body": "{name} मधील प्रत्येक विद्यार्थ्याला “लवकरच” ऐवजी त्याचे अभ्यासक्रम, रोडमॅप, सराव आणि चाचण्या दिसतील.",
+        "action": "सुरू करा",
+        "done": "{name} विद्यार्थ्यांसाठी सुरू झाले."
+      },
+      "hideClass": {
+        "title": "{name} विद्यार्थ्यांपासून लपवायचे?",
+        "body": "पुन्हा सुरू करेपर्यंत {name} मधील प्रत्येक विद्यार्थ्याला त्याच्या मजकुराऐवजी “लवकरच” दिसेल. काहीही हटवले जात नाही.",
+        "action": "विद्यार्थ्यांपासून लपवा",
+        "done": "{name} विद्यार्थ्यांपासून लपवले."
+      },
+      "archiveSubject": {
+        "title": "{name} संग्रहित करायचे?",
+        "body": "विद्यार्थ्यांना {name} दिसणे बंद होईल: त्याचे रोडमॅप, सराव आणि पेपर लपवले जातील. काहीही हटवले जात नाही; पुनर्संचयित केल्यावर ते परत येते.",
+        "action": "संग्रहित करा",
+        "done": "{name} संग्रहित केले."
+      },
+      "restoreSubject": {
+        "title": "{name} पुनर्संचयित करायचे?",
+        "body": "विद्यार्थ्यांना {name} पुन्हा दिसेल: त्याचे रोडमॅप, सराव आणि पेपर.",
+        "action": "पुनर्संचयित करा",
+        "done": "{name} पुनर्संचयित केले."
+      }
+    },
+    "error": {
+      "classNameRequired": "वर्गाला नाव द्या.",
+      "classNumberRange": "वर्ग क्रमांक 1 ते 20 दरम्यान असतो.",
+      "classExists": "वर्ग {number} आधीच अस्तित्वात आहे.",
+      "courseNameRequired": "अभ्यासक्रमाला नाव द्या.",
+      "courseCodeFormat": "अभ्यासक्रम कोड 2–16 अक्षरे, अंक किंवा अंडरस्कोअरचा असतो.",
+      "courseCodeTaken": "{code} हा कोड आधीच वापरात आहे.",
+      "subjectNameRequired": "विषयाला नाव द्या.",
+      "subjectExists": "{name} हा या अभ्यासक्रमात आधीच विषय आहे.",
+      "chapterNameRequired": "प्रकरणाला नाव द्या.",
+      "chapterNumberRange": "प्रकरण क्रमांक 1 ते 99 दरम्यान असतो.",
+      "subjectGone": "तो विषय हटवला गेला आहे.",
+      "noActiveVersion": "त्या वर्गाची अजून सक्रिय अभ्यासक्रम आवृत्ती नाही.",
+      "chapterExists": "प्रकरण {number} इथे आधीच आहे.",
+      "nameRequired": "नाव रिकामे असू शकत नाही."
     }
   },
   "syllabus": {
@@ -2587,6 +2645,7 @@
     "dashboard": "डॅशबोर्ड",
     "students": "विद्यार्थी",
     "student": "{name} · विद्यार्थी विश्लेषण",
-    "batches": "बॅच"
+    "batches": "बॅच",
+    "structure": "रचना"
   }
 }

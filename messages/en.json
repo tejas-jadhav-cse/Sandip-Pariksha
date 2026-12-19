@@ -510,6 +510,64 @@
       "openStudents": "Open Students",
       "openLive": "Open Live exams",
       "openPapers": "Open Papers"
+    },
+    "moreFor": "More actions for {name}",
+    "expand": "Expand {name}",
+    "collapse": "Collapse {name}",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
+    "archiveClass": "Hide from students",
+    "openRoadmap": "Open roadmaps",
+    "openQuestions": "Open in question bank",
+    "save": "Save",
+    "renameTitle": "Rename {level} {name}",
+    "numberRange": "A whole number from {min} to {max}",
+    "toast": {
+      "added": "{name} added.",
+      "renamed": "Renamed to {name}.",
+      "deleted": "{name} deleted."
+    },
+    "confirm": {
+      "publishClass": {
+        "title": "Make {name} live for students?",
+        "body": "Every student in {name} will see its courses, roadmaps, practice and tests instead of “Coming soon”.",
+        "action": "Make it live",
+        "done": "{name} is live for students."
+      },
+      "hideClass": {
+        "title": "Hide {name} from students?",
+        "body": "Every student in {name} will see “Coming soon” in place of its content until it is made live again. Nothing is deleted.",
+        "action": "Hide from students",
+        "done": "{name} is hidden from students."
+      },
+      "archiveSubject": {
+        "title": "Archive {name}?",
+        "body": "Students stop seeing {name}: its roadmaps, practice and papers are hidden. Nothing is deleted; Restore brings it back.",
+        "action": "Archive",
+        "done": "{name} archived."
+      },
+      "restoreSubject": {
+        "title": "Restore {name}?",
+        "body": "Students see {name} again: its roadmaps, practice and papers.",
+        "action": "Restore",
+        "done": "{name} restored."
+      }
+    },
+    "error": {
+      "classNameRequired": "Give the class a name.",
+      "classNumberRange": "A class number is between 1 and 20.",
+      "classExists": "Class {number} already exists.",
+      "courseNameRequired": "Give the course a name.",
+      "courseCodeFormat": "A course code is 2–16 letters, digits or underscores.",
+      "courseCodeTaken": "The code {code} is already in use.",
+      "subjectNameRequired": "Give the subject a name.",
+      "subjectExists": "{name} is already a subject in this course.",
+      "chapterNameRequired": "Give the chapter a name.",
+      "chapterNumberRange": "A chapter number is between 1 and 99.",
+      "subjectGone": "That subject has been deleted.",
+      "noActiveVersion": "That class has no active syllabus version yet.",
+      "chapterExists": "Chapter {number} already exists here.",
+      "nameRequired": "A name cannot be empty."
     }
   },
   "syllabus": {
@@ -2587,6 +2645,7 @@
     "dashboard": "Dashboard",
     "students": "Students",
     "student": "{name} · Student analytics",
-    "batches": "Batches"
+    "batches": "Batches",
+    "structure": "Structure"
   }
 }

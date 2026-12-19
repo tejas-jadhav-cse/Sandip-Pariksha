@@ -12,6 +12,7 @@ import {
   deleteStructureItem,
 } from '@/lib/structure/delete';
 import {
+  type StructureOutcome,
   addChapter,
   addClass,
   addCourse,
@@ -27,9 +28,7 @@ import {
  * check the same thing; one tagged union is checked once and dispatched
  * once, and the capability check sits where it cannot be skipped.
  */
-export async function structureAction(
-  action: StructureAction,
-): Promise<{ok: boolean; message?: string}> {
+export async function structureAction(action: StructureAction): Promise<StructureOutcome> {
   const user = await requireAction('structure.manage');
 
   switch (action.kind) {
