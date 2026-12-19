@@ -9,9 +9,7 @@ import {List, ListItem} from '@astryxdesign/core/List';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
 import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
-import {Token} from '@astryxdesign/core/Token';
-import {Tooltip} from '@astryxdesign/core/Tooltip';
-import {CalendarDays, FileText, Flame, Map as MapIcon, PencilLine} from 'lucide-react';
+import {FileText, Map as MapIcon, PencilLine} from 'lucide-react';
 import {PageFrame, PageSection} from '@/components/layout/PageFrame';
 import {StatTile} from '@/components/layout/StatTile';
 import {HomeSearchBar} from '@/components/search/HomeSearchBar';
@@ -20,6 +18,8 @@ import {NotesAction, NotesPanel} from '@/components/notes/NotesPanels';
 import {ActivityMap} from './ActivityMap';
 import {BarRow, Ring} from './Chart';
 import {HomeContinue} from './HomeContinue';
+import {HomeMeta} from './HomeMeta';
+import {HomeChapterLinks} from './HomeChapterLinks';
 import {HomeLiveExam} from './HomeLiveExam';
 import {ResultList} from './ResultList';
 import type {StudentHomeView} from './types';
@@ -56,27 +56,10 @@ export async function StudentHomeScreen({view}: {view: StudentHomeView}) {
         titleType="display-3"
         title={t(`greeting.${view.partOfDay}`, {name: view.name})}
         subtitle={view.classLine}
-        meta={
-          <>
-            {view.examDaysLeft !== null ? (
-              <Token
-                icon={<CalendarDays size={16} aria-hidden="true" />}
-                label={
-                  view.examDaysLeft === 0
-                    ? t('countdownToday')
-                    : t('countdown', {days: view.examDaysLeft})
-                }
-              />
-            ) : null}
-            {view.streak > 0 ? (
-              <Token
-                icon={<Flame size={16} aria-hidden="true" />}
-                label={t('streak', {days: view.streak})}
-              />
-            ) : null}
-          </>
-        }
-        actions={<NotesAction />}
+        meta={<HomeMeta examDaysLeft={view.examDaysLeft} streak={view.streak} />}
+        // On the greeting's own line, so on a phone it is not left alone on a
+        // row under the chips.
+        titleEnd={<NotesAction />}
         end={<NotesPanel />}
       >
         <HomeSearchBar />
@@ -108,26 +91,7 @@ export async function StudentHomeScreen({view}: {view: StudentHomeView}) {
                     <Text type="supporting" color="secondary">
                       {t('bento.chapters')}
                     </Text>
-                    <HStack as="nav" aria-label={t('bento.chapters')} gap={2} wrap="wrap">
-                      {view.chapters.map((chapter) => {
-                        const name = t('bento.chapterChip', {
-                          number: chapter.number ?? '',
-                          name: chapter.title ?? chapter.name,
-                        });
-                        return (
-                          // The number alone is what fits; the chapter's
-                          // name is the chip's accessible name and its
-                          // tooltip.
-                          <Tooltip key={chapter.code} content={name} hasHoverIndication={false}>
-                            <Token
-                              label={String(chapter.number ?? chapter.name)}
-                              aria-label={name}
-                              href={`/s/practice/session?chapter=${encodeURIComponent(chapter.code)}`}
-                            />
-                          </Tooltip>
-                        );
-                      })}
-                    </HStack>
+                    <HomeChapterLinks chapters={view.chapters} />
                   </VStack>
                 ) : null}
               </VStack>

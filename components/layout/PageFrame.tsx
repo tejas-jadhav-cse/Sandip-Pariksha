@@ -41,6 +41,12 @@ export interface PageFrameProps {
   before?: ReactNode;
   /** Right of the title: the page's actions, primary last. */
   actions?: ReactNode;
+  /**
+   * One small control kept on the title's own line at every width (Home's
+   * notes button). `actions` wrap under a long title on a phone; this does
+   * not, so it never ends up alone on a row of its own.
+   */
+  titleEnd?: ReactNode;
   /** Under the title row, flush with the header's divider: a `TabList`. */
   tabs?: ReactNode;
   /** A display size for the title, for the one page that greets (Home). */
@@ -57,6 +63,7 @@ export function PageFrame({
   meta,
   before,
   actions,
+  titleEnd,
   tabs,
   titleType,
   width = 'default',
@@ -80,9 +87,20 @@ export function PageFrame({
               <HStack gap={3} vAlign="start" wrap="wrap">
                 <StackItem size="fill">
                   <VStack gap={1}>
-                    <Heading level={1} type={titleType}>
-                      {title}
-                    </Heading>
+                    {titleEnd ? (
+                      <HStack gap={3} vAlign="start" wrap="nowrap">
+                        <StackItem size="fill">
+                          <Heading level={1} type={titleType}>
+                            {title}
+                          </Heading>
+                        </StackItem>
+                        {titleEnd}
+                      </HStack>
+                    ) : (
+                      <Heading level={1} type={titleType}>
+                        {title}
+                      </Heading>
+                    )}
                     {subtitle ? <Text color="secondary">{subtitle}</Text> : null}
                     {meta ? (
                       <HStack gap={2} vAlign="center" wrap="wrap" padding={0}>

@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ChartColumn,
   ChartLine,
+  CircleUserRound,
   ClipboardCheck,
   DatabaseBackup,
   FileText,
@@ -99,14 +100,23 @@ export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
   ],
 };
 
-/** Mobile bottom tabs for students (spec §12.2). */
+/**
+ * Mobile bottom tabs for students. The owner's order (19 Dec 2026), replacing
+ * spec §12.2's Home, Learn, Practice, Progress: "Learn" did not say what it
+ * opened, and Tests had no tab. Live exam is not a tab (it needs a lab
+ * desktop); it, My progress and the account are on the Profile tab.
+ */
 export const STUDENT_MOBILE_TABS: readonly NavItem[] = [
   {labelKey: 'home', href: '/s', icon: House},
-  {labelKey: 'learn', href: '/s/roadmap', icon: Map, alsoMatches: ['/s/syllabus']},
+  {labelKey: 'roadmapTab', href: '/s/roadmap', icon: Map, alsoMatches: ['/s/syllabus']},
   {labelKey: 'practice', href: '/s/practice', icon: PencilLine},
-  // 'progressTab', not 'progress': a tab is four thumb-widths wide and the
-  // sidebar's 'My progress' does not fit in one.
-  {labelKey: 'progressTab', href: '/s/progress', icon: ChartLine},
+  {labelKey: 'tests', href: '/s/tests', icon: FileText},
+  {
+    labelKey: 'profileTab',
+    href: '/s/profile',
+    icon: CircleUserRound,
+    alsoMatches: ['/s/progress', '/s/live', '/s/result', '/s/review'],
+  },
 ];
 
 /**

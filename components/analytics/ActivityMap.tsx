@@ -45,9 +45,36 @@ export function ActivityMap({
   const [hasTooltips, setHasTooltips] = useState(false);
   useEffect(() => setHasTooltips(true), []);
 
+  // Opens on this week, at the right-hand end, on a phone where the map
+  // scrolls sideways. Once was not enough: the first paint can be before the
+  // phone layout, the fonts and the tooltips settle, when nothing overflows
+  // yet. So it follows every size change until the student scrolls the map
+  // themselves.
   useEffect(() => {
     const element = scroller.current;
-    if (element) element.scrollLeft = element.scrollWidth;
+    if (!element) return;
+    let touched = false;
+    const toEnd = () => {
+      if (!touched) element.scrollLeft = element.scrollWidth;
+    };
+    const stop = () => {
+      touched = true;
+    };
+    toEnd();
+    const observer = new ResizeObserver(toEnd);
+    observer.observe(element);
+    if (element.firstElementChild) observer.observe(element.firstElementChild);
+    element.addEventListener('pointerdown', stop, {passive: true});
+    element.addEventListener('touchstart', stop, {passive: true});
+    element.addEventListener('wheel', stop, {passive: true});
+    element.addEventListener('keydown', stop);
+    return () => {
+      observer.disconnect();
+      element.removeEventListener('pointerdown', stop);
+      element.removeEventListener('touchstart', stop);
+      element.removeEventListener('wheel', stop);
+      element.removeEventListener('keydown', stop);
+    };
   }, []);
 
   // "14 Dec", day first, as the owner writes it — not the en-US "Dec 14".
