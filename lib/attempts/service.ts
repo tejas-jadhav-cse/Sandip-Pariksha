@@ -511,6 +511,17 @@ export interface PracticeQuestion extends ViewQuestion {
   result: AnswerResult | null;
   /** What the student put, for a review after the paper closed. */
   given: DisplayAnswer;
+  /**
+   * Q6, pair by pair: the right-column item the student matched, and — once
+   * answers are released — whether it was right. In `pairs` order.
+   */
+  pairsGiven?: {questionId: string; given: string | null; isCorrect: boolean | null}[];
+  /**
+   * Q7/Q8 once a teacher has marked it, when the student may see the marks:
+   * always for a practice paper, and for a live exam when its rules release
+   * Q7/Q8 marks (`releaseQ7Q8`, spec §12.3).
+   */
+  teacherMark: {marksAwarded: number; remark: string | null} | null;
 }
 
 export interface PracticeView {
@@ -550,6 +561,8 @@ export async function practiceView(
   const released =
     attempt.status === AttemptStatus.SUBMITTED &&
     (await attemptSettings(attempt, paper)).showAnswersAfter;
+  const marksShown =
+    attempt.status === AttemptStatus.SUBMITTED && (await manualMarksReleased(attempt));
 
   const responses = await responsesOf(attempt);
 
@@ -566,9 +579,24 @@ export async function practiceView(
         : [question.questionId];
       const done = ids.every((id) => answered.has(id));
 
+      const manual = question.type === 'SHORT' || question.type === 'CODE';
+      const row = answered.get(question.questionId);
+
       return {
         ...question,
         given: givenAnswer(question, ids, answered),
+        pairsGiven: question.pairs?.map((pair) => {
+          const entry = answered.get(pair.questionId);
+          return {
+            questionId: pair.questionId,
+            given: typeof entry?.answer === 'string' ? entry.answer : null,
+            isCorrect: released ? entry?.isCorrect === true : null,
+          };
+        }),
+        teacherMark:
+          manual && marksShown && row?.checkedAt && row.marksAwarded !== null
+            ? {marksAwarded: row.marksAwarded, remark: row.remark ?? null}
+            : null,
         // During practice the answer appears only once the question has been
         // attempted. In a review after the paper closed it appears for every
         // question, answered or not — a student who left Q1.4 blank needs to
@@ -592,6 +620,19 @@ export async function practiceView(
     scoreTotal: attempt.scoreTotal,
     questions: flat,
   };
+}
+
+/**
+ * May the student see what a teacher gave their Q7/Q8? On their own paper,
+ * yes; in a live exam, when the exam's rules release Q7/Q8 marks.
+ */
+async function manualMarksReleased(attempt: {liveExamId: string | null}): Promise<boolean> {
+  if (!attempt.liveExamId) return true;
+  const exam = await prisma.liveExam.findUnique({
+    where: {id: attempt.liveExamId},
+    select: {rules: true},
+  });
+  return liveRules(exam?.rules).releaseQ7Q8;
 }
 
 /**

@@ -13,6 +13,7 @@ import type {SectionCode} from '../../lib/engine/blueprint';
 import {awaitingStart, isWarning} from '../../lib/attempts/exam';
 import {customSelectionOf, sameSelection, secondsLeft} from '../../lib/attempts/open';
 import {toHistoryRow} from '../../lib/attempts/tests-catalogue';
+import {isMiss, reviewVerdict} from '../../components/exam/review-types';
 
 /**
  * The exam flow fixes of the 19 Dec 2026 UI review: who may sit a paper,
@@ -228,5 +229,26 @@ describe('the Mock test tab’s record', () => {
   it('uses the total once a teacher has checked it', () => {
     const row = toHistoryRow({...base, scoreTotal: 62, scoreAuto: 47, manualPending: false});
     expect(row).toMatchObject({score: 62, pending: false});
+  });
+});
+
+describe('the review page’s verdicts', () => {
+  it('shows a checked Q7/Q8 as its mark, not "awaiting check" forever', () => {
+    expect(reviewVerdict({manual: true, teacherMarked: true, result: null})).toBe('checked');
+    expect(reviewVerdict({manual: true, teacherMarked: false, result: null})).toBe('pending');
+  });
+
+  it('draws an objective answer that is not released yet neutral, not wrong', () => {
+    expect(reviewVerdict({manual: false, teacherMarked: false, result: null})).toBe('unreleased');
+  });
+
+  it('tells full, part and no marks apart', () => {
+    const at = (isCorrect: boolean, marksAwarded: number) =>
+      reviewVerdict({manual: false, teacherMarked: false, result: {isCorrect, marksAwarded}});
+    expect(at(true, 2)).toBe('correct');
+    expect(at(false, 1)).toBe('partial');
+    expect(at(false, 0)).toBe('wrong');
+    expect(isMiss({verdict: 'partial'})).toBe(true);
+    expect(isMiss({verdict: 'unreleased'})).toBe(false);
   });
 });
