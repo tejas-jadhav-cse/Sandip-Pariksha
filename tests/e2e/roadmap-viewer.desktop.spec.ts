@@ -24,7 +24,7 @@ test('a student opens a chapter roadmap and the poster loads', async ({page}) =>
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
 
   await page.goto('/s/roadmap');
-  await expect(page.getByRole('heading', {name: 'Roadmaps'})).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'Syllabus & roadmaps', level: 1})).toBeVisible();
 
   // The complete map first, then chapters in syllabus order.
   // The card's heading is the chapter's own name; "Chapter 3" is the eyebrow
@@ -329,7 +329,7 @@ test('All roadmaps is a button, and a real link', async ({page}) => {
 
   await back.click();
   await page.waitForURL(/\/s\/roadmap$/);
-  await expect(page.getByRole('heading', {name: 'Roadmaps'})).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'Syllabus & roadmaps', level: 1})).toBeVisible();
 });
 
 test('the index shows each chapter’s board marks, from the blueprint', async ({page}) => {

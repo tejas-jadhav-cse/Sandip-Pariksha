@@ -12,6 +12,9 @@ import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import {useIsPhone} from '@/components/useIsPhone';
+import {plainText} from '@/lib/practice/body';
+import {QuestionText} from './QuestionText';
 import type {Draft, RunnerQuestion} from './types';
 
 /**
@@ -26,6 +29,8 @@ import type {Draft, RunnerQuestion} from './types';
  *
  * Nothing on this screen knows the answer until the server has said so. The
  * `result` prop is the browser's own check of that one question (v2 §4).
+ *
+ * Text is drawn by `QuestionText`: `code` spans as code, diagrams as pictures.
  */
 
 export function QuestionCard({
@@ -33,11 +38,14 @@ export function QuestionCard({
   draft,
   onDraft,
   isBusy,
+  onEnter,
 }: {
   question: RunnerQuestion;
   draft: Draft;
   onDraft: (draft: Draft) => void;
   isBusy: boolean;
+  /** Enter in a typed answer: check it (spec §10.2 has Enter = Save and next). */
+  onEnter?: () => void;
 }) {
   const t = useTranslations('practice');
   const result = question.result;
@@ -46,14 +54,20 @@ export function QuestionCard({
     <VStack gap={5}>
       {question.type === 'MATCH' ? null : (
         <Text type="large" display="block">
-          {question.body}
+          <QuestionText questionId={question.questionId} text={question.body} />
         </Text>
       )}
 
       {result ? (
         <Marked question={question} draft={draft} />
       ) : (
-        <Live question={question} draft={draft} onDraft={onDraft} isBusy={isBusy} />
+        <Live
+          question={question}
+          draft={draft}
+          onDraft={onDraft}
+          isBusy={isBusy}
+          onEnter={onEnter}
+        />
       )}
 
       {result ? (
@@ -81,14 +95,22 @@ function Live({
   draft,
   onDraft,
   isBusy,
+  onEnter,
 }: {
   question: RunnerQuestion;
   draft: Draft;
   onDraft: (draft: Draft) => void;
   isBusy: boolean;
+  onEnter?: () => void;
 }) {
   const t = useTranslations('practice');
+  const isPhone = useIsPhone();
   const options = question.options ?? [];
+  const text = (value: string) => (
+    <Text>
+      <QuestionText questionId={question.questionId} text={value} />
+    </Text>
+  );
 
   switch (question.type) {
     case 'FIB':
@@ -100,6 +122,18 @@ function Live({
           isDisabled={isBusy}
           placeholder={t('typeTheAnswer')}
           width="100%"
+          onEnter={onEnter}
+          enterKeyHint="done"
+          // The board's answers are exact: `alt+p`, `<form>`, `.jpg`. A
+          // phone keyboard that capitalises or "corrects" them makes a right
+          // answer wrong (spec §2.2).
+          autoComplete="off"
+          autoCapitalize="off"
+          hasAutoCorrect={false}
+          hasSpellCheck={false}
+          // Typing straight away on a desktop; a phone keeps its keyboard
+          // down until the student taps, so the question stays in view.
+          hasAutoFocus={!isPhone}
         />
       );
 
@@ -127,7 +161,7 @@ function Live({
           isDisabled={isBusy}
         >
           {options.map((option, index) => (
-            <RadioListItem key={index} value={String(index)} label={option} />
+            <RadioListItem key={index} value={String(index)} label={text(option)} />
           ))}
         </RadioList>
       );
@@ -157,7 +191,7 @@ function Live({
               value={String(index)}
               // A node, not a string: a list row cuts a string label to one
               // line, and an option is read whole.
-              label={<Text>{option}</Text>}
+              label={text(option)}
               // The board's own limit, enforced where a student meets it
               // rather than only where the marks are worked out (spec §10.1).
               isDisabled={!chosen.includes(index) && chosen.length >= limit}
@@ -170,31 +204,62 @@ function Live({
     case 'MATCH': {
       const picks = draft.kind === 'match' ? draft.picks : {};
       const right = question.rightColumn ?? [];
+      const pairs = question.pairs ?? [];
+      const matched = pairs.filter((pair) => picks[pair.questionId] != null).length;
       return (
         <VStack gap={4}>
           <Text color="secondary">{t('matchHint')}</Text>
           <VStack gap={3}>
-            {(question.pairs ?? []).map((pair) => (
-              <Grid key={pair.questionId} columns={{minWidth: 220, max: 2}} gap={3} align="center">
-                <Text>{pair.left}</Text>
-                <Selector
-                  label={t('matchWith')}
-                  isLabelHidden
-                  value={picks[pair.questionId] === null ? '' : String(picks[pair.questionId])}
-                  onChange={(value: string) =>
-                    onDraft({
-                      kind: 'match',
-                      picks: {...picks, [pair.questionId]: value === '' ? null : Number(value)},
-                    })
-                  }
-                  isDisabled={isBusy}
-                  placeholder={t('choose')}
-                  options={right.map((item, index) => ({value: String(index), label: item}))}
-                  width="100%"
-                />
-              </Grid>
-            ))}
+            {pairs.map((pair) => {
+              const pick = picks[pair.questionId];
+              // A right-hand item goes with one left-hand item: those already
+              // chosen in another row cannot be chosen again (clear it there,
+              // or here, to move it).
+              const usedElsewhere = new Set(
+                pairs
+                  .filter((other) => other.questionId !== pair.questionId)
+                  .map((other) => picks[other.questionId])
+                  .filter((value): value is number => value != null),
+              );
+              return (
+                <Grid
+                  key={pair.questionId}
+                  columns={{minWidth: 220, max: 2}}
+                  gap={3}
+                  align="center"
+                >
+                  {text(pair.left)}
+                  <Selector
+                    label={t('matchFor', {item: plainText(pair.left)})}
+                    isLabelHidden
+                    hasClear
+                    value={pick == null ? null : String(pick)}
+                    onChange={(value: string | null) =>
+                      onDraft({
+                        kind: 'match',
+                        picks: {
+                          ...picks,
+                          [pair.questionId]: value === null || value === '' ? null : Number(value),
+                        },
+                      })
+                    }
+                    isDisabled={isBusy}
+                    placeholder={t('choose')}
+                    options={right.map((item, index) => ({
+                      value: String(index),
+                      label: item,
+                      disabled: usedElsewhere.has(index),
+                    }))}
+                    width="100%"
+                  />
+                </Grid>
+              );
+            })}
           </VStack>
+          {/* Check opens once every item has a match. */}
+          <Text type="supporting" color="secondary">
+            {t('matchedOf', {done: matched, total: pairs.length})}
+          </Text>
         </VStack>
       );
     }
@@ -238,7 +303,11 @@ function Marked({question, draft}: {question: RunnerQuestion; draft: Draft}) {
             <ListItem
               key={pair.questionId}
               align="first-line"
-              label={<Text weight="semibold">{pair.left}</Text>}
+              label={
+                <Text weight="semibold">
+                  <QuestionText questionId={question.questionId} text={pair.left} />
+                </Text>
+              }
               description={
                 <Text type="supporting" color="secondary">
                   {hit
@@ -298,7 +367,11 @@ function Marked({question, draft}: {question: RunnerQuestion; draft: Draft}) {
           <ListItem
             key={index}
             align="first-line"
-            label={<Text>{option}</Text>}
+            label={
+              <Text>
+                <QuestionText questionId={question.questionId} text={option} />
+              </Text>
+            }
             endContent={
               <HStack gap={2} vAlign="center">
                 {isChosen ? (
@@ -317,10 +390,16 @@ function Marked({question, draft}: {question: RunnerQuestion; draft: Draft}) {
   );
 }
 
-/** The right answer in words, for the banner that says what it was. */
-function wordedAnswer(
+/**
+ * The right answer in words: for the banner that says what it was, and for
+ * the list of wrong answers at the end of a session. The banner sits over the
+ * marked pairs of a match, so it points at them; the end list has no pairs
+ * on show and spells them out (`withPairs`).
+ */
+export function wordedAnswer(
   question: RunnerQuestion,
   t: (key: string, values?: Record<string, string | number>) => string,
+  {withPairs = false}: {withPairs?: boolean} = {},
 ): string {
   const correct = question.result?.correct ?? {};
 
@@ -333,11 +412,18 @@ function wordedAnswer(
     case 'MCQ2':
     case 'MCQ3':
       return (correct.indexes ?? [])
-        .map((index) => question.options?.[index] ?? '')
+        .map((index) => plainText(question.options?.[index] ?? ''))
         .filter(Boolean)
         .join(', ');
     case 'MATCH':
-      return t('seeThePairs');
+      if (!withPairs) return t('seeThePairs');
+      return (question.pairs ?? [])
+        .map((pair) => {
+          const wanted = correct.pairs?.find((entry) => entry.questionId === pair.questionId);
+          const answer = wanted ? (question.rightColumn?.[wanted.rightIndex] ?? '—') : '—';
+          return `${plainText(pair.left)} → ${answer}`;
+        })
+        .join('; ');
     default:
       return '';
   }

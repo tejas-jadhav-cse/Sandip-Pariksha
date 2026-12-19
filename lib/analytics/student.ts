@@ -99,6 +99,13 @@ export interface StudentAnalytics {
   integrityFlags: number;
 }
 
+/**
+ * Home's "Weak concepts to revise" (and Practice's "Your weak concepts", so
+ * the two agree): the lowest-accuracy concepts tried at least this often.
+ */
+export const WEAK_MIN_ATTEMPTS = 2;
+export const WEAK_LIMIT = 4;
+
 /** Q1…Q8 in the board's order, which is how every screen lists them. */
 const TYPE_ORDER: readonly {type: QType; label: string}[] = [
   {type: QType.FIB, label: 'Q1'},
@@ -288,7 +295,7 @@ export async function studentAnalytics(context: StudentContext): Promise<Student
   const weak: WeakConcept[] = chapters
     .flatMap((chapter) =>
       chapter.concepts
-        .filter((concept) => concept.accuracy !== null && concept.attempts >= 2)
+        .filter((concept) => concept.accuracy !== null && concept.attempts >= WEAK_MIN_ATTEMPTS)
         .map((concept) => ({
           id: concept.id,
           code: concept.code,
@@ -298,7 +305,7 @@ export async function studentAnalytics(context: StudentContext): Promise<Student
         })),
     )
     .sort((a, b) => a.accuracy - b.accuracy)
-    .slice(0, 4);
+    .slice(0, WEAK_LIMIT);
 
   const live = rows.filter((row) => row.liveExamId !== null);
   const liveAllowed = await prisma.liveExam.count({

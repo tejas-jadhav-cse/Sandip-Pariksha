@@ -1,0 +1,8 @@
+/* A diagram inside a question: on its own line, never wider than the text. */
+.figure {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-block: var(--spacing-2);
+  border-radius: var(--radius-inner);
+}
