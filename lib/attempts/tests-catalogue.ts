@@ -214,3 +214,98 @@ async function latestAttempts(userId: string, paperIds: string[]) {
   }
   return byPaper;
 }
+
+export interface MockHistoryRow {
+  attemptId: string;
+  kind: 'FULL_MOCK' | 'CUSTOM';
+  title: string;
+  submittedAt: Date;
+  /** The total once checked; until then what Q1–Q6 scored. */
+  score: number;
+  totalMarks: number;
+  /** Q7/Q8 still with a teacher: `score` is the auto-checked part only. */
+  pending: boolean;
+}
+
+export interface MockHistory {
+  /** Full board-pattern mocks handed in. */
+  fullMocks: number;
+  best: MockHistoryRow | null;
+  latest: MockHistoryRow | null;
+  /** The latest full and custom mocks, newest first. */
+  rows: MockHistoryRow[];
+}
+
+/**
+ * The Mock test tab's record (UI review, 19 Dec 2026).
+ *
+ * A best score that only counted fully checked papers told a student with
+ * forty-eight submitted mocks "Not attempted yet": every one of them was still
+ * waiting on Q7/Q8. A paper is counted the moment it is in, at what Q1–Q6
+ * scored, and labelled pending until a teacher has read the rest.
+ */
+export async function mockHistory(userId: string, take = 10): Promise<MockHistory> {
+  const where = {
+    userId,
+    status: AttemptStatus.SUBMITTED,
+    isPreview: false,
+    liveExamId: null,
+    paper: {forUserId: userId},
+  };
+  const [fullMocks, rows, fullScores] = await Promise.all([
+    prisma.attempt.count({where: {...where, paper: {forUserId: userId, kind: PaperKind.FULL_MOCK}}}),
+    prisma.attempt.findMany({
+      where: {...where, paper: {forUserId: userId, kind: {in: [PaperKind.FULL_MOCK, PaperKind.CUSTOM]}}},
+      orderBy: {submittedAt: 'desc'},
+      take,
+      select: historySelect,
+    }),
+    prisma.attempt.findMany({
+      where: {...where, paper: {forUserId: userId, kind: PaperKind.FULL_MOCK}},
+      select: historySelect,
+    }),
+  ]);
+
+  const view = rows.map(toHistoryRow);
+  const full = fullScores.map(toHistoryRow);
+  const best = full.reduce<MockHistoryRow | null>(
+    (top, row) => (top === null || row.score > top.score ? row : top),
+    null,
+  );
+  const latest = full.reduce<MockHistoryRow | null>(
+    (last, row) => (last === null || row.submittedAt > last.submittedAt ? row : last),
+    null,
+  );
+
+  return {fullMocks, best, latest, rows: view};
+}
+
+const historySelect = {
+  id: true,
+  submittedAt: true,
+  startedAt: true,
+  scoreTotal: true,
+  scoreAuto: true,
+  manualPending: true,
+  paper: {select: {kind: true, title: true, totalMarks: true}},
+} as const;
+
+export function toHistoryRow(row: {
+  id: string;
+  submittedAt: Date | null;
+  startedAt: Date;
+  scoreTotal: number | null;
+  scoreAuto: number | null;
+  manualPending: boolean;
+  paper: {kind: PaperKind; title: string; totalMarks: number};
+}): MockHistoryRow {
+  return {
+    attemptId: row.id,
+    kind: row.paper.kind === PaperKind.CUSTOM ? 'CUSTOM' : 'FULL_MOCK',
+    title: row.paper.title,
+    submittedAt: row.submittedAt ?? row.startedAt,
+    score: row.scoreTotal ?? row.scoreAuto ?? 0,
+    totalMarks: row.paper.totalMarks,
+    pending: row.scoreTotal === null && row.manualPending,
+  };
+}

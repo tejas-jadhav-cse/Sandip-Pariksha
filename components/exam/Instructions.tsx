@@ -3,6 +3,7 @@
 import {useState} from 'react';
 import {useTranslations} from 'next-intl';
 import {Badge} from '@astryxdesign/core/Badge';
+import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
@@ -11,10 +12,11 @@ import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import styles from './Exam.module.css';
 import {enterFullscreen} from './integrity';
-import type {ExamPaperView} from './types';
+import {BOARD_RULES, integrityRule} from './rules-copy';
+import type {ExamIntroView} from './types';
 
 /**
- * The instructions page, before the clock is looked at (spec §10.1).
+ * The instructions page, before the clock starts (spec §10.1).
  *
  * Two sets of rules, and the first set is the one that wins marks: the board's
  * answer-writing instructions (spec §2.2). They are reproduced here word for
@@ -22,59 +24,48 @@ import type {ExamPaperView} from './types';
  * writes "HTML" for "Hyper Text Markup Language" or "six" for "6" loses the
  * mark in this app for the same reason they lose it in February.
  *
- * Start enters full screen first. If the browser refuses the request the exam
- * still opens: a refused `requestFullscreen` is a browser policy, not a
- * student cheating, and locking them out of their own paper over it would be
- * the wrong trade.
+ * The clock starts when Start is pressed, not when the paper was opened from
+ * Tests, and the page says so: reading this is not exam time.
+ *
+ * Start enters full screen first, inside the click, because the browser only
+ * grants it to a gesture. If it refuses, the exam still opens: a refused
+ * `requestFullscreen` is a browser policy, not a student cheating.
  */
-
-/**
- * The board's own notation, which is never translated (spec §0.7) and must
- * not go through the message as markup: `<form>` inside a rich-text string is
- * read as a tag, and escaping it printed `&lt;form&gt;` on the screen.
- */
-const BOARD_RULES: {key: string; example: string | null}[] = [
-  {key: 'rule1', example: 'HTML'},
-  {key: 'rule2', example: '<form>'},
-  {key: 'rule3', example: '6'},
-  {key: 'rule4', example: '#'},
-  {key: 'rule5', example: '.jpg'},
-  {key: 'rule6', example: null},
-  {key: 'rule7', example: 'alt+p'},
-];
 
 export function Instructions({
-  paper,
-  durationMin,
+  intro,
   onStart,
+  isStarting,
+  problem,
 }: {
-  paper: ExamPaperView;
-  durationMin: number | null;
-  onStart: () => void;
+  intro: ExamIntroView;
+  onStart: () => Promise<void>;
+  /** The clock has been started and the paper is on its way. */
+  isStarting: boolean;
+  problem: 'window' | 'failed' | null;
 }) {
   const t = useTranslations('exam');
   const [agreed, setAgreed] = useState(false);
-  const [starting, setStarting] = useState(false);
+  const [pressed, setPressed] = useState(false);
+
+  const busy = pressed || isStarting;
 
   const details: {label: string; value: string}[] = [
-    {label: t('detailMarks'), value: String(paper.totalMarks)},
+    {label: t('detailMarks'), value: String(intro.totalMarks)},
     {
       label: t('detailDuration'),
-      value: durationMin === null ? t('untimed') : t('minutes', {minutes: durationMin}),
+      value:
+        intro.durationMin === null ? t('untimed') : t('minutes', {minutes: intro.durationMin}),
     },
-    {label: t('detailSections'), value: String(paper.sections.length)},
-    {
-      label: t('detailQuestions'),
-      value: String(paper.sections.reduce((total, s) => total + s.questions.length, 0)),
-    },
+    {label: t('detailSections'), value: String(intro.sectionCount)},
+    {label: t('detailQuestions'), value: String(intro.questionCount)},
   ];
 
   const start = () => {
-    setStarting(true);
-    void (async () => {
-      await enterFullscreen();
-      onStart();
-    })();
+    // Before any await: full screen needs the click's own gesture.
+    void enterFullscreen();
+    setPressed(true);
+    void onStart().finally(() => setPressed(false));
   };
 
   return (
@@ -83,12 +74,12 @@ export function Instructions({
         <Stack gap={5}>
           <Stack gap={2}>
             <HStack gap={2} vAlign="center" wrap="wrap">
-              <Badge variant="neutral" label={paper.subject} />
-              {paper.settings.integrity ? (
+              <Badge variant="neutral" label={intro.subject} />
+              {intro.settings.integrity ? (
                 <Badge variant="warning" label={t('integrityOn')} />
               ) : null}
             </HStack>
-            <Heading level={1}>{paper.title}</Heading>
+            <Heading level={1}>{intro.title}</Heading>
             <Text color="secondary">{t('instructionsBlurb')}</Text>
           </Stack>
 
@@ -102,6 +93,14 @@ export function Instructions({
               </Stack>
             ))}
           </div>
+
+          {intro.durationMin !== null ? (
+            <Banner
+              status="info"
+              collapsible={false}
+              title={t('clockStartsOnStart', {minutes: intro.durationMin})}
+            />
+          ) : null}
 
           <Stack gap={2}>
             <Heading level={2}>{t('answerRulesTitle')}</Heading>
@@ -130,25 +129,37 @@ export function Instructions({
               <li>
                 <Text>{t('examRuleAutosave')}</Text>
               </li>
-              <li>
-                <Text>{t('examRuleTimer')}</Text>
-              </li>
-              <li>
-                <Text>{t('examRuleManual')}</Text>
-              </li>
-              {paper.settings.integrity ? (
+              {intro.durationMin !== null ? (
                 <li>
-                  <Text>{t('examRuleWarnings', {limit: paper.settings.warningLimit})}</Text>
+                  <Text>{t('examRuleTimer')}</Text>
+                </li>
+              ) : null}
+              {intro.hasManual ? (
+                <li>
+                  <Text>{t('examRuleManual', {total: intro.totalMarks})}</Text>
+                </li>
+              ) : null}
+              {intro.settings.integrity ? (
+                <li>
+                  <Text>{integrityRule(t, intro.settings)}</Text>
                 </li>
               ) : null}
             </ul>
           </Stack>
 
+          {problem ? (
+            <Banner
+              status="error"
+              collapsible={false}
+              title={problem === 'window' ? t('beginWindowClosed') : t('beginFailed')}
+            />
+          ) : null}
+
           <CheckboxInput
             label={t('iHaveRead')}
             value={agreed}
             onChange={(value: boolean) => setAgreed(value)}
-            isDisabled={starting}
+            isDisabled={busy}
           />
 
           <HStack gap={2}>
@@ -156,7 +167,8 @@ export function Instructions({
               variant="primary"
               label={t('startPaper')}
               onClick={start}
-              isDisabled={!agreed || starting}
+              isDisabled={!agreed}
+              isLoading={busy}
               size="lg"
             />
           </HStack>

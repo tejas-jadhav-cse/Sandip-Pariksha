@@ -1,33 +1,40 @@
 'use client';
 
-import {useEffect, useState} from 'react';
+import {useState} from 'react';
 import {useTranslations} from 'next-intl';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
 import {Heading} from '@astryxdesign/core/Heading';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {acknowledgeInstructionsAction} from '@/app/s/(app)/live/actions';
 import {DesktopOnly} from '@/components/exam/DesktopOnly';
 import {EXAM_LAYOUT} from '@/components/exam/layout';
+import {integrityRule} from '@/components/exam/rules-copy';
+import {useExamFit} from '@/components/exam/useExamFit';
 import styles from './Live.module.css';
 
 /**
  * The live exam's instructions (v2 §5.2.3). "Go to lobby" stays disabled
  * until the student ticks the box; on a phone the page explains the device
  * rule with the same desktop-only guard the exam screen uses.
+ *
+ * What leaving the paper costs comes from this exam's own rules — its warning
+ * limit and whether the paper then submits itself — the same sentence the
+ * lobby and the exam screen use (`integrityRule`).
  */
 
-const RULES = [
-  'fullscreen',
-  'tabSwitch',
-  'copyPaste',
-  'devtools',
-  'late',
-  'autoSubmit',
-  'autosave',
-] as const;
+const RULES_BEFORE = ['fullscreen'] as const;
+const RULES_AFTER = ['copyPaste', 'devtools', 'late', 'autoSubmit', 'autosave'] as const;
 
 export function LiveInstructionsScreen({
   code,
@@ -35,28 +42,23 @@ export function LiveInstructionsScreen({
   facts,
   sections,
   marks,
+  rules,
 }: {
   code: string;
   title: string;
   facts: {label: string; value: string}[];
   sections: {label: string; questions: number; marks: number}[];
   marks: number;
+  rules: {warningLimit: number; autoSubmitOnLimit: boolean};
 }) {
   const t = useTranslations('liveInstructions');
+  const exam = useTranslations('exam');
   const [agreed, setAgreed] = useState(false);
-  const [fit, setFit] = useState<'unknown' | 'ok' | 'tooSmall'>('unknown');
+  const fit = useExamFit();
 
-  useEffect(() => {
-    const measure = () => {
-      const big =
-        window.innerWidth >= EXAM_LAYOUT.minWidth && window.innerHeight >= EXAM_LAYOUT.minHeight;
-      const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-      setFit(big && !touch ? 'ok' : 'tooSmall');
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, []);
+  // Nothing until the device is known: the page used to render in full and
+  // then flash to "open on a desktop".
+  if (fit === 'unknown') return null;
 
   if (fit === 'tooSmall') {
     return (
@@ -96,24 +98,30 @@ export function LiveInstructionsScreen({
       <Card padding={5}>
         <Stack gap={3}>
           <Heading level={2}>{t('sections')}</Heading>
-          <table className={styles.instructionTable}>
-            <thead>
-              <tr>
-                <th>{t('colSection')}</th>
-                <th>{t('colQuestions')}</th>
-                <th>{t('colMarks')}</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table density="compact" dividers="rows">
+            <TableHeader>
+              <TableRow>
+                <TableHeaderCell>{t('colSection')}</TableHeaderCell>
+                <TableHeaderCell>{t('colQuestions')}</TableHeaderCell>
+                <TableHeaderCell>{t('colMarks')}</TableHeaderCell>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {sections.map((section) => (
-                <tr key={section.label}>
-                  <td>{section.label}</td>
-                  <td>{section.questions}</td>
-                  <td>{section.marks}</td>
-                </tr>
+                <TableRow key={section.label}>
+                  <TableCell>
+                    <Text>{section.label}</Text>
+                  </TableCell>
+                  <TableCell>
+                    <Text hasTabularNumbers>{section.questions}</Text>
+                  </TableCell>
+                  <TableCell>
+                    <Text hasTabularNumbers>{section.marks}</Text>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </Stack>
       </Card>
 
@@ -121,7 +129,15 @@ export function LiveInstructionsScreen({
         <Stack gap={3}>
           <Heading level={2}>{t('rulesTitle')}</Heading>
           <ol className={styles.instructionList}>
-            {RULES.map((rule) => (
+            {RULES_BEFORE.map((rule) => (
+              <li key={rule}>
+                <Text>{t(`rule.${rule}`)}</Text>
+              </li>
+            ))}
+            <li>
+              <Text>{integrityRule(exam, rules)}</Text>
+            </li>
+            {RULES_AFTER.map((rule) => (
               <li key={rule}>
                 <Text>{t(`rule.${rule}`)}</Text>
               </li>

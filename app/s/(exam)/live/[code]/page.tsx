@@ -1,11 +1,16 @@
+import type {Metadata} from 'next';
 import {cookies} from 'next/headers';
 import {redirect} from 'next/navigation';
+import {getTranslations} from 'next-intl/server';
 import {AccessDenied} from '@/components/auth/AccessDenied';
 import {LobbyEntry} from '@/components/live/LobbyEntry';
 import {guardArea} from '@/lib/auth/guard';
+import {getBranding} from '@/lib/branding';
 import {getEnv} from '@/lib/env';
+import {normaliseExamCode} from '@/lib/live/code-format';
 import {ACK_COOKIE} from '@/lib/live/join';
 import {liveContext} from '@/lib/live/runtime';
+import {DEFAULT_LIVE_RULES} from '@/lib/live/service';
 import {prisma} from '@/lib/prisma';
 
 /**
@@ -22,6 +27,11 @@ import {prisma} from '@/lib/prisma';
  */
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('lobby');
+  return {title: t('pageTitle')};
+}
 
 export default async function LobbyPage({params}: {params: Promise<{code: string}>}) {
   const {code} = await params;
@@ -42,9 +52,15 @@ export default async function LobbyPage({params}: {params: Promise<{code: string
     if (!returning) redirect(`/s/live/${exam.code}/instructions`);
   }
 
+  const [branding, common] = await Promise.all([getBranding(), getTranslations('common')]);
+  const rules = exam?.rules ?? DEFAULT_LIVE_RULES;
+
   return (
     <LobbyEntry
-      code={exam?.code ?? code.toUpperCase()}
+      // As issued: new codes are lowercase, older ones uppercase (D-114).
+      code={exam?.code ?? normaliseExamCode(code)}
+      rules={{warningLimit: rules.warningLimit, autoSubmitOnLimit: rules.autoSubmitOnLimit}}
+      college={branding.collegeName || common('collegeName')}
       title={exam?.title ?? ''}
       marks={exam?.totalMarks ?? 0}
       realtimeUrl={getEnv().REALTIME_URL}

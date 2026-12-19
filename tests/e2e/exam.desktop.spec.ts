@@ -55,7 +55,8 @@ async function enterPaper(page: Page): Promise<void> {
  */
 async function openSection(page: Page, code: string): Promise<void> {
   const label = code.startsWith('Q8') ? code.slice(1) : '1';
-  await page.getByRole('button', {name: new RegExp(`^${code} `)}).click();
+  // The section tabs are a tablist (UI review, 19 Dec 2026).
+  await page.getByRole('tab', {name: new RegExp(`^${code} `)}).click();
   await expect(page.getByRole('heading', {name: `Question ${label}`})).toBeVisible();
 }
 
@@ -111,8 +112,11 @@ test.describe('a full board-pattern paper', () => {
 
     // --- Q8, code with an OR switch ---------------------------------------
     await openSection(page, 'Q8A');
-    await expect(page.getByRole('button', {name: 'Option 1'})).toBeVisible();
-    await expect(page.getByRole('button', {name: 'OR · Option 2'})).toBeVisible();
+    // The palette names the two options apart ("8A, option 1"), so the OR
+    // switch's own buttons are matched exactly.
+    await expect(page.getByRole('button', {name: 'Option 1', exact: true})).toBeVisible();
+    await expect(page.getByRole('button', {name: 'OR · Option 2', exact: true})).toBeVisible();
+    await expect(page.getByRole('heading', {name: 'Question 8A · Option 1'})).toBeVisible();
     await page.getByRole('textbox', {name: 'Your answer'}).fill('<html></html>');
 
     // --- Mark one for review, and clear one -------------------------------
@@ -183,7 +187,7 @@ test.describe('a full board-pattern paper', () => {
     await expect(page.getByRole('heading', {name: 'Paper submitted'})).toBeVisible();
 
     // Q1–Q6 are marked at once; Q8 waits for a teacher (spec §9.3).
-    await expect(page.getByText('AUTO-CHECKED NOW · Q1–Q6')).toBeVisible();
+    await expect(page.getByText('Auto-checked now · Q1–Q6')).toBeVisible();
     await expect(page.getByText('Awaiting faculty check').first()).toBeVisible();
 
     const attempt = await db().attempt.findUnique({
@@ -222,6 +226,9 @@ test.describe('a full board-pattern paper', () => {
 test.describe('a paper that ends without the student', () => {
   test('is submitted when the clock runs out', async ({page}) => {
     const attemptId = await startFullMock(page);
+    // Start starts the clock (UI review, 19 Dec 2026): before it there is
+    // no deadline at all.
+    await enterPaper(page);
 
     // Six seconds left, which is the one thing a mock cannot be given through
     // the UI. The clock is the server's either way (spec §10.2).
@@ -230,8 +237,8 @@ test.describe('a paper that ends without the student', () => {
       data: {deadlineAt: new Date(Date.now() + 6_000)},
     });
 
+    // A paper under way goes straight back to its questions.
     await page.reload();
-    await enterPaper(page);
     await expect(page.getByRole('timer')).toBeVisible();
 
     await expect(page).toHaveURL(new RegExp(`/s/result/${attemptId}$`), {timeout: 30_000});
@@ -435,6 +442,12 @@ async function connectionDrill(page: Page): Promise<void> {
         return saved.some((row) => JSON.stringify(row.answer).includes('<table>'));
       })
       .toBe(true);
+
+    // Handed in: Start resumes an open mock (UI review, 19 Dec 2026), and the
+    // next spec to press it should get a paper of its own, not this one.
+    await page.getByRole('button', {name: 'Submit paper'}).click();
+    await page.getByRole('button', {name: 'Submit paper', exact: true}).last().click();
+    await expect(page).toHaveURL(new RegExp(`/s/result/${attemptId}$`), {timeout: 60_000});
   }
 }
 

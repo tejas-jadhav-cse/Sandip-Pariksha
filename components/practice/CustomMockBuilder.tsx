@@ -9,10 +9,10 @@ import {Card} from '@astryxdesign/core/Card';
 import {CheckboxList, CheckboxListItem} from '@astryxdesign/core/CheckboxList';
 import {Grid} from '@astryxdesign/core/Grid';
 import {Heading} from '@astryxdesign/core/Heading';
-import {VStack} from '@astryxdesign/core/Stack';
+import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Table, type TableColumn, pixel, proportional} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
-import {startPracticeAction} from '@/app/s/(app)/practice/actions';
+import {startTimedPaperAction} from '@/app/s/(app)/tests/actions';
 import {PageSection} from '@/components/layout/PageFrame';
 import type {Blueprint, SectionCode} from '@/lib/engine/blueprint';
 import {summariseCustomMock} from '@/lib/engine/paper';
@@ -32,12 +32,22 @@ import type {CustomChapterView} from './types';
  * The blueprint travels to the browser to make that possible. It is the
  * board's published pattern and the chapter pages already print it, so there
  * is nothing in it a student should not have.
+ *
+ * Starting the same chapters again resumes the paper already open on them; a
+ * different custom mock already under way is offered back first (UI review,
+ * 19 Dec 2026), so a paper with its clock running is never abandoned by
+ * accident.
  */
 
 /** Q8A and Q8B are two questions of one section, as a student thinks of it. */
 const DISPLAY_SECTIONS: readonly SectionCode[] = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8A'];
 
 type MixRow = {section: SectionCode; label: string; marks: number; questions: number};
+
+type Problem =
+  | {kind: 'short'; text: string}
+  | {kind: 'cannot'}
+  | {kind: 'open'; attemptId: string; title: string; left: string};
 
 export function CustomMockBuilder({
   blueprint,
@@ -50,9 +60,15 @@ export function CustomMockBuilder({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [chosen, setChosen] = useState<string[]>([]);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
 
   const summary = useMemo(() => summariseCustomMock(blueprint, chosen), [blueprint, chosen]);
+
+  const sectionLabel = (code: SectionCode) => t(`section.${code.startsWith('Q8') ? 'Q8' : code}`);
+  const chapterName = (code: string) => {
+    const chapter = chapters.find((entry) => entry.code === code);
+    return chapter ? `${chapter.number} ${chapter.name}` : code;
+  };
 
   // One "Q8" row, the way the paper prints it and the design shows it.
   const rows: MixRow[] = DISPLAY_SECTIONS.map((code) => {
@@ -61,15 +77,16 @@ export function CustomMockBuilder({
     );
     return {
       section: code,
-      label: t(`section.${code === 'Q8A' ? 'Q8' : code}`),
+      label: sectionLabel(code),
       marks: mine.reduce((total, row) => total + row.marks, 0),
       questions: mine.reduce((total, row) => total + row.questions, 0),
     };
   });
 
-  // A section the chosen chapters put nothing into is greyed, not hidden: the
-  // student sees the whole board pattern and which part of it they are taking.
-  const tone = (row: MixRow) => (row.marks > 0 ? 'primary' : 'disabled');
+  // A section the chosen chapters put nothing into is quieter, not hidden:
+  // the student sees the whole board pattern and which part of it they are
+  // taking. Secondary text, not the disabled colour, which fails contrast.
+  const tone = (row: MixRow) => (row.marks > 0 ? 'primary' : 'secondary');
   const columns: TableColumn<MixRow>[] = [
     {
       key: 'label',
@@ -106,29 +123,71 @@ export function CustomMockBuilder({
     setChosen(codes);
   };
 
-  const start = () => {
+  const allChosen = chosen.length === chapters.length && chapters.length > 0;
+
+  const start = (replaceOpen = false) => {
     setProblem(null);
     startTransition(async () => {
-      const started = await startPracticeAction({kind: 'CUSTOM', chapterCodes: chosen});
+      const started = await startTimedPaperAction({
+        kind: 'CUSTOM',
+        chapterCodes: chosen,
+        replaceOpen,
+      });
       if (started.ok) {
         router.push(`/s/exam/${started.attemptId}`);
         return;
       }
-      setProblem(
-        started.reason === 'short'
-          ? t('shortBank', {
-              cells: started.shortCells
-                .map((cell) => t('shortCell', {chapter: cell.chapterCode, section: cell.section}))
-                .join(', '),
-            })
-          : t('cannotBuild'),
-      );
+      if (started.reason === 'open') {
+        const seconds = started.open.secondsLeft ?? 0;
+        setProblem({
+          kind: 'open',
+          attemptId: started.open.attemptId,
+          title: started.open.title,
+          left:
+            seconds >= 3600
+              ? t('openLeftHours', {
+                  hours: Math.floor(seconds / 3600),
+                  minutes: Math.floor((seconds % 3600) / 60),
+                })
+              : t('openLeftMinutes', {minutes: Math.max(1, Math.floor(seconds / 60))}),
+        });
+        return;
+      }
+      if (started.reason === 'short') {
+        setProblem({
+          kind: 'short',
+          text: t('shortBank', {
+            cells: started.shortCells
+              .map((cell) =>
+                t('shortCell', {
+                  chapter: chapterName(cell.chapterCode),
+                  section: sectionLabel(cell.section),
+                }),
+              )
+              .join('; '),
+          }),
+        });
+        return;
+      }
+      setProblem({kind: 'cannot'});
     });
   };
 
   return (
     <Grid columns={{minWidth: 320, max: 2}} gap={6} align="start">
-      <PageSection title={t('chooseChapters')} description={t('boardProportion')}>
+      <PageSection
+        title={t('chooseChapters')}
+        description={t('boardProportion')}
+        actions={
+          <Button
+            variant="ghost"
+            size="sm"
+            label={allChosen ? t('clearChapters') : t('selectAllChapters')}
+            onClick={() => choose(allChosen ? [] : chapters.map((chapter) => chapter.code))}
+            isDisabled={pending}
+          />
+        }
+      >
         <Card padding={2}>
           <CheckboxList
             label={t('chooseChapters')}
@@ -177,15 +236,43 @@ export function CustomMockBuilder({
 
           <Table data={rows} columns={columns} idKey="section" density="compact" />
 
-          {problem ? <Banner status="warning" collapsible={false} title={problem} /> : null}
+          {problem?.kind === 'short' ? (
+            <Banner status="warning" collapsible={false} title={problem.text} />
+          ) : problem?.kind === 'cannot' ? (
+            <Banner status="warning" collapsible={false} title={t('cannotBuild')} />
+          ) : problem?.kind === 'open' ? (
+            <Banner
+              status="info"
+              collapsible={false}
+              title={t('openTitle', {title: problem.title, left: problem.left})}
+              description={t('openBody')}
+            >
+              <HStack gap={2} wrap="wrap">
+                <Button
+                  href={`/s/exam/${problem.attemptId}`}
+                  variant="primary"
+                  size="sm"
+                  label={t('openContinue')}
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  label={t('openStartNew')}
+                  onClick={() => start(true)}
+                  isLoading={pending}
+                />
+              </HStack>
+            </Banner>
+          ) : null}
 
           <VStack gap={2}>
             <Button
               variant="primary"
               size="lg"
               label={t('startInExamScreen')}
-              onClick={start}
-              isDisabled={pending || chosen.length === 0}
+              onClick={() => start()}
+              isDisabled={chosen.length === 0}
+              isLoading={pending}
               width="100%"
             />
             <Text type="supporting" color="secondary">

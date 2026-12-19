@@ -91,7 +91,7 @@ test('a typed code, any case and no dashes, leads through the instructions to th
   await expect(page.getByText(TITLE)).toBeVisible();
 
   const join = page.getByRole('button', {name: 'Join', exact: true}).first();
-  const box = page.getByPlaceholder('Enter test code');
+  const box = page.getByRole('textbox', {name: 'Exam code'});
   await box.fill('QQQJUMP');
   await expect(join).toBeDisabled();
   await box.fill('QQQJUMPZZZ');
@@ -132,7 +132,7 @@ test('sign-in offers the code box', async ({page}) => {
   const next = page.getByRole('button', {name: 'Continue'});
   // Typed before hydration, a controlled box is reset; type until it sticks.
   await expect(async () => {
-    await page.getByPlaceholder('Enter test code').fill(CODE.toUpperCase());
+    await page.getByRole('textbox', {name: 'Exam code'}).fill(CODE.toUpperCase());
     await expect(next).toBeEnabled({timeout: 1_000});
   }).toPass({timeout: 30_000});
   await next.click();
@@ -144,7 +144,7 @@ const NOMATCH = "That code doesn't match an exam you can join.";
 test('a wrong code and another course’s code get the same message', async ({page, browser}) => {
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/live');
-  await page.getByPlaceholder('Enter test code').fill('abc-defg-hjk');
+  await page.getByRole('textbox', {name: 'Exam code'}).fill('abc-defg-hjk');
   await page.getByRole('button', {name: 'Join', exact: true}).first().click();
   await expect(page.getByText(NOMATCH)).toBeVisible();
 
@@ -162,7 +162,7 @@ test('an exam that has started refuses a newcomer at the code', async ({page}) =
   try {
     await signIn(page, DEMO.science.loginId, DEMO.science.password);
     await page.goto('/s/live');
-    await page.getByPlaceholder('Enter test code').fill(CODE);
+    await page.getByRole('textbox', {name: 'Exam code'}).fill(CODE);
     await page.getByRole('button', {name: 'Join', exact: true}).first().click();
     await expect(
       page.getByText("This exam has already started. Late joining isn't allowed."),
@@ -176,7 +176,7 @@ test('ten tries a minute, then the rate limit', async ({page}) => {
   await clearRate(await aaravId());
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/live');
-  const box = page.getByPlaceholder('Enter test code');
+  const box = page.getByRole('textbox', {name: 'Exam code'});
   const join = page.getByRole('button', {name: 'Join', exact: true}).first();
   for (let i = 0; i < 10; i += 1) {
     await box.fill(`abc-defg-hj${'abcdefghjk'[i]}`);

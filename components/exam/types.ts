@@ -63,6 +63,22 @@ export interface ExamSettingsView {
   autoSubmitOnLimit: boolean;
 }
 
+/**
+ * How many Q7 answers count and which (spec §9.2): the blueprint's "attempt
+ * any 5" and the super admin's first-attempted / best rule.
+ */
+export interface ExamRulesView {
+  shortAttempt: number;
+  q7Counted: 'FIRST_ATTEMPTED' | 'BEST';
+}
+
+/** The college's mark for the top bar: from the branding, never a literal. */
+export interface ExamBrandView {
+  appName: string;
+  collegeName: string;
+  logoPath: string | null;
+}
+
 export interface ExamPaperView {
   attemptId: string;
   title: string;
@@ -73,7 +89,26 @@ export interface ExamPaperView {
   subject: string;
   sections: ExamSectionView[];
   settings: ExamSettingsView;
+  rules: ExamRulesView;
   warnings: number;
+}
+
+/**
+ * The instructions page's paper: what it is, without a single question in
+ * it. A timed paper's questions reach the browser only once its clock has
+ * started (`beginAttempt`).
+ */
+export interface ExamIntroView {
+  attemptId: string;
+  title: string;
+  subject: string;
+  totalMarks: number;
+  durationMin: number | null;
+  sectionCount: number;
+  questionCount: number;
+  /** The paper has Q7 or Q8, which a teacher marks. */
+  hasManual: boolean;
+  settings: ExamSettingsView;
 }
 
 /** Has this control got an answer in it? The palette's whole question. */

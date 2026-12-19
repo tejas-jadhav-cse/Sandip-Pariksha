@@ -61,7 +61,9 @@ export async function POST(
   if (!outcome.ok) {
     // "Closed" is not an error the student caused: their paper was submitted,
     // by the deadline job or by a teacher, while this save was in flight.
-    const status = outcome.reason === 'closed' ? 409 : 404;
+    // 425 "too early": the paper exists but its clock has not started.
+    const status =
+      outcome.reason === 'closed' ? 409 : outcome.reason === 'not-begun' ? 425 : 404;
     return Response.json({ok: false, reason: outcome.reason}, {status});
   }
 

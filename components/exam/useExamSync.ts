@@ -3,6 +3,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {clearAttempt, forgetAnswers, pendingAnswers, rememberAnswer} from './buffer';
 import type {IntegrityReport} from './integrity';
+import {secondsLeftOn} from './timing';
 import type {SavedAnswer} from './types';
 
 /**
@@ -194,11 +195,17 @@ export function useExamSync({
         headers: {'content-type': 'application/json'},
         body: JSON.stringify({answers: batch}),
       });
-      if (!response.ok) return false;
+      if (!response.ok) throw new Error(String(response.status));
       closed.current = true;
       await clearAttempt(attemptId);
       return true;
     } catch {
+      // Not submitted: the writes that rode along go back in the queue, so a
+      // retry — or the next save — still carries them.
+      for (const entry of batch) {
+        const existing = queue.current.get(entry.questionId);
+        queue.current.set(entry.questionId, {...entry, ...existing});
+      }
       return false;
     }
   }, [attemptId]);
@@ -213,20 +220,36 @@ export function useExamSync({
  * time: the offset is taken once at load, from the `serverNow` that came with
  * the paper, and the deadline is the server's.
  */
-export function useCountdown(deadlineAt: string | null, serverNow: string): number | null {
-  const offset = useRef(Date.now() - new Date(serverNow).getTime());
-  const [left, setLeft] = useState<number | null>(() => remaining(deadlineAt, offset.current));
+export function useCountdown(
+  deadlineAt: string | null,
+  serverNow: string,
+  /**
+   * A paused live exam: the clock on the screen stops where it is. The
+   * server moves the deadline on by the pause when it resumes (spec §15) and
+   * the new one arrives with `exam:resumed`.
+   */
+  isFrozen = false,
+): number | null {
+  // Taken when the server's time arrives — at load, and again with each new
+  // deadline — never on an ordinary re-render, when `serverNow` is old news.
+  const offset = useRef({serverNow, ms: Date.now() - new Date(serverNow).getTime()});
+  if (offset.current.serverNow !== serverNow) {
+    offset.current = {serverNow, ms: Date.now() - new Date(serverNow).getTime()};
+  }
+  const [left, setLeft] = useState<number | null>(() =>
+    secondsLeftOn(deadlineAt, offset.current.ms, Date.now()),
+  );
 
   useEffect(() => {
+    if (isFrozen) return;
+    setLeft(secondsLeftOn(deadlineAt, offset.current.ms, Date.now()));
     if (!deadlineAt) return;
-    const id = window.setInterval(() => setLeft(remaining(deadlineAt, offset.current)), 1000);
+    const id = window.setInterval(
+      () => setLeft(secondsLeftOn(deadlineAt, offset.current.ms, Date.now())),
+      1000,
+    );
     return () => window.clearInterval(id);
-  }, [deadlineAt]);
+  }, [deadlineAt, serverNow, isFrozen]);
 
   return left;
-}
-
-function remaining(deadlineAt: string | null, offset: number): number | null {
-  if (!deadlineAt) return null;
-  return Math.max(0, Math.floor((new Date(deadlineAt).getTime() - (Date.now() - offset)) / 1000));
 }

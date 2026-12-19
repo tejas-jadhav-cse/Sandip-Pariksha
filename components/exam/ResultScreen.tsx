@@ -1,5 +1,6 @@
-import {getTranslations} from 'next-intl/server';
+import {getFormatter, getTranslations} from 'next-intl/server';
 import {Badge} from '@astryxdesign/core/Badge';
+import {Banner} from '@astryxdesign/core/Banner';
 import {BackLink} from '@/components/layout/BackLink';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
@@ -23,11 +24,14 @@ import {StatTile} from '@/components/layout/StatTile';
  * The result, straight after submitting (spec §12.2), on the Astryx
  * detail-page / dashboard-scorecard templates (D-137).
  *
- * The scorecard says two things at once on purpose: what the machine has
- * already marked, and what is still with a teacher. A single score out of 80
- * would be a lie for the next day or two — Q7 and Q8 are twenty of those
- * marks and a person has to read them (spec §1). The second tile is where
- * the total appears once they have.
+ * The scorecard says what the machine has already marked, what is still with
+ * a teacher, and the total — three tiles, because one score out of 80 would
+ * be a lie for the next day or two: Q7 and Q8 are twenty of those marks and a
+ * person has to read them (spec §1).
+ *
+ * A paper that ended without the student pressing Submit — the clock, the
+ * warning limit, a teacher ending the exam or removing them — says so at the
+ * top, and that their answers so far went in.
  *
  * A server component: there is nothing interactive here, and the numbers are
  * the ones the database already holds.
@@ -36,8 +40,10 @@ import {StatTile} from '@/components/layout/StatTile';
 export async function ResultScreen({result}: {result: ExamResultView}) {
   const t = await getTranslations('exam');
   const back = await getTranslations('back');
+  const format = await getFormatter();
 
   const backHref = result.isLive ? '/s/live' : '/s/tests';
+  const hasManual = result.manualPossible > 0;
 
   return (
     <PageFrame
@@ -55,36 +61,79 @@ export async function ResultScreen({result}: {result: ExamResultView}) {
           ? result.title
           : `${result.title} · ${result.stream}`,
         at: result.submittedAt
-          ? new Date(result.submittedAt).toLocaleTimeString([], {
-              hour: '2-digit',
+          ? format.dateTime(new Date(result.submittedAt), {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+              hour: 'numeric',
               minute: '2-digit',
             })
           : '',
       })}
       actions={
         <>
-          <Button href="/s/practice" variant="secondary" label={t('practiseWeak')} />
-          {result.reviewReleased ? (
-            <Button
-              href={`/s/review/${result.attemptId}`}
-              variant="primary"
-              label={t('reviewAnswers')}
-            />
-          ) : null}
+          <Button
+            href={
+              result.weakestChapter
+                ? `/s/practice/session?chapter=${encodeURIComponent(result.weakestChapter.code)}`
+                : '/s/practice'
+            }
+            variant="secondary"
+            label={
+              result.weakestChapter
+                ? t('practiseChapter', {chapter: result.weakestChapter.name})
+                : t('practiseWeak')
+            }
+          />
+          <Button
+            href={`/s/review/${result.attemptId}`}
+            variant={result.reviewReleased ? 'primary' : 'secondary'}
+            label={result.reviewReleased ? t('reviewAnswers') : t('reviewOwnAnswers')}
+          />
         </>
       }
     >
+      {result.ending ? (
+        <Banner
+          status={result.ending === 'TIMER' || result.ending === 'FACULTY_END' ? 'info' : 'warning'}
+          collapsible={false}
+          title={t(`ending.${result.ending}`, {count: result.warnings})}
+          description={t('endingSaved')}
+        />
+      ) : null}
+
+      {result.reviewHeld ? (
+        <Banner
+          status="info"
+          collapsible={false}
+          title={
+            result.reviewHeld === 'afterExam' ? t('reviewHeldAfterExam') : t('reviewHeldTeacher')
+          }
+        />
+      ) : null}
+
       {/* --- The scorecard ------------------------------------------------ */}
-      <Grid columns={{minWidth: 220, max: 4}} gap={4}>
+      <Grid columns={{minWidth: 200, max: hasManual ? 5 : 4}} gap={4}>
         <StatTile
           label={t('autoChecked')}
           value={result.autoMarks}
           unit={`/ ${result.autoPossible}`}
         />
 
-        {result.manualPossible > 0 ? (
+        {hasManual ? (
           <StatTile
-            label={t('manualLabel', {marks: result.manualPossible})}
+            label={t('manualLabel')}
+            value={result.manualPending ? t('awaitingCheckShort') : (result.manualMarks ?? '—')}
+            unit={result.manualPending ? undefined : `/ ${result.manualPossible}`}
+            hint={
+              result.manualPending ? t('manualHint', {marks: result.manualPossible}) : undefined
+            }
+          />
+        ) : null}
+
+        {hasManual ? (
+          <StatTile
+            label={t('totalLabel')}
             value={result.manualPending ? '—' : (result.scoreTotal ?? '—')}
             unit={`/ ${result.totalMarks}`}
             hint={
@@ -136,7 +185,7 @@ export async function ResultScreen({result}: {result: ExamResultView}) {
                   <TableRow key={section.code}>
                     <TableCell>
                       <Text>
-                        {section.code} {section.name}
+                        {section.code} {t(`sectionName.${section.code}`)}
                       </Text>
                     </TableCell>
                     <TableCell>

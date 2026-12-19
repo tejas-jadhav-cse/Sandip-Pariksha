@@ -3,7 +3,15 @@ import type {CurrentUser} from '../auth/current-user';
 import type {SectionCode} from '../engine/blueprint';
 import {type ShortCell, generateCustomMock, generateFullMock} from '../engine/paper';
 import {mulberry32, newShuffleSeed} from '../engine/random';
-import {type Score, isAutoChecked, scoreAuto} from '../engine/score';
+import {
+  type ManualResponse,
+  type Score,
+  type ScoringRules,
+  isAutoChecked,
+  manualTotal,
+  scoreAuto,
+} from '../engine/score';
+import {shortAttemptFor} from '../checking/service';
 import {
   type AnswerInput,
   type CorrectAnswerView,
@@ -28,7 +36,14 @@ import {prisma} from '../prisma';
 import type {QuestionTypeCode} from '../questions/definition';
 import {scoringRules} from '../scoring';
 import {type StudentContext, loadBank, studentContext} from './context';
-import {cancelAutoSubmit, scheduleAutoSubmit} from './queue';
+import {cancelAutoSubmit} from './queue';
+import {
+  type CustomSelection,
+  type OpenAttempt,
+  openAttemptsOf,
+  sameSelection,
+  seriesWindowFor,
+} from './open';
 import {packIfDone, responsesOf} from './packed';
 import {itemsOfPaper, packItems} from './paper-items';
 
@@ -158,23 +173,59 @@ export async function attemptSettings(
  * `lib/practice`) and never creates an attempt.
  */
 export type StartRequest =
-  | {kind: 'CUSTOM'; chapterCodes: string[]; sections?: SectionCode[]}
+  | {
+      kind: 'CUSTOM';
+      chapterCodes: string[];
+      sections?: SectionCode[];
+      /** Build this one even though a different custom mock is still open. */
+      replaceOpen?: boolean;
+    }
   | {kind: 'FULL_MOCK'}
   /** A faculty-built model, previous-year or test-series paper (v2 §3). */
   | {kind: 'PAPER'; paperId: string};
 
+/** The open paper a custom-mock Start found, for the builder to offer. */
+export interface OpenPaperSummary {
+  attemptId: string;
+  title: string;
+  begun: boolean;
+  /** Seconds left on its clock; null before Start. */
+  secondsLeft: number | null;
+}
+
 export type StartResult =
-  | {ok: true; attemptId: string; paperId: string; kind: PaperKind; questionCount: number}
+  | {
+      ok: true;
+      attemptId: string;
+      paperId: string;
+      kind: PaperKind;
+      questionCount: number;
+      /** An open paper was picked up again rather than a new one drawn. */
+      resumed: boolean;
+    }
   | {ok: false; reason: 'short'; shortCells: ShortCell[]}
   | {ok: false; reason: 'empty'}
-  | {ok: false; reason: 'unavailable'};
+  | {ok: false; reason: 'unavailable'}
+  | {ok: false; reason: 'open'; open: OpenPaperSummary};
 
 /**
- * Builds a paper and the attempt that goes with it.
+ * Builds a paper and the attempt that goes with it — or hands back the one
+ * already open (UI review, 19 Dec 2026).
  *
  * The paper belongs to this student (`forUserId`): a generated mock is one
  * student's draw from the bank and means nothing to anyone else. Faculty-built
  * papers (M9) are the ones with no owner.
+ *
+ * The attempt is made without a deadline. Its clock starts when the student
+ * presses Start on the instructions page (`beginAttempt`), so the minutes
+ * spent reading the rules are not exam minutes and a paper nobody began
+ * never ends itself or counts.
+ *
+ * Start resumes: a full mock already open comes back rather than a second one
+ * being drawn (the first would otherwise auto-submit later with whatever it
+ * held). A custom mock comes back when it was built from the same chapters;
+ * a different one already under way is reported as `open` and the builder
+ * asks; a different one nobody began is simply replaced.
  */
 export async function startAttempt(user: CurrentUser, request: StartRequest): Promise<StartResult> {
   const context = await studentContext(user);
@@ -182,18 +233,55 @@ export async function startAttempt(user: CurrentUser, request: StartRequest): Pr
 
   if (request.kind === 'PAPER') return startFixedPaper(context, request.paperId);
 
+  const kind = request.kind === 'FULL_MOCK' ? PaperKind.FULL_MOCK : PaperKind.CUSTOM;
+  const open = await stillOpen(context.userId, {kinds: [kind]});
+
+  if (request.kind === 'FULL_MOCK' && open[0]) return resumed(open[0]);
+
+  let selection: CustomSelection | null = null;
+  if (request.kind === 'CUSTOM') {
+    selection = {
+      chapterCodes: [...request.chapterCodes].sort(),
+      sections: request.sections ? [...request.sections].sort() : null,
+    };
+    const same = open.find((entry) => entry.custom && sameSelection(entry.custom, selection!));
+    if (same) return resumed(same);
+
+    // Only a paper whose clock is running is worth asking about: one nobody
+    // began holds nothing, and is replaced without a question.
+    const other = open.find((entry) => entry.begun);
+    if (other && !request.replaceOpen) {
+      return {
+        ok: false,
+        reason: 'open',
+        open: {
+          attemptId: other.attemptId,
+          title: other.title,
+          begun: other.begun,
+          secondsLeft: other.secondsLeft,
+        },
+      };
+    }
+    // Replacing one nobody began: it holds nothing, so it goes. One already
+    // under way keeps running and is submitted at its own deadline — the
+    // builder said so before the student chose.
+    for (const entry of open) {
+      if (!entry.begun) await discardUnbegun(context.userId, entry.attemptId);
+    }
+  }
+
   const built = await buildPaper(context, request);
   if (!built.ok) return built;
 
-  const {items, totalMarks, durationMin, title, kind} = built;
+  const {items, totalMarks, durationMin, title} = built;
   if (items.length === 0) return {ok: false, reason: 'empty'};
 
-  const instantFeedback = INSTANT_FEEDBACK_KINDS.includes(kind);
+  const instantFeedback = INSTANT_FEEDBACK_KINDS.includes(built.kind);
 
   const paper = await prisma.paper.create({
     data: {
       title,
-      kind,
+      kind: built.kind,
       streamId: context.streamId,
       durationMin,
       totalMarks,
@@ -201,8 +289,10 @@ export async function startAttempt(user: CurrentUser, request: StartRequest): Pr
       forUserId: context.userId,
       settings: {
         instantFeedback,
-        examScreen: EXAM_SCREEN_KINDS.includes(kind),
+        examScreen: EXAM_SCREEN_KINDS.includes(built.kind),
         allowRetake: true,
+        // What a custom mock was built from, so the same Start resumes it.
+        ...(selection ? {custom: {...selection}} : {}),
       },
       // One student's draw: one JSON value, not ~57 rows (D-117).
       itemList: packItems(items),
@@ -210,28 +300,76 @@ export async function startAttempt(user: CurrentUser, request: StartRequest): Pr
     select: {id: true},
   });
 
-  const deadlineAt = durationMin ? new Date(Date.now() + durationMin * 60_000) : null;
-
   const attempt = await prisma.attempt.create({
     data: {
       userId: context.userId,
       paperId: paper.id,
       shuffleSeed: newShuffleSeed(),
-      deadlineAt,
+      // No deadline yet: Start on the instructions page sets it.
+      deadlineAt: null,
     },
     select: {id: true},
   });
-
-  // The server ends the paper, not the browser (spec §10.2).
-  if (deadlineAt) await scheduleAutoSubmit(attempt.id, context.userId, deadlineAt);
 
   return {
     ok: true,
     attemptId: attempt.id,
     paperId: paper.id,
-    kind,
+    kind: built.kind,
     questionCount: items.length,
+    resumed: false,
   };
+}
+
+function resumed(open: OpenAttempt): StartResult {
+  return {
+    ok: true,
+    attemptId: open.attemptId,
+    paperId: open.paperId,
+    kind: open.kind,
+    // Not drawn again, so not counted again: the exam page has the paper.
+    questionCount: 0,
+    resumed: true,
+  };
+}
+
+/**
+ * The open papers of a kind, after closing any whose clock has run out.
+ *
+ * Closing them here, not leaving them to the sweep, matters for a series
+ * paper: one that ran out but was not yet swept would otherwise not count as
+ * sat, and a second sitting could be opened beside it.
+ */
+async function stillOpen(
+  userId: string,
+  filter: {kinds?: readonly PaperKind[]; paperId?: string},
+): Promise<OpenAttempt[]> {
+  const all = await openAttemptsOf(userId, filter);
+  const live: OpenAttempt[] = [];
+  for (const entry of all) {
+    if (entry.secondsLeft !== null && entry.secondsLeft <= 0) {
+      await finishAttempt({id: userId}, entry.attemptId, SubmitReason.TIMER);
+    } else {
+      live.push(entry);
+    }
+  }
+  return live;
+}
+
+/** Removes a generated paper nobody began: no clock, no answers, no events. */
+async function discardUnbegun(userId: string, attemptId: string): Promise<void> {
+  const attempt = await prisma.attempt.findFirst({
+    where: {id: attemptId, userId, status: AttemptStatus.IN_PROGRESS, deadlineAt: null},
+    select: {id: true, paperId: true, paper: {select: {forUserId: true}}},
+  });
+  if (!attempt || attempt.paper.forUserId !== userId) return;
+
+  await prisma.$transaction([
+    prisma.response.deleteMany({where: {attemptId: attempt.id}}),
+    prisma.integrityEvent.deleteMany({where: {attemptId: attempt.id}}),
+    prisma.attempt.delete({where: {id: attempt.id}}),
+    prisma.paper.deleteMany({where: {id: attempt.paperId, forUserId: userId, attempts: {none: {}}}}),
+  ]);
 }
 
 /**
@@ -268,19 +406,10 @@ async function startFixedPaper(context: StudentContext, paperId: string): Promis
     paper.forUserId === null && (paper.kind === PaperKind.MODEL || paper.kind === PaperKind.PYQ);
   if (!inSeries && !shared) return {ok: false, reason: 'unavailable'};
 
-  const open = await prisma.attempt.findFirst({
-    where: {userId: context.userId, paperId: paper.id, status: AttemptStatus.IN_PROGRESS},
-    select: {id: true},
-  });
-  if (open) {
-    return {
-      ok: true,
-      attemptId: open.id,
-      paperId: paper.id,
-      kind: paper.kind,
-      questionCount: (await itemsOfPaper(paper)).length,
-    };
-  }
+  // An attempt still open on it is resumed; one whose clock ran out is closed
+  // first, so it counts as sat before the series rule below is asked.
+  const [open] = await stillOpen(context.userId, {paperId: paper.id});
+  if (open) return resumed(open);
 
   if (inSeries) {
     const now = new Date();
@@ -292,17 +421,16 @@ async function startFixedPaper(context: StudentContext, paperId: string): Promis
     if (sat > 0) return {ok: false, reason: 'unavailable'};
   }
 
-  const deadlineAt = paper.durationMin ? new Date(Date.now() + paper.durationMin * 60_000) : null;
+  // No deadline yet: Start on the instructions page sets it (`beginAttempt`).
   const attempt = await prisma.attempt.create({
     data: {
       userId: context.userId,
       paperId: paper.id,
       shuffleSeed: newShuffleSeed(),
-      deadlineAt,
+      deadlineAt: null,
     },
     select: {id: true},
   });
-  if (deadlineAt) await scheduleAutoSubmit(attempt.id, context.userId, deadlineAt);
 
   return {
     ok: true,
@@ -310,23 +438,8 @@ async function startFixedPaper(context: StudentContext, paperId: string): Promis
     paperId: paper.id,
     kind: paper.kind,
     questionCount: (await itemsOfPaper(paper)).length,
+    resumed: false,
   };
-}
-
-/** The window of the series item that puts this paper in front of this student. */
-async function seriesWindowFor(context: StudentContext, paperId: string) {
-  const batches = await prisma.batchStudent.findMany({
-    where: {studentId: context.userId},
-    select: {batchId: true},
-  });
-  if (batches.length === 0) return null;
-  return prisma.testSeriesItem.findFirst({
-    where: {
-      paperId,
-      series: {streamId: context.streamId, batchIds: {hasSome: batches.map((row) => row.batchId)}},
-    },
-    select: {opensAt: true, closesAt: true},
-  });
 }
 
 interface BuiltPaper {
@@ -406,6 +519,17 @@ export interface PracticeQuestion extends ViewQuestion {
   result: AnswerResult | null;
   /** What the student put, for a review after the paper closed. */
   given: DisplayAnswer;
+  /**
+   * Q6, pair by pair: the right-column item the student matched, and — once
+   * answers are released — whether it was right. In `pairs` order.
+   */
+  pairsGiven?: {questionId: string; given: string | null; isCorrect: boolean | null}[];
+  /**
+   * Q7/Q8 once a teacher has marked it, when the student may see the marks:
+   * always for a practice paper, and for a live exam when its rules release
+   * Q7/Q8 marks (`releaseQ7Q8`, spec §12.3).
+   */
+  teacherMark: {marksAwarded: number; remark: string | null} | null;
 }
 
 export interface PracticeView {
@@ -445,6 +569,8 @@ export async function practiceView(
   const released =
     attempt.status === AttemptStatus.SUBMITTED &&
     (await attemptSettings(attempt, paper)).showAnswersAfter;
+  const marksShown =
+    attempt.status === AttemptStatus.SUBMITTED && (await manualMarksReleased(attempt));
 
   const responses = await responsesOf(attempt);
 
@@ -461,9 +587,24 @@ export async function practiceView(
         : [question.questionId];
       const done = ids.every((id) => answered.has(id));
 
+      const manual = question.type === 'SHORT' || question.type === 'CODE';
+      const row = answered.get(question.questionId);
+
       return {
         ...question,
         given: givenAnswer(question, ids, answered),
+        pairsGiven: question.pairs?.map((pair) => {
+          const entry = answered.get(pair.questionId);
+          return {
+            questionId: pair.questionId,
+            given: typeof entry?.answer === 'string' ? entry.answer : null,
+            isCorrect: released ? entry?.isCorrect === true : null,
+          };
+        }),
+        teacherMark:
+          manual && marksShown && row?.checkedAt && row.marksAwarded !== null
+            ? {marksAwarded: row.marksAwarded, remark: row.remark ?? null}
+            : null,
         // During practice the answer appears only once the question has been
         // attempted. In a review after the paper closed it appears for every
         // question, answered or not — a student who left Q1.4 blank needs to
@@ -487,6 +628,19 @@ export async function practiceView(
     scoreTotal: attempt.scoreTotal,
     questions: flat,
   };
+}
+
+/**
+ * May the student see what a teacher gave their Q7/Q8? On their own paper,
+ * yes; in a live exam, when the exam's rules release Q7/Q8 marks.
+ */
+async function manualMarksReleased(attempt: {liveExamId: string | null}): Promise<boolean> {
+  if (!attempt.liveExamId) return true;
+  const exam = await prisma.liveExam.findUnique({
+    where: {id: attempt.liveExamId},
+    select: {rules: true},
+  });
+  return liveRules(exam?.rules).releaseQ7Q8;
 }
 
 /**
@@ -594,7 +748,7 @@ export async function finishAttempt(
   const loaded = await loadAttemptFor(user, attemptId);
   if (!loaded) return null;
 
-  const {attempt, paper, questions} = loaded;
+  const {attempt, paper, items, questions} = loaded;
 
   // Submitting twice must not score twice, and the second caller is usually
   // the deadline job arriving a moment after the student pressed Submit.
@@ -620,7 +774,16 @@ export async function finishAttempt(
     if (score.isCorrect) correct += 1;
   }
 
-  const manualPending = questions.some((question) => !isAutoChecked(question.type));
+  // A teacher is owed a mark only for a Q7/Q8 answer that was written and can
+  // count — not for a paper that merely HAS Q7/Q8. A paper with every Q7/Q8
+  // left blank used to wait "awaiting check" for ever, because nothing in it
+  // would ever be marked to release its total (UI review, 19 Dec 2026).
+  const hasManual = items.some(
+    (item) => item.section === 'Q7' || item.section.startsWith('Q8'),
+  );
+  const manualPending =
+    hasManual &&
+    manualPendingAtSubmit(items, responses, await shortAttemptFor(paper.id), rules);
 
   await prisma.$transaction([
     ...scored.map(({questionId, score}) =>
@@ -636,6 +799,8 @@ export async function finishAttempt(
         submittedAt: new Date(),
         submitReason: reason,
         scoreAuto: autoMarks,
+        // Nothing to mark: the manual half is a settled zero, not a pending one.
+        ...(hasManual && !manualPending ? {scoreManual: 0} : {}),
         scoreTotal: manualPending ? null : autoMarks,
         manualPending,
       },
@@ -660,6 +825,37 @@ export async function finishAttempt(
     correct,
     questionCount: questions.length,
   };
+}
+
+/**
+ * Does a just-submitted paper owe a teacher any mark?
+ *
+ * The same rule the checking screens use (`manualTotal`'s `pending`), at the
+ * moment nothing is marked yet: a written Q7 answer that can count, or any
+ * written Q8 option. Blank answers never need a mark, and neither does a Q7
+ * answer beyond the first N under the first-attempted rule.
+ */
+export function manualPendingAtSubmit(
+  items: readonly {section: string; position: number; questionId: string}[],
+  responses: readonly {questionId: string; answer: unknown}[],
+  shortAttempt: number,
+  rules: ScoringRules,
+): boolean {
+  const answers = new Map(responses.map((response) => [response.questionId, response.answer]));
+  const manual: ManualResponse[] = items
+    .filter((item) => item.section === 'Q7' || item.section.startsWith('Q8'))
+    .map((item) => {
+      const answer = answers.get(item.questionId);
+      return {
+        questionId: item.questionId,
+        section: item.section,
+        position: item.position,
+        attempted: typeof answer === 'string' && answer.trim().length > 0,
+        checked: false,
+        marksAwarded: null,
+      };
+    });
+  return manual.length > 0 && manualTotal(manual, shortAttempt, rules).pending;
 }
 
 /**

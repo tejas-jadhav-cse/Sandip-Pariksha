@@ -42,28 +42,40 @@
   min-width: 0;
 }
 
-.logoSlot,
-.photoSlot {
+/* The college's logo from the branding, or its monogram when there is none
+ * (Phase 2 §G1.3) — never an empty "Logo" box. */
+.logo,
+.monogram {
   flex: none;
+  width: var(--size-element-lg);
+  height: var(--size-element-lg);
   border-radius: var(--radius-inner);
-  /* Mixed from the bar's own pair, not fixed greys, so the slots stay
-   * visible whichever way the accent flips (D-120). */
+}
+
+.logo {
+  object-fit: contain;
+  background: var(--color-on-accent);
+}
+
+.monogram {
+  /* Mixed from the bar's own pair, so it stays visible whichever way the
+   * accent flips (D-120). */
   background: color-mix(in srgb, var(--color-on-accent) 14%, var(--color-accent));
-  color: color-mix(in srgb, var(--color-on-accent) 70%, var(--color-accent));
-  font-size: 8px;
+  color: var(--color-on-accent);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.logoSlot {
-  width: 36px;
-  height: var(--size-element-lg);
+.brandText {
+  line-height: 1.25;
+  min-width: 0;
 }
 
-.photoSlot {
-  width: 40px;
-  height: 44px;
+.whoName {
+  font-weight: var(--font-weight-semibold);
 }
 
 .barTitle {
@@ -121,55 +133,21 @@
   color: var(--color-error);
 }
 
-/* --- Warning banner ----------------------------------------------------- */
+/* --- The paper ----------------------------------------------------------
+ * The bars above it (warnings, a paused exam, a word from the teacher) are
+ * Astryx section Banners. Everything the student writes in sits in
+ * .paperArea, which is made inert — and blurred — while they may not write:
+ * out of full screen, or paused by the teacher. */
 
-.warning {
-  min-height: var(--exam-warning-bar);
-  flex: none;
-  background: var(--color-warning-muted);
-  color: var(--color-on-warning-muted);
+.paperArea {
+  flex: 1;
+  min-height: 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-3);
-  padding: var(--spacing-2) var(--spacing-5);
-  font-weight: var(--font-weight-medium);
+  flex-direction: column;
 }
 
-/*
- * A word from the teacher, or a paused exam. The same bar as a warning but
- * in blue: nothing is wrong, and a student in an exam hall should be able to
- * tell the two apart at a glance without reading either.
- */
-.notice {
-  min-height: var(--exam-warning-bar);
-  flex: none;
-  background: var(--color-info-muted);
-  color: var(--color-on-info-muted);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-3);
-  padding: var(--spacing-2) var(--spacing-5);
-  font-weight: var(--font-weight-medium);
-}
-
-.warningButton {
-  flex: none;
-  height: 30px;
-  padding: 0 var(--spacing-3);
-  border: 0;
-  border-radius: var(--radius-inner);
-  background: var(--color-on-warning-muted);
-  color: var(--color-on-accent);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-}
-
-/* The paper is blurred while the student is out of full screen. */
 .blurred {
   filter: blur(7px);
-  pointer-events: none;
 }
 
 /* --- Section tabs ------------------------------------------------------- */
@@ -249,6 +227,17 @@
   gap: var(--spacing-3);
 }
 
+.questionTitle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-3);
+  min-width: 0;
+}
+
+.questionType {
+  color: var(--color-text-secondary);
+}
+
 .questionNumber {
   margin: 0;
   font-size: var(--font-size-xl);
@@ -284,6 +273,12 @@
 }
 
 /* --- Answer controls ---------------------------------------------------- */
+
+.blankField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
 
 .blankInput {
   height: 44px;
@@ -377,6 +372,12 @@
   color: var(--color-text-secondary);
 }
 
+/* "2 of 2 selected — untick one to change": the limit is reached. */
+.hintStrong {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
 .matchGrid {
   display: grid;
   grid-template-columns: 220px 360px;
@@ -432,6 +433,13 @@
   background: var(--color-background-card);
 }
 
+.editorField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  max-width: 900px;
+}
+
 .editor {
   display: flex;
   border: 1px solid var(--color-border-control);
@@ -442,6 +450,10 @@
 }
 
 .lineNumbers {
+  height: var(--exam-editor-height);
+  /* Scrolled with the textarea by the editor, never on its own. */
+  overflow: hidden;
+  flex: none;
   padding: var(--spacing-3) var(--spacing-2);
   background: var(--color-background-body);
   color: var(--color-text-disabled);
@@ -449,7 +461,7 @@
   font-size: 13px;
   line-height: 1.6;
   text-align: right;
-  white-space: pre-line;
+  white-space: pre;
   user-select: none;
 }
 
@@ -699,7 +711,14 @@ ul.rules {
 .action:focus-visible,
 .submit:focus-visible,
 .orOption:focus-visible,
-.warningButton:focus-visible {
+.blankInput:focus-visible,
+.matchSelect:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* The answer box: the textarea itself draws no outline, so its frame does. */
+.editor:focus-within {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }

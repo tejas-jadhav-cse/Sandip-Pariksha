@@ -1,4 +1,6 @@
+import type {Metadata} from 'next';
 import {notFound, redirect} from 'next/navigation';
+import {getTranslations} from 'next-intl/server';
 import {requireUser} from '@/lib/auth/current-user';
 import {examResult} from '@/lib/attempts/exam';
 import {prisma} from '@/lib/prisma';
@@ -13,6 +15,11 @@ import {ResultScreen} from '@/components/exam/ResultScreen';
  */
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('exam');
+  return {title: t('resultTitle')};
+}
 
 export default async function ResultPage({params}: {params: Promise<{attemptId: string}>}) {
   const {attemptId} = await params;

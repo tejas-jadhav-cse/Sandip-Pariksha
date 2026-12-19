@@ -206,9 +206,9 @@ test.describe('the custom mock builder', () => {
     });
 
     expect(attempt?.status).toBe('IN_PROGRESS');
-    // A timed paper gets its deadline from the server, not from the browser
-    // (spec §10.2); the exam screen only ever reads it.
-    expect(attempt?.deadlineAt).not.toBeNull();
+    // The clock starts at Start, not when the paper was built (UI review,
+    // 19 Dec 2026): on the instructions page there is no deadline yet.
+    expect(attempt?.deadlineAt).toBeNull();
     expect(attempt?.paper.kind).toBe('CUSTOM');
     expect(attempt?.paper.totalMarks).toBe(35);
     expect(attempt?.paper.durationMin).toBe(70);
@@ -218,6 +218,31 @@ test.describe('the custom mock builder', () => {
     // No question twice in one paper (spec §8.1).
     const ids = items.map((item) => item.questionId);
     expect(new Set(ids).size).toBe(ids.length);
+
+    // Start gets its deadline from the server, not from the browser (spec
+    // §10.2); the exam screen only ever reads it.
+    await page.getByRole('checkbox', {name: 'I have read the instructions'}).click();
+    await page.getByRole('button', {name: 'Start the paper'}).click();
+    await expect(page.getByRole('heading', {name: /^Question /})).toBeVisible();
+    await expect
+      .poll(async () => {
+        const row = await db().attempt.findUnique({
+          where: {id: attemptId},
+          select: {deadlineAt: true},
+        });
+        return row?.deadlineAt ?? null;
+      })
+      .not.toBeNull();
+
+    // Handed in, so the next run's Start draws a paper rather than resuming
+    // this one with its clock running.
+    await page.evaluate(async (id) => {
+      await fetch(`/api/attempts/${id}/submit`, {
+        method: 'POST',
+        headers: {'content-type': 'application/json'},
+        body: '{}',
+      });
+    }, attemptId);
   });
 });
 
@@ -247,8 +272,11 @@ test.describe('a bank with a hole in it', () => {
 
       // Not a smaller paper, and not a bare "something went wrong": the cell
       // a teacher has to fill (spec §8.1).
+      // Named by chapter and section, not by code (UI review, 19 Dec 2026).
       await expect(
-        page.getByText(`This paper cannot be built yet: ${BREAKABLE.code} Q1 still need more`),
+        page.getByText(
+          `the question bank is short for 4 ${BREAKABLE.name} (Q1 Fill in the blanks)`,
+        ),
       ).toBeVisible();
       await expect(page).toHaveURL(/\/s\/tests\/build/);
     } finally {

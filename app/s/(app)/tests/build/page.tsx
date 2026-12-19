@@ -1,3 +1,4 @@
+import type {Metadata} from 'next';
 import {getTranslations} from 'next-intl/server';
 import {BackLink} from '@/components/layout/BackLink';
 import {requireUser} from '@/lib/auth/current-user';
@@ -12,6 +13,11 @@ import {PageFrame} from '@/components/layout/PageFrame';
  */
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('tests');
+  return {title: t('buildTitle')};
+}
 
 export default async function BuildMockPage() {
   const user = await requireUser('/s/tests/build');

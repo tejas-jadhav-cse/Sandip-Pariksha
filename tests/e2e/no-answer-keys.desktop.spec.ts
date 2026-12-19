@@ -32,6 +32,14 @@ test('a full mock in progress sends no answers to the browser', async ({page}) =
     },
   });
 
+  // The questions reach the page only once the clock has started, so start it
+  // — the page under test is the paper itself, not its instructions.
+  const origin = new URL(page.url()).origin;
+  const begun = await page.request.post(`/api/attempts/${attemptId}/begin`, {
+    headers: {origin},
+  });
+  expect(begun.ok()).toBe(true);
+
   const html = await (await page.request.get(`/s/exam/${attemptId}`)).text();
   expect(html).not.toMatch(/answerKey|acceptedAnswers|modelAnswer|markingPoints/);
 
@@ -44,4 +52,10 @@ test('a full mock in progress sends no answers to the browser', async ({page}) =
   for (const secret of secrets.filter((text) => text.length >= 12)) {
     expect(html, secret).not.toContain(secret);
   }
+
+  // Handed in, so no other spec's Start resumes a paper with its clock running.
+  await page.request.post(`/api/attempts/${attemptId}/submit`, {
+    headers: {origin, 'content-type': 'application/json'},
+    data: {},
+  });
 });

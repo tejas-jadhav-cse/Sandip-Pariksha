@@ -10,34 +10,56 @@ import {Card} from '@astryxdesign/core/Card';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Grid} from '@astryxdesign/core/Grid';
 import {Heading} from '@astryxdesign/core/Heading';
+import {List, ListItem} from '@astryxdesign/core/List';
 import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Tab, TabList} from '@astryxdesign/core/TabList';
 import {Text} from '@astryxdesign/core/Text';
-import {CalendarRange, FileText} from 'lucide-react';
-import {startPracticeAction} from '@/app/s/(app)/practice/actions';
+import {CalendarRange, FileText, Monitor} from 'lucide-react';
+import {startTimedPaperAction} from '@/app/s/(app)/tests/actions';
 import {PageFrame, PageSection} from '@/components/layout/PageFrame';
+import {useIsPhone} from '@/components/useIsPhone';
 import {TESTS_TABS, type TestsTab} from './tabs';
 
 /**
  * The Tests area (v2 §3): three tabs, the tab in `?tab=`.
  *
  * - Mock test: the full board-pattern mock drawn from the blueprint, with
- *   "Build your own" for the custom-mock builder.
+ *   "Build your own" for the custom-mock builder, and the student's record —
+ *   how many they have sat, the best and latest score, and the past papers.
  * - Papers: model papers and previous-year papers in ONE list, newest first,
  *   told apart by a badge.
  * - Test series: the series the student's batches are in.
  *
- * Every paper here opens in the board-style exam screen.
+ * Above the tabs, any timed paper still open: Start on Tests resumes it rather
+ * than drawing another (UI review, 19 Dec 2026), and this is where the
+ * student sees that before pressing anything.
  *
- * On the Astryx library template (D-137): the shared page frame with the tabs
- * in its header, and the papers as a card grid. Each card's actions sit at
- * its foot, level across a row of cards however long the titles run.
+ * Every paper here opens in the board-style exam screen, which a phone cannot
+ * show — so on a phone the Start buttons say "Opens on a desktop" instead.
  */
 
 export interface MockCardView {
   title: string;
   meta: string;
-  best: string;
+  /** "Sat 48 times · best 52 / 80 · latest 47 / 80 so far (Q7/Q8 pending)". */
+  record: string | null;
+  /** An open full mock whose clock is running: the button resumes it. */
+  resume: boolean;
+}
+
+export interface MockHistoryView {
+  attemptId: string;
+  title: string;
+  date: string;
+  score: string;
+  pending: boolean;
+}
+
+export interface OpenPaperView {
+  attemptId: string;
+  title: string;
+  /** "1 h 12 min left" or "Not started yet". */
+  status: string;
 }
 
 export interface PaperCardView {
@@ -58,6 +80,8 @@ export interface SeriesItemView {
   meta: string;
   window: string;
   state: 'upcoming' | 'open' | 'closed' | 'done';
+  /** Why it cannot be started: "Missed — closed on 12 Dec", "Opens in 2 days". */
+  reason: string | null;
   last: string | null;
   resume: boolean;
 }
@@ -73,12 +97,16 @@ const CARD_COLUMNS = {minWidth: 300, max: 3} as const;
 
 export function TestsScreen({
   initialTab,
+  open,
   mock,
+  history,
   papers,
   series,
 }: {
   initialTab: TestsTab;
+  open: OpenPaperView[];
   mock: MockCardView;
+  history: MockHistoryView[];
   papers: PaperCardView[];
   series: SeriesView[];
 }) {
@@ -106,7 +134,8 @@ export function TestsScreen({
         </TabList>
       }
     >
-      {tab === 'mock' ? <MockTab mock={mock} /> : null}
+      {open.length > 0 ? <OpenPapers open={open} /> : null}
+      {tab === 'mock' ? <MockTab mock={mock} history={history} /> : null}
       {tab === 'papers' ? <PapersTab papers={papers} /> : null}
       {tab === 'series' ? <SeriesTab series={series} /> : null}
     </PageFrame>
@@ -122,7 +151,7 @@ function useStart() {
   const start = (request: {kind: 'FULL_MOCK'} | {kind: 'PAPER'; paperId: string}) => {
     setProblem(null);
     startTransition(async () => {
-      const started = await startPracticeAction(request);
+      const started = await startTimedPaperAction(request);
       if (!started.ok) {
         setProblem(started.reason === 'short' ? t('shortBank') : t('cannotStart'));
         return;
@@ -140,41 +169,125 @@ function Problem({text}: {text: string | null}) {
 }
 
 /**
- * The full mock: one paper, so one feature card across the column rather
- * than a lone card in a grid.
+ * In place of Start on a phone: the exam screen is desktop-only (spec §1), and
+ * a student should know that before tapping, not after.
  */
-function MockTab({mock}: {mock: MockCardView}) {
+function OnDesktopOnly() {
   const t = useTranslations('tests');
+  return (
+    <HStack gap={1} vAlign="center">
+      <Monitor size={16} aria-hidden="true" />
+      <Text type="supporting" color="secondary">
+        {t('opensOnDesktop')}
+      </Text>
+    </HStack>
+  );
+}
+
+/** Timed papers already open: Start resumes them, so they are listed first. */
+function OpenPapers({open}: {open: OpenPaperView[]}) {
+  const t = useTranslations('tests');
+  const isPhone = useIsPhone();
+  return (
+    <PageSection title={t('continueTitle')} description={t('continueBody')}>
+      <Card padding={2}>
+        <List hasDividers>
+          {open.map((paper) => (
+            <ListItem
+              key={paper.attemptId}
+              label={paper.title}
+              description={paper.status}
+              endContent={
+                isPhone ? (
+                  <OnDesktopOnly />
+                ) : (
+                  <Button
+                    href={`/s/exam/${paper.attemptId}`}
+                    variant="primary"
+                    size="sm"
+                    label={t('continue')}
+                  />
+                )
+              }
+            />
+          ))}
+        </List>
+      </Card>
+    </PageSection>
+  );
+}
+
+/**
+ * The full mock: one paper, so one feature card across the column rather
+ * than a lone card in a grid — then the student's own record of it.
+ */
+function MockTab({mock, history}: {mock: MockCardView; history: MockHistoryView[]}) {
+  const t = useTranslations('tests');
+  const isPhone = useIsPhone();
   const {start, pending, problem} = useStart();
 
   return (
-    <Card padding={5}>
-      <VStack gap={4}>
-        <VStack gap={2}>
-          <HStack gap={2} vAlign="center" wrap="wrap">
-            <Badge variant="neutral" label={t('boardPattern')} />
-            <Text type="supporting" color="secondary">
-              {mock.meta}
-            </Text>
+    <>
+      <Card padding={5}>
+        <VStack gap={4}>
+          <VStack gap={2}>
+            <HStack gap={2} vAlign="center" wrap="wrap">
+              <Badge variant="neutral" label={t('boardPattern')} />
+              <Text type="supporting" color="secondary">
+                {mock.meta}
+              </Text>
+            </HStack>
+            <Heading level={2}>{mock.title}</Heading>
+            <Text color="secondary">{t('mockDescription')}</Text>
+          </VStack>
+          <Problem text={problem} />
+          <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
+            <Text type="label">{mock.record ?? t('notAttempted')}</Text>
+            <HStack gap={2} wrap="wrap" vAlign="center">
+              <Button href="/s/tests/build" variant="secondary" label={t('buildYourOwn')} />
+              {isPhone ? (
+                <OnDesktopOnly />
+              ) : (
+                <Button
+                  variant="primary"
+                  label={mock.resume ? t('resume') : t('start')}
+                  onClick={() => start({kind: 'FULL_MOCK'})}
+                  isLoading={pending}
+                />
+              )}
+            </HStack>
           </HStack>
-          <Heading level={2}>{mock.title}</Heading>
-          <Text color="secondary">{t('mockDescription')}</Text>
         </VStack>
-        <Problem text={problem} />
-        <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
-          <Text type="label">{mock.best}</Text>
-          <HStack gap={2} wrap="wrap">
-            <Button href="/s/tests/build" variant="secondary" label={t('buildYourOwn')} />
-            <Button
-              variant="primary"
-              label={t('start')}
-              onClick={() => start({kind: 'FULL_MOCK'})}
-              isDisabled={pending}
-            />
-          </HStack>
-        </HStack>
-      </VStack>
-    </Card>
+      </Card>
+
+      {history.length > 0 ? (
+        <PageSection title={t('historyTitle')}>
+          <Card padding={2}>
+            <List hasDividers>
+              {history.map((row) => (
+                <ListItem
+                  key={row.attemptId}
+                  href={`/s/result/${row.attemptId}`}
+                  label={row.title}
+                  description={row.date}
+                  endContent={
+                    <HStack gap={2} vAlign="center">
+                      <Text weight="semibold" hasTabularNumbers>
+                        {row.score}
+                      </Text>
+                      <Badge
+                        variant={row.pending ? 'warning' : 'success'}
+                        label={row.pending ? t('historyPending') : t('historyChecked')}
+                      />
+                    </HStack>
+                  }
+                />
+              ))}
+            </List>
+          </Card>
+        </PageSection>
+      ) : null}
+    </>
   );
 }
 
@@ -249,7 +362,7 @@ function PaperCard({
               {footer ?? ''}
             </Text>
             {actions ? (
-              <HStack gap={2} wrap="wrap">
+              <HStack gap={2} wrap="wrap" vAlign="center">
                 {actions}
               </HStack>
             ) : null}
@@ -262,6 +375,7 @@ function PaperCard({
 
 function FixedPaperCard({paper}: {paper: PaperCardView}) {
   const t = useTranslations('tests');
+  const isPhone = useIsPhone();
   const {start, pending, problem} = useStart();
 
   return (
@@ -290,12 +404,16 @@ function FixedPaperCard({paper}: {paper: PaperCardView}) {
               label={t('downloadPdf')}
             />
           ) : null}
-          <Button
-            variant="primary"
-            label={paper.resume ? t('resume') : t('start')}
-            onClick={() => start({kind: 'PAPER', paperId: paper.id})}
-            isDisabled={pending}
-          />
+          {isPhone ? (
+            <OnDesktopOnly />
+          ) : (
+            <Button
+              variant="primary"
+              label={paper.resume ? t('resume') : t('start')}
+              onClick={() => start({kind: 'PAPER', paperId: paper.id})}
+              isLoading={pending}
+            />
+          )}
         </>
       }
     />
@@ -339,6 +457,7 @@ function SeriesTab({series}: {series: SeriesView[]}) {
 
 function SeriesItemCard({item}: {item: SeriesItemView}) {
   const t = useTranslations('tests');
+  const isPhone = useIsPhone();
   const {start, pending, problem} = useStart();
 
   return (
@@ -348,16 +467,18 @@ function SeriesItemCard({item}: {item: SeriesItemView}) {
       title={item.title}
       detail={item.window}
       problem={problem}
-      footer={item.last}
+      footer={item.last ?? item.reason}
       actions={
-        item.state === 'open' ? (
+        item.state !== 'open' ? null : isPhone ? (
+          <OnDesktopOnly />
+        ) : (
           <Button
             variant="primary"
             label={item.resume ? t('resume') : t('start')}
             onClick={() => start({kind: 'PAPER', paperId: item.paperId})}
-            isDisabled={pending}
+            isLoading={pending}
           />
-        ) : null
+        )
       }
     />
   );
