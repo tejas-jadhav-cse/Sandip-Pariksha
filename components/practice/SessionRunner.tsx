@@ -330,7 +330,10 @@ function Session(props: SessionRunnerProps & {start: SavedSession}) {
                       </Text>
                       {entry.result?.explanation ? (
                         <Text type="supporting" color="secondary">
-                          {entry.result.explanation}
+                          <QuestionText
+                            questionId={entry.questionId}
+                            text={entry.result.explanation}
+                          />
                         </Text>
                       ) : null}
                     </VStack>

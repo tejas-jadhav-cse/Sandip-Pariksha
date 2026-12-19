@@ -685,7 +685,7 @@
     "empty": {
       "practice": {
         "title": "Nothing to practise yet",
-        "body": "Chapter tests appear as soon as your teacher approves questions for a chapter."
+        "body": "Practice appears here as soon as your teacher approves questions for a chapter."
       }
     },
     "shortBank": "This paper cannot be built yet: {cells} still need more questions.",
