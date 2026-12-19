@@ -14,8 +14,15 @@
  * 767px: the same breakpoint as useIsPhone and the AppShell, which shows its
  * sidebar from 768px — so a 768px window never has both. */
 @media (max-width: 767px) {
+  /* The column grows with the page instead of being held at 100%: with a
+   * fixed height the padding sat at the window's bottom edge, behind the
+   * tab bar, and the last card (Recent results) scrolled under the bar. Now
+   * the space comes after the content: the bar's 72px, a gap, and the
+   * phone's home-indicator inset. */
   .withTabs {
     box-sizing: border-box;
-    padding-bottom: 72px;
+    height: auto;
+    min-height: 100%;
+    padding-bottom: calc(72px + var(--spacing-6) + env(safe-area-inset-bottom, 0px));
   }
 }

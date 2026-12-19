@@ -122,7 +122,9 @@
       "progress": "माझी प्रगती",
       "learn": "शिका",
       "progressTab": "प्रगती",
-      "tests": "परीक्षा"
+      "tests": "परीक्षा",
+      "roadmapTab": "रोडमॅप",
+      "profileTab": "प्रोफाइल"
     },
     "faculty": {
       "dashboard": "डॅशबोर्ड",
@@ -1938,7 +1940,8 @@
     "readinessUp": "या आठवड्यात +{delta}",
     "readinessDown": "या आठवड्यात −{delta}",
     "readinessSame": "या आठवड्यात बदल नाही",
-    "openSeries": "टेस्ट सिरीज उघडा"
+    "openSeries": "टेस्ट सिरीज उघडा",
+    "countdownShort": "{days, plural, one {बोर्ड परीक्षेला # दिवस} other {बोर्ड परीक्षेला # दिवस}}"
   },
   "search": {
     "filterLabel": "निकाल फिल्टर करा",
@@ -3349,5 +3352,19 @@
     "paperPreview": "पेपर पूर्वावलोकन",
     "analytics": "बॅच विश्लेषण",
     "flags": "सचोटी नोंदी"
+  },
+  "profilePage": {
+    "title": "प्रोफाइल",
+    "subtitle": "तुमचे खाते, तुमची प्रगती आणि बाकी सर्व एकाच ठिकाणी.",
+    "learning": "तुमचा अभ्यास",
+    "progressHint": "हालचाल, गुण, निकाल आणि पुढे काय सराव करायचा",
+    "liveHint": "कोड वापरून थेट परीक्षेत सामील व्हा (लॅब डेस्कटॉपवर)",
+    "account": "खाते",
+    "passwordHint": "तुमचा स्वतःचा पासवर्ड निवडा",
+    "language": "भाषा",
+    "help": "मदत आणि मार्गदर्शक",
+    "helpHint": "ॲप कसे चालते, तुमच्या भाषेत",
+    "aboutHint": "आवृत्ती आणि कोणी बनवले",
+    "prn": "PRN"
   }
 }

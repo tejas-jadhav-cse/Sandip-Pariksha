@@ -19,7 +19,7 @@ import type {NavRole} from './nav-items';
  * live in the chrome-free `(exam)` group, so there is no sign-out to press
  * during a timed paper (tests/e2e/sign-out.desktop.spec.ts checks that).
  */
-export function SignOutButton({role}: {role: NavRole}) {
+export function SignOutButton({role, isWide = false}: {role: NavRole; isWide?: boolean}) {
   const t = useTranslations('common');
   const [isOpen, setIsOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -28,7 +28,8 @@ export function SignOutButton({role}: {role: NavRole}) {
     <>
       <Button
         variant="destructive"
-        size="sm"
+        size={isWide ? 'lg' : 'sm'}
+        width={isWide ? '100%' : undefined}
         icon={<LogOut size={16} />}
         label={t('signOut')}
         onClick={() => setIsOpen(true)}

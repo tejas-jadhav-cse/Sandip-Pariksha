@@ -122,7 +122,9 @@
       "progress": "My progress",
       "learn": "Learn",
       "progressTab": "Progress",
-      "tests": "Tests"
+      "tests": "Tests",
+      "roadmapTab": "Roadmaps",
+      "profileTab": "Profile"
     },
     "faculty": {
       "dashboard": "Dashboard",
@@ -1938,7 +1940,8 @@
     "readinessUp": "+{delta} this week",
     "readinessDown": "−{delta} this week",
     "readinessSame": "No change this week",
-    "openSeries": "Open test series"
+    "openSeries": "Open test series",
+    "countdownShort": "{days, plural, one {# day to the board exam} other {# days to the board exam}}"
   },
   "search": {
     "filterLabel": "Filter results",
@@ -3349,5 +3352,19 @@
     "paperPreview": "Paper preview",
     "analytics": "Batch analytics",
     "flags": "Integrity flags"
+  },
+  "profilePage": {
+    "title": "Profile",
+    "subtitle": "Your account, your progress and everything else in one place.",
+    "learning": "Your learning",
+    "progressHint": "Activity, scores, results and what to practise next",
+    "liveHint": "Join a live exam with a code (on a lab desktop)",
+    "account": "Account",
+    "passwordHint": "Choose your own password",
+    "language": "Language",
+    "help": "Help and guides",
+    "helpHint": "How the app works, in your language",
+    "aboutHint": "Version and who made it",
+    "prn": "PRN"
   }
 }
