@@ -137,7 +137,7 @@ test('publish shows a paper to students with its badge; unpublish hides it', asy
       .getByRole('button', {name: `More actions for ${title}`})
       .click();
     await page.getByRole('menuitem', {name: 'Publish'}).click();
-    await expect(page.getByText(`${title} is published`)).toBeVisible();
+    await expect(page.getByText(`${title} is published`).first()).toBeVisible();
   }
   await signOut(page);
 
@@ -162,7 +162,7 @@ test('publish shows a paper to students with its badge; unpublish hides it', asy
   await page.getByRole('menuitem', {name: 'Unpublish'}).click();
   // It takes the paper away from students, so it asks first.
   await page.getByRole('alertdialog').getByRole('button', {name: 'Unpublish'}).click();
-  await expect(page.getByText(`${MODEL} is hidden from students again`)).toBeVisible();
+  await expect(page.getByText(`${MODEL} is hidden from students again`).first()).toBeVisible();
   await signOut(page);
 
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
@@ -182,8 +182,13 @@ test('a paper a student has sat cannot be deleted; one nobody sat can', async ({
   await page.goto('/f/papers?course=SCI');
   const pyqRow = page.getByRole('row').filter({hasText: PYQ});
   await expect(pyqRow.getByRole('cell').nth(5)).toHaveText('1');
-  await pyqRow.getByRole('button', {name: `More actions for ${PYQ}`}).click();
-  await expect(page.getByRole('menuitem', {name: /^Delete/})).toBeDisabled();
+  // A click before hydration opens nothing; open until the item shows.
+  const remove = page.getByRole('menuitem', {name: /^Delete/}).filter({visible: true});
+  await expect(async () => {
+    await pyqRow.getByRole('button', {name: `More actions for ${PYQ}`}).click();
+    await expect(remove).toBeVisible({timeout: 2_000});
+  }).toPass({timeout: 30_000});
+  await expect(remove).toBeDisabled();
   await page.keyboard.press('Escape');
 
   // The server refuses too, whatever a page sends.
@@ -196,7 +201,7 @@ test('a paper a student has sat cannot be deleted; one nobody sat can', async ({
   await modelRow.getByRole('button', {name: `More actions for ${MODEL}`}).click();
   await page.getByRole('menuitem', {name: /^Delete/}).click();
   await page.getByRole('alertdialog').getByRole('button', {name: 'Delete'}).click();
-  await expect(page.getByText(`${MODEL} was deleted.`)).toBeVisible();
+  await expect(page.getByText(`${MODEL} was deleted.`).first()).toBeVisible();
   expect(await db().paper.count({where: {title: MODEL}})).toBe(0);
   expect(await db().question.count({where: {body: {startsWith: `${PREFIX} model Q1.1 `}}})).toBe(1);
 });

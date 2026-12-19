@@ -196,7 +196,7 @@ test('a student’s earlier work survived the move to subjects', async ({page}) 
     // Progress still counts it: it is the newest point on the score trend.
     await page.goto('/s/progress');
     await expect(page.getByRole('heading', {name: 'My progress'})).toBeVisible();
-    await expect(page.getByRole('button', {name: /^Probe history paper, /})).toBeVisible();
+    await expect(page.getByRole('link', {name: /^Probe history paper, /})).toBeVisible() // trend points link to their result (D-145);
 
     // The review still marks which of its answers were wrong.
     await page.goto(`/s/review/${attempt.id}`);
