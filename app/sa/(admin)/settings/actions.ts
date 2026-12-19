@@ -5,7 +5,6 @@ import {audit} from '@/lib/audit';
 import {requireAction} from '@/lib/auth/current-user';
 import {prisma} from '@/lib/prisma';
 import {invalidateSettings} from '@/lib/settings';
-import {safeLogoPath} from '@/lib/branding';
 import type {SettingsView} from '@/components/admin/SettingsScreen';
 
 /**
@@ -21,7 +20,6 @@ const KEYS = {
   appName: 'branding.appName',
   shortName: 'branding.shortName',
   tagline: 'branding.tagline',
-  logoPath: 'branding.logoPath',
   examDate: 'board.examDate',
   defaultLanguage: 'i18n.defaultLanguage',
   showRank: 'analytics.showRank',
@@ -35,7 +33,7 @@ const KEYS = {
 } as const;
 
 /** A key under `adminSettings.error` in the message catalogues. */
-type SettingsErrorKey = 'collegeNameEmpty' | 'logoPath' | 'examDate' | 'weightsZero';
+type SettingsErrorKey = 'collegeNameEmpty' | 'examDate' | 'weightsZero';
 
 export async function saveSettingsAction(
   values: SettingsView,
@@ -50,10 +48,8 @@ export async function saveSettingsAction(
   const appName = values.appName.trim().slice(0, 60);
   const shortName = values.shortName.trim().slice(0, 24);
   const tagline = values.tagline.trim().slice(0, 140);
-  const logoPath = values.logoPath.trim();
-  if (logoPath && !safeLogoPath(logoPath)) {
-    return {ok: false, messageKey: 'logoPath'};
-  }
+  // The logo is not saved here: it is uploaded and removed through
+  // /api/branding/logo, so a stale form cannot put an old path back.
 
   const examDate = values.examDate.trim();
   if (examDate && Number.isNaN(new Date(examDate).getTime())) {
@@ -82,7 +78,6 @@ export async function saveSettingsAction(
     [KEYS.appName]: appName,
     [KEYS.shortName]: shortName,
     [KEYS.tagline]: tagline,
-    [KEYS.logoPath]: logoPath,
     [KEYS.examDate]: examDate,
     [KEYS.defaultLanguage]: language,
     [KEYS.showRank]: values.showRank,

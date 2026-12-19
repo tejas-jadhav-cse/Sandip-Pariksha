@@ -41,6 +41,8 @@ export const SETTING_DEFAULTS = {
   'branding.shortName': '',
   'branding.tagline': '',
   'branding.logoPath': '',
+  /** Object-storage key of the uploaded logo (lib/branding-logo.ts); '' = none. */
+  'branding.logoKey': '',
   'security.forcePasswordChangeOnFirstLogin': false,
   'i18n.defaultLanguage': 'en',
 

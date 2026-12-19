@@ -1691,16 +1691,28 @@
     "shortName": "Short name",
     "shortNameHint": "Under the icon on a phone's home screen. Empty uses the application name.",
     "tagline": "Tagline",
-    "logoPath": "Logo",
-    "logoPathHint": "A path such as /branding/logo.png, or an https:// address. Empty shows the app's initials.",
     "error": {
       "collegeNameEmpty": "The college name cannot be empty.",
-      "logoPath": "The logo must be a path like /branding/logo.png or an https:// address.",
       "examDate": "That exam date could not be read.",
       "weightsZero": "At least one readiness weight must be above zero."
     },
     "unsaved": "Unsaved changes",
-    "savedToast": "Settings saved"
+    "savedToast": "Settings saved",
+    "logo": "College logo",
+    "logoHint": "PNG, JPEG or WebP, up to 1 MB. Square works best. Shown on sign-in, slips' screens and the exam bar; without one, the app's initials are shown.",
+    "logoChoose": "Choose a logo file",
+    "logoUpload": "Upload logo",
+    "logoRemove": "Remove logo",
+    "logoUploaded": "Logo updated",
+    "logoRemoved": "Logo removed",
+    "logoCurrent": "Current logo",
+    "logoError": {
+      "empty": "Choose an image file first.",
+      "tooBig": "That file is larger than 1 MB.",
+      "type": "Use a PNG, JPEG or WebP image (SVG is not accepted).",
+      "storage": "File storage is not answering. Try again in a minute.",
+      "failed": "The logo could not be saved. Try again."
+    }
   },
   "roadmap": {
     "sectionComplete": "Complete syllabus",

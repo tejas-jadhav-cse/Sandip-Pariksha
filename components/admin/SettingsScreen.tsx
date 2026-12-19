@@ -7,16 +7,18 @@ import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {DateInput} from '@astryxdesign/core/DateInput';
+import {FileInput} from '@astryxdesign/core/FileInput';
 import {Divider} from '@astryxdesign/core/Divider';
 import {NumberInput} from '@astryxdesign/core/NumberInput';
 import {Selector} from '@astryxdesign/core/Selector';
-import {HStack} from '@astryxdesign/core/Stack';
+import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Switch} from '@astryxdesign/core/Switch';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useToast} from '@astryxdesign/core/Toast';
 import {FormSection} from '@/components/layout/FormSection';
 import {PageFrame} from '@/components/layout/PageFrame';
+import {BrandMark} from '@/components/BrandMark';
 
 /**
  * Settings and branding (spec §12.4 `/sa/settings`).
@@ -71,6 +73,39 @@ export function SettingsScreen({
   const [pending, startTransition] = useTransition();
   const showToast = useToast();
   const isDirty = JSON.stringify(values) !== JSON.stringify(view);
+
+  // The logo is uploaded on its own, not with Save: it is a file, stored
+  // and audited by /api/branding/logo.
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const [logoPending, startLogo] = useTransition();
+  const sendLogo = (method: 'POST' | 'DELETE') =>
+    startLogo(async () => {
+      setLogoError(null);
+      let body: FormData | undefined;
+      if (method === 'POST') {
+        if (!logoFile) {
+          setLogoError(t('logoError.empty'));
+          return;
+        }
+        body = new FormData();
+        body.append('logo', logoFile);
+      }
+      try {
+        const response = await fetch('/api/branding/logo', {method, body});
+        const result = (await response.json()) as {ok: boolean; reason?: string; logoPath?: string};
+        if (!result.ok) {
+          const key = `logoError.${result.reason ?? 'failed'}`;
+          setLogoError(t.has(key) ? t(key) : t('logoError.failed'));
+          return;
+        }
+        setLogoFile(null);
+        showToast({body: method === 'POST' ? t('logoUploaded') : t('logoRemoved')});
+        router.refresh();
+      } catch {
+        setLogoError(t('logoError.failed'));
+      }
+    });
 
   // Closing the tab or reloading with unsaved edits asks first.
   useEffect(() => {
@@ -148,13 +183,43 @@ export function SettingsScreen({
           onChange={(value: string) => set('tagline', value)}
           width="100%"
         />
-        <TextInput
-          label={t('logoPath')}
-          value={values.logoPath}
-          onChange={(value: string) => set('logoPath', value)}
-          description={t('logoPathHint')}
-          width="100%"
-        />
+        <VStack gap={3}>
+          <BrandMark
+            title={values.appName || t('appName')}
+            subtitle={view.logoPath ? t('logoCurrent') : values.collegeName}
+            logoPath={view.logoPath || null}
+          />
+          <FileInput
+            label={t('logo')}
+            description={t('logoHint')}
+            placeholder={t('logoChoose')}
+            accept="image/png,image/jpeg,image/webp"
+            maxSize={1024 * 1024}
+            value={logoFile}
+            onChange={(files) => {
+              setLogoFile(Array.isArray(files) ? (files[0] ?? null) : files);
+              setLogoError(null);
+            }}
+            status={logoError ? {type: 'error', message: logoError} : undefined}
+          />
+          <HStack gap={2} wrap="wrap">
+            <Button
+              variant="secondary"
+              label={t('logoUpload')}
+              isLoading={logoPending}
+              isDisabled={!logoFile}
+              onClick={() => sendLogo('POST')}
+            />
+            {view.logoPath ? (
+              <Button
+                variant="ghost"
+                label={t('logoRemove')}
+                isDisabled={logoPending}
+                onClick={() => sendLogo('DELETE')}
+              />
+            ) : null}
+          </HStack>
+        </VStack>
         <DateInput
           label={t('examDate')}
           description={t('examDateHint')}
