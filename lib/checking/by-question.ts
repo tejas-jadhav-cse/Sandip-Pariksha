@@ -1,18 +1,21 @@
 import {AttemptStatus, type PaperKind, Prisma} from '@prisma/client';
 import {fromPacked, readPacked} from '../attempts/packed';
-import {itemsOfPaper, itemsOfPapers, paperHasQuestion} from '../attempts/paper-items';
+import {itemsOfPaper, paperHasQuestion} from '../attempts/paper-items';
 import type {CurrentUser} from '../auth/current-user';
 import type {SectionCode} from '../engine/blueprint';
-import {type ManualResponse, manualTotal} from '../engine/score';
 import {prisma} from '../prisma';
-import {scoringRules} from '../scoring';
-import {type LockHolder, heldLocks, takeLock} from './locks';
+import type {LockHolder} from './locks';
 import {
-  DEFAULT_SHORT_ATTEMPT,
-  type AnswerToCheck,
-  type CheckingQuestion,
-  keywordHints,
-} from './service';
+  type QuestionFilters,
+  answerKey,
+  loadManualAnswers,
+  needsMarkFor,
+  tallyByQuestion,
+} from './pending';
+import {pickAnswer} from './pick';
+import {type AnswerToCheck, type CheckingQuestion, keywordHints} from './service';
+
+export type {QuestionFilters} from './pending';
 
 /**
  * Checking one BANK question across every paper it appears in (D-61).
@@ -31,14 +34,6 @@ import {
  * Same locks, same `needsMark` rules, same keyboard flow as by-paper. Only
  * the grouping differs.
  */
-
-export interface QuestionFilters {
-  streamId?: string;
-  batchId?: string;
-  kind?: PaperKind;
-  /** Papers submitted on or after this day. */
-  since?: Date;
-}
 
 export interface QuestionQueueRow {
   questionId: string;
@@ -62,105 +57,21 @@ export interface FilterOptions {
 }
 
 /**
- * The bank questions with answers waiting, newest paper first.
+ * The bank questions with answers waiting, most waiting first.
  *
- * One query for the candidate responses and then the per-attempt
- * `needsMark` rules on top: "pending" has to mean an answer somebody must
- * read, not merely one without a mark (D-58).
+ * "Pending" means an answer somebody must read, not merely one without a
+ * mark (D-58), and it is counted from the same rows and the same rule as the
+ * by-paper queue, the dashboard and the sidebar badge (lib/checking/pending.ts).
  */
 export async function questionQueue(filters: QuestionFilters = {}): Promise<QuestionQueueRow[]> {
-  const responses = await prisma.response.findMany({
-    where: {
-      question: {type: {in: ['SHORT', 'CODE']}},
-      attempt: {
-        status: AttemptStatus.SUBMITTED,
-        isPreview: false,
-        ...(filters.since ? {submittedAt: {gte: filters.since}} : {}),
-        paper: {
-          ...(filters.streamId ? {streamId: filters.streamId} : {}),
-          ...(filters.kind ? {kind: filters.kind} : {}),
-        },
-        ...(filters.batchId
-          ? {user: {student: {batches: {some: {batchId: filters.batchId}}}}}
-          : {}),
-      },
-    },
-    select: {
-      questionId: true,
-      attemptId: true,
-      checkedAt: true,
-      attempt: {select: {paperId: true, submittedAt: true}},
-    },
-  });
+  const rows = await loadManualAnswers(filters);
+  if (rows.length === 0) return [];
 
-  // Finished papers whose answers are packed (v2 §7) still count as checked.
-  const packedAttempts = await prisma.attempt.findMany({
-    where: {
-      status: AttemptStatus.SUBMITTED,
-      isPreview: false,
-      answers: {not: Prisma.DbNull},
-      ...(filters.since ? {submittedAt: {gte: filters.since}} : {}),
-      paper: {
-        ...(filters.streamId ? {streamId: filters.streamId} : {}),
-        ...(filters.kind ? {kind: filters.kind} : {}),
-      },
-      ...(filters.batchId ? {user: {student: {batches: {some: {batchId: filters.batchId}}}}} : {}),
-    },
-    select: {id: true, paperId: true, submittedAt: true, answers: true},
-  });
-  if (packedAttempts.length > 0) {
-    const entries = packedAttempts.flatMap((attempt) =>
-      (readPacked(attempt.answers) ?? []).map((entry) => ({attempt, entry})),
-    );
-    const manual = new Set(
-      (
-        await prisma.question.findMany({
-          where: {
-            id: {in: [...new Set(entries.map(({entry}) => entry.q))]},
-            type: {in: ['SHORT', 'CODE']},
-          },
-          select: {id: true},
-        })
-      ).map((question) => question.id),
-    );
-    for (const {attempt, entry} of entries) {
-      if (!manual.has(entry.q)) continue;
-      responses.push({
-        questionId: entry.q,
-        attemptId: attempt.id,
-        checkedAt: entry.at ? new Date(entry.at) : null,
-        attempt: {paperId: attempt.paperId, submittedAt: attempt.submittedAt},
-      });
-    }
-  }
-
-  if (responses.length === 0) return [];
-
-  const needs = await needsMarkFor(responses.map((response) => response.attemptId));
-
-  const rows = new Map<
-    string,
-    {pending: number; checked: number; papers: Set<string>; latest: number}
-  >();
-
-  for (const response of responses) {
-    const entry = rows.get(response.questionId) ?? {
-      pending: 0,
-      checked: 0,
-      papers: new Set<string>(),
-      latest: 0,
-    };
-    entry.papers.add(response.attempt.paperId);
-    entry.latest = Math.max(entry.latest, response.attempt.submittedAt?.getTime() ?? 0);
-
-    if (response.checkedAt) entry.checked += 1;
-    else if (needs.has(`${response.attemptId}:${response.questionId}`)) entry.pending += 1;
-
-    rows.set(response.questionId, entry);
-  }
+  const tallies = tallyByQuestion(rows, await needsMarkFor(rows.map((row) => row.attemptId)));
+  const byId = new Map(tallies.map((tally) => [tally.questionId, tally]));
 
   const questions = await prisma.question.findMany({
-    where: {id: {in: [...rows.keys()]}},
+    where: {id: {in: [...byId.keys()]}},
     select: {
       id: true,
       type: true,
@@ -173,7 +84,7 @@ export async function questionQueue(filters: QuestionFilters = {}): Promise<Ques
 
   return questions
     .map((question) => {
-      const entry = rows.get(question.id)!;
+      const entry = byId.get(question.id)!;
       return {
         questionId: question.id,
         section: sectionOf(question.type, question.codeLanguage),
@@ -182,7 +93,7 @@ export async function questionQueue(filters: QuestionFilters = {}): Promise<Ques
         marks: question.marks,
         pending: entry.pending,
         checked: entry.checked,
-        papers: entry.papers.size,
+        papers: entry.papers,
         latest: entry.latest,
       };
     })
@@ -199,19 +110,27 @@ export interface QuestionCheckingView {
   checked: number;
   total: number;
   reviewing: boolean;
+  /** An answer before this one exists, so Previous can go there. */
+  hasPrevious: boolean;
 }
 
 /**
  * One bank question, and the next answer to it that wants a mark.
  *
- * `after` is the attempt just marked, so Save-and-next walks the list; the
- * lock is taken here exactly as it is in the by-paper view, so the two views
- * cannot hand the same answer to two teachers.
+ * `after` is the attempt just marked or skipped, so Save-and-next and Skip
+ * walk the list; `before` walks it backwards for Previous. The lock is taken
+ * here exactly as it is in the by-paper view, so the two views cannot hand
+ * the same answer to two teachers.
  */
 export async function questionCheckingView(
   user: CurrentUser,
   questionId: string,
-  options: {after?: string; includeChecked?: boolean; filters?: QuestionFilters} = {},
+  options: {
+    after?: string;
+    before?: string;
+    includeChecked?: boolean;
+    filters?: QuestionFilters;
+  } = {},
 ): Promise<QuestionCheckingView | null> {
   const question = await prisma.question.findUnique({
     where: {id: questionId},
@@ -229,19 +148,21 @@ export async function questionCheckingView(
   if (!question || (question.type !== 'SHORT' && question.type !== 'CODE')) return null;
 
   const filters = options.filters ?? {};
+  // The queue's own filters, batch included, so the answers walked here are
+  // the ones its count was made of.
+  const attemptWhere = {
+    status: AttemptStatus.SUBMITTED,
+    isPreview: false,
+    ...(filters.since ? {submittedAt: {gte: filters.since}} : {}),
+    ...(filters.batchId ? {user: {student: {batches: {some: {batchId: filters.batchId}}}}} : {}),
+  } satisfies Prisma.AttemptWhereInput;
+  const paperWhere = {
+    ...(filters.streamId ? {streamId: filters.streamId} : {}),
+    ...(filters.kind ? {kind: filters.kind} : {}),
+  } satisfies Prisma.PaperWhereInput;
+
   const responses = await prisma.response.findMany({
-    where: {
-      questionId,
-      attempt: {
-        status: AttemptStatus.SUBMITTED,
-        isPreview: false,
-        ...(filters.since ? {submittedAt: {gte: filters.since}} : {}),
-        paper: {
-          ...(filters.streamId ? {streamId: filters.streamId} : {}),
-          ...(filters.kind ? {kind: filters.kind} : {}),
-        },
-      },
-    },
+    where: {questionId, attempt: {...attemptWhere, paper: paperWhere}},
     orderBy: {attempt: {submittedAt: 'asc'}},
     select: {
       attemptId: true,
@@ -253,6 +174,7 @@ export async function questionCheckingView(
       attempt: {
         select: {
           userId: true,
+          manualPending: true,
           paper: {select: {id: true, title: true}},
         },
       },
@@ -263,20 +185,15 @@ export async function questionCheckingView(
   // the count is the whole hall's and a mark can still be re-checked.
   const packedHere = await prisma.attempt.findMany({
     where: {
-      status: AttemptStatus.SUBMITTED,
-      isPreview: false,
+      ...attemptWhere,
       answers: {not: Prisma.DbNull},
-      ...(filters.since ? {submittedAt: {gte: filters.since}} : {}),
-      paper: {
-        ...(filters.streamId ? {streamId: filters.streamId} : {}),
-        ...(filters.kind ? {kind: filters.kind} : {}),
-        ...paperHasQuestion(questionId),
-      },
+      paper: {...paperWhere, ...paperHasQuestion(questionId)},
     },
     orderBy: {submittedAt: 'asc'},
     select: {
       id: true,
       userId: true,
+      manualPending: true,
       answers: true,
       paper: {select: {id: true, title: true}},
     },
@@ -292,44 +209,28 @@ export async function questionCheckingView(
       marksAwarded: row.marksAwarded,
       remark: row.remark,
       checkedAt: row.checkedAt,
-      attempt: {userId: attempt.userId, paper: attempt.paper},
+      attempt: {userId: attempt.userId, manualPending: attempt.manualPending, paper: attempt.paper},
     });
   }
 
   const checked = responses.filter((response) => response.checkedAt !== null).length;
-  const needs = await needsMarkFor(responses.map((response) => response.attemptId));
-  const locks = await heldLocks(
-    responses.map((response) => ({attemptId: response.attemptId, questionId})),
-  );
+  const wanted = await needsMarkFor(responses.map((response) => response.attemptId));
   const me: LockHolder = {facultyId: user.id, name: user.faculty?.name ?? user.name};
 
-  const startAt = options.after
-    ? responses.findIndex((response) => response.attemptId === options.after) + 1
-    : 0;
+  const {chosen, lockedBy, hasPrevious} = await pickAnswer(responses, questionId, wanted, me, {
+    after: options.after,
+    before: options.before,
+    reviewing: options.includeChecked === true,
+  });
 
-  let chosen: (typeof responses)[number] | null = null;
-  let lockedBy: LockHolder | null = null;
-
-  for (let step = 0; step < responses.length; step += 1) {
-    const response = responses[(startAt + step) % responses.length]!;
-    if (response.checkedAt && !options.includeChecked) continue;
-    if (!needs.has(`${response.attemptId}:${questionId}`) && !options.includeChecked) continue;
-
-    const held = locks.get(`${response.attemptId}:${questionId}`);
-    if (held && held.facultyId !== me.facultyId) {
-      lockedBy ??= held;
-      continue;
-    }
-
-    const taken = await takeLock(response.attemptId, questionId, me);
-    if (!taken.ok) {
-      lockedBy ??= taken.heldBy;
-      continue;
-    }
-
-    chosen = response;
-    break;
-  }
+  // Hidden by default on the screen, for fairness rather than secrecy (D-59):
+  // the toggle in the header shows it.
+  const student = chosen
+    ? await prisma.studentProfile.findUnique({
+        where: {userId: chosen.attempt.userId},
+        select: {fullName: true},
+      })
+    : null;
 
   // Packed (a generated paper, D-117) or rows.
   const chosenItem = chosen
@@ -358,14 +259,15 @@ export async function questionCheckingView(
           questionId,
           index: responses.indexOf(chosen) + 1,
           count: responses.length,
-          // Names are hidden on this screen for the same reason as the other
-          // one, and across papers there is even less reason to show them.
-          studentName: null,
+          studentName: student?.fullName ?? null,
           answer: typeof chosen.answer === 'string' ? chosen.answer : '',
           timeSpentS: chosen.timeSpentS,
           marksAwarded: chosen.marksAwarded,
           remark: chosen.remark,
-          counts: true,
+          // Reached only while reviewing: an answer outside the wanted set
+          // does not count however it is marked, and the screen says so.
+          counts: wanted.has(answerKey(chosen.attemptId, questionId)),
+          released: !chosen.attempt.manualPending,
           isCode: question.type === 'CODE',
           codeLanguage: question.codeLanguage,
           orOption,
@@ -380,6 +282,7 @@ export async function questionCheckingView(
     checked,
     total: responses.length,
     reviewing: options.includeChecked === true,
+    hasPrevious,
   };
 }
 
@@ -396,124 +299,6 @@ export async function filterOptions(): Promise<FilterOptions> {
   ]);
 
   return {streams, batches, kinds: kinds.map((row) => row.kind)};
-}
-
-/** `${attemptId}:${questionId}` for every answer somebody still has to read. */
-/**
- * Which answers across these attempts still owe a mark, and which count.
- *
- * Batched on purpose. The obvious shape — load one attempt's manual
- * responses, work out its total, repeat — is two queries per attempt, and
- * this list is every pending paper in the college. At ninety attempts that
- * was 295 ms and the only thing on these screens over 40; at a real intake
- * it is thousands of round trips and seconds of staring at a spinner.
- *
- * So it is three queries regardless of how many attempts there are, and
- * `manualTotal` — which is pure — runs over the rows in memory.
- */
-async function needsMarkFor(attemptIds: readonly string[]): Promise<Set<string>> {
-  const out = new Set<string>();
-  const ids = [...new Set(attemptIds)];
-  if (ids.length === 0) return out;
-
-  const rules = await scoringRules();
-
-  const attempts = await prisma.attempt.findMany({
-    where: {id: {in: ids}},
-    select: {
-      id: true,
-      paperId: true,
-      paper: {
-        select: {streamId: true},
-      },
-    },
-  });
-  if (attempts.length === 0) return out;
-
-  const responses = await prisma.response.findMany({
-    where: {attemptId: {in: ids}},
-    select: {
-      attemptId: true,
-      questionId: true,
-      answer: true,
-      marksAwarded: true,
-      checkedAt: true,
-    },
-  });
-  // And the packed ones (v2 §7).
-  for (const attempt of await prisma.attempt.findMany({
-    where: {id: {in: ids}, answers: {not: Prisma.DbNull}},
-    select: {id: true, answers: true},
-  })) {
-    for (const entry of readPacked(attempt.answers) ?? []) {
-      const row = fromPacked(attempt.id, entry);
-      responses.push({
-        attemptId: attempt.id,
-        questionId: row.questionId,
-        answer: row.answer,
-        marksAwarded: row.marksAwarded,
-        checkedAt: row.checkedAt,
-      });
-    }
-  }
-
-  const byAttempt = new Map<string, Map<string, (typeof responses)[number]>>();
-  for (const response of responses) {
-    const map = byAttempt.get(response.attemptId) ?? new Map();
-    map.set(response.questionId, response);
-    byAttempt.set(response.attemptId, map);
-  }
-
-  // How many of Q7's eight count, per course rather than per paper: the
-  // blueprint belongs to the course's subject, so papers of one course share
-  // the answer.
-  // Packed (generated papers, D-117) or rows.
-  const itemsByPaper = await itemsOfPapers(attempts.map((attempt) => attempt.paperId));
-  const streamIds = [...new Set(attempts.map((attempt) => attempt.paper.streamId))];
-  const blueprints = await prisma.blueprint.findMany({
-    where: {subject: {courseId: {in: streamIds}}, version: {status: 'ACTIVE'}},
-    select: {data: true, subject: {select: {courseId: true}}},
-  });
-
-  const shortByStream = new Map<string, number>();
-  for (const blueprint of blueprints) {
-    const sections = (blueprint.data as {sections?: {code: string; attempt?: number}[]} | null)
-      ?.sections;
-    const short = sections?.find((section) => section.code === 'Q7');
-    shortByStream.set(blueprint.subject.courseId, short?.attempt ?? DEFAULT_SHORT_ATTEMPT);
-  }
-
-  for (const attempt of attempts) {
-    const manualItems = (itemsByPaper.get(attempt.paperId) ?? []).filter(
-      (item) => item.section === 'Q7' || item.section.startsWith('Q8'),
-    );
-    if (manualItems.length === 0) continue;
-
-    const answers = byAttempt.get(attempt.id);
-    const manual: ManualResponse[] = manualItems.map((item) => {
-      const response = answers?.get(item.questionId);
-      const answer = response?.answer;
-      return {
-        questionId: item.questionId,
-        section: item.section,
-        position: item.position,
-        attempted: typeof answer === 'string' && answer.trim().length > 0,
-        checked: response?.checkedAt != null,
-        marksAwarded: response?.marksAwarded ?? null,
-      };
-    });
-
-    const total = manualTotal(
-      manual,
-      shortByStream.get(attempt.paper.streamId) ?? DEFAULT_SHORT_ATTEMPT,
-      rules,
-    );
-    for (const id of [...total.needsMark, ...total.counted]) {
-      out.add(`${attempt.id}:${id}`);
-    }
-  }
-
-  return out;
 }
 
 function sectionOf(type: string, codeLanguage: string | null): SectionCode {

@@ -16,13 +16,15 @@ import {LayoutPanel} from '@astryxdesign/core/Layout';
 import {List, ListItem} from '@astryxdesign/core/List';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
 import {RadioList, RadioListItem} from '@astryxdesign/core/RadioList';
+import {Kbd} from '@astryxdesign/core/Kbd';
 import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {Token} from '@astryxdesign/core/Token';
 import {useMediaQuery} from '@astryxdesign/core/hooks';
 import {Check, CircleCheck} from 'lucide-react';
-import {recheckAction, saveMarkAction} from '@/app/f/checking/actions';
+import {recheckAction, releaseAction, saveMarkAction} from '@/app/f/checking/actions';
+import {enterSaves, isTypingTarget, markFromKey} from '@/lib/checking/keys';
 import {BackLink} from '@/components/layout/BackLink';
 import {PageFrame} from '@/components/layout/PageFrame';
 import styles from './Checking.module.css';
@@ -46,8 +48,13 @@ import type {CheckingScreenProps} from './types';
  * because the point is not secrecy but that the same answer should get the
  * same mark whoever wrote it.
  *
- * The keyboard is the real interface: digits give marks, Enter saves and
- * moves on. A teacher with 300 answers should never need the mouse.
+ * The keyboard is the real interface: digits give marks, "." adds a half,
+ * "-" and "=" step by a half, Enter saves and moves on. A teacher with 300
+ * answers should never need the mouse.
+ *
+ * Previous goes back to the answer before this one (to correct a mark just
+ * given); Skip moves on without saving, and the skipped answer comes back
+ * once everything else has been offered. Both let go of this answer's lock.
  */
 
 /** Half marks up to the question's own ceiling (spec §9.2). */
@@ -80,22 +87,46 @@ export function CheckingScreen({view}: CheckingScreenProps) {
   const [marks, setMarks] = useState<number | null>(answer?.marksAwarded ?? null);
   const [remark, setRemark] = useState(answer?.remark ?? '');
   const [problem, setProblem] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
 
   // A new answer arrives as a fresh render of this page, so the pending mark
   // has to come back to nothing with it.
   useEffect(() => {
     setMarks(answer?.marksAwarded ?? null);
     setRemark(answer?.remark ?? '');
+    setReason('');
     setProblem(null);
   }, [answer?.attemptId, answer?.marksAwarded, answer?.remark]);
 
   const options = markOptions(question.marks);
 
-  // A mark that has already been given is changed, not re-saved: the student
-  // has been told a total, so the change needs a reason on the record and a
-  // word to them (spec §9.3).
-  const isRecheck = view.reviewing && answer?.marksAwarded !== null;
-  const [reason, setReason] = useState('');
+  // A mark the student has already been told (their total is out) is
+  // changed, not re-saved: the change needs a reason on the record and a word
+  // to them (spec §9.3). Before that, going back to fix a mark is just
+  // checking.
+  const isRecheck = Boolean(answer && answer.marksAwarded !== null && answer.released);
+
+  // Every step keeps the queue's filters (by-question view).
+  const base = view.basePath ?? `/f/checking/${view.paperId}/${question.questionId}`;
+  const go = (params: Record<string, string>) => {
+    const query = new URLSearchParams({...(view.baseQuery ?? {}), ...params}).toString();
+    router.replace(query ? `${base}?${query}` : base);
+    router.refresh();
+  };
+
+  /** Previous and Skip: let go of this answer, then move. */
+  const moveAway = (params: Record<string, string>) => {
+    if (!answer) return;
+    setProblem(null);
+    startTransition(async () => {
+      await releaseAction(answer.attemptId, answer.questionId);
+      go(params);
+    });
+  };
+  const previous = () =>
+    answer && moveAway({before: answer.attemptId, ...(view.reviewing ? {review: '1'} : {})});
+  const skip = () =>
+    answer && moveAway({after: answer.attemptId, ...(view.reviewing ? {review: '1'} : {})});
 
   const save = () => {
     if (!answer || marks === null) return;
@@ -121,35 +152,49 @@ export function CheckingScreen({view}: CheckingScreenProps) {
           });
 
       if (!outcome.ok) {
-        setProblem(outcome.reason === 'locked' ? t('lockedNow') : t('saveFailed'));
+        setProblem(
+          outcome.reason === 'locked'
+            ? t('lockedNow')
+            : outcome.reason === 'released'
+              ? t('releasedNow')
+              : t('saveFailed'),
+        );
         return;
       }
       // Ask the server for the next unchecked answer past this one. The base
       // path differs by view: a paper's question, or a bank question across
       // every paper it appears in (D-61).
-      const base = view.basePath ?? `/f/checking/${view.paperId}/${question.questionId}`;
-      router.replace(`${base}?after=${answer.attemptId}`);
-      router.refresh();
+      go({after: answer.attemptId});
     });
   };
 
-  // Digits give marks, Enter saves (spec §12.3).
+  // Digits give marks, "." a half, "-"/"=" step by a half, Enter saves
+  // (spec §12.3) — but never while typing a remark, and Enter never on a
+  // link or a button, where it already means "press this".
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target;
-      if (target instanceof HTMLElement && target.tagName === 'TEXTAREA') return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target =
+        event.target instanceof HTMLElement
+          ? {
+              tagName: event.target.tagName,
+              type: event.target instanceof HTMLInputElement ? event.target.type : undefined,
+              isContentEditable: event.target.isContentEditable,
+            }
+          : null;
 
-      if (event.key === 'Enter' && marks !== null) {
+      if (event.key === 'Enter') {
+        if (marks === null || pending || !enterSaves(target)) return;
         event.preventDefault();
         save();
         return;
       }
-      if (!/^[0-9]$/.test(event.key)) return;
 
-      const value = Number(event.key);
-      if (value > question.marks) return;
+      if (!answer || pending || isTypingTarget(target)) return;
+      const next = markFromKey(event.key, marks, question.marks);
+      if (next === undefined) return;
       event.preventDefault();
-      setMarks(value);
+      setMarks(next);
     };
 
     window.addEventListener('keydown', onKey);
@@ -194,8 +239,11 @@ export function CheckingScreen({view}: CheckingScreenProps) {
       <Heading level={3} accessibilityLevel={2}>
         {t('modelTitle')}
       </Heading>
+      {/* Primary, not secondary: it is the reference a teacher reads most. */}
       <VStack className={styles.preserveLines}>
-        <Text color="secondary">{question.modelAnswer ?? t('noModelAnswer')}</Text>
+        <Text color={question.modelAnswer ? 'primary' : 'secondary'}>
+          {question.modelAnswer ?? t('noModelAnswer')}
+        </Text>
       </VStack>
       {question.markingPoints.length > 0 ? (
         <List hasDividers density="compact">
@@ -277,9 +325,55 @@ export function CheckingScreen({view}: CheckingScreenProps) {
         onClick={save}
       />
 
-      <Text type="supporting" color="secondary">
-        {t('keyboardHint')}
-      </Text>
+      <HStack gap={2}>
+        <Button
+          variant="secondary"
+          label={t('previous')}
+          isDisabled={!answer || !view.hasPrevious || pending}
+          onClick={previous}
+        />
+        <Button
+          variant="secondary"
+          label={t('skip')}
+          isDisabled={!answer || pending}
+          onClick={skip}
+        />
+      </HStack>
+
+      <VStack gap={2}>
+        <Text type="supporting" color="secondary" weight="semibold">
+          {t('keysTitle')}
+        </Text>
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          <Kbd keys="0" />
+          <Text type="supporting" color="secondary">
+            –
+          </Text>
+          <Kbd keys={String(Math.min(9, Math.floor(question.marks)))} />
+          <Text type="supporting" color="secondary">
+            {t('keysWhole')}
+          </Text>
+        </HStack>
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          <Kbd keys="." />
+          <Text type="supporting" color="secondary">
+            {t('keysHalf')}
+          </Text>
+        </HStack>
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          <Kbd keys="-" />
+          <Kbd keys="=" />
+          <Text type="supporting" color="secondary">
+            {t('keysStep')}
+          </Text>
+        </HStack>
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          <Kbd keys="enter" />
+          <Text type="supporting" color="secondary">
+            {t('keysSave')}
+          </Text>
+        </HStack>
+      </VStack>
     </VStack>
   );
 
@@ -370,6 +464,17 @@ export function CheckingScreen({view}: CheckingScreenProps) {
                       </Text>
                     </HStack>
                   </HStack>
+
+                  {!answer.counts ? (
+                    <Banner
+                      status="info"
+                      collapsible={false}
+                      title={t('notCountedTitle')}
+                      description={
+                        question.section === 'Q7' ? t('notCountedShort') : t('notCountedOr')
+                      }
+                    />
+                  ) : null}
 
                   {answer.isCode && answer.answer ? (
                     <CodeBlock

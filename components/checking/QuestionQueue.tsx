@@ -75,7 +75,7 @@ export function QuestionQueue({
           onChange={(value: string) => setFilter('kind', value)}
           options={[
             {value: '', label: t('allKinds')},
-            ...options.kinds.map((kind) => ({value: kind, label: kind.replace(/_/g, ' ')})),
+            ...options.kinds.map((kind) => ({value: kind, label: t(`kind.${kind}`)})),
           ]}
         />
         <Selector
