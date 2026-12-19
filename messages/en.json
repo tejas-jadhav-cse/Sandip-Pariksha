@@ -1014,10 +1014,92 @@
       "no-paper": "That paper no longer exists.",
       "no-batches": "Choose at least one batch.",
       "personal-paper": "That is a generated mock test, drawn for one student. A live exam needs a fixed paper everyone can sit.",
-      "invalid": "Check the form and try again."
+      "invalid": "Check the form and try again.",
+      "wrong-stream": "A batch you chose is in another course. Only batches of the paper's own course can sit it.",
+      "running": "This exam has started, so it can no longer be changed.",
+      "ended": "This exam has ended, so it can no longer be changed.",
+      "lobby-busy": "Students are in the lobby now, so it cannot be changed.",
+      "not-found": "That exam no longer exists."
     },
     "alreadyPublic": "{count, plural, one {1 question in this paper is already in the practice bank} other {# questions in this paper are already in the practice bank}}",
-    "alreadyPublicHelp": "Students may have met them in a mock test. An uploaded paper holds its own questions back until you release them; one built from existing questions cannot."
+    "alreadyPublicHelp": "Students may have met them in a mock test. An uploaded paper holds its own questions back until you release them; one built from existing questions cannot.",
+    "group": {
+      "now": "Live now · {count}",
+      "upcoming": "Upcoming · {count}",
+      "ended": "Ended · {count}"
+    },
+    "results": "Results",
+    "reschedule": "Reschedule",
+    "alert": {
+      "scheduledPassed": "Scheduled time passed",
+      "lobbyStale": "Lobby open since {since}",
+      "deadlinePassed": "Time ran out {since}"
+    },
+    "alertHint": {
+      "scheduledPassed": "Its time has gone by and nobody joined. Reschedule it, or delete it if it is not happening.",
+      "lobbyStale": "Nobody started it. Open the control room to start it; once the lobby has been empty for ten minutes you can reschedule or delete it.",
+      "deadlinePassed": "The time is up but nobody ended it. Open the control room and end it to see the results."
+    },
+    "moreActions": "More actions for {title}",
+    "editOrReschedule": "Edit or reschedule",
+    "duplicate": "Duplicate",
+    "exportExcel": "Download results (Excel)",
+    "exportPdf": "Download results (PDF)",
+    "delete": "Delete",
+    "deleteTitle": "Delete {title}?",
+    "deleteBody": "The exam and its code are removed. The paper stays in the bank. This cannot be undone.",
+    "deleteConfirm": "Delete exam",
+    "cancel": "Cancel",
+    "deleted": "Deleted {title}.",
+    "copyOf": "{title} (copy)",
+    "editTitle": "Edit live exam",
+    "editSubtitle": "Change the paper, the time, the batches or the rules before it starts.",
+    "cannotEdit": {
+      "running": "This exam has started, so it can no longer be changed. Make a copy to run it again.",
+      "ended": "This exam has ended, so it can no longer be changed. Make a copy to run it again.",
+      "lobby-busy": "Students are in the lobby now, so it cannot be changed. Start it from the control room, or wait until the lobby has been empty for ten minutes."
+    },
+    "duplicateInstead": "Duplicate instead",
+    "editLobbyNote": "The lobby was opened but nobody is in it now. Saving puts the exam back to Scheduled; the lobby opens again when the first student arrives.",
+    "choosePaper": "Choose a paper",
+    "searchPapers": "Search papers",
+    "paperOption": "{title} · {stream} · {marks} marks",
+    "paperSummary": "{kind} · {stream} · {marks} marks · {questions} questions · {minutes} min",
+    "previewPaper": "Preview paper",
+    "paperCreated": "Paper created with {count} questions and chosen for this exam.",
+    "uploadFailedCode": {
+      "unreadable": "That workbook could not be read. Check it is the §13.3 template saved as .xlsx.",
+      "no-file": "Choose a paper workbook first.",
+      "too-large": "That workbook is larger than 25 MB."
+    },
+    "commitFailed": {
+      "gone": "That upload has expired. Upload the workbook again.",
+      "no-cover": "The Paper sheet is missing or unreadable.",
+      "row-problems": "Fix the rows with problems before creating the paper.",
+      "no-stream": "The Paper sheet names a stream this college does not have.",
+      "failed": "The paper could not be created. Try again."
+    },
+    "missing": {
+      "paper": "choose a paper",
+      "batches": "choose at least one batch",
+      "time": "set the time",
+      "duration": "a duration of {min} to {max} minutes",
+      "warningLimit": "a warning limit of {min} to {max}"
+    },
+    "stillNeeded": "Still needed: {list}.",
+    "timeInPast": "That time has already passed. Students can join as soon as the exam is saved.",
+    "durationLabel": "Duration",
+    "durationHelp": "The paper's own time is {minutes} min. A change applies to this exam only.",
+    "durationHelpNoPaper": "Choose a paper to start from its own time.",
+    "minutesUnit": "min",
+    "batchesForStream": "Only {stream} batches can sit this paper.",
+    "batchesChoosePaper": "Choose a paper first: only its own course's batches can sit it.",
+    "noBatchesForStream": "No {stream} batches yet. Create one under Batches first.",
+    "warningLimitLabel": "Warnings allowed",
+    "warningLimitHelp": "Leaving full screen, switching tab or opening developer tools each count as one.",
+    "saveChanges": "Save changes",
+    "saved": "Changes saved.",
+    "created": "Live exam created. Its code is {code}."
   },
   "lobby": {
     "header": "Sandip University Junior College · Live exam",

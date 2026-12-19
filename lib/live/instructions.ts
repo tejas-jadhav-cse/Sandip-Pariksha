@@ -1,5 +1,6 @@
 import {prisma} from '../prisma';
 import {normaliseExamCode} from './code-format';
+import {liveDuration} from './service';
 
 /**
  * What the instructions page shows about a live exam (v2 §5.2.3): its name,
@@ -33,6 +34,7 @@ export async function liveInstructions(typed: string): Promise<LiveInstructions 
       code: true,
       title: true,
       scheduledAt: true,
+      rules: true,
       paper: {
         select: {
           durationMin: true,
@@ -82,7 +84,7 @@ export async function liveInstructions(typed: string): Promise<LiveInstructions 
     title: exam.title,
     subject: `Information Technology · ${exam.paper.stream.name}`,
     scheduledAt: exam.scheduledAt,
-    durationMin: exam.paper.durationMin,
+    durationMin: liveDuration(exam.rules, exam.paper.durationMin),
     totalMarks: exam.paper.totalMarks,
     sections,
   };

@@ -27,15 +27,24 @@ export async function POST(request: Request): Promise<Response> {
   try {
     form = await request.formData();
   } catch {
-    return Response.json({ok: false, message: 'That upload could not be read'}, {status: 400});
+    return Response.json(
+      {ok: false, code: 'unreadable', message: 'That upload could not be read'},
+      {status: 400},
+    );
   }
 
   const file = form.get('file');
   if (!(file instanceof File) || file.size === 0) {
-    return Response.json({ok: false, message: 'Choose a paper workbook first'}, {status: 400});
+    return Response.json(
+      {ok: false, code: 'no-file', message: 'Choose a paper workbook first'},
+      {status: 400},
+    );
   }
   if (file.size > MAX_BYTES) {
-    return Response.json({ok: false, message: 'That workbook is larger than 25 MB'}, {status: 413});
+    return Response.json(
+      {ok: false, code: 'too-large', message: 'That workbook is larger than 25 MB'},
+      {status: 413},
+    );
   }
 
   try {
@@ -57,7 +66,10 @@ export async function POST(request: Request): Promise<Response> {
     });
   } catch (error) {
     if (error instanceof UnreadableFileError) {
-      return Response.json({ok: false, message: error.message}, {status: 400});
+      return Response.json(
+        {ok: false, code: 'unreadable', message: error.message},
+        {status: 400},
+      );
     }
     throw error;
   }

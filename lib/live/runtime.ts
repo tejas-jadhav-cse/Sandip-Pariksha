@@ -7,7 +7,7 @@ import {packLiveExamIfComplete} from '../attempts/packed';
 import {prisma} from '../prisma';
 import type {AttendanceRow, AttendanceUpdate, JoinResult, LobbyExam} from './protocol';
 import {normaliseExamCode} from './code';
-import {liveRules} from './service';
+import {liveDuration, liveRules} from './service';
 
 /**
  * What a live exam actually does (spec §15).
@@ -83,7 +83,8 @@ export async function liveContext(idOrCode: string): Promise<LiveContext | null>
     batchIds: exam.batchIds,
     scheduledAt: exam.scheduledAt,
     deadlineAt: exam.deadlineAt,
-    durationMin: exam.paper.durationMin,
+    // The exam's own duration when the teacher set one, else the paper's.
+    durationMin: liveDuration(exam.rules, exam.paper.durationMin),
     totalMarks: exam.paper.totalMarks,
     sections: new Set(exam.paper.items.map((item) => item.section)).size,
     questionCount: exam.paper.items.length,
