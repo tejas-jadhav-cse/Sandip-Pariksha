@@ -181,3 +181,53 @@ export function countByType(
     warnings,
   };
 }
+
+// ---------------------------------------------------------------------------
+// The question analysis, after the end
+// ---------------------------------------------------------------------------
+
+export type QuestionSortKey = 'label' | 'attempted' | 'percentCorrect';
+export interface QuestionSort {
+  key: QuestionSortKey;
+  direction: 'ascending' | 'descending';
+}
+
+/**
+ * The question analysis's rows in the order asked for (spec §14.3).
+ *
+ * Paper order by default. "% correct" ascending puts the questions the class
+ * found hardest first, which is why a teacher sorts it. Q7 and Q8 have no
+ * "correct" and stay at the bottom whichever way it is sorted — a dash at the
+ * top of a "hardest first" list would read as the hardest question of all.
+ */
+export function sortQuestionRows<
+  T extends {order: number; attempted: number; percentCorrect: number | null},
+>(rows: readonly T[], sort: QuestionSort | null): T[] {
+  const sign = sort?.direction === 'descending' ? -1 : 1;
+  const byOrder = (a: T, b: T) => a.order - b.order;
+
+  const compare = (a: T, b: T): number => {
+    switch (sort?.key) {
+      case 'attempted':
+        return sign * (a.attempted - b.attempted);
+      case 'percentCorrect':
+        if (a.percentCorrect === null || b.percentCorrect === null) {
+          return (a.percentCorrect === null ? 1 : 0) - (b.percentCorrect === null ? 1 : 0);
+        }
+        return sign * (a.percentCorrect - b.percentCorrect);
+      case 'label':
+        return sign * byOrder(a, b);
+      default:
+        return 0;
+    }
+  };
+
+  return [...rows].sort((a, b) => compare(a, b) || byOrder(a, b));
+}
+
+/** The colour of a "% correct" bar: the thresholds the student's weak concepts use. */
+export function correctTone(percent: number): 'error' | 'warning' | 'success' {
+  if (percent < 40) return 'error';
+  if (percent < 60) return 'warning';
+  return 'success';
+}

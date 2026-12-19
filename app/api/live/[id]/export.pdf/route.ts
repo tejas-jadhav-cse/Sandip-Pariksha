@@ -1,5 +1,5 @@
 import {auditExport, userForAction} from '@/lib/http';
-import {liveReport} from '@/lib/live/report';
+import {liveQuestionAnalysis, liveReport} from '@/lib/live/report';
 import {liveContext} from '@/lib/live/runtime';
 import {buildLiveReportPdf} from '@/lib/pdf/live-report';
 import {getBranding} from '@/lib/branding';
@@ -17,9 +17,18 @@ export async function GET(
   const context = await liveContext(id);
   if (!context) return Response.json({ok: false, message: 'No such exam'}, {status: 404});
 
-  const [report, branding] = await Promise.all([liveReport(context), getBranding()]);
+  const [report, branding, analysis] = await Promise.all([
+    liveReport(context),
+    getBranding(),
+    // How each question went, once there is a whole hall's papers to describe.
+    context.state === 'ENDED' ? liveQuestionAnalysis(context) : null,
+  ]);
 
-  const pdf = await buildLiveReportPdf(report, `${branding.collegeName} · ${branding.appName}`);
+  const pdf = await buildLiveReportPdf(
+    report,
+    `${branding.collegeName} · ${branding.appName}`,
+    analysis,
+  );
 
   await auditExport(user, 'live-exam-results.pdf', 'LiveExam', id);
 

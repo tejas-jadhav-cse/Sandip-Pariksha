@@ -18,13 +18,15 @@ import {
 } from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {PageSection} from '@/components/layout/PageFrame';
+import type {QuestionAnalysis} from '@/lib/live/question-analysis';
 import styles from './Live.module.css';
 
 /**
  * What a live exam produced, in the control room once it has ended
  * (spec §12.3: "After end: results table, absentee list, integrity report,
- * export"). The exports carry the same three lists; this is so a teacher can
- * read them without opening a file.
+ * export"). The exports carry the same lists; this is so a teacher can read
+ * them without opening a file. The question analysis is its own component
+ * (QuestionAnalysis.tsx), below these, at the page's full width.
  */
 
 export interface ControlRoomReport {
@@ -42,6 +44,8 @@ export interface ControlRoomReport {
   }[];
   absentees: {userId: string; name: string; prn: string; division: string}[];
   integrity: {byType: {type: string; count: number}[]; students: number; warnings: number};
+  /** Per question, and the spread of marks (spec §14.3): QuestionAnalysis.tsx. */
+  analysis: QuestionAnalysis;
 }
 
 const marks = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(1));

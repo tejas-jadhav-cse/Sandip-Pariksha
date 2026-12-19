@@ -1,5 +1,10 @@
-import {AttemptStatus, type ParticipantStatus} from '@prisma/client';
+import {AttemptStatus, type ParticipantStatus, Prisma} from '@prisma/client';
+import {readPacked} from '../attempts/packed';
+import {itemsOfPaper} from '../attempts/paper-items';
+import {shortAttemptFor} from '../checking/service';
 import {prisma} from '../prisma';
+import {scoringRules} from '../scoring';
+import {type AnalysisAnswer, type QuestionAnalysis, analyseLiveExam} from './question-analysis';
 import type {LiveContext} from './runtime';
 
 /**
@@ -170,4 +175,102 @@ export async function liveReport(context: LiveContext): Promise<LiveReport> {
     absentees,
     flags,
   };
+}
+
+/**
+ * The question analysis of one exam (spec §14.3), read in a fixed number of
+ * queries — the paper, its questions, the submitted papers and the answers
+ * still in rows — whatever the size of the hall, then worked out in memory.
+ *
+ * Answers come from both places they live (D-116): `Response` rows while any
+ * paper of the exam still waits for a mark, and `Attempt.answers` once the
+ * exam is ended and checked and its papers have been packed. One exam can be
+ * half and half while packing runs, so the papers and the rows are read in
+ * one snapshot: a paper packed between two separate reads would otherwise
+ * come back with no answers at all.
+ */
+export async function liveQuestionAnalysis(context: LiveContext): Promise<QuestionAnalysis> {
+  const submitted = {
+    liveExamId: context.id,
+    status: AttemptStatus.SUBMITTED,
+    isPreview: false,
+  } satisfies Prisma.AttemptWhereInput;
+
+  const [items, [attempts, rows], rules, shortAttempt] = await Promise.all([
+    itemsOfPaper({id: context.paperId}),
+    prisma.$transaction(
+      [
+        prisma.attempt.findMany({
+          where: submitted,
+          select: {id: true, scoreAuto: true, scoreTotal: true, manualPending: true, answers: true},
+        }),
+        prisma.response.findMany({
+          where: {attempt: {...submitted, answers: {equals: Prisma.DbNull}}},
+          select: {
+            attemptId: true,
+            questionId: true,
+            answer: true,
+            isCorrect: true,
+            marksAwarded: true,
+            checkedAt: true,
+          },
+        }),
+      ],
+      {isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead},
+    ),
+    scoringRules(),
+    shortAttemptFor(context.paperId),
+  ]);
+
+  const questions = await prisma.question.findMany({
+    where: {id: {in: [...new Set(items.map((item) => item.questionId))]}},
+    select: {
+      id: true,
+      type: true,
+      body: true,
+      marks: true,
+      options: true,
+      answerKey: true,
+      acceptedAnswers: true,
+    },
+  });
+
+  const rowsByAttempt = new Map<string, AnalysisAnswer[]>();
+  for (const row of rows) {
+    const list = rowsByAttempt.get(row.attemptId) ?? [];
+    list.push({
+      questionId: row.questionId,
+      answer: row.answer,
+      isCorrect: row.isCorrect,
+      marksAwarded: row.marksAwarded,
+      checkedAt: row.checkedAt,
+    });
+    rowsByAttempt.set(row.attemptId, list);
+  }
+
+  return analyseLiveExam({
+    items,
+    questions,
+    attempts: attempts.map((attempt) => {
+      const packed = readPacked(attempt.answers);
+      return {
+        attemptId: attempt.id,
+        scoreAuto: attempt.scoreAuto,
+        scoreTotal: attempt.scoreTotal,
+        manualPending: attempt.manualPending,
+        answers: packed
+          ? packed.map((entry) => ({
+              questionId: entry.q,
+              answer: entry.a,
+              isCorrect: entry.c,
+              marksAwarded: entry.m,
+              checkedAt: entry.at ? new Date(entry.at) : null,
+            }))
+          : (rowsByAttempt.get(attempt.id) ?? []),
+      };
+    }),
+    totalMarks: context.totalMarks,
+    rules,
+    shortAttempt,
+  });
 }
