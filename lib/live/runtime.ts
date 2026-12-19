@@ -520,6 +520,23 @@ export async function pauseExam(actorId: string, context: LiveContext): Promise<
 }
 
 /**
+ * When the current pause started, read from its audit row.
+ *
+ * The realtime server keeps the moment in memory too, but a restart (or a
+ * second instance behind the Redis adapter) loses that, and Resume then gave
+ * back nothing. The audit row is written by `pauseExam` in the same request,
+ * so it survives both. Null when no pause is on record.
+ */
+export async function pausedSince(liveExamId: string): Promise<Date | null> {
+  const row = await prisma.auditLog.findFirst({
+    where: {entity: 'LiveExam', entityId: liveExamId, action: 'live.pause'},
+    orderBy: {at: 'desc'},
+    select: {at: true},
+  });
+  return row?.at ?? null;
+}
+
+/**
  * Resumes after a pause, giving back the time it took.
  *
  * A power cut is the case this exists for, and the students did not spend

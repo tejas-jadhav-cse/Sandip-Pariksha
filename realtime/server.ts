@@ -44,6 +44,7 @@ import {
   markDisconnected,
   openLobby,
   pauseExam,
+  pausedSince,
   recentIntegrityFeed,
   recordHeartbeat,
   rejoinExam,
@@ -477,7 +478,10 @@ live.on('connection', (raw) => {
         return;
       }
 
-      const since = pausedAt.get(context.id) ?? Date.now();
+      // Memory first (this instance saw the pause); else the pause's audit
+      // row, so a restart mid-pause still gives the students their time back.
+      const since =
+        pausedAt.get(context.id) ?? (await pausedSince(context.id))?.getTime() ?? Date.now();
       pausedAt.delete(context.id);
       const result = await resumeExam(user.id, context, Date.now() - since);
 
