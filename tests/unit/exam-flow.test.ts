@@ -10,7 +10,7 @@ import {
 import {crossedMark, secondsLeftOn, submitRetryDelay} from '../../components/exam/timing';
 import type {ExamAnswer} from '../../components/exam/types';
 import type {SectionCode} from '../../lib/engine/blueprint';
-import {awaitingStart, isWarning} from '../../lib/attempts/exam';
+import {awaitingStart, isWarning, weakestOf} from '../../lib/attempts/exam';
 import {customSelectionOf, sameSelection, secondsLeft} from '../../lib/attempts/open';
 import {toHistoryRow} from '../../lib/attempts/tests-catalogue';
 import {isMiss, reviewVerdict} from '../../components/exam/review-types';
@@ -250,5 +250,22 @@ describe('the review page’s verdicts', () => {
     expect(at(false, 0)).toBe('wrong');
     expect(isMiss({verdict: 'partial'})).toBe(true);
     expect(isMiss({verdict: 'unreleased'})).toBe(false);
+  });
+});
+
+describe('the result’s practice link', () => {
+  it('names the chapter Q1–Q6 went worst in', () => {
+    expect(
+      weakestOf([
+        {code: 'SCI-1', name: 'Advanced Web Designing', marks: 15, possible: 20},
+        {code: 'SCI-5', name: 'Server-Side Scripting', marks: 4, possible: 15},
+        {code: 'SCI-3', name: 'Advanced JavaScript', marks: 10, possible: 10},
+      ]),
+    ).toEqual({code: 'SCI-5', name: 'Server-Side Scripting'});
+  });
+
+  it('has nothing to suggest after full marks', () => {
+    expect(weakestOf([{code: 'SCI-1', name: 'A', marks: 5, possible: 5}])).toBeNull();
+    expect(weakestOf([])).toBeNull();
   });
 });

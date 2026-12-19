@@ -187,7 +187,7 @@ test.describe('a full board-pattern paper', () => {
     await expect(page.getByRole('heading', {name: 'Paper submitted'})).toBeVisible();
 
     // Q1–Q6 are marked at once; Q8 waits for a teacher (spec §9.3).
-    await expect(page.getByText('AUTO-CHECKED NOW · Q1–Q6')).toBeVisible();
+    await expect(page.getByText('Auto-checked now · Q1–Q6')).toBeVisible();
     await expect(page.getByText('Awaiting faculty check').first()).toBeVisible();
 
     const attempt = await db().attempt.findUnique({

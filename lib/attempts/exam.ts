@@ -18,6 +18,7 @@ import {
   toDisplayIndexes,
 } from '../engine/view';
 import {publishIntegrity} from '../live/bus';
+import {liveRules} from '../live/service';
 import {prisma} from '../prisma';
 import {responsesOf} from './packed';
 import {studentContext} from './context';
@@ -685,8 +686,24 @@ export interface ExamResultView {
   sections: SectionResult[];
   chapters: ChapterResult[];
   reviewReleased: boolean;
+  /**
+   * Why the answers are not out yet: a live exam's are released once it has
+   * ended for everyone (`afterExam`), or only when the teacher chooses
+   * (`teacher`). Null when they are out.
+   */
+  reviewHeld: 'afterExam' | 'teacher' | null;
   /** Sat in a live exam: its back button goes to Live exam, not Tests (D-127). */
   isLive: boolean;
+  /** Q7/Q8 marks once a teacher has given them all. */
+  manualMarks: number | null;
+  /**
+   * How the paper ended when the student did not press Submit: the clock,
+   * the warning limit, or the teacher (ending the exam, submitting this
+   * paper, or removing the student from the hall).
+   */
+  ending: 'TIMER' | 'WARNING_LIMIT' | 'FACULTY_END' | 'FACULTY_FORCE' | 'REMOVED' | null;
+  /** The chapter Q1–Q6 went worst in, to practise next. */
+  weakestChapter: {code: string; name: string} | null;
 }
 
 export async function examResult(
@@ -790,6 +807,19 @@ export async function examResult(
 
   const finishedAt = attempt.submittedAt ?? new Date();
   const settings = await attemptSettings(attempt, paper);
+  const live = attempt.liveExamId
+    ? await prisma.liveExam.findUnique({
+        where: {id: attempt.liveExamId},
+        select: {rules: true, state: true},
+      })
+    : null;
+  const removed = attempt.liveExamId
+    ? (await prisma.liveParticipant.findUnique({
+        where: {liveExamId_userId: {liveExamId: attempt.liveExamId, userId: user.id}},
+        select: {status: true},
+      }))?.status === 'REMOVED'
+    : false;
+  const chapterList = [...byChapter.values()].sort((a, b) => a.code.localeCompare(b.code));
 
   return {
     attemptId: attempt.id,
@@ -814,10 +844,44 @@ export async function examResult(
       durationMs: event.durationMs,
     })),
     sections,
-    chapters: [...byChapter.values()].sort((a, b) => a.code.localeCompare(b.code)),
+    chapters: chapterList,
     reviewReleased: settings.showAnswersAfter,
+    reviewHeld: settings.showAnswersAfter
+      ? null
+      : live && liveRules(live.rules).releaseAnswers
+        ? 'afterExam'
+        : 'teacher',
     isLive: attempt.liveExamId !== null,
+    manualMarks: attempt.manualPending
+      ? null
+      : (attempt.scoreManual ??
+        (attempt.scoreTotal === null ? null : attempt.scoreTotal - (attempt.scoreAuto ?? 0))),
+    ending: removed
+      ? 'REMOVED'
+      : attempt.submitReason && attempt.submitReason !== SubmitReason.USER
+        ? attempt.submitReason
+        : null,
+    weakestChapter: weakestOf(chapterList),
   };
+}
+
+/**
+ * The chapter with the lowest share of its Q1–Q6 marks, ties to the one worth
+ * more. Null when every chapter was full marks or there was nothing to mark.
+ */
+export function weakestOf(
+  chapters: readonly ChapterResult[],
+): {code: string; name: string} | null {
+  let worst: ChapterResult | null = null;
+  for (const chapter of chapters) {
+    if (chapter.possible <= 0 || chapter.marks >= chapter.possible) continue;
+    const share = chapter.marks / chapter.possible;
+    const worstShare = worst ? worst.marks / worst.possible : Infinity;
+    if (share < worstShare || (share === worstShare && chapter.possible > (worst?.possible ?? 0))) {
+      worst = chapter;
+    }
+  }
+  return worst ? {code: worst.code, name: worst.name} : null;
 }
 
 async function chapterOf(
