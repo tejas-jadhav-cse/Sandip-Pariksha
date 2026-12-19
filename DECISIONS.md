@@ -3249,3 +3249,49 @@ because an earlier owner decision covers them:
 - `scripts/i18n-set.mjs` adds a string to `en.json` and `mr.json` in one
   step. Marathi added in this review is machine-drafted and joins the
   native-speaker review in TODO.md.
+
+## D-143 — UI review: live exams and Q7/Q8 checking
+
+- **One count for "waiting for a mark".** Everything that counts Q7/Q8
+  answers waiting — the dashboard tile and its alert, the sidebar badge,
+  both queue views — reads `lib/checking/pending.ts`, which holds the one
+  loader and the `needsMark` rule (D-58). The dashboard had said 137 while
+  the queue said 130: the by-paper count included answers that never need a
+  mark (a sixth attempted Q7, the unused Q8 option). It reads every
+  submitted paper's Q7/Q8 answers; it can be cached if it gets slow.
+- **When a change is a re-check.** Changing a mark needs a reason and tells
+  the student only once their total has been released; going back with
+  Previous before that is ordinary checking. Previous and Skip release the
+  answer's row lock first; only the teacher holding a lock can release it.
+  A skipped answer comes back at the end. Half marks have keys (`.`/`h` add
+  ½, `-`/`=` step by ½); Enter saves only when focus is not on a link,
+  button or text field. A sixth attempted Q7 and an already-decided Q8
+  option are never offered for marking; in review they show "Not counted".
+- **A live exam's duration belongs to the exam**, in
+  `LiveExam.rules.durationMin` (`liveDuration()`); creating or editing an
+  exam no longer overwrites the shared paper's duration, which had changed
+  it for students sitting that model paper too.
+- **What can be edited.** Edit, reschedule or delete only while no paper has
+  been started, and only before the start or in a lobby nobody has been
+  seen in for 10 minutes; editing such a lobby sets it back to Scheduled.
+  Duplicate always works. Batches must belong to the paper's course (the
+  server refuses others). Stale states are shown: scheduled time passed,
+  lobby open over 2 hours, time ran out over 5 minutes ago.
+- **The control room under pressure.** Nothing is sent while the socket is
+  down (a Start cannot queue up and fire later); Start and End wait 45 s
+  for an answer; every faculty handler replies, with a reason when it
+  refuses. A connection dot (Connecting / Connected / Reconnecting) and,
+  after 3 s offline, a banner with the time of the last update. Force
+  submit and remove need a reason (server-enforced, audited). Extend asks
+  how many minutes and for whom; pause and resume are confirmed and a
+  paused exam shows "Exam paused · clocks stopped". The integrity feed is
+  read from the database on load and on every reconnect. After the end:
+  results, absentees and an integrity summary in the page. Releasing
+  reserved questions is allowed only after the end, with a confirmation.
+- **Resume after a restart.** The moment a pause began is also read from the
+  pause's audit row, so a realtime restart mid-pause still gives the time
+  back (it used to give 0 minutes).
+- Protocol additions are backward compatible: `faculty:watch` also returns
+  `feed`; faculty replies carry `FacultyAck`/`FacultyRefusal` reasons;
+  `exam:resume` answers `not-paused`, `participant:forceSubmit` answers
+  `not-writing`. No student-side event changed.
