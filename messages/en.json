@@ -1454,7 +1454,55 @@
       "RECONNECT": "Reconnected",
       "SECOND_LOGIN": "Second sign-in"
     },
-    "reviewFlags": "Review flags"
+    "reviewFlags": "Review flags",
+    "analysis": {
+      "distributionTitle": "Score distribution",
+      "distributionHelp": "Each bar is a tenth of the marks. A score on the edge of two bars counts in the higher one.",
+      "autoTitle": "Q1 to Q6 · marked on submit",
+      "totalTitle": "Total · fully checked papers",
+      "average": "Average {score} / {max} · {count, plural, one {# paper} other {# papers}}",
+      "checkedPapers": "{checked} of {sat} papers fully checked",
+      "noneChecked": "No paper is fully checked yet. The totals appear here as Q7 and Q8 are marked.",
+      "chartLabel": "{title}: students in each band of marks",
+      "title": "Question analysis",
+      "help": "% correct is out of the {count, plural, one {# student} other {# students}} who handed in a paper, so a question left blank counts as not correct. Sort by % correct to see the hardest questions first, and open a row for the question and its answers.",
+      "noPapers": "Nobody handed in a paper, so there is nothing to analyse.",
+      "col": {
+        "question": "Question",
+        "text": "Question text",
+        "marks": "Marks",
+        "attempted": "Attempted",
+        "correct": "% correct",
+        "average": "Average",
+        "wrong": "Most-chosen wrong answer"
+      },
+      "attemptedOf": "{attempted} of {sat}",
+      "percent": "{percent}%",
+      "correctLabel": "{label}: {percent}% correct",
+      "checkedOf": "{checked} of {total} checked",
+      "chose": "{count, plural, one {# student} other {# students}}",
+      "noWrong": "No wrong answer",
+      "orOption": "OR option {n}",
+      "true": "True",
+      "false": "False",
+      "correctAnswer": "Correct answer",
+      "gotRight": "Got it right",
+      "correctOf": "{correct} of {sat}",
+      "wrongAnswers": "Commonest wrong answers",
+      "checkedLabel": "Checked",
+      "manualNote": "Marked by a teacher. The average is over the answers checked so far; a sixth Q7 answer never counts, so it is not waited for.",
+      "fibNote": "Wrong answers are grouped the way the marking compares them: lower case, spaces tidied.",
+      "type": {
+        "FIB": "Fill in the blanks",
+        "TF": "True or false",
+        "MCQ1": "MCQ, one correct",
+        "MCQ2": "MCQ, two correct",
+        "MCQ3": "MCQ, three correct",
+        "MATCH": "Match the pairs · one pair",
+        "SHORT": "Short answer",
+        "CODE": "Program"
+      }
+    }
   },
   "home": {
     "greeting": {

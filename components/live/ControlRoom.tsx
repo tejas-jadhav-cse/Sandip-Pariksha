@@ -51,6 +51,7 @@ import {
 } from '@/lib/live/protocol';
 import {LIVE_STATE_TONE, PARTICIPANT_TONE} from '@/lib/ui/status-tone';
 import {type ControlRoomReport, IntegritySummary, ResultsTable} from './ControlRoomResults';
+import {QuestionAnalysisReport} from './QuestionAnalysis';
 import roomStyles from './ControlRoom.module.css';
 import styles from './Live.module.css';
 
@@ -804,6 +805,9 @@ export function ControlRoom({
           </VStack>
         </StackItem>
       </HStack>
+
+      {/* --- After the end: how each question went, at full width -------- */}
+      {isEnded && report ? <QuestionAnalysisReport analysis={report.analysis} /> : null}
 
       {dialog ? (
         <Dialog

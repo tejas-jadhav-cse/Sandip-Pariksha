@@ -4,7 +4,7 @@ import {getTranslations} from 'next-intl/server';
 import {requireAction} from '@/lib/auth/current-user';
 import {getEnv} from '@/lib/env';
 import {countByType} from '@/lib/live/control-room';
-import {liveReport} from '@/lib/live/report';
+import {liveQuestionAnalysis, liveReport} from '@/lib/live/report';
 import {
   attendance,
   hasReservedQuestions,
@@ -21,7 +21,8 @@ import {ControlRoom, type ControlRoomReport} from '@/components/live/ControlRoom
  * socket connects — a teacher opening this thirty seconds before an exam
  * should see the attendance immediately, not a spinner — and so does the
  * integrity feed, which a reload mid-exam used to leave empty. Once the exam
- * has ended, the results are read here too and shown in the page.
+ * has ended, the results — and how each question went (spec §14.3) — are
+ * read here too and shown in the page.
  */
 
 export const dynamic = 'force-dynamic';
@@ -76,7 +77,10 @@ export default async function ControlRoomPage({params}: {params: Promise<{id: st
 
   let report: ControlRoomReport | null = null;
   if (context.state === 'ENDED') {
-    const full = await liveReport(context);
+    const [full, analysis] = await Promise.all([
+      liveReport(context),
+      liveQuestionAnalysis(context),
+    ]);
     report = {
       results: full.results.map((row) => ({
         userId: row.userId,
@@ -92,6 +96,22 @@ export default async function ControlRoomPage({params}: {params: Promise<{id: st
       })),
       absentees: full.absentees,
       integrity: countByType(full.flags),
+      // Bodies and typed answers are clipped for the page: a Q8 task or a
+      // pasted paragraph need not travel sixty times over to be recognised.
+      analysis: {
+        ...analysis,
+        questions: analysis.questions.map((question) => ({
+          ...question,
+          body: clip(question.body, 400),
+          wrongAnswers: question.wrongAnswers.map((wrong) => ({
+            ...wrong,
+            answer:
+              wrong.answer.kind === 'text'
+                ? {kind: 'text' as const, text: clip(wrong.answer.text, 160)}
+                : wrong.answer,
+          })),
+        })),
+      },
     };
   }
 
@@ -117,4 +137,8 @@ export default async function ControlRoomPage({params}: {params: Promise<{id: st
       report={report}
     />
   );
+}
+
+function clip(text: string, length: number): string {
+  return text.length > length ? `${text.slice(0, length - 1)}…` : text;
 }
