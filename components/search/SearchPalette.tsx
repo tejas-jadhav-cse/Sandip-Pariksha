@@ -3,12 +3,14 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
+import {Button} from '@astryxdesign/core/Button';
 import {CommandPalette, CommandPaletteInput} from '@astryxdesign/core/CommandPalette';
-import {Stack} from '@astryxdesign/core/Stack';
+import {Stack, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import type {SearchSource, SearchableItem} from '@astryxdesign/core/Typeahead';
 import {useIsPhone} from '@/components/useIsPhone';
 import type {PaletteHit} from '@/lib/analytics/palette-search';
+import {Highlight} from './Highlight';
 import styles from './SearchPalette.module.css';
 
 /**
@@ -21,6 +23,9 @@ import styles from './SearchPalette.module.css';
  *
  * Recent searches live in this browser's localStorage and nowhere else; the
  * server never learns what was searched for beyond answering it.
+ *
+ * A request that fails says so, with Try again, rather than "Nothing found":
+ * a lab PC that lost the network is not a syllabus without the word.
  */
 
 export const OPEN_SEARCH_EVENT = 'lms:open-search';
@@ -43,6 +48,11 @@ export function SearchPalette() {
   const router = useRouter();
   const isPhone = useIsPhone();
   const [isOpen, setIsOpen] = useState(false);
+  // The last search failed (not "found nothing"); bumping `attempt` makes a
+  // new source, which the open palette runs again for the shown query.
+  const [hasFailed, setHasFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [shownQuery, setShownQuery] = useState('');
   const lastQuery = useRef('');
   const items = useRef(new Map<string, PaletteItem>());
 
@@ -68,10 +78,7 @@ export function SearchPalette() {
     };
   }, []);
 
-  const groupLabel = useCallback(
-    (group: PaletteHit['group']) => t(`group.${group}`),
-    [t],
-  );
+  const groupLabel = useCallback((group: PaletteHit['group']) => t(`group.${group}`), [t]);
 
   const source = useMemo<SearchSource<PaletteItem>>(() => {
     let controller: AbortController | null = null;
@@ -85,6 +92,8 @@ export function SearchPalette() {
     return {
       bootstrap: () => {
         lastQuery.current = '';
+        setShownQuery('');
+        setHasFailed(false);
         return remember(
           readRecent().map((query) => ({
             id: `recent:${query}`,
@@ -99,6 +108,7 @@ export function SearchPalette() {
       search: (raw: string) => {
         const query = raw.trim();
         lastQuery.current = query;
+        setShownQuery(query);
         if (timer) clearTimeout(timer);
         controller?.abort();
         if (query.length < 2) return [];
@@ -111,7 +121,9 @@ export function SearchPalette() {
               const response = await fetch(`/api/s/search?q=${encodeURIComponent(query)}`, {
                 signal: current.signal,
               });
+              if (!response.ok) throw new Error(`search ${response.status}`);
               const {hits} = (await response.json()) as {hits: PaletteHit[]};
+              setHasFailed(false);
               const found: PaletteItem[] = hits.map((hit) => ({
                 id: hit.id,
                 label: hit.label,
@@ -126,7 +138,11 @@ export function SearchPalette() {
                 href: `/s/search?q=${encodeURIComponent(query)}`,
               });
               resolve(remember(found));
-            } catch {
+            } catch (error) {
+              // A newer keystroke aborted this one: not a failure.
+              if (!(error instanceof DOMException && error.name === 'AbortError')) {
+                setHasFailed(true);
+              }
               resolve([]);
             }
           }, DEBOUNCE_MS);
@@ -137,7 +153,10 @@ export function SearchPalette() {
         controller?.abort();
       },
     };
-  }, [groupLabel, t]);
+    // `attempt` is a dependency on purpose: Try again makes a new source,
+    // which the open palette runs again for the query on screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupLabel, t, attempt]);
 
   const onSelect = (id: string) => {
     const item = items.current.get(id);
@@ -159,12 +178,29 @@ export function SearchPalette() {
       onValueChange={onSelect}
       value=""
       input={<CommandPaletteInput placeholder={t('placeholder')} label={t('label')} />}
-      emptySearchText={t('empty')}
+      emptySearchText={
+        hasFailed ? (
+          <VStack gap={3} hAlign="center" role="alert">
+            <Text color="secondary">{t('failed')}</Text>
+            <Button
+              variant="secondary"
+              label={t('retry')}
+              onClick={() => setAttempt((count) => count + 1)}
+            />
+          </VStack>
+        ) : (
+          t('empty')
+        )
+      }
       emptyBootstrapText={t('typeToSearch')}
       renderItem={(item) => (
         <Stack gap={0} className={styles.item}>
           <Text weight={item.id.startsWith('all:') ? 'semibold' : 'medium'} maxLines={1}>
-            {item.label}
+            {item.id.startsWith('all:') || item.query ? (
+              item.label
+            ) : (
+              <Highlight text={item.label} query={shownQuery} />
+            )}
           </Text>
           {item.detail ? (
             <Text type="supporting" color="secondary" maxLines={1}>

@@ -1332,22 +1332,31 @@
   "search": {
     "filterLabel": "निकाल फिल्टर करा",
     "title": "शोध",
-    "subtitle": "तुमच्या अभ्यासक्रमातील संकल्पना आणि रोडमॅप.",
+    "subtitle": "तुमच्या अभ्यासक्रमातील रोडमॅप, संकल्पना, प्रश्न आणि प्रश्नपत्रिका.",
     "label": "विषय शोधा",
     "placeholder": "उदा. PHP मधील कुकीज",
     "go": "शोधा",
     "startTitle": "तुमचा अभ्यासक्रम शोधा",
     "startBody": "किमान दोन अक्षरे लिहा — संकल्पनेचे नाव, घटक किंवा सारांशाचा भाग.",
     "noneTitle": "“{query}” साठी काहीही सापडले नाही",
-    "noneBody": "लहान शब्द वापरून पाहा, किंवा अभ्यासक्रमात प्रकरण उघडा.",
-    "countAll": "{count, plural, one {1 निकाल} other {# निकाल}}",
-    "countConcepts": "{count, plural, one {1 संकल्पना} other {# संकल्पना}}",
+    "noneBody": "लहान शब्द वापरून पाहा, किंवा 'अभ्यासक्रम आणि रोडमॅप' मधून प्रकरण उघडा.",
     "concepts": "संकल्पना",
     "conceptWhere": "{chapter} · {topic}",
     "open": "उघडा",
     "roadmaps": "रोडमॅपवर",
-    "countRoadmaps": "रोडमॅपवर {count}",
-    "openOnMap": "नकाशावर दाखवा"
+    "openOnMap": "नकाशावर दाखवा",
+    "resultsFor": "“{query}” साठी {count, plural, one {# निकाल} other {# निकाल}}",
+    "filterAll": "सर्व · {count}",
+    "filter": {
+      "roadmaps": "रोडमॅप · {count}",
+      "concepts": "संकल्पना · {count}",
+      "questions": "प्रश्न · {count}",
+      "papers": "प्रश्नपत्रिका · {count}"
+    },
+    "questions": "प्रश्न",
+    "papers": "प्रश्नपत्रिका",
+    "practise": "सराव करा",
+    "paperWhere": "{kind} · {marks} गुण"
   },
   "faculty": {
     "greeting": "नमस्कार, {name}",
@@ -1754,7 +1763,9 @@
     "recent": "अलीकडील शोध",
     "seeAll": "“{query}” चे सर्व निकाल पहा",
     "empty": "काहीही सापडले नाही. लहान शब्द वापरून पहा.",
-    "typeToSearch": "शोधण्यासाठी किमान दोन अक्षरे टाइप करा"
+    "typeToSearch": "शोधण्यासाठी किमान दोन अक्षरे टाइप करा",
+    "failed": "शोध होऊ शकला नाही. कनेक्शन तपासून पुन्हा प्रयत्न करा.",
+    "retry": "पुन्हा प्रयत्न करा"
   },
   "tests": {
     "title": "परीक्षा",

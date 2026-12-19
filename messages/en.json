@@ -1332,22 +1332,31 @@
   "search": {
     "filterLabel": "Filter results",
     "title": "Search",
-    "subtitle": "Concepts and roadmaps from your own syllabus.",
+    "subtitle": "Roadmaps, concepts, questions and papers from your own course.",
     "label": "Search a topic",
     "placeholder": "e.g. cookies in PHP",
     "go": "Search",
     "startTitle": "Search your syllabus",
     "startBody": "Type at least two letters — a concept name, a topic, or part of a summary.",
     "noneTitle": "Nothing found for “{query}”",
-    "noneBody": "Try a shorter word, or browse the chapter in Syllabus.",
-    "countAll": "{count, plural, one {1 result} other {# results}}",
-    "countConcepts": "{count, plural, one {1 concept} other {# concepts}}",
+    "noneBody": "Try a shorter word, or open the chapter from Syllabus & roadmaps.",
     "concepts": "Concepts",
     "conceptWhere": "{chapter} · {topic}",
     "open": "Open",
     "roadmaps": "On the roadmaps",
-    "countRoadmaps": "{count} on roadmaps",
-    "openOnMap": "Show me on the map"
+    "openOnMap": "Show me on the map",
+    "resultsFor": "{count, plural, one {# result} other {# results}} for “{query}”",
+    "filterAll": "All · {count}",
+    "filter": {
+      "roadmaps": "Roadmaps · {count}",
+      "concepts": "Concepts · {count}",
+      "questions": "Questions · {count}",
+      "papers": "Papers · {count}"
+    },
+    "questions": "Questions",
+    "papers": "Papers",
+    "practise": "Practise",
+    "paperWhere": "{kind} · {marks} marks"
   },
   "faculty": {
     "greeting": "Good day, {name}",
@@ -1754,7 +1763,9 @@
     "recent": "Recent searches",
     "seeAll": "See all results for “{query}”",
     "empty": "Nothing found. Try a shorter word.",
-    "typeToSearch": "Type at least two letters to search"
+    "typeToSearch": "Type at least two letters to search",
+    "failed": "Couldn't search. Check your connection and try again.",
+    "retry": "Try again"
   },
   "tests": {
     "title": "Tests",
