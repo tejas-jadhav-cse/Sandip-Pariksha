@@ -13,10 +13,11 @@ import {BackLink} from '@/components/layout/BackLink';
 import {PageFrame, PageSection} from '@/components/layout/PageFrame';
 import type {PaperPreviewView} from '@/lib/papers/service';
 import {OPTION_LETTERS} from '@/lib/questions/definition';
-import {KindBadge} from './PapersScreen';
+import {KindBadge, statusLabel} from './PapersScreen';
 
 /**
- * A model paper or PYQ as the teacher checks it before publishing (D-126):
+ * A model paper, PYQ or live exam paper as the teacher checks it before
+ * publishing (D-126):
  * every section in board order, every question with its answer underneath.
  * Read-only; the details are edited from the list. On the Astryx detail-page
  * template (D-137): the back link and the paper's chips in the header, one
@@ -36,17 +37,29 @@ export function PaperPreviewScreen({paper}: {paper: PaperPreviewView}) {
           <KindBadge paper={paper} />
           <Badge
             variant={paper.status === 'PUBLISHED' ? 'green' : 'neutral'}
-            label={t(`status.${paper.status}`)}
+            label={statusLabel(paper, t)}
           />
         </>
       }
       actions={
-        paper.hasPdf ? (
-          <Button
-            href={`/api/papers/${paper.id}/pdf`}
-            variant="secondary"
-            label={t('downloadPdf')}
-          />
+        paper.hasPdf || paper.built ? (
+          <>
+            {paper.hasPdf ? (
+              <Button
+                href={`/api/papers/${paper.id}/pdf`}
+                variant="secondary"
+                label={t('downloadPdf')}
+              />
+            ) : null}
+            {/* The builder shows it read-only once it can no longer change. */}
+            {paper.built ? (
+              <Button
+                href={`/f/papers/${paper.id}/build`}
+                variant="secondary"
+                label={t('openBuilder')}
+              />
+            ) : null}
+          </>
         ) : undefined
       }
     >

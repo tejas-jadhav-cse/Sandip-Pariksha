@@ -6,4 +6,34 @@
   .tableScroll {
     overflow-x: auto;
   }
+
+  /* The paper builder: a short blueprint cell reads as an error where the
+   * eye already is (Astryx Text has no error colour). */
+  .short {
+    color: var(--color-error);
+  }
+
+  /* The question picker: the list and the preview side by side, stacked on
+   * a phone; the list scrolls inside the dialog. */
+  .pickerColumns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--spacing-4);
+    align-items: start;
+  }
+
+  .pickerList {
+    max-height: 50dvh;
+    overflow-y: auto;
+  }
+
+  @media (max-width: 767px) {
+    .pickerColumns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pickerList {
+      max-height: 40dvh;
+    }
+  }
 }
