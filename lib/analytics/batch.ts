@@ -1,11 +1,14 @@
-import {AttemptStatus, type PaperKind} from '@prisma/client';
+import {AttemptStatus, type PaperKind, VersionStatus} from '@prisma/client';
 import {prisma} from '../prisma';
+import {buildChapterMatrix, type ChapterMatrix} from './batch-matrix';
+import {liveAttendance, type LiveAttendanceRow} from './live-attendance';
 
 /**
  * Batch analytics (spec §14.3).
  *
- * Four questions a teacher asks about a class rather than a student: how the
- * marks are spread, who is at each end, who has stopped turning up, and what
+ * The questions a teacher asks about a class rather than a student: how the
+ * marks are spread, who is at each end, who has stopped turning up, which
+ * chapters each student is weak in, who came to the live exams, and what
  * one paper did to everybody.
  *
  * Question health and content-usage correlation are Phase 2 (spec §3.2) and
@@ -60,9 +63,17 @@ export interface BatchAnalytics {
   bottom: BatchStudentRow[];
   inactive: BatchStudentRow[];
   papers: PaperReport[];
+  /** The chapter × student heat-map; null when the course has no chapters. */
+  matrix: ChapterMatrix | null;
+  /** The batch's started live exams, most recent first, at most LIVE_SHOWN. */
+  live: LiveAttendanceRow[];
+  /** True when the batch has more started live exams than `live` holds. */
+  liveMore: boolean;
 }
 
 const BUCKETS = 10;
+/** How many live exams the attendance table shows; the rest are on /f/live. */
+export const LIVE_SHOWN = 10;
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 
 export async function batchOptions(): Promise<BatchOption[]> {
@@ -113,7 +124,7 @@ export async function batchOptions(): Promise<BatchOption[]> {
 export async function batchAnalytics(batchId: string): Promise<BatchAnalytics> {
   const batch = await prisma.batch.findUnique({
     where: {id: batchId},
-    select: {id: true, name: true, _count: {select: {students: true}}},
+    select: {id: true, name: true, streamId: true, _count: {select: {students: true}}},
   });
 
   const empty: BatchAnalytics = {
@@ -125,6 +136,9 @@ export async function batchAnalytics(batchId: string): Promise<BatchAnalytics> {
     bottom: [],
     inactive: [],
     papers: [],
+    matrix: null,
+    live: [],
+    liveMore: false,
   };
   if (!batch) return empty;
 
@@ -149,7 +163,7 @@ export async function batchAnalytics(batchId: string): Promise<BatchAnalytics> {
   };
   if (ids.length === 0) return {...empty, batch: {...option, students: 0}};
 
-  const [attempts, flagRows] = await Promise.all([
+  const [attempts, flagRows, chapters, conceptStats, startedExams] = await Promise.all([
     prisma.attempt.findMany({
       where: {
         userId: {in: ids},
@@ -169,13 +183,67 @@ export async function batchAnalytics(batchId: string): Promise<BatchAnalytics> {
       where: {attempt: {userId: {in: ids}}, countsAsWarning: true},
       _count: {_all: true},
     }),
+    // The heat-map's columns: the course's chapters in the active syllabus,
+    // chosen as the student profile chooses them (lib/analytics/student.ts).
+    prisma.chapter.findMany({
+      where: {streamId: batch.streamId, version: {status: VersionStatus.ACTIVE}},
+      orderBy: {number: 'asc'},
+      select: {
+        id: true,
+        code: true,
+        number: true,
+        name: true,
+        topics: {select: {concepts: {select: {id: true}}}},
+      },
+    }),
+    // Its cells: the per-concept roll-ups kept current on submit. Concepts
+    // outside the course are dropped by buildChapterMatrix.
+    prisma.conceptStat.findMany({
+      where: {userId: {in: ids}},
+      select: {userId: true, conceptId: true, attempts: true, correct: true},
+    }),
+    // Live exams this batch was invited to that have started. One more than
+    // is shown, to know whether there are more.
+    prisma.liveExam.findMany({
+      where: {batchIds: {has: batchId}, startedAt: {not: null}},
+      orderBy: {startedAt: 'desc'},
+      take: LIVE_SHOWN + 1,
+      select: {
+        id: true,
+        title: true,
+        code: true,
+        state: true,
+        scheduledAt: true,
+        startedAt: true,
+        paperId: true,
+      },
+    }),
   ]);
 
-  // Flags are counted per attempt; roll them up to the student.
-  const attemptOwners = await prisma.attempt.findMany({
-    where: {id: {in: flagRows.map((row) => row.attemptId)}},
-    select: {id: true, userId: true},
-  });
+  const shownExams = startedExams.slice(0, LIVE_SHOWN);
+  const examIds = shownExams.map((exam) => exam.id);
+
+  // Flags are counted per attempt; roll them up to the student. The live
+  // exams' attendance, papers and Q1–Q6 marks come in the same round: three
+  // queries for all of them, not three per exam.
+  const [attemptOwners, participants, liveAttempts, liveItems] = await Promise.all([
+    prisma.attempt.findMany({
+      where: {id: {in: flagRows.map((row) => row.attemptId)}},
+      select: {id: true, userId: true},
+    }),
+    prisma.liveParticipant.findMany({
+      where: {liveExamId: {in: examIds}, userId: {in: ids}},
+      select: {liveExamId: true, userId: true},
+    }),
+    prisma.attempt.findMany({
+      where: {liveExamId: {in: examIds}, userId: {in: ids}, isPreview: false},
+      select: {liveExamId: true, userId: true, status: true, scoreAuto: true},
+    }),
+    prisma.paperItem.findMany({
+      where: {paperId: {in: [...new Set(shownExams.map((exam) => exam.paperId))]}},
+      select: {paperId: true, question: {select: {type: true, marks: true}}},
+    }),
+  ]);
   const ownerByAttempt = new Map(attemptOwners.map((row) => [row.id, row.userId]));
   const flagsByUser = new Map<string, number>();
   for (const row of flagRows) {
@@ -285,6 +353,36 @@ export async function batchAnalytics(batchId: string): Promise<BatchAnalytics> {
       (student) => !student.lastActiveAt || student.lastActiveAt.getTime() < since,
     ),
     papers: linked,
+    matrix:
+      chapters.length > 0
+        ? buildChapterMatrix({
+            chapters: chapters.map((chapter) => ({
+              id: chapter.id,
+              code: chapter.code,
+              number: chapter.number,
+              name: chapter.name,
+              conceptIds: chapter.topics.flatMap((topic) =>
+                topic.concepts.map((concept) => concept.id),
+              ),
+            })),
+            students: members.map(({userId, prn, fullName}) => ({userId, prn, fullName})),
+            stats: conceptStats,
+          })
+        : null,
+    live: liveAttendance({
+      exams: shownExams,
+      memberIds: ids,
+      participants,
+      attempts: liveAttempts.flatMap((attempt) =>
+        attempt.liveExamId ? [{...attempt, liveExamId: attempt.liveExamId}] : [],
+      ),
+      items: liveItems.map((item) => ({
+        paperId: item.paperId,
+        type: item.question.type,
+        marks: item.question.marks,
+      })),
+    }),
+    liveMore: startedExams.length > LIVE_SHOWN,
   };
 }
 

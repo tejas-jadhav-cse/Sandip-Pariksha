@@ -188,3 +188,70 @@
     order: 3;
   }
 }
+
+/* --- Chapter × student heat-map (Batch analytics, spec §14.3) ------------
+ * Neutral on purpose (D-131): one accent colour at five strengths, never
+ * red, amber and green. "Not tried" is an outlined empty cell, so it never
+ * reads as 0%, which is the palest fill. Every cell prints its percentage,
+ * so colour is never the only signal. */
+
+.matrixCell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 52px;
+  height: var(--size-element-md);
+  padding: 0 var(--spacing-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-inner);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.matrixCell:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* A finger-sized target on a touch screen (spec §5.4: 44px). */
+@media (pointer: coarse) {
+  .matrixCell {
+    height: 44px;
+  }
+}
+
+/* The batch-average row and the overall column. */
+.matrixCellStrong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.heatStepNone {
+  background: transparent;
+  border: 1px dashed var(--color-border-emphasized);
+  color: var(--color-text-secondary);
+}
+
+.heatStep0 {
+  background: color-mix(in srgb, var(--color-accent) 6%, var(--color-background-card));
+}
+
+.heatStep1 {
+  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-background-card));
+}
+
+.heatStep2 {
+  background: color-mix(in srgb, var(--color-accent) 40%, var(--color-background-card));
+}
+
+.heatStep3 {
+  background: color-mix(in srgb, var(--color-accent) 64%, var(--color-background-card));
+  color: var(--color-on-accent);
+}
+
+.heatStep4 {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}

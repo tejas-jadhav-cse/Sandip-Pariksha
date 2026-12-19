@@ -1,5 +1,6 @@
 'use client';
 
+import {memo, type ReactNode} from 'react';
 import {Tooltip} from '@astryxdesign/core/Tooltip';
 import styles from './Analytics.module.css';
 import type {Band} from './Chart';
@@ -35,3 +36,31 @@ export function HeatCells({cells}: {cells: readonly {key: string; title: string;
     </div>
   );
 }
+
+/**
+ * One heat-map cell on its own, for a heat-map laid out as a table (Batch
+ * analytics' chapter × student matrix, spec §14.3): the same focusable
+ * button and tooltip as `HeatCells`, with the colour class and any visible
+ * text chosen by the caller.
+ *
+ * Memoised on its strings, because a batch's matrix is several hundred of
+ * them and re-sorting the rows should not re-render every tooltip.
+ */
+export const HeatCell = memo(function HeatCell({
+  title,
+  className,
+  children,
+}: {
+  /** The tooltip, and the button's accessible name. */
+  title: string;
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <Tooltip content={title} touchTrigger="tap" hasHoverIndication={false}>
+      <button type="button" className={className} aria-label={title}>
+        {children}
+      </button>
+    </Tooltip>
+  );
+});

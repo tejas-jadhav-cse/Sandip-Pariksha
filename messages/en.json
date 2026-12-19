@@ -2110,7 +2110,40 @@
     "kpiInactive": "Inactive 7 days",
     "kpiPapers": "Papers sat",
     "seeAll": "See all {count}",
-    "showFewer": "Show fewer"
+    "showFewer": "Show fewer",
+    "heat": {
+      "title": "Chapters by student",
+      "note": "Each student's accuracy in each chapter, from every answer they have given. Darker is better; an outlined cell has not been tried yet.",
+      "student": "Student",
+      "overall": "Overall",
+      "average": "Batch average",
+      "chapterShort": "Ch {number}",
+      "chapterLabel": "Ch {number} {name}",
+      "cell": "{name} · {chapter} · {percent}% ({correct} of {attempts})",
+      "cellNone": "{name} · {chapter} · not tried yet",
+      "averageCell": "Batch average · {chapter} · {percent}% (over {tried, plural, one {1 student} other {# students}} who tried it)",
+      "averageNone": "Batch average · {chapter} · nobody has tried it yet",
+      "notTried": "Not tried",
+      "noChapters": "This course has no chapters in the active syllabus yet.",
+      "noneTried": "Nobody in this batch has answered a question yet."
+    },
+    "live": {
+      "title": "Live-exam attendance",
+      "note": "Live exams this batch was invited to that have started, most recent first. Q1–Q6 are marked on submit; open an exam for its full results.",
+      "none": "No live exam for this batch has started yet.",
+      "all": "All live exams",
+      "col": {
+        "exam": "Exam",
+        "date": "Date",
+        "present": "Present",
+        "absent": "Absent",
+        "average": "Average Q1–Q6"
+      },
+      "state": {
+        "LIVE": "Live now",
+        "PAUSED": "Paused"
+      }
+    }
   },
   "flags": {
     "title": "Integrity flags",
