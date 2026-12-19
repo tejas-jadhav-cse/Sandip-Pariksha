@@ -287,7 +287,41 @@
     "columnStudents": "विद्यार्थी",
     "none": "अजून बॅच नाहीत. आयात करताना त्या तयार होतात, किंवा इथे तयार करा.",
     "deleteTitle": "{name} हटवायची?",
-    "deleteBody": "त्यातील {count, plural, one {# विद्यार्थी} other {# विद्यार्थी}} जसेच्या तसे राहतील — फक्त गट रद्द होतो."
+    "deleteBody": "त्यातील {count, plural, one {# विद्यार्थी} other {# विद्यार्थी}} जसेच्या तसे राहतील — फक्त गट रद्द होतो.",
+    "members": "सदस्य",
+    "membersOf": "{name} चे सदस्य",
+    "membersMeta": "{count, plural, one {# विद्यार्थी} other {# विद्यार्थी}} · {course} · {year}",
+    "rowActions": "{name} साठी आणखी क्रिया",
+    "close": "बंद करा",
+    "addStudents": "विद्यार्थी जोडा",
+    "addStudentsHint": "या बॅचच्या अभ्यासक्रम आणि वर्षातील, अजून त्यात नसलेले विद्यार्थी.",
+    "searchStudents": "नाव, PRN किंवा तुकडी",
+    "pickStudents": "विद्यार्थी निवडा",
+    "noCandidates": "या अभ्यासक्रमातील सर्वजण आधीच बॅचमध्ये आहेत.",
+    "addCount": "{count, plural, =0 {विद्यार्थी जोडा} one {# विद्यार्थी जोडा} other {# विद्यार्थी जोडा}}",
+    "remove": "काढा",
+    "removeHint": "{name} ला या बॅचमधून काढा",
+    "division": "तुकडी {division}",
+    "noMembers": "या बॅचमध्ये अजून कोणी नाही",
+    "noMembersHint": "वर, विद्यार्थी स्क्रीनवरून किंवा आयात फाइलद्वारे विद्यार्थी जोडा.",
+    "loadFailed": "सदस्य लोड करता आले नाहीत. बॅच बंद करून पुन्हा उघडा.",
+    "emptyTitle": "अजून बॅच नाहीत",
+    "toast": {
+      "created": "बॅच {name} तयार केली.",
+      "renamed": "नाव बदलून {name} केले.",
+      "deleted": "बॅच {name} हटवली. तिचे विद्यार्थी जसे होते तसेच आहेत.",
+      "added": "{count, plural, one {# विद्यार्थी} other {# विद्यार्थी}} {name} मध्ये जोडले.",
+      "removed": "{student} ला {name} मधून काढले."
+    },
+    "error": {
+      "nameRequired": "बॅचला नाव द्या.",
+      "yearRequired": "शैक्षणिक वर्ष निवडा.",
+      "streamRequired": "अभ्यासक्रम निवडा.",
+      "nameTaken": "त्या वर्षी {name} नावाची बॅच आधीच आहे.",
+      "batchMissing": "ती बॅच आता अस्तित्वात नाही.",
+      "selectStudents": "किमान एक विद्यार्थी निवडा.",
+      "failed": "ते जतन करता आले नाही. पुन्हा प्रयत्न करा."
+    }
   },
   "facultyAccounts": {
     "title": "शिक्षक खाती",
@@ -2552,6 +2586,7 @@
   "pageTitle": {
     "dashboard": "डॅशबोर्ड",
     "students": "विद्यार्थी",
-    "student": "{name} · विद्यार्थी विश्लेषण"
+    "student": "{name} · विद्यार्थी विश्लेषण",
+    "batches": "बॅच"
   }
 }

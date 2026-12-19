@@ -287,7 +287,41 @@
     "columnStudents": "Students",
     "none": "No batches yet. An import can create them, or make one here.",
     "deleteTitle": "Delete {name}?",
-    "deleteBody": "The {count, plural, one {# student} other {# students}} in it stay exactly as they are — only the grouping goes."
+    "deleteBody": "The {count, plural, one {# student} other {# students}} in it stay exactly as they are — only the grouping goes.",
+    "members": "Members",
+    "membersOf": "Members of {name}",
+    "membersMeta": "{count, plural, one {# student} other {# students}} · {course} · {year}",
+    "rowActions": "More actions for {name}",
+    "close": "Close",
+    "addStudents": "Add students",
+    "addStudentsHint": "Students of this batch's course and year who are not in it yet.",
+    "searchStudents": "Name, PRN or division",
+    "pickStudents": "Choose students",
+    "noCandidates": "Everyone in this course is already in the batch.",
+    "addCount": "{count, plural, =0 {Add students} one {Add # student} other {Add # students}}",
+    "remove": "Remove",
+    "removeHint": "Take {name} out of this batch",
+    "division": "Division {division}",
+    "noMembers": "Nobody is in this batch yet",
+    "noMembersHint": "Add students above, from the Students screen, or with an import file.",
+    "loadFailed": "The members could not be loaded. Close and open the batch again.",
+    "emptyTitle": "No batches yet",
+    "toast": {
+      "created": "Batch {name} created.",
+      "renamed": "Renamed to {name}.",
+      "deleted": "Batch {name} deleted. Its students are unchanged.",
+      "added": "{count, plural, one {# student} other {# students}} added to {name}.",
+      "removed": "{student} taken out of {name}."
+    },
+    "error": {
+      "nameRequired": "Give the batch a name.",
+      "yearRequired": "Choose an academic year.",
+      "streamRequired": "Choose a course.",
+      "nameTaken": "There is already a batch called {name} that year.",
+      "batchMissing": "That batch does not exist any more.",
+      "selectStudents": "Choose at least one student.",
+      "failed": "That could not be saved. Try again."
+    }
   },
   "facultyAccounts": {
     "title": "Faculty accounts",
@@ -2552,6 +2586,7 @@
   "pageTitle": {
     "dashboard": "Dashboard",
     "students": "Students",
-    "student": "{name} · Student analytics"
+    "student": "{name} · Student analytics",
+    "batches": "Batches"
   }
 }

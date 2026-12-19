@@ -2,6 +2,20 @@ import {AUDIT, audit} from '../audit';
 import {prisma} from '../prisma';
 
 /**
+ * A refusal a teacher can act on; `code` is a message key under
+ * `batches.error`, so the screen says it in the teacher's language.
+ */
+export class BatchError extends Error {
+  constructor(
+    readonly code: 'nameTaken' | 'batchMissing',
+    message: string,
+    readonly values: Record<string, string> = {},
+  ) {
+    super(message);
+  }
+}
+
+/**
  * Batches — the teaching group a live exam is run for (spec §12.3, §15).
  *
  * A batch belongs to one academic year and one stream, so "12 Sci A IT" in
@@ -50,7 +64,11 @@ export async function createBatch(
   const clash = await prisma.batch.findUnique({
     where: {academicYearId_name: {academicYearId: input.academicYearId, name: input.name}},
   });
-  if (clash) throw new Error(`There is already a batch called ${input.name} that year`);
+  if (clash) {
+    throw new BatchError('nameTaken', `There is already a batch called ${input.name} that year`, {
+      name: input.name,
+    });
+  }
 
   const batch = await prisma.batch.create({data: input});
   await audit({
@@ -65,7 +83,18 @@ export async function createBatch(
 
 export async function renameBatch(actorId: string, id: string, name: string): Promise<void> {
   const before = await prisma.batch.findUnique({where: {id}});
-  if (!before) throw new Error('That batch does not exist');
+  if (!before) throw new BatchError('batchMissing', 'That batch does not exist');
+  if (before.name === name) return;
+
+  // The same check as creating one: the name is unique within its year.
+  const clash = await prisma.batch.findUnique({
+    where: {academicYearId_name: {academicYearId: before.academicYearId, name}},
+  });
+  if (clash) {
+    throw new BatchError('nameTaken', `There is already a batch called ${name} that year`, {
+      name,
+    });
+  }
 
   await prisma.batch.update({where: {id}, data: {name}});
   await audit({
@@ -135,6 +164,32 @@ export async function removeFromBatch(
   }
 
   return removed.count;
+}
+
+/**
+ * Students who could join a batch: its course and academic year, not deleted,
+ * not in it already. A batch is a teaching group inside one course (spec
+ * §12.3), so a Commerce student is not offered for a Science batch.
+ */
+export async function batchCandidates(
+  batchId: string,
+): Promise<{userId: string; prn: string; fullName: string; division: string}[]> {
+  const batch = await prisma.batch.findUnique({
+    where: {id: batchId},
+    select: {streamId: true, academicYearId: true},
+  });
+  if (!batch) return [];
+
+  return prisma.studentProfile.findMany({
+    where: {
+      streamId: batch.streamId,
+      academicYearId: batch.academicYearId,
+      user: {deletedAt: null},
+      batches: {none: {batchId}},
+    },
+    orderBy: [{division: 'asc'}, {fullName: 'asc'}],
+    select: {userId: true, prn: true, fullName: true, division: true},
+  });
 }
 
 /** Who is in one batch, for its member list (spec §12.3 Batches). */

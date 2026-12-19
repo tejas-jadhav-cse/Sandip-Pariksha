@@ -35,16 +35,20 @@ test('a teacher creates, renames and deletes a batch', async ({page}) => {
     await submit(page, page.getByRole('button', {name: 'New batch', exact: true}).last());
     await expect(page.getByRole('cell', {name})).toBeVisible();
 
+    // Rename and Delete sit behind the row's MoreMenu; Members is the one
+    // action in sight.
     const row = page.getByRole('row', {name: new RegExp(name)});
-    await row.getByRole('button', {name: 'Rename'}).click();
+    await row.getByRole('button', {name: `More actions for ${name}`}).click();
+    await page.getByRole('menuitem', {name: 'Rename'}).click();
     await page.getByRole('textbox', {name: 'Batch'}).fill(renamed);
     await submit(page, page.getByRole('button', {name: 'Save'}));
     await expect(page.getByRole('cell', {name: renamed})).toBeVisible();
 
     await page
       .getByRole('row', {name: new RegExp(renamed)})
-      .getByRole('button', {name: 'Delete'})
+      .getByRole('button', {name: `More actions for ${renamed}`})
       .click();
+    await page.getByRole('menuitem', {name: 'Delete'}).click();
     await submit(page, page.getByRole('button', {name: 'Delete', exact: true}).last());
     await expect(page.getByRole('cell', {name: renamed})).toHaveCount(0);
   } finally {
