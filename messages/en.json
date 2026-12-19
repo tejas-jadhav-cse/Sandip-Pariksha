@@ -2219,6 +2219,24 @@
       "Q7": "Q7 · Short answers",
       "Q8A": "Q8A · Code (one of two)",
       "Q8B": "Q8B · Code (one of two)"
+    },
+    "rowActions": "More actions for {title}",
+    "unpublishTitle": "Unpublish {title}?",
+    "unpublishBody": "Students stop seeing it under Tests → Papers. You can publish it again at any time.",
+    "unpublishBodySat": "Students stop seeing it under Tests → Papers. The {count, plural, one {# student who has} other {# students who have}} sat it keep their results. You can publish it again at any time.",
+    "networkFailed": "The file did not reach the server. Check the connection and try again.",
+    "error": {
+      "courseGone": "That course is no longer there.",
+      "uploadGone": "That upload is no longer available. Check the file again.",
+      "fixFile": "Fix the problems in the file before creating the paper.",
+      "paperGone": "That paper is no longer there.",
+      "satPaper": "{count, plural, one {# student has} other {# students have}} sat this paper. Unpublish it instead; their results stay.",
+      "liveExamUses": "A live exam uses this paper. Delete the live exam first.",
+      "invalidDetails": "Check the paper's details and try again.",
+      "titleRequired": "Give the paper a title.",
+      "durationRange": "Duration is a whole number of minutes, 10 to 300.",
+      "pyqYear": "A PYQ needs its year, such as 2023 or March 2023.",
+      "failed": "That did not work. Try again."
     }
   },
   "back": {
@@ -2718,6 +2736,8 @@
     "structure": "Structure",
     "roadmaps": "Roadmaps",
     "roadmapPreview": "Roadmap preview",
-    "questions": "Question bank"
+    "questions": "Question bank",
+    "papers": "Papers",
+    "paperPreview": "Paper preview"
   }
 }

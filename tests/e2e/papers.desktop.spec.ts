@@ -130,11 +130,13 @@ test('publish shows a paper to students with its badge; unpublish hides it', asy
   await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
   await page.goto('/f/papers?course=SCI');
   for (const title of [MODEL, PYQ]) {
+    // Publish sits in the row's MoreMenu; Preview is the one action in sight.
     await page
       .getByRole('row')
       .filter({hasText: title})
-      .getByRole('button', {name: 'Publish'})
+      .getByRole('button', {name: `More actions for ${title}`})
       .click();
+    await page.getByRole('menuitem', {name: 'Publish'}).click();
     await expect(page.getByText(`${title} is published`)).toBeVisible();
   }
   await signOut(page);
@@ -155,8 +157,11 @@ test('publish shows a paper to students with its badge; unpublish hides it', asy
   await page
     .getByRole('row')
     .filter({hasText: MODEL})
-    .getByRole('button', {name: 'Unpublish'})
+    .getByRole('button', {name: `More actions for ${MODEL}`})
     .click();
+  await page.getByRole('menuitem', {name: 'Unpublish'}).click();
+  // It takes the paper away from students, so it asks first.
+  await page.getByRole('alertdialog').getByRole('button', {name: 'Unpublish'}).click();
   await expect(page.getByText(`${MODEL} is hidden from students again`)).toBeVisible();
   await signOut(page);
 
@@ -177,7 +182,9 @@ test('a paper a student has sat cannot be deleted; one nobody sat can', async ({
   await page.goto('/f/papers?course=SCI');
   const pyqRow = page.getByRole('row').filter({hasText: PYQ});
   await expect(pyqRow.getByRole('cell').nth(5)).toHaveText('1');
-  await expect(pyqRow.getByRole('button', {name: 'Delete'})).toBeDisabled();
+  await pyqRow.getByRole('button', {name: `More actions for ${PYQ}`}).click();
+  await expect(page.getByRole('menuitem', {name: /^Delete/})).toBeDisabled();
+  await page.keyboard.press('Escape');
 
   // The server refuses too, whatever a page sends.
   const faculty = await db().user.findUniqueOrThrow({where: {loginId: DEMO.faculty.loginId}});
@@ -186,7 +193,8 @@ test('a paper a student has sat cannot be deleted; one nobody sat can', async ({
 
   // The model paper nobody sat goes; its questions stay in the bank.
   const modelRow = page.getByRole('row').filter({hasText: MODEL});
-  await modelRow.getByRole('button', {name: 'Delete'}).click();
+  await modelRow.getByRole('button', {name: `More actions for ${MODEL}`}).click();
+  await page.getByRole('menuitem', {name: /^Delete/}).click();
   await page.getByRole('alertdialog').getByRole('button', {name: 'Delete'}).click();
   await expect(page.getByText(`${MODEL} was deleted.`)).toBeVisible();
   expect(await db().paper.count({where: {title: MODEL}})).toBe(0);

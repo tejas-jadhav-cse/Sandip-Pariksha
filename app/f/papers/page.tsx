@@ -1,4 +1,5 @@
 import type {Metadata} from 'next';
+import {getTranslations} from 'next-intl/server';
 import {PapersScreen} from '@/components/papers/PapersScreen';
 import {CourseSwitch} from '@/components/shell/CourseSwitcher';
 import {requireAction} from '@/lib/auth/current-user';
@@ -6,7 +7,10 @@ import {blueprintDuration, papersForCourse} from '@/lib/papers/service';
 import {courseChoices, resolveCourse} from '@/lib/structure/courses';
 import {structureContext} from '@/lib/structure/context';
 
-export const metadata: Metadata = {title: 'Papers'};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('pageTitle');
+  return {title: t('papers')};
+}
 export const dynamic = 'force-dynamic';
 
 /**

@@ -1,10 +1,14 @@
 import type {Metadata} from 'next';
+import {getTranslations} from 'next-intl/server';
 import {notFound} from 'next/navigation';
 import {PaperPreviewScreen} from '@/components/papers/PaperPreviewScreen';
 import {requireAction} from '@/lib/auth/current-user';
 import {paperForPreview} from '@/lib/papers/service';
 
-export const metadata: Metadata = {title: 'Paper preview'};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('pageTitle');
+  return {title: t('paperPreview')};
+}
 export const dynamic = 'force-dynamic';
 
 /** A model paper or PYQ, read-only, with its answers (D-126). */
