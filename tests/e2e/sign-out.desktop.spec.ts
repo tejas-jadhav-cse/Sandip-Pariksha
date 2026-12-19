@@ -49,14 +49,27 @@ test.describe('sign out asks first', () => {
       where: {loginId: DEMO.science.loginId},
       select: {id: true},
     });
-    const attempt = await db().attempt.findFirst({
-      where: {userId: user.id, paper: {kind: 'FULL_MOCK'}},
+    // An attempt that is still open: a submitted (or timed-out) paper sends
+    // the exam route on to its result page, which has the sidebar and its
+    // Sign out — the newest full mock is often one another spec submitted.
+    const open = await db().attempt.findFirst({
+      where: {
+        userId: user.id,
+        status: 'IN_PROGRESS',
+        paper: {kind: 'FULL_MOCK'},
+        OR: [{deadlineAt: null}, {deadlineAt: {gt: new Date(Date.now() + 5 * 60_000)}}],
+      },
       orderBy: {startedAt: 'desc'},
       select: {id: true},
     });
-    test.skip(!attempt, 'needs one full mock attempt in the seed or an earlier run');
 
-    await page.goto(`/s/exam/${attempt!.id}`);
+    if (open) {
+      await page.goto(`/s/exam/${open.id}`);
+    } else {
+      await page.goto('/s/tests');
+      await page.getByRole('button', {name: 'Start'}).first().click();
+    }
+    await page.waitForURL(/\/s\/exam\/[a-z0-9]+$/, {timeout: 60_000});
     await expect(page.locator('body')).not.toContainText('Sign out');
   });
 });

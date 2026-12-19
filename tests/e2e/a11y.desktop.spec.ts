@@ -84,16 +84,11 @@ test('the exam screen and the result page', async ({page}) => {
   await check(page, `/s/result/${attemptId}`);
 });
 
-test('faculty screens', async ({page}) => {
-  await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
-  await page.waitForURL(/\/f$/);
-  for (const path of [
-    '/f',
-    '/f/students',
-    '/f/batches',
-    '/f/structure',
-    '/f/roadmaps',
-    '/f/questions',
+// Two halves of the faculty area, each in its own five-minute budget: axe on
+// thirteen pages (flags keeps three layouts in the page) ran past one.
+const FACULTY_SCREENS = [
+  ['/f', '/f/students', '/f/batches', '/f/structure', '/f/roadmaps', '/f/questions'],
+  [
     '/f/papers',
     '/f/live',
     '/f/live/new',
@@ -101,14 +96,32 @@ test('faculty screens', async ({page}) => {
     '/f/analytics',
     '/f/flags',
     '/f/readiness',
-  ]) {
-    await check(page, path);
-  }
-});
+  ],
+];
+
+for (const [index, paths] of FACULTY_SCREENS.entries()) {
+  test(`faculty screens, part ${index + 1}`, async ({page}) => {
+    await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
+    await page.waitForURL(/\/f$/);
+    for (const path of paths) {
+      await check(page, path);
+    }
+  });
+}
 
 test('super-admin screens, including the three added for launch', async ({page}) => {
   await signInSuperAdmin(page);
-  for (const path of ['/sa', '/sa/years', '/sa/rules', '/sa/integrity', '/sa/settings', '/sa/backups', '/sa/system', '/sa/readiness', '/sa/feedback']) {
+  for (const path of [
+    '/sa',
+    '/sa/years',
+    '/sa/rules',
+    '/sa/integrity',
+    '/sa/settings',
+    '/sa/backups',
+    '/sa/system',
+    '/sa/readiness',
+    '/sa/feedback',
+  ]) {
     await check(page, path);
   }
 });
