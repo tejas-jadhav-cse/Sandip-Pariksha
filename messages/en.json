@@ -1196,7 +1196,6 @@
     "openLobby": "Open lobby",
     "readiness": "Board readiness",
     "readinessLabel": "Board readiness {value} out of 100",
-    "readinessDelta": "{delta, plural, =0 {no change since last week} other {{delta} since last week}}",
     "readinessNew": "Take a mock test to see this move",
     "series": "Test series · board prep",
     "seriesPaper": "Paper {n} of {total}",
@@ -1204,41 +1203,22 @@
     "seriesCloses": "Closes {date}",
     "seriesAverage": "{done, plural, one {1 done} other {# done}} · average {average}",
     "seriesNone": "Nothing attempted yet",
-    "startPaper": "Start paper",
     "weak": "Weak concepts to revise",
     "weakNone": "Nothing weak yet. Take a test and this fills in.",
     "practiseWeak": "Practise {count, plural, one {this concept} other {these # concepts}}",
     "syllabusProgress": "Syllabus progress",
     "boardMarksPerChapter": "board marks per chapter",
-    "marks": "{marks} m",
+    "marks": "{marks} marks",
     "recentResults": "Recent results",
     "allResults": "All results",
     "noResults": "No papers yet. Your results will appear here.",
-    "pending": "Q7/Q8 pending",
-    "checked": "Checked",
     "scoreFull": "{score} / {total}",
-    "scorePartial": "{score} / {total} so far",
-    "col": {
-      "test": "Test",
-      "type": "Type",
-      "score": "Score",
-      "status": "Status"
-    },
-    "kind": {
-      "mock": "Mock test",
-      "model": "Model paper",
-      "pyq": "PYQ",
-      "series": "Series",
-      "live": "Live",
-      "custom": "Custom",
-      "practice": "Practice"
-    },
     "avgMock": "Average mock test",
     "avgMockNote": "last 3 mock tests",
     "avgMockNone": "No mock test yet",
     "testsTaken": "Tests taken",
     "testsNote": "{mocks, plural, =0 {no mock tests yet} one {1 mock test} other {# mock tests}}",
-    "readinessNoHistory": "Nothing a week old to compare with yet",
+    "readinessNoHistory": "No weekly change to show yet",
     "seriesNoneOpen": "Nothing open right now",
     "classLine": "{standard}th {stream} · Division {division}",
     "stream": {
@@ -1307,7 +1287,15 @@
       "storedHere": "Notes are temporary and saved only on this device.",
       "notStored": "Notes won’t be kept after you close this tab."
     },
-    "classShort": "{standard}th · Division {division}"
+    "classShort": "{standard}th · Division {division}",
+    "liveLobbyOpen": "Lobby open",
+    "liveDesktopOnly": "Join from a lab desktop",
+    "liveBackToPaper": "Back to my paper",
+    "liveStartedNoEntry": "Started at {at}. Late joining isn't allowed.",
+    "readinessUp": "+{delta} this week",
+    "readinessDown": "−{delta} this week",
+    "readinessSame": "No change this week",
+    "openSeries": "Open test series"
   },
   "search": {
     "filterLabel": "Filter results",
@@ -1713,12 +1701,12 @@
     "live": "{n, plural, one {# live exam} other {# live exams}}",
     "none": "no activity",
     "summary": "{days, plural, =0 {No active days} one {# active day} other {# active days}} in the last {weeks} weeks",
-    "mapLabel": "Activity over the last {weeks} weeks",
     "mon": "Mon",
     "wed": "Wed",
     "fri": "Fri",
     "less": "Less",
-    "more": "More"
+    "more": "More",
+    "mapSummary": "{days, plural, =0 {No active days} one {# active day} other {# active days}} in the last {weeks} weeks{streak, plural, =0 {} one {, current streak # day} other {, current streak # days}}"
   },
   "palette": {
     "label": "Search",
@@ -1871,31 +1859,34 @@
     "estimateTitle": "Estimated board score",
     "estimate": "{low}–{high} / {total}",
     "estimateOne": "{score} / {total}",
-    "estimateNote": "Estimate based on your last 3 full papers.",
-    "estimateEmpty": "Take 3 full papers (mock, model or PYQ) to see an estimate.",
+    "estimateNote": "Estimate based on your last 3 fully checked full papers.",
+    "estimateEmpty": "Take 3 full papers (mock, model or PYQ) and have them checked to see an estimate.",
     "chapters": "Chapter strength",
-    "chaptersNote": "Biggest marks at risk first. Click a chapter to practise it.",
-    "colChapter": "Chapter",
-    "colAccuracy": "Accuracy",
-    "colBoardMarks": "Board marks",
-    "colAtRisk": "At risk",
+    "chaptersNote": "Biggest marks at risk first. Choose a chapter to practise it.",
     "notTried": "Not tried",
-    "marksAtRisk": "{marks} marks",
     "chaptersEmpty": "Practise a chapter to see how strong you are in it.",
     "types": "Question types",
     "typesEmpty": "Answer some Q1–Q6 questions to see your accuracy by type.",
     "typeName": {
       "FIB": "Fill in the blanks",
       "TF": "True or false",
-      "MCQ1": "MCQ, one correct",
-      "MCQ2": "MCQ, two correct",
-      "MCQ3": "MCQ, three correct",
-      "MATCH": "Match the pairs"
+      "MCQ1": "Multiple choice, one correct answer",
+      "MCQ2": "Multiple choice, two correct answers",
+      "MCQ3": "Multiple choice, three correct answers",
+      "MATCH": "Match the following"
     },
     "weak": "Weak concepts",
     "weakEmpty": "Concepts you have answered at least 5 times appear here, weakest first.",
     "practiseThese": "Practise these",
-    "trendCount": "{count, plural, one {Your 1 paper} other {Your last # papers}}"
+    "trendCount": "{count, plural, one {Your 1 paper} other {Your last # papers}}",
+    "chapterLine": "{marks} board marks · {risk} marks at risk",
+    "estimateWaiting": "{count, plural, one {# paper is} other {# papers are}} waiting for Q7/Q8 to be checked. A paper counts here once your teacher has checked it.",
+    "estimateWaitingNewer": "{count, plural, one {# newer paper is} other {# newer papers are}} waiting for Q7/Q8 to be checked and not counted yet.",
+    "results": "Results",
+    "resultsCount": "{count, plural, one {# paper} other {# papers}}",
+    "resultsEmptyTitle": "No results yet",
+    "resultsEmpty": "Every paper you submit — mock tests, papers, test series and live exams — is listed here.",
+    "resultsPages": "Pages of results"
   },
   "courseSwitcher": {
     "label": "Course",
@@ -2476,5 +2467,17 @@
       "faculty": "Faculty guide"
     },
     "pdf": "Download PDF"
+  },
+  "results": {
+    "kind": {
+      "FULL_MOCK": "Mock test",
+      "CUSTOM": "Custom mock test",
+      "MODEL": "Model paper",
+      "PYQ": "PYQ",
+      "SERIES": "Test series",
+      "LIVE": "Live exam"
+    },
+    "pending": "Q7/Q8 pending",
+    "checked": "Checked"
   }
 }

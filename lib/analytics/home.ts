@@ -3,6 +3,7 @@ import {prisma} from '../prisma';
 import {getSetting} from '../settings';
 import type {StudentContext} from '../attempts/context';
 import {studentAnalytics, type StudentAnalytics} from './student';
+import {kolkataDay} from './countdown';
 
 /**
  * What a student's home page needs (spec §12.2, design/StudentHome.dc.html).
@@ -14,14 +15,24 @@ import {studentAnalytics, type StudentAnalytics} from './student';
  * down to.
  */
 
+/**
+ * Where today's live exam stands for this student, read the way `/s/live`
+ * reads it (lib/live/join.ts): a scheduled exam's lobby takes students from
+ * the moment it is scheduled — the first arrival opens it (realtime/server.ts)
+ * — so "upcoming" can be entered too. Once it has started, only someone
+ * already writing it may go back in (spec §15: no late joiners).
+ */
+export type LiveCardState = 'upcoming' | 'lobby' | 'live';
+
 export interface LiveExamCard {
   code: string;
   title: string;
   scheduledAt: Date;
   totalMarks: number;
   durationMin: number | null;
-  /** The lobby is open and they may walk in. */
-  open: boolean;
+  state: LiveCardState;
+  /** The lobby will let them in: any time before the start, or back to their paper. */
+  canEnter: boolean;
 }
 
 export interface StudentHome {
@@ -42,16 +53,29 @@ export async function studentHome(context: StudentContext): Promise<StudentHome>
 
   const batchIds = batches.map((row) => row.batchId);
 
-  // The next exam they are actually allowed into, lobby open or about to be.
-  // Not every scheduled exam — a card offering a door that is locked is worse
-  // than no card.
+  // Today's next exam for one of their batches, on Kolkata's calendar as
+  // `/s/live` counts it — the card says "today", so an exam next week is not
+  // it. One already under way is kept even if it began before midnight.
+  const now = new Date();
+  const start = new Date(`${kolkataDay(now)}T00:00:00+05:30`);
+  const end = new Date(start.getTime() + 24 * 3600 * 1000);
   const live =
     batchIds.length > 0
       ? await prisma.liveExam.findFirst({
           where: {
             batchIds: {hasSome: batchIds},
-            state: {in: [LiveState.SCHEDULED, LiveState.LOBBY, LiveState.LIVE]},
-            scheduledAt: {gte: new Date(Date.now() - 6 * 3600 * 1000)},
+            OR: [
+              {
+                state: {
+                  in: [LiveState.SCHEDULED, LiveState.LOBBY, LiveState.LIVE, LiveState.PAUSED],
+                },
+                scheduledAt: {gte: start, lt: end},
+              },
+              {
+                state: {in: [LiveState.LOBBY, LiveState.LIVE, LiveState.PAUSED]},
+                scheduledAt: {gte: new Date(now.getTime() - 6 * 3600 * 1000)},
+              },
+            ],
           },
           orderBy: {scheduledAt: 'asc'},
           select: {
@@ -60,25 +84,47 @@ export async function studentHome(context: StudentContext): Promise<StudentHome>
             scheduledAt: true,
             state: true,
             paper: {select: {totalMarks: true, durationMin: true}},
+            participants: {where: {userId: context.userId}, select: {status: true}},
           },
         })
       : null;
 
   return {
     analytics,
-    liveExam: live
-      ? {
-          code: live.code,
-          title: live.title,
-          scheduledAt: live.scheduledAt,
-          totalMarks: live.paper.totalMarks,
-          durationMin: live.paper.durationMin,
-          open: live.state === LiveState.LOBBY || live.state === LiveState.LIVE,
-        }
-      : null,
+    liveExam: live ? liveCard(live) : null,
     examDate,
   };
 }
+
+/** What the live-exam card says, and whether its button opens. Pure. */
+export function liveCard(live: {
+  code: string;
+  title: string;
+  scheduledAt: Date;
+  state: LiveState;
+  paper: {totalMarks: number; durationMin: number | null};
+  participants: {status: string}[];
+}): LiveExamCard {
+  const state: LiveCardState =
+    live.state === LiveState.LIVE || live.state === LiveState.PAUSED
+      ? 'live'
+      : live.state === LiveState.LOBBY
+        ? 'lobby'
+        : 'upcoming';
+  const stillWriting = live.participants.some((row) => !FINISHED.has(row.status));
+  return {
+    code: live.code,
+    title: live.title,
+    scheduledAt: live.scheduledAt,
+    totalMarks: live.paper.totalMarks,
+    durationMin: live.paper.durationMin,
+    state,
+    canEnter: state === 'live' ? stillWriting : true,
+  };
+}
+
+/** A participant in one of these has nothing left to go back to. */
+const FINISHED: ReadonlySet<string> = new Set(['SUBMITTED', 'AUTO_SUBMITTED', 'REMOVED']);
 
 /** The test-series card: how far through the series they are. */
 export interface SeriesCard {

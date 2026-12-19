@@ -48,15 +48,21 @@ export interface TypeBarView {
   batchAccuracy?: number | null;
 }
 
+/** One submitted paper in a student's results: Home's last five, My progress's list. */
 export interface ResultRowView {
   id: string;
+  /** "18 Dec, 3:43 pm": with the time, so two papers on one day differ. */
   at: string;
   title: string;
-  kindKey: string;
+  /**
+   * The paper kind (`FULL_MOCK`, `LIVE`…), or null where the title already
+   * says it — a generated mock is titled "Mock test · Science".
+   */
+  kind: string | null;
+  /** "47 / 80". */
   score: string;
+  /** Q7/Q8 still wait for a teacher: the score is Q1–Q6 so far. */
   pending: boolean;
-  batchAverage?: string | null;
-  warnings?: number;
 }
 
 export interface WeakConceptView {
@@ -85,10 +91,13 @@ export interface StudentHomeView {
   liveExam: {
     code: string;
     title: string;
+    /** "10:45". */
     scheduledAt: string;
     totalMarks: number;
     durationMin: number | null;
-    open: boolean;
+    state: 'upcoming' | 'lobby' | 'live';
+    /** The lobby lets them in: before the start, or back to their own paper. */
+    canEnter: boolean;
   } | null;
   series: {
     name: string;
@@ -110,6 +119,7 @@ export interface StudentProgressView {
   streak: number;
   longestStreak: number;
   trend: {
+    /** The attempt: each point links to its result. */
     key: string;
     title: string;
     date: string;
@@ -127,5 +137,15 @@ export interface StudentProgressView {
   }[];
   types: {type: string; label: string; name: string; accuracy: number | null; attempts: number}[];
   weak: {code: string; name: string; chapterName: string; accuracy: number}[];
-  estimate: {low: number; high: number; total: number} | null;
+  estimate: {
+    low: number;
+    high: number;
+    total: number;
+    /** Full papers newer than the ones used, still waiting for Q7/Q8. */
+    waiting: number;
+  } | null;
+  /** Full papers waiting for Q7/Q8, for the empty estimate's line. */
+  estimateWaiting: number;
+  /** Every submitted paper, a page at a time. */
+  results: {rows: ResultRowView[]; page: number; pages: number; total: number};
 }

@@ -20,21 +20,34 @@ const BAND_CLASS = {
 
 export type Band = keyof typeof BAND_CLASS;
 
-/** The readiness ring on the student's home (design/StudentHome.dc.html). */
+/**
+ * The readiness ring on the student's home (design/StudentHome.dc.html).
+ *
+ * `shape="gauge"` draws three quarters of a circle open at the bottom, like a
+ * dial: a full ring with a rounded arc starting at the top is how a loading
+ * spinner looks, and on Home it was read as one.
+ */
 export function Ring({
   value,
   max = 100,
   size = 88,
   label,
+  shape = 'ring',
 }: {
   value: number;
   max?: number;
   size?: number;
   label: string;
+  shape?: 'ring' | 'gauge';
 }) {
   const radius = 40;
   const circumference = 2 * Math.PI * radius;
-  const filled = Math.max(0, Math.min(1, max > 0 ? value / max : 0)) * circumference;
+  // The part of the circle the track covers, and where it starts: the top
+  // for a ring, the lower left for a gauge (135° clockwise from 3 o'clock).
+  const sweep = shape === 'gauge' ? 0.75 : 1;
+  const rotate = shape === 'gauge' ? 135 : -90;
+  const track = sweep * circumference;
+  const filled = Math.max(0, Math.min(1, max > 0 ? value / max : 0)) * track;
 
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={label}>
@@ -45,18 +58,24 @@ export function Ring({
         fill="none"
         stroke="var(--color-background-gray)"
         strokeWidth="10"
+        strokeLinecap={shape === 'gauge' ? 'round' : undefined}
+        strokeDasharray={`${track} ${circumference}`}
+        transform={`rotate(${rotate} 50 50)`}
       />
-      <circle
-        cx="50"
-        cy="50"
-        r={radius}
-        fill="none"
-        stroke="var(--color-accent)"
-        strokeWidth="10"
-        strokeLinecap="round"
-        strokeDasharray={`${filled} ${circumference}`}
-        transform="rotate(-90 50 50)"
-      />
+      {/* A gauge at zero draws no dot at its start. */}
+      {filled > 0 || shape === 'ring' ? (
+        <circle
+          cx="50"
+          cy="50"
+          r={radius}
+          fill="none"
+          stroke="var(--color-accent)"
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeDasharray={`${filled} ${circumference}`}
+          transform={`rotate(${rotate} 50 50)`}
+        />
+      ) : null}
     </svg>
   );
 }

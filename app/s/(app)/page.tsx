@@ -1,7 +1,9 @@
+import type {Metadata} from 'next';
 import {getFormatter, getTranslations} from 'next-intl/server';
 import {requireUser} from '@/lib/auth/current-user';
 import {studentContext} from '@/lib/attempts/context';
-import {KIND_LABEL, seriesCard, studentHome} from '@/lib/analytics/home';
+import {seriesCard, studentHome} from '@/lib/analytics/home';
+import {isPracticeKind, kindShown, toResult} from '@/lib/analytics/results';
 import {studentActivity} from '@/lib/analytics/activity';
 import {partOfDay} from '@/lib/analytics/greeting';
 import {daysUntilExam} from '@/lib/analytics/countdown';
@@ -21,8 +23,15 @@ import type {StudentHomeView} from '@/components/analytics/types';
 
 export const dynamic = 'force-dynamic';
 
+export async function generateMetadata(): Promise<Metadata> {
+  return {title: (await getTranslations('nav.student'))('home')};
+}
+
 /** The activity map on Home: a full year, like GitHub, so it fills its card (D-138). */
 const HOME_WEEKS = 52;
+
+/** Home lists the last few; the rest are on My progress. */
+const HOME_RESULTS = 5;
 
 export default async function StudentHomePage() {
   const user = await requireUser('/s');
@@ -50,6 +59,8 @@ export default async function StudentHomePage() {
 
   const time = (value: Date) => format.dateTime(value, {hour: '2-digit', minute: '2-digit'});
   const day = (value: Date) => format.dateTime(value, {day: 'numeric', month: 'short'});
+  const dayAndTime = (value: Date) =>
+    format.dateTime(value, {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'});
 
   const view: StudentHomeView = {
     userId: user.id,
@@ -85,7 +96,8 @@ export default async function StudentHomePage() {
           scheduledAt: time(home.liveExam.scheduledAt),
           totalMarks: home.liveExam.totalMarks,
           durationMin: home.liveExam.durationMin,
-          open: home.liveExam.open,
+          state: home.liveExam.state,
+          canEnter: home.liveExam.canEnter,
         }
       : null,
     series: series
@@ -118,17 +130,29 @@ export default async function StudentHomePage() {
       accuracy: chapter.accuracy,
       priority: chapter.priority,
     })),
-    // Five, as the design shows — the rest are on /s/progress.
-    results: analytics.attempts.slice(0, 5).map((attempt) => ({
-      id: attempt.id,
-      at: day(attempt.at),
-      title: attempt.paperTitle,
-      kindKey: KIND_LABEL[attempt.kind],
-      score: attempt.manualPending
-        ? t('scorePartial', {score: attempt.scoreAuto ?? 0, total: attempt.totalMarks})
-        : t('scoreFull', {score: attempt.scoreTotal ?? 0, total: attempt.totalMarks}),
-      pending: attempt.manualPending,
-    })),
+    results: analytics.attempts
+      .filter((attempt) => !isPracticeKind(attempt.kind))
+      .slice(0, HOME_RESULTS)
+      .map((attempt) => {
+        const result = toResult({
+          id: attempt.id,
+          at: attempt.at,
+          title: attempt.paperTitle,
+          kind: attempt.kind,
+          scoreAuto: attempt.scoreAuto,
+          scoreTotal: attempt.scoreTotal,
+          totalMarks: attempt.totalMarks,
+          manualPending: attempt.manualPending,
+        });
+        return {
+          id: result.id,
+          at: dayAndTime(result.at),
+          title: result.title,
+          kind: kindShown(result.kind),
+          score: t('scoreFull', {score: result.score, total: result.totalMarks}),
+          pending: result.pending,
+        };
+      }),
   };
 
   return <StudentHomeScreen view={view} />;

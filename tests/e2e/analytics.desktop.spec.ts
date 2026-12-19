@@ -49,10 +49,14 @@ test.describe('a student', () => {
       'Chapter strength',
       'Question types',
       'Weak concepts',
+      'Results',
     ]) {
       await expect(page.getByRole('heading', {name: heading, exact: true})).toBeVisible();
     }
-    await expect(page.getByRole('group', {name: 'Activity over the last 52 weeks'})).toBeVisible();
+    // One picture with a spoken summary, not ~360 separate images.
+    await expect(
+      page.getByRole('img', {name: /active days? in the last 52 weeks/}).first(),
+    ).toBeVisible();
 
     // Q1 to Q6 only: the auto-checked types, each a link to practise it.
     for (const section of ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6']) {
@@ -60,8 +64,9 @@ test.describe('a student', () => {
     }
     await expect(page.getByRole('meter', {name: /^Q7 /})).toHaveCount(0);
 
-    // A chapter row opens practice for that chapter.
-    await page.getByRole('link', {name: /^\d+ Advanced Web Designing$/}).click();
+    // A chapter row opens practice for that chapter. Its name is the row:
+    // the chapter, then its marks line.
+    await page.getByRole('link', {name: /^\d+ Advanced Web Designing/}).click();
     await expect(page).toHaveURL(/\/s\/practice\/session\?chapter=/);
   });
 
@@ -147,7 +152,9 @@ test.describe('a teacher', () => {
     await page.getByTestId('flags-table').getByRole('button', {name: 'Timeline'}).first().click();
     const timeline = page.getByTestId('flag-timeline');
     await timeline.getByRole('button', {name: 'Review'}).first().click();
-    await timeline.getByRole('textbox', {name: 'What you make of it'}).fill('Screen glare, checked.');
+    await timeline
+      .getByRole('textbox', {name: 'What you make of it'})
+      .fill('Screen glare, checked.');
     await timeline.getByRole('button', {name: 'Save', exact: true}).click();
 
     // Which row the table happens to show first is not the point; that one

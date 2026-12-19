@@ -1,41 +1,37 @@
 import {getTranslations} from 'next-intl/server';
-import {ChartLine, Flame, Trophy} from 'lucide-react';
+import {ChartLine, FileText, Flame, Trophy} from 'lucide-react';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Grid} from '@astryxdesign/core/Grid';
-import {Link as AstryxLink} from '@astryxdesign/core/Link';
 import {List, ListItem} from '@astryxdesign/core/List';
 import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableHeaderCell,
-  TableRow,
-} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {Token} from '@astryxdesign/core/Token';
 import {accuracyBand} from '@/lib/analytics/readiness';
 import {PageFrame, PageSection} from '@/components/layout/PageFrame';
 import {ActivityMap} from './ActivityMap';
 import {BarRow} from './Chart';
+import {ResultList} from './ResultList';
+import {ResultsPager} from './ResultsPager';
 import {TrendChart} from './TrendChart';
 import type {StudentProgressView} from './types';
 
 /**
- * My progress (v2 §6), top to bottom: activity, score trend, chapter
- * strength, question types, weak concepts, estimated board score.
+ * My progress (v2 §6), top to bottom: activity, score trend and estimated
+ * board score, chapter strength, question types, weak concepts, and every
+ * submitted paper.
  *
  * On the Astryx dashboard template (D-137): each block is a section heading
- * over its chart or table in a card, paired blocks side by side in a Grid
- * that folds to one column on a phone, and the chapter list a Table.
+ * over its chart or rows in a card, paired blocks side by side in a Grid that
+ * folds to one column on a phone. Lists are rows (Astryx List), which fit a
+ * 390px screen where a four-column table did not.
  *
  * Rows and bars that lead somewhere are links: a chapter row opens practice
  * for that chapter, a type bar practice for that type, "Practise these" a
- * session on the weak concepts.
+ * session on the weak concepts, a result row (or a trend point) that
+ * paper's result.
  */
 
 const BAND_VARIANT = {none: 'neutral', low: 'error', mid: 'warning', high: 'success'} as const;
@@ -60,6 +56,7 @@ function LegendLine({isDashed = false}: {isDashed?: boolean}) {
 export async function StudentProgressScreen({view}: {view: StudentProgressView}) {
   const t = await getTranslations('progress');
   const percent = (value: number | null) => (value === null ? '—' : `${Math.round(value * 100)}%`);
+  const rounded = (value: number) => Math.round(value * 10) / 10;
 
   return (
     <PageFrame title={t('title')} subtitle={t('subtitle')} width="wide">
@@ -85,6 +82,7 @@ export async function StudentProgressScreen({view}: {view: StudentProgressView})
               grid={view.activity.grid}
               activeDays={view.activity.activeDays}
               weeks={view.activity.weeks}
+              streak={view.streak}
               size="full"
             />
             {view.activity.activeDays === 0 ? (
@@ -162,9 +160,21 @@ export async function StudentProgressScreen({view}: {view: StudentProgressView})
                   <Text type="supporting" color="secondary">
                     {t('estimateNote')}
                   </Text>
+                  {view.estimate.waiting > 0 ? (
+                    <Text type="supporting" color="secondary">
+                      {t('estimateWaitingNewer', {count: view.estimate.waiting})}
+                    </Text>
+                  ) : null}
                 </VStack>
               ) : (
-                <Text color="secondary">{t('estimateEmpty')}</Text>
+                <VStack gap={2}>
+                  <Text color="secondary">{t('estimateEmpty')}</Text>
+                  {view.estimateWaiting > 0 ? (
+                    <Text type="supporting" color="secondary">
+                      {t('estimateWaiting', {count: view.estimateWaiting})}
+                    </Text>
+                  ) : null}
+                </VStack>
               )}
             </Card>
           </StackItem>
@@ -175,49 +185,31 @@ export async function StudentProgressScreen({view}: {view: StudentProgressView})
       <PageSection title={t('chapters')} description={t('chaptersNote')}>
         <Card padding={2}>
           <VStack gap={2}>
-            <Table density="compact" dividers="rows" hasHover>
-              <TableHeader>
-                <TableRow>
-                  <TableHeaderCell>{t('colChapter')}</TableHeaderCell>
-                  <TableHeaderCell>{t('colAccuracy')}</TableHeaderCell>
-                  <TableHeaderCell>{t('colBoardMarks')}</TableHeaderCell>
-                  <TableHeaderCell>{t('colAtRisk')}</TableHeaderCell>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {view.chapters.map((chapter) => (
-                  <TableRow key={chapter.code}>
-                    <TableCell>
-                      <AstryxLink
-                        href={`/s/practice/session?chapter=${encodeURIComponent(chapter.code)}`}
-                        color="primary"
-                        weight="medium"
-                      >
-                        {chapter.name}
-                      </AstryxLink>
-                    </TableCell>
-                    <TableCell>
-                      {chapter.accuracy === null ? (
-                        <Text color="secondary">{t('notTried')}</Text>
-                      ) : (
-                        <Badge
-                          variant={BAND_VARIANT[accuracyBand(chapter.accuracy)]}
-                          label={percent(chapter.accuracy)}
-                        />
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Text hasTabularNumbers>{chapter.boardMarks}</Text>
-                    </TableCell>
-                    <TableCell>
-                      <Text weight="semibold" hasTabularNumbers>
-                        {t('marksAtRisk', {marks: Math.round(chapter.atRisk * 10) / 10})}
+            <List hasDividers>
+              {view.chapters.map((chapter) => (
+                <ListItem
+                  key={chapter.code}
+                  href={`/s/practice/session?chapter=${encodeURIComponent(chapter.code)}`}
+                  label={chapter.name}
+                  description={t('chapterLine', {
+                    marks: chapter.boardMarks,
+                    risk: rounded(chapter.atRisk),
+                  })}
+                  endContent={
+                    chapter.accuracy === null ? (
+                      <Text type="supporting" color="secondary">
+                        {t('notTried')}
                       </Text>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                    ) : (
+                      <Badge
+                        variant={BAND_VARIANT[accuracyBand(chapter.accuracy)]}
+                        label={percent(chapter.accuracy)}
+                      />
+                    )
+                  }
+                />
+              ))}
+            </List>
             {view.chapters.every((chapter) => chapter.accuracy === null) ? (
               <HStack padding={2}>
                 <Text color="secondary">{t('chaptersEmpty')}</Text>
@@ -272,6 +264,7 @@ export async function StudentProgressScreen({view}: {view: StudentProgressView})
                     {view.weak.map((concept) => (
                       <ListItem
                         key={concept.code}
+                        href={`/s/practice/session?concept=${encodeURIComponent(concept.code)}`}
                         label={concept.name}
                         description={concept.chapterName}
                         endContent={
@@ -298,6 +291,40 @@ export async function StudentProgressScreen({view}: {view: StudentProgressView})
           </StackItem>
         </PageSection>
       </Grid>
+
+      {/* 7. Every submitted paper — where Home's "All results" leads. ------ */}
+      <VStack id="results">
+        <PageSection
+          title={t('results')}
+          actions={
+            view.results.total > 0 ? (
+              <Text type="supporting" color="secondary">
+                {t('resultsCount', {count: view.results.total})}
+              </Text>
+            ) : undefined
+          }
+        >
+          <Card padding={view.results.rows.length === 0 ? 5 : 2}>
+            {view.results.rows.length === 0 ? (
+              <EmptyState
+                icon={<FileText size={32} aria-hidden="true" />}
+                title={t('resultsEmptyTitle')}
+                description={t('resultsEmpty')}
+                actions={<Button href="/s/tests" variant="primary" label={t('takeMock')} />}
+              />
+            ) : (
+              <VStack gap={2}>
+                <ResultList rows={view.results.rows} />
+                {view.results.pages > 1 ? (
+                  <HStack padding={2} hAlign="center">
+                    <ResultsPager page={view.results.page} pages={view.results.pages} />
+                  </HStack>
+                ) : null}
+              </VStack>
+            )}
+          </Card>
+        </PageSection>
+      </VStack>
     </PageFrame>
   );
 }
