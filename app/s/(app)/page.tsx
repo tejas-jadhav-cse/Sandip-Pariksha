@@ -7,6 +7,7 @@ import {isPracticeKind, kindShown, toResult} from '@/lib/analytics/results';
 import {studentActivity} from '@/lib/analytics/activity';
 import {partOfDay} from '@/lib/analytics/greeting';
 import {daysUntilExam} from '@/lib/analytics/countdown';
+import {openTimedAttempts} from '@/lib/attempts/open';
 import {accuracyBand} from '@/lib/analytics/readiness';
 import {ComingSoon} from '@/components/syllabus/ComingSoon';
 import {StudentHomeScreen} from '@/components/analytics/StudentHomeScreen';
@@ -49,11 +50,33 @@ export default async function StudentHomePage() {
   const t = await getTranslations('home');
   const format = await getFormatter();
 
-  const [home, series, activity] = await Promise.all([
+  const [home, series, activity, open, tTests] = await Promise.all([
     studentHome(context),
     seriesCard(context),
     studentActivity(context.userId, HOME_WEEKS),
+    openTimedAttempts(context.userId),
+    getTranslations('tests'),
   ]);
+  // The one paper to offer back on Home: a running clock first, then the
+  // most recently opened (openTimedAttempts lists them newest first).
+  const openOne = open.find((entry) => entry.secondsLeft !== null) ?? open[0] ?? null;
+  const openPaper = openOne
+    ? {
+        attemptId: openOne.attemptId,
+        title: openOne.title,
+        status:
+          openOne.secondsLeft === null
+            ? tTests('notStartedYet')
+            : openOne.secondsLeft >= 3600
+              ? tTests('timeLeftHours', {
+                  hours: Math.floor(openOne.secondsLeft / 3600),
+                  minutes: Math.floor((openOne.secondsLeft % 3600) / 60),
+                })
+              : tTests('timeLeftMinutes', {
+                  minutes: Math.max(1, Math.floor(openOne.secondsLeft / 60)),
+                }),
+      }
+    : null;
   const student = user.student!;
   const {analytics} = home;
 
@@ -64,6 +87,7 @@ export default async function StudentHomePage() {
 
   const view: StudentHomeView = {
     userId: user.id,
+    openPaper,
     name: student.fullName.split(' ')[0] ?? '',
     partOfDay: partOfDay(),
     classLine: t('classLine', {

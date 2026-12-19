@@ -109,7 +109,7 @@ export function ChapterScreen({
     <PageFrame
       before={
         // Its real parent: the syllabus index only redirects to the roadmaps.
-        <BackLink href="/s/roadmap" label={back('allRoadmaps')} />
+        <BackLink href="/s/roadmap" label={back('syllabusAndRoadmaps')} />
       }
       title={t('chapterHeading', {number: chapter.number, name: chapter.name})}
       subtitle={[

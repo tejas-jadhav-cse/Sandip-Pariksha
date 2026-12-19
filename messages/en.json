@@ -2067,7 +2067,8 @@
     "thisWeek": "This week",
     "openFlags": "{count, plural, one {1 warning} other {# warnings}}: open the integrity flags",
     "noteSavedToast": "Note saved.",
-    "noteFailed": "The note could not be saved. Try again."
+    "noteFailed": "The note could not be saved. Try again.",
+    "viewAs": "View as this student"
   },
   "batchAnalytics": {
     "title": "Batch analytics",
@@ -2707,7 +2708,8 @@
     "result": "Result",
     "practice": "Practice",
     "home": "Home",
-    "dashboard": "Dashboard"
+    "dashboard": "Dashboard",
+    "syllabusAndRoadmaps": "Syllabus & roadmaps"
   },
   "about": {
     "title": "About",

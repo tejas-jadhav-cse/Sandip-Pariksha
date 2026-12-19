@@ -2,6 +2,7 @@ import {AttemptStatus, PaperKind, type QType} from '@prisma/client';
 import {prisma} from '../prisma';
 import {studentContextFor} from '../attempts/context';
 import {studentAnalytics, type StudentAnalytics} from './student';
+import {kolkataDay} from './activity-grid';
 
 /**
  * A teacher's view of one student (spec §14.2,
@@ -110,8 +111,14 @@ export async function studentProfile(userId: string): Promise<StudentProfile | n
       : Promise.resolve([]),
     // Engagement: every answer this student saved, by day. `Response` has no
     // timestamp of its own, so the attempt's start is the day they worked.
+    // A paper opened but never begun (its clock starts at Start, D-144) is
+    // not a day of work: only handed-in papers and ones whose clock ran.
     prisma.attempt.findMany({
-      where: {userId: student.userId, isPreview: false},
+      where: {
+        userId: student.userId,
+        isPreview: false,
+        OR: [{status: AttemptStatus.SUBMITTED}, {deadlineAt: {not: null}}],
+      },
       select: {startedAt: true, paper: {select: {kind: true}}},
       orderBy: {startedAt: 'desc'},
       take: 400,
@@ -173,7 +180,9 @@ export async function studentProfile(userId: string): Promise<StudentProfile | n
           const at = attempt.startedAt.getTime();
           return at >= from && at < to;
         })
-        .map((attempt) => attempt.startedAt.toISOString().slice(0, 10)),
+        // The Kolkata calendar day, not the UTC one (a 3 am IST paper is
+        // the student's day, not the previous one).
+        .map((attempt) => kolkataDay(attempt.startedAt)),
     );
     weeks.push({label: `${4 - index}`, from: new Date(from), activeDays: days.size});
   }

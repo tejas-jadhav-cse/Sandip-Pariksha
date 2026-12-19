@@ -1,6 +1,7 @@
 'use client';
 
 import {useState} from 'react';
+import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {Button} from '@astryxdesign/core/Button';
 import {Dialog} from '@astryxdesign/core/Dialog';
@@ -48,6 +49,7 @@ export function StudentProfileActions({
   streams,
   mayIssuePasswords,
   reportHref,
+  viewAsHref,
 }: {
   userId: string;
   fullName: string;
@@ -59,7 +61,10 @@ export function StudentProfileActions({
   streams: {code: string; name: string}[];
   mayIssuePasswords: boolean;
   reportHref: string;
+  /** Set only for the super admin (`user.impersonate`): start view-as here. */
+  viewAsHref?: string;
 }) {
+  const router = useRouter();
   const t = useTranslations('students');
   const tProfile = useTranslations('profile');
   const tCommon = useTranslations('common');
@@ -127,6 +132,9 @@ export function StudentProfileActions({
                     ),
                 },
               ]
+            : []),
+          ...(viewAsHref
+            ? [{label: tProfile('viewAs'), onClick: () => router.push(viewAsHref)}]
             : []),
           {type: 'divider' as const},
           blocked

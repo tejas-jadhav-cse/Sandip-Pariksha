@@ -19,6 +19,7 @@ import {NotesProvider} from '@/components/notes/NotesProvider';
 import {NotesAction, NotesPanel} from '@/components/notes/NotesPanels';
 import {ActivityMap} from './ActivityMap';
 import {BarRow, Ring} from './Chart';
+import {HomeContinue} from './HomeContinue';
 import {HomeLiveExam} from './HomeLiveExam';
 import {ResultList} from './ResultList';
 import type {StudentHomeView} from './types';
@@ -82,6 +83,9 @@ export async function StudentHomeScreen({view}: {view: StudentHomeView}) {
 
         {/* --- A live exam today (only when there is one) ----------------- */}
         {liveExam ? <HomeLiveExam exam={liveExam} /> : null}
+
+        {/* --- A timed paper left open (only when there is one) ----------- */}
+        {view.openPaper ? <HomeContinue {...view.openPaper} /> : null}
 
         {/* --- Quick start ------------------------------------------------
             The large tile on one side and the two small ones stacked on the

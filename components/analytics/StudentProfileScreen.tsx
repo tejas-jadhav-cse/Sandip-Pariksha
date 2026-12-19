@@ -49,6 +49,8 @@ export interface StudentProfileView {
     memberOf: {id: string; name: string}[];
     streams: {code: string; name: string}[];
     mayIssuePasswords: boolean;
+    /** The super admin's "View as" (spec §12.4). */
+    mayViewAs: boolean;
   };
   kpis: {
     key: string;
@@ -124,6 +126,7 @@ export async function StudentProfileScreen({
           streams={view.actions.streams}
           mayIssuePasswords={view.actions.mayIssuePasswords}
           reportHref={`/api/students/${view.userId}/report.xlsx`}
+          viewAsHref={view.actions.mayViewAs ? `/sa/view-as?user=${view.userId}` : undefined}
         />
       }
     >

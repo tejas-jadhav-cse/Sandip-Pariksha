@@ -123,7 +123,7 @@ export default async function RoadmapPage({
           <VStack gap={3}>
             <VStack gap={2}>
               <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
-                <BackLink href="/s/roadmap" label={back('allRoadmaps')} />
+                <BackLink href="/s/roadmap" label={back('syllabusAndRoadmaps')} />
                 <RoadmapJumpStrip targets={targets} currentChapter={roadmap.chapterNumber} />
               </HStack>
 

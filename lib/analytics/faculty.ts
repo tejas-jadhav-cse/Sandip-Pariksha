@@ -3,6 +3,7 @@ import {READABLE} from '../roadmaps/readable';
 import {prisma} from '../prisma';
 import {chapterBoardMarks, type Blueprint} from '../engine/blueprint';
 import {checkingQueue, questionsToCheck} from '../checking/service';
+import {liveDuration} from '../live/service';
 import {pickLiveCard, type LiveCardKind} from './live-card';
 
 /**
@@ -126,6 +127,7 @@ export async function facultyDashboard(): Promise<FacultyDashboard> {
           state: true,
           scheduledAt: true,
           batchIds: true,
+          rules: true,
           paper: {select: {totalMarks: true, durationMin: true}},
           participants: {select: {status: true}},
         },
@@ -148,7 +150,8 @@ export async function facultyDashboard(): Promise<FacultyDashboard> {
       state: live.state,
       scheduledAt: live.scheduledAt,
       totalMarks: live.paper.totalMarks,
-      durationMin: live.paper.durationMin,
+      // The exam's own duration (D-143), not the shared paper's.
+      durationMin: liveDuration(live.rules, live.paper.durationMin),
       batchNames: batches.map((batch) => batch.name),
       present: live.participants.filter((row) => row.status !== 'REMOVED').length,
       allowed,

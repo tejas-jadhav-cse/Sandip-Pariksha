@@ -20,7 +20,8 @@ export interface SectionMarks {
 export interface LiveInstructions {
   code: string;
   title: string;
-  subject: string;
+  /** The course ("XII Science"); the page words the subject line in the UI language. */
+  course: string;
   scheduledAt: Date;
   durationMin: number | null;
   totalMarks: number;
@@ -82,7 +83,7 @@ export async function liveInstructions(typed: string): Promise<LiveInstructions 
   return {
     code: exam.code,
     title: exam.title,
-    subject: `Information Technology · ${exam.paper.stream.name}`,
+    course: exam.paper.stream.name,
     scheduledAt: exam.scheduledAt,
     durationMin: liveDuration(exam.rules, exam.paper.durationMin),
     totalMarks: exam.paper.totalMarks,

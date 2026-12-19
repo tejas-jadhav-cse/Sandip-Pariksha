@@ -102,6 +102,7 @@ export default async function StudentProfilePage({params}: {params: Promise<{id:
       memberOf: links.map((link) => link.batch),
       streams: options.streams,
       mayIssuePasswords: can(me, 'students.issuePassword'),
+      mayViewAs: can(me, 'user.impersonate'),
     },
     kpis: [
       {

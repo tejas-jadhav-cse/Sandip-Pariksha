@@ -23,6 +23,7 @@ import {prisma} from '../prisma';
 import {responsesOf} from './packed';
 import {studentContext} from './context';
 import {seriesWindowFor} from './open';
+import {liveDuration} from '../live/service';
 import {scheduleAutoSubmit} from './queue';
 import type {QuestionTypeCode} from '../questions/definition';
 import {
@@ -301,9 +302,15 @@ export async function examView(user: CurrentUser, attemptId: string): Promise<Ex
   // invigilator in it is the one place integrity is not optional (spec §11).
   const settings = await attemptSettings(attempt, paper);
 
-  const [responses, warnings] = await Promise.all([
+  const [responses, warnings, liveRules] = await Promise.all([
     responsesOf(attempt),
     prisma.integrityEvent.count({where: {attemptId: attempt.id, countsAsWarning: true}}),
+    // A live exam runs for its own duration (D-143), not the paper's.
+    attempt.liveExamId
+      ? prisma.liveExam
+          .findUnique({where: {id: attempt.liveExamId}, select: {rules: true}})
+          .then((row) => row?.rules ?? null)
+      : Promise.resolve(null),
   ]);
 
   const saved = new Map(responses.map((response) => [response.questionId, response]));
@@ -344,7 +351,7 @@ export async function examView(user: CurrentUser, attemptId: string): Promise<Ex
     deadlineAt: attempt.deadlineAt?.toISOString() ?? null,
     serverNow: new Date().toISOString(),
     startedAt: attempt.startedAt.toISOString(),
-    durationMin: paper.durationMin,
+    durationMin: attempt.liveExamId ? liveDuration(liveRules, paper.durationMin) : paper.durationMin,
     begun: !awaitingStart(attempt, paper),
     student: {
       name: user.student?.fullName ?? user.name,
@@ -836,7 +843,7 @@ export async function examResult(
       0,
       Math.round((finishedAt.getTime() - attempt.startedAt.getTime()) / 60_000),
     ),
-    durationMin: paper.durationMin,
+    durationMin: live ? liveDuration(live.rules, paper.durationMin) : paper.durationMin,
     warnings: events.filter((event) => event.countsAsWarning).length,
     events: events.map((event) => ({
       type: event.type,

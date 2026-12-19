@@ -45,6 +45,7 @@ export default async function InstructionsPage({params}: {params: Promise<{code:
   const rules = context?.rules ?? DEFAULT_LIVE_RULES;
 
   const t = await getTranslations('liveInstructions');
+  const tExam = await getTranslations('exam');
   const format = await getFormatter();
 
   return (
@@ -52,7 +53,7 @@ export default async function InstructionsPage({params}: {params: Promise<{code:
       code={info.code}
       title={info.title}
       facts={[
-        {label: t('subject'), value: info.subject},
+        {label: t('subject'), value: tExam('subjectLine', {course: info.course})},
         {
           label: t('date'),
           value: format.dateTime(info.scheduledAt, {

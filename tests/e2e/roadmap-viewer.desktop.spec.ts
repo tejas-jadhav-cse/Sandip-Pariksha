@@ -311,7 +311,7 @@ test('the jump strip says where you are, and moves you', async ({page}) => {
   await expect(page.getByRole('heading', {level: 1})).toContainText('Chapter 3');
 });
 
-test('All roadmaps is a button, and a real link', async ({page}) => {
+test('the way back is a button, and a real link', async ({page}) => {
   test.slow();
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/roadmap');
@@ -320,12 +320,13 @@ test('All roadmaps is a button, and a real link', async ({page}) => {
 
   // A link rendered as a button, not a button that navigates: middle-click,
   // Ctrl-click and "open in new tab" all have to keep working.
-  const back = page.getByRole('link', {name: 'All roadmaps'});
+  // Scoped to the back link: the sidebar's menu item has the same name.
+  const back = page.getByTestId('back-button').getByRole('link', {name: 'Syllabus & roadmaps'});
   await expect(back).toBeVisible();
   await expect(back).toHaveAttribute('href', '/s/roadmap');
 
   // And it is the only way back on the page — no leftover text link.
-  await expect(page.getByText('← All roadmaps')).toHaveCount(0);
+  await expect(page.getByText('← Syllabus & roadmaps')).toHaveCount(0);
 
   await back.click();
   await page.waitForURL(/\/s\/roadmap$/);

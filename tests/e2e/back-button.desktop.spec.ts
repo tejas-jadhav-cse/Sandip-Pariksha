@@ -157,8 +157,11 @@ test('student pages go back to their parent', async ({page}) => {
   });
 
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
-  if (roadmap) await expectBack(page, `/s/roadmap/${roadmap.id}`, '/s/roadmap', 'All roadmaps');
-  await expectBack(page, '/s/syllabus/SCI-1', '/s/roadmap', 'All roadmaps');
+  // The student index is titled "Syllabus & roadmaps" (UI review), and the
+  // back label names it.
+  if (roadmap)
+    await expectBack(page, `/s/roadmap/${roadmap.id}`, '/s/roadmap', 'Syllabus & roadmaps');
+  await expectBack(page, '/s/syllabus/SCI-1', '/s/roadmap', 'Syllabus & roadmaps');
   await expectBack(page, '/s/tests/build', '/s/tests', 'Tests');
   await expectBack(page, '/s/practice/session?chapter=SCI-1', '/s/practice', 'Practice');
   await expectBack(page, '/s/search?q=html', '/s', 'Home');

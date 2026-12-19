@@ -88,6 +88,8 @@ export interface StudentHomeView {
   mockAverage: string | null;
   testsTaken: number;
   fullMockCount: number;
+  /** A timed paper opened and not handed in (lib/attempts/open.ts). */
+  openPaper: {attemptId: string; title: string; status: string} | null;
   liveExam: {
     code: string;
     title: string;
