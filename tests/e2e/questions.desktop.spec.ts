@@ -83,8 +83,12 @@ async function cleanUp(): Promise<void> {
  */
 async function coverageFor(page: Page): Promise<{pending: number; percent: number}> {
   // The coverage card folds away once every chapter clears 60%; open it.
+  // A click before hydration does nothing, so click until it reads open.
   const trigger = page.getByRole('button', {name: /What a paper could be built from/});
-  if ((await trigger.getAttribute('aria-expanded')) === 'false') await trigger.click();
+  await expect(async () => {
+    if ((await trigger.getAttribute('aria-expanded')) === 'false') await trigger.click();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true', {timeout: 2_000});
+  }).toPass({timeout: 30_000});
 
   const table = page
     .getByRole('table')

@@ -127,15 +127,17 @@ async function fill(chapterId: string, subjectId: string, by: CurrentUser) {
   return {conceptId: concept.id, questionId: question.id, imageKey, assetId: asset.id};
 }
 
-async function openDelete(page: Page, rowText: string): Promise<void> {
+async function openDelete(page: Page, name: string): Promise<void> {
   await page.goto('/f/structure');
-  const row = page
-    .getByText(rowText, {exact: true})
-    .first()
-    .locator('xpath=ancestor::div[.//button][1]');
-  // Delete sits behind the row's MoreMenu, with Rename and the rest.
-  await row.getByRole('button', {name: /^More actions for /}).click();
-  await page.getByRole('menuitem', {name: 'Delete', exact: true}).click();
+  // Delete sits behind the row's MoreMenu, labelled with the row's own name
+  // ("More actions for Probe chapter"), with Rename and the rest.
+  // A click before hydration opens nothing, so open until the item shows.
+  const remove = page.getByRole('menuitem', {name: 'Delete', exact: true});
+  await expect(async () => {
+    await page.getByRole('button', {name: `More actions for ${name}`, exact: true}).click();
+    await expect(remove).toBeVisible({timeout: 2_000});
+  }).toPass({timeout: 30_000});
+  await remove.click();
   await expect(page.getByTestId('structure-delete-dialog')).toBeVisible();
 }
 
@@ -160,7 +162,7 @@ test('a chapter deletes with its roadmap, concepts, questions and their files', 
   const filled = await fill(tree.chapterId, tree.subjectId, faculty);
 
   await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
-  await openDelete(page, '1. Probe chapter');
+  await openDelete(page, 'Probe chapter');
 
   const dialog = page.getByTestId('structure-delete-dialog');
   await expect(dialog.getByRole('heading', {name: 'Delete Probe chapter?'})).toBeVisible();
@@ -293,7 +295,7 @@ test('a course with students, or a chapter with results, is blocked', async ({pa
     data: {userId: student.id, paperId: paper.id, status: 'SUBMITTED', shuffleSeed: 1},
   });
 
-  await openDelete(page, '1. Probe chapter');
+  await openDelete(page, 'Probe chapter');
   await expect(page.getByTestId('delete-blockers')).toContainText(
     'This chapter has 1 submitted paper and 0 live exams; results can’t be deleted from here.',
   );
@@ -309,13 +311,13 @@ test('another teacher’s item can be deleted; one in another school cannot', as
 
   await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
   await page.goto('/f/structure');
-  const row = page
-    .getByText('1. Probe chapter', {exact: true})
-    .first()
-    .locator('xpath=ancestor::div[.//button][1]');
-  await expect(row).toBeVisible();
-  await row.getByRole('button', {name: /^More actions for /}).click();
-  await expect(page.getByRole('menuitem', {name: 'Delete', exact: true})).toHaveCount(1);
+  // The row's own menu, by its label; open until its Delete shows (a click
+  // before hydration opens nothing).
+  const remove = page.getByRole('menuitem', {name: 'Delete', exact: true}).filter({visible: true});
+  await expect(async () => {
+    await page.getByRole('button', {name: 'More actions for Probe chapter', exact: true}).click();
+    await expect(remove).toHaveCount(1, {timeout: 2_000});
+  }).toPass({timeout: 30_000});
   await page.keyboard.press('Escape');
   const allowed = await deleteStructureItem(faculty, 'chapter', theirs.chapterId, 'Probe chapter');
   expect(allowed).toMatchObject({ok: true});

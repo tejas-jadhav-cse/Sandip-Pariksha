@@ -65,14 +65,14 @@ test('a model paper is auto-filled, saved as a draft and published', async ({pag
   expect(new Set(paper.items.map((item) => item.questionId)).size).toBe(paper.items.length);
 
   // Swap one question through the picker.
-  await page.getByRole('button', {name: 'Swap question Q1.1'}).click();
+  await page.getByRole('button', {name: 'Swap question Q1.1', exact: true}).click();
   const picker = page.getByTestId('question-picker');
   await expect(picker).toBeVisible();
   await picker.getByRole('button', {name: 'Use this question'}).click();
   await expect(picker).toBeHidden();
 
   await page.getByRole('button', {name: 'Publish'}).click();
-  await expect(page.getByText(`${MODEL} is published`)).toBeVisible();
+  await expect(page.getByText(`${MODEL} is published`).first()).toBeVisible();
   await expect(page).toHaveURL(/\/f\/papers\?course=/);
 });
 
@@ -95,7 +95,7 @@ test('a live exam paper reserves its questions and is offered for a live exam', 
   expect(paper.items.every((item) => item.question.status === 'RESERVED')).toBe(true);
 
   await page.getByRole('button', {name: 'Mark ready'}).click();
-  await expect(page.getByText(`${LIVE} is ready`)).toBeVisible();
+  await expect(page.getByText(`${LIVE} is ready`).first()).toBeVisible();
 
   await page.goto('/f/live/new');
   await page.getByRole('combobox', {name: 'Paper'}).click();
