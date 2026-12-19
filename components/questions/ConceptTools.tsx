@@ -11,8 +11,14 @@ import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
-import {mergeConceptAction, renameConceptAction} from '@/app/f/questions/actions';
+import {useToast} from '@astryxdesign/core/Toast';
+import {
+  type QuestionActionState,
+  mergeConceptAction,
+  renameConceptAction,
+} from '@/app/f/questions/actions';
 import type {FilterOptions} from './types';
+import {useQuestionError} from './useQuestionError';
 
 /**
  * Rename or merge the concept a question is tagged to (D-123).
@@ -33,6 +39,8 @@ export function ConceptTools({
 }) {
   const t = useTranslations('questions');
   const router = useRouter();
+  const showToast = useToast();
+  const errorText = useQuestionError();
   const [open, setOpen] = useState<'rename' | 'merge' | null>(null);
   const [name, setName] = useState('');
   const [into, setInto] = useState<string | null>(null);
@@ -52,8 +60,12 @@ export function ConceptTools({
 
   const rename = () =>
     startTransition(async () => {
-      const result = await renameConceptAction(concept.id, name);
-      if (!result.ok) return setProblem(result.message ?? t('conceptFailed'));
+      const result = await renameConceptAction(concept.id, name).catch((): QuestionActionState => ({
+        ok: false,
+        error: 'failed',
+      }));
+      if (!result.ok) return setProblem(errorText(result));
+      showToast({body: t('toast.conceptRenamed', {name: name.trim()})});
       close();
       router.refresh();
     });
@@ -61,8 +73,12 @@ export function ConceptTools({
   const merge = () =>
     startTransition(async () => {
       if (!into) return;
-      const result = await mergeConceptAction(concept.id, into);
-      if (!result.ok) return setProblem(result.message ?? t('conceptFailed'));
+      const result = await mergeConceptAction(concept.id, into).catch((): QuestionActionState => ({
+        ok: false,
+        error: 'failed',
+      }));
+      if (!result.ok) return setProblem(errorText(result));
+      showToast({body: t('toast.conceptMerged', {count: result.count ?? 0})});
       onMerged(into);
       close();
       router.refresh();

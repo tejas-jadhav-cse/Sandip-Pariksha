@@ -15,6 +15,7 @@ import {Step, Stepper} from '@astryxdesign/core/Stepper';
 import {Table, pixel, proportional} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {type QuestionActionState, confirmQuestionImport} from '@/app/f/questions/actions';
+import {useQuestionError} from './useQuestionError';
 import {PageSection} from '@/components/layout/PageFrame';
 import {StatTile} from '@/components/layout/StatTile';
 import styles from './QuestionsScreen.module.css';
@@ -37,7 +38,7 @@ async function postFile(formData: FormData): Promise<QuestionActionState & {impo
     const response = await fetch('/api/questions/upload', {method: 'POST', body: formData});
     return (await response.json()) as QuestionActionState & {importJobId?: string};
   } catch {
-    return {ok: false, message: 'The upload did not reach the server. Try again.'};
+    return {ok: false, error: 'networkFailed'};
   }
 }
 
@@ -50,6 +51,7 @@ export function ImportDialog({isOpen, onClose}: {isOpen: boolean; onClose: () =>
   const [images, setImages] = useState<File | null>(null);
   const [state, setState] = useState<QuestionActionState>(EMPTY);
   const [pending, startTransition] = useTransition();
+  const errorText = useQuestionError();
 
   const upload = (): void => {
     if (!file) return;
@@ -81,7 +83,7 @@ export function ImportDialog({isOpen, onClose}: {isOpen: boolean; onClose: () =>
           accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           value={file}
           onChange={(value) => setFile(Array.isArray(value) ? (value[0] ?? null) : value)}
-          status={state.ok === false ? {type: 'error', message: state.message} : undefined}
+          status={state.ok === false ? {type: 'error', message: errorText(state)} : undefined}
         />
 
         <FileInput
@@ -98,7 +100,8 @@ export function ImportDialog({isOpen, onClose}: {isOpen: boolean; onClose: () =>
             <Button variant="secondary" label={tCommon('cancel')} onClick={onClose} />
             <Button
               variant="primary"
-              label={pending ? tCommon('submitting') : t('importUpload')}
+              label={t('importUpload')}
+              isLoading={pending}
               isDisabled={!file || pending}
               onClick={upload}
             />
@@ -116,6 +119,7 @@ export function ImportPanel({job}: {job: ImportView | null}) {
   const [state, setState] = useState<QuestionActionState>(EMPTY);
   const [pending, startTransition] = useTransition();
   const [reopen, setReopen] = useState(false);
+  const errorText = useQuestionError();
 
   if (!job) return null;
 
@@ -126,7 +130,11 @@ export function ImportPanel({job}: {job: ImportView | null}) {
     formData.append('jobId', job.id);
 
     startTransition(async () => {
-      setState(await confirmQuestionImport(EMPTY, formData));
+      try {
+        setState(await confirmQuestionImport(EMPTY, formData));
+      } catch {
+        setState({ok: false, error: 'failed'});
+      }
       router.refresh();
     });
   };
@@ -275,8 +283,8 @@ export function ImportPanel({job}: {job: ImportView | null}) {
           </Stack>
         ) : (
           <Stack gap={3}>
-            {state.ok === false && state.message ? (
-              <Banner status="error" collapsible={false} title={state.message} />
+            {state.ok === false ? (
+              <Banner status="error" collapsible={false} title={errorText(state)} />
             ) : null}
             <HStack gap={2} justify="end" wrap="wrap">
               <Button
@@ -291,6 +299,7 @@ export function ImportPanel({job}: {job: ImportView | null}) {
                     ? t('skipAndImport', {skip: job.errors.length, count: job.ready})
                     : t('importConfirm', {count: job.ready})
                 }
+                isLoading={pending}
                 isDisabled={pending || job.ready === 0}
                 onClick={confirm}
               />

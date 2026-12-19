@@ -82,6 +82,10 @@ async function cleanUp(): Promise<void> {
  * chapter too, so a page-wide row lookup reads whatever sorts first.
  */
 async function coverageFor(page: Page): Promise<{pending: number; percent: number}> {
+  // The coverage card folds away once every chapter clears 60%; open it.
+  const trigger = page.getByRole('button', {name: /What a paper could be built from/});
+  if ((await trigger.getAttribute('aria-expanded')) === 'false') await trigger.click();
+
   const table = page
     .getByRole('table')
     .filter({has: page.getByRole('columnheader', {name: 'Chapter', exact: true})});
@@ -207,10 +211,11 @@ test('the editor changes a Q4, and the student’s view of it changes with it', 
     await expect(page.getByText(`${GOOD_COUNT} questions imported as drafts`)).toBeVisible();
 
     await page.goto('/f/questions?stream=SCI&type=MCQ2');
+    // The question text is the row's way into the editor.
     await page
       .getByRole('row')
       .filter({hasText: 'Which two attributes belong to the video tag'})
-      .getByRole('button', {name: 'Edit'})
+      .getByRole('button', {name: /Which two attributes belong to the video tag/})
       .click();
 
     await expect(page.getByRole('heading', {name: 'Edit question'})).toBeVisible();

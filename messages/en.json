@@ -592,12 +592,11 @@
   "questions": {
     "title": "Question bank",
     "subtitle": "{count, plural, one {# question} other {# questions}} · a question reaches a student only once it is approved",
-    "subtitleCapped": "Showing the newest {count} · narrow the filters to see the rest",
     "downloadTemplate": "Download template",
     "newQuestion": "New question",
     "importButton": "Upload questions",
     "searchLabel": "Search questions",
-    "searchPlaceholder": "Search the questions on this page",
+    "searchPlaceholder": "Search questions and concepts",
     "filterChapter": "Chapter",
     "filterConcept": "Concept",
     "filterType": "Type",
@@ -626,7 +625,6 @@
     "approve": "Approve",
     "unpublish": "Send back to draft",
     "archive": "Archive",
-    "edit": "Edit",
     "hasImage": "has a picture",
     "noneMatch": "No question matches these filters",
     "type": {
@@ -757,7 +755,74 @@
     "conceptMergeHint": "Its questions and students’ results move across, and {code} is removed. This can’t be undone.",
     "conceptRenameConfirm": "Rename",
     "conceptMergeConfirm": "Merge",
-    "conceptFailed": "That did not work. Try again."
+    "pagination": "Question pages",
+    "waitingFilter": "Waiting for approval ({count})",
+    "statusWaiting": "Waiting for approval",
+    "selectAllMatching": "Select all {count} matching",
+    "allMatchingSelected": "All {count} matching questions selected",
+    "cellLabel": "{section}: {have}, needs {need}",
+    "cellLegendLabel": "What the section chips mean",
+    "cellLegend": "Each chip is one section of the board paper: approved questions held for this chapter, then how many one full paper needs from it (OR options included). Red when the bank is short.",
+    "coverageShort": "{count, plural, one {# chapter is} other {# chapters are}} below {threshold}% — open to see which sections are short",
+    "coverageAllGood": "Every chapter is at {threshold}% or more",
+    "saveAndAnother": "Save and add another",
+    "saveAndApprove": "Save and approve",
+    "deleteConfirmTitle": "Delete this question?",
+    "deleteConfirmBody": "It is removed from the bank with its pictures. This can’t be undone.",
+    "discardTitle": "Discard your changes?",
+    "discardBody": "This question has changes that are not saved. They will be lost.",
+    "discardAction": "Discard changes",
+    "keepEditing": "Keep editing",
+    "confirmStatus": {
+      "DRAFT": {
+        "title": "Send {count, plural, one {# question} other {# questions}} back to draft?",
+        "body": "Students stop getting them in practice and new mock tests until they are approved again.",
+        "action": "Send back to draft"
+      },
+      "ARCHIVED": {
+        "title": "Archive {count, plural, one {# question} other {# questions}}?",
+        "body": "Archived questions leave practice and new mock tests. Papers students already sat keep them.",
+        "action": "Archive"
+      }
+    },
+    "toast": {
+      "status": {
+        "PUBLISHED": "{count, plural, =0 {Nothing changed — they were already approved.} one {# question approved.} other {# questions approved.}}",
+        "DRAFT": "{count, plural, =0 {Nothing changed — they were already drafts.} one {# question sent back to draft.} other {# questions sent back to draft.}}",
+        "ARCHIVED": "{count, plural, =0 {Nothing changed — they were already archived.} one {# question archived.} other {# questions archived.}}"
+      },
+      "saved": "Question saved.",
+      "savedNext": "Saved. The form is ready for the next one.",
+      "savedApproved": "Saved and approved.",
+      "deleted": "Question deleted.",
+      "conceptRenamed": "Concept renamed to {name}.",
+      "conceptMerged": "Concepts merged; {count, plural, one {# question} other {# questions}} moved."
+    },
+    "error": {
+      "importGone": "That import is no longer available. Upload the file again.",
+      "noUsableRows": "The file has no usable rows.",
+      "conceptMissing": "That concept does not exist any more.",
+      "noBlueprint": "This subject has no exam blueprint yet, so its marks cannot be set.",
+      "noSection": "The blueprint has no section for this kind of question.",
+      "questionGone": "That question is no longer there.",
+      "unpublishFirst": "Send it back to draft first, so nothing in flight loses its question.",
+      "inSatPaper": "This question is in a paper a student has sat. Archive it instead.",
+      "conceptNameLength": "A concept name is 2 to 160 characters.",
+      "conceptGone": "That concept is no longer there.",
+      "mergeSame": "Pick a different concept to merge into.",
+      "mergeOtherChapter": "Only concepts of the same chapter can be merged.",
+      "chooseConcept": "Choose a concept.",
+      "writeQuestion": "Write the question.",
+      "chooseSome": "Choose some questions first.",
+      "notAStatus": "That is not a status.",
+      "writeAnswer": "Write the answer.",
+      "chooseTrueFalse": "Choose True or False.",
+      "needOptions": "A {type} question needs at least {least} options.",
+      "chooseCorrect": "Choose exactly {count, plural, one {# correct option} other {# correct options}}.",
+      "correctNotOption": "One of the correct answers is not one of the options.",
+      "networkFailed": "The upload did not reach the server. Try again.",
+      "failed": "That could not be saved. Try again."
+    }
   },
   "practice": {
     "title": "Practice",
@@ -2652,6 +2717,7 @@
     "batches": "Batches",
     "structure": "Structure",
     "roadmaps": "Roadmaps",
-    "roadmapPreview": "Roadmap preview"
+    "roadmapPreview": "Roadmap preview",
+    "questions": "Question bank"
   }
 }

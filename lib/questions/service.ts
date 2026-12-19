@@ -37,7 +37,29 @@ import {marksForType, sectionsInOrder} from './sections';
 
 const IMPORT_KIND = 'questions';
 
-export class QuestionError extends Error {}
+/** Why the bank refused; a message key under `questions.error`. */
+export type QuestionErrorCode =
+  | 'importGone'
+  | 'noUsableRows'
+  | 'conceptMissing'
+  | 'noBlueprint'
+  | 'noSection'
+  | 'questionGone'
+  | 'unpublishFirst'
+  | 'inSatPaper';
+
+/**
+ * A refusal a teacher can act on. `code` lets the screen say it in the
+ * teacher's language; the English message is for logs and tests.
+ */
+export class QuestionError extends Error {
+  constructor(
+    message: string,
+    readonly code: QuestionErrorCode,
+  ) {
+    super(message);
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Context: the live syllabus and its blueprints
@@ -227,10 +249,10 @@ export async function commitQuestionImport(
   id: string,
 ): Promise<QuestionImportResult> {
   const job = await readQuestionImport(id);
-  if (!job) throw new QuestionError('That import is no longer available');
+  if (!job) throw new QuestionError('That import is no longer available', 'importGone');
 
   const drafts = job.preview.questions;
-  if (drafts.length === 0) throw new QuestionError('The file has no usable rows');
+  if (drafts.length === 0) throw new QuestionError('The file has no usable rows', 'noUsableRows');
 
   const created = await prisma.$transaction(
     drafts.map((draft) =>
@@ -416,7 +438,58 @@ export interface QuestionFilters {
   difficulty?: Difficulty;
   source?: QSource;
   status?: PubStatus;
+  /** Any of these statuses — "waiting for approval" is DRAFT or IN_REVIEW. */
+  statuses?: PubStatus[];
+  /** Words in the question, its concept's name or its concept code. */
   search?: string;
+}
+
+/**
+ * The bank's filters as one Prisma condition, shared by the page of rows,
+ * its count and "select all N matching", so the three can never disagree.
+ */
+export function questionWhere(filters: QuestionFilters): Prisma.QuestionWhereInput {
+  const term = filters.search?.trim();
+  return {
+    type: filters.type,
+    difficulty: filters.difficulty,
+    source: filters.source,
+    status: filters.statuses ? {in: filters.statuses} : filters.status,
+    conceptId: filters.conceptId,
+    ...(term
+      ? {
+          OR: [
+            {body: {contains: term, mode: 'insensitive'}},
+            {concept: {name: {contains: term, mode: 'insensitive'}}},
+            {concept: {code: {contains: term, mode: 'insensitive'}}},
+          ],
+        }
+      : {}),
+    concept: {
+      version: {status: VersionStatus.ACTIVE},
+      topic: {
+        chapterId: filters.chapterId,
+        // By subject where we know it (M10A §2.1): a second subject in the
+        // same course has its own chapters and its own bank.
+        chapter: filters.subjectId
+          ? {subjectId: filters.subjectId}
+          : filters.streamId
+            ? {streamId: filters.streamId}
+            : undefined,
+      },
+    },
+  };
+}
+
+/** How many questions match, for the page count and "select all N". */
+export async function countQuestions(filters: QuestionFilters): Promise<number> {
+  return prisma.question.count({where: questionWhere(filters)});
+}
+
+/** Every matching question's id — what "select all N matching" acts on. */
+export async function questionIdsMatching(filters: QuestionFilters): Promise<string[]> {
+  const rows = await prisma.question.findMany({where: questionWhere(filters), select: {id: true}});
+  return rows.map((row) => row.id);
 }
 
 export interface QuestionRow {
@@ -440,29 +513,13 @@ export interface QuestionRow {
 }
 
 /** The whole bank for the filters given, newest first. */
-export async function listQuestions(filters: QuestionFilters, limit = 500): Promise<QuestionRow[]> {
+export async function listQuestions(
+  filters: QuestionFilters,
+  limit = 500,
+  skip = 0,
+): Promise<QuestionRow[]> {
   const questions = await prisma.question.findMany({
-    where: {
-      type: filters.type,
-      difficulty: filters.difficulty,
-      source: filters.source,
-      status: filters.status,
-      conceptId: filters.conceptId,
-      body: filters.search ? {contains: filters.search, mode: 'insensitive'} : undefined,
-      concept: {
-        version: {status: VersionStatus.ACTIVE},
-        topic: {
-          chapterId: filters.chapterId,
-          // By subject where we know it (M10A §2.1): a second subject in the
-          // same course has its own chapters and its own bank.
-          chapter: filters.subjectId
-            ? {subjectId: filters.subjectId}
-            : filters.streamId
-              ? {streamId: filters.streamId}
-              : undefined,
-        },
-      },
-    },
+    where: questionWhere(filters),
     include: {
       concept: {
         select: {
@@ -477,8 +534,10 @@ export async function listQuestions(filters: QuestionFilters, limit = 500): Prom
         },
       },
     },
-    orderBy: [{updatedAt: 'desc'}],
+    // The id breaks ties, so a page boundary never repeats or drops a row.
+    orderBy: [{updatedAt: 'desc'}, {id: 'asc'}],
     take: limit,
+    skip,
   });
 
   return questions.map((question) => ({
@@ -607,7 +666,7 @@ export async function saveQuestion(actorId: string, input: SaveQuestionInput): P
       topic: {select: {chapter: {select: {streamId: true, stream: {select: {code: true}}}}}},
     },
   });
-  if (!concept) throw new QuestionError('That concept does not exist');
+  if (!concept) throw new QuestionError('That concept does not exist', 'conceptMissing');
 
   const blueprintRow = await prisma.blueprint.findFirst({
     where: {
@@ -615,12 +674,15 @@ export async function saveQuestion(actorId: string, input: SaveQuestionInput): P
       subject: {courseId: concept.topic.chapter.streamId},
     },
   });
-  if (!blueprintRow) throw new QuestionError('That subject has no blueprint yet');
+  if (!blueprintRow) throw new QuestionError('That subject has no blueprint yet', 'noBlueprint');
 
   const blueprint = blueprintRow.data as unknown as Blueprint;
   const marks = marksForType(blueprint, input.type, input.codeLanguage);
   if (marks === null) {
-    throw new QuestionError('The blueprint does not describe the section this question goes in');
+    throw new QuestionError(
+      'The blueprint does not describe the section this question goes in',
+      'noSection',
+    );
   }
 
   const options: Prisma.InputJsonValue | undefined =
@@ -651,7 +713,7 @@ export async function saveQuestion(actorId: string, input: SaveQuestionInput): P
 
   if (input.id) {
     const before = await prisma.question.findUnique({where: {id: input.id}});
-    if (!before) throw new QuestionError('That question is no longer there');
+    if (!before) throw new QuestionError('That question is no longer there', 'questionGone');
 
     // Editing a published question sends it back for approval: a changed
     // answer key that stayed published would be marking papers tonight.
@@ -731,12 +793,18 @@ export async function deleteQuestion(actorId: string, id: string): Promise<void>
   const question = await prisma.question.findUnique({where: {id}});
   if (!question) return;
   if (question.status === PubStatus.PUBLISHED) {
-    throw new QuestionError('Unpublish it first, so nothing in flight loses its question');
+    throw new QuestionError(
+      'Unpublish it first, so nothing in flight loses its question',
+      'unpublishFirst',
+    );
   }
   // A generated paper lists its questions in JSON (D-117), which has no
   // foreign key to stop this; the check the key used to make is made here.
   if ((await prisma.paper.count({where: paperHasQuestion(id)})) > 0) {
-    throw new QuestionError('This question is in a paper a student has sat. Archive it instead.');
+    throw new QuestionError(
+      'This question is in a paper a student has sat. Archive it instead.',
+      'inSatPaper',
+    );
   }
 
   const images = [...question.body.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)].map((match) => match[1]);

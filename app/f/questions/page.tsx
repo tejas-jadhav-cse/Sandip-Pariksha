@@ -1,4 +1,6 @@
-import {Difficulty, PubStatus, QSource, QType, VersionStatus} from '@prisma/client';
+import type {Metadata} from 'next';
+import {getTranslations} from 'next-intl/server';
+import {type Difficulty, PubStatus, type QSource, type QType} from '@prisma/client';
 import {QuestionsScreen} from '@/components/questions/QuestionsScreen';
 import type {
   CoverageRowView,
@@ -12,81 +14,45 @@ import type {
   StatusCode,
 } from '@/components/questions/types';
 import {requireAction} from '@/lib/auth/current-user';
+import {can} from '@/lib/rbac';
 import {structureContext} from '@/lib/structure/context';
-import {subjectForCourse} from '@/lib/structure/subject';
-import {courseChoices, resolveCourse} from '@/lib/structure/courses';
 import {CourseSwitch} from '@/components/shell/CourseSwitcher';
-import {prisma} from '@/lib/prisma';
-import {chapterCoverage, listQuestions, readQuestionImport} from '@/lib/questions/service';
+import {
+  chapterCoverage,
+  countQuestions,
+  listQuestions,
+  readQuestionImport,
+} from '@/lib/questions/service';
+import {QUESTION_PAGE_SIZE, clampPage, pageNumber} from '@/lib/questions/query';
+import {type QuestionSearch, resolveQuestionSearch} from './filters';
 
 /**
  * The question bank (spec §12.3, §13.2).
  *
- * The structural filters live in the URL — stream, chapter, concept, type,
- * difficulty, source, status — so a teacher can send a colleague "the Q4
- * questions still waiting on chapter 3" as a link, and so the query runs in
- * the database rather than over everything in the browser. The free-text
- * search is the one filter the client does, over the rows already loaded.
+ * Everything lives in the URL — course, chapter, concept, type, difficulty,
+ * source, status, the search and the page — and runs in the database, a page
+ * of fifty at a time. There is no cap any more: a bank of ten thousand is two
+ * hundred pages, every one of them reachable, and the search covers all of
+ * it rather than the rows that happened to load.
  */
 
-/** The newest N, so a bank of ten thousand does not arrive in one page. */
-const PAGE_SIZE = 500;
+export const dynamic = 'force-dynamic';
 
-interface Search {
-  course?: string;
-  /** The old name for `course`, so a link someone saved still opens. */
-  stream?: string;
-  chapter?: string;
-  concept?: string;
-  type?: string;
-  difficulty?: string;
-  source?: string;
-  status?: string;
-  import?: string;
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('pageTitle');
+  return {title: t('questions')};
 }
 
-export default async function QuestionsPage({searchParams}: {searchParams: Promise<Search>}) {
-  await requireAction('questions.manage');
+export default async function QuestionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<QuestionSearch>;
+}) {
+  const me = await requireAction('questions.manage');
   const query = await searchParams;
 
-  // The course tabs (D-122): by id, which is what the tabs write, or by code,
-  // which is what a person can type — `/f/questions?course=SCI` works too.
-  const courses = await courseChoices();
-  const streamId = resolveCourse(courses, query.course ?? query.stream)?.id ?? '';
-
-  // The bank belongs to a **subject**, not to a course (M10A §2.1). Until
-  // the context bar lets a teacher pick one, it is the course's first
-  // subject, and the screen says which that is.
-  const subject = streamId ? await subjectForCourse(streamId) : null;
-
-  const chapters = subject
-    ? await prisma.chapter.findMany({
-        where: {subjectId: subject.id, version: {status: VersionStatus.ACTIVE}},
-        orderBy: {number: 'asc'},
-        select: {id: true, streamId: true, code: true, number: true, name: true},
-      })
-    : [];
-
-  const chapterId = chapters.find((chapter) => chapter.id === query.chapter)?.id;
-
-  const concepts = subject
-    ? await prisma.concept.findMany({
-        where: {
-          version: {status: VersionStatus.ACTIVE},
-          topic: {chapter: {subjectId: subject.id}},
-        },
-        orderBy: [{number: 'asc'}],
-        select: {
-          id: true,
-          code: true,
-          number: true,
-          name: true,
-          topic: {select: {chapterId: true}},
-        },
-      })
-    : [];
-
-  const conceptId = concepts.find((concept) => concept.id === query.concept)?.id;
+  const {courses, streamId, subject, chapters, concepts, chapterId, conceptId, scope, filters} =
+    await resolveQuestionSearch(query);
 
   const options: FilterOptions = {
     streams: courses.map((course) => ({id: course.id, code: course.code, name: course.label})),
@@ -104,26 +70,23 @@ export default async function QuestionsPage({searchParams}: {searchParams: Promi
     })),
   };
 
-  const rows = await listQuestions(
-    {
-      streamId: streamId || undefined,
-      subjectId: subject?.id,
-      chapterId,
-      conceptId,
-      type: asEnum(QType, query.type),
-      difficulty: asEnum(Difficulty, query.difficulty),
-      source: asEnum(QSource, query.source),
-      status: asEnum(PubStatus, query.status),
-    },
-    PAGE_SIZE,
-  );
+  const [total, waiting] = subject
+    ? await Promise.all([
+        countQuestions(filters),
+        countQuestions({...scope, statuses: [PubStatus.DRAFT, PubStatus.IN_REVIEW]}),
+      ])
+    : [0, 0];
+  const page = clampPage(pageNumber(query.page), total);
+  const rows = subject
+    ? await listQuestions(filters, QUESTION_PAGE_SIZE, (page - 1) * QUESTION_PAGE_SIZE)
+    : [];
 
   const coverage = streamId ? await chapterCoverage(streamId) : [];
   const context = streamId ? await structureContext(streamId) : null;
   const job = query.import ? await readQuestionImport(query.import) : null;
 
   return (
-    <CourseSwitch value={streamId} clear={['chapter', 'concept', 'import']}>
+    <CourseSwitch value={streamId} clear={['chapter', 'concept', 'import', 'page']}>
       <QuestionsScreen
         questions={rows as QuestionRowView[]}
         coverage={coverage as CoverageRowView[]}
@@ -137,21 +100,15 @@ export default async function QuestionsPage({searchParams}: {searchParams: Promi
           difficulty: query.difficulty ?? null,
           source: query.source ?? null,
           status: query.status ?? null,
+          q: query.q ?? null,
         }}
+        paging={{page, pageSize: QUESTION_PAGE_SIZE, total}}
+        waiting={waiting}
+        mayApprove={can(me, 'questions.approve')}
         importJob={job ? toImportView(job) : null}
-        pageSize={PAGE_SIZE}
       />
     </CourseSwitch>
   );
-}
-
-/** A search parameter is whatever the URL says; only a real enum value passes. */
-function asEnum<T extends Record<string, string>>(
-  values: T,
-  wanted: string | undefined,
-): T[keyof T] | undefined {
-  if (!wanted) return undefined;
-  return Object.values(values).includes(wanted) ? (wanted as T[keyof T]) : undefined;
 }
 
 type Job = NonNullable<Awaited<ReturnType<typeof readQuestionImport>>>;
