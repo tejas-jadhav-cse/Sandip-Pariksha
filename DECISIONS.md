@@ -3437,3 +3437,24 @@ read from rows and packed attempts alike (D-116), in one snapshot, and by
 `liveExamId` (a paper can be reused by another exam). The figures appear
 only once the exam has ended: mid-exam they would describe whoever handed
 in first. Question health and discrimination stay Phase 2.
+
+## D-149 — Batch analytics: chapter × student heat-map and live-exam attendance (spec §14.3)
+
+The heat-map's columns are the batch's course chapters in the active
+syllabus, chosen as the student profile chooses them. A cell is the
+profile's chapter accuracy: `ConceptStat` pooled over the chapter's concepts
+(correct ÷ answers); Overall pools every chapter. "Not tried" means no
+answers; it shows as an outlined "—", never 0%, and is left out of
+averages. The batch-average row is pinned first and is the mean of the
+students who tried each column, each counted once, so one heavy user does
+not stand in for the class. Students sort by name or Overall, with
+not-tried students last either way. It stays neutral (D-131): one accent
+colour at five strengths from the rounded percentage, the percentage
+printed in every cell, every cell a focusable button with a tooltip.
+Live-exam attendance lists the batch's 10 most recent started live exams
+(scheduled ones stay on `/f/live`): present is the control room's rule
+(joined the lobby and has a paper), allowed is the batch's current members,
+and the average is the mean Q1–Q6 score of submitted papers out of what
+those sections are worth. Each row opens the control room's results, where
+the per-question report lives (D-148). The XLSX export adds "Chapters" and
+"Live exams" sheets.
