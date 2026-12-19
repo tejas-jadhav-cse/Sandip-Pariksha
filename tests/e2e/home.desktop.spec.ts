@@ -26,7 +26,16 @@ async function setExamDate(page: Page, value: string): Promise<void> {
   // The text box itself: the DateInput's calendar button carries the label too.
   // The first labelled element is the text box; the calendar button after
   // it carries the label too.
-  await page.getByLabel('HSC IT exam date').first().fill(value);
+  const field = page.getByLabel('HSC IT exam date').first();
+  if (value) {
+    await field.fill(value);
+  } else {
+    // Filling '' does not empty the date field; select, delete, move on.
+    await field.click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Tab');
+  }
   const save = page.getByRole('button', {name: 'Save settings'});
   // Save is offered only with a change (D-142): the same date needs no save.
   if (await save.isDisabled()) return;
