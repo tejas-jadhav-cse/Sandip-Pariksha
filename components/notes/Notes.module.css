@@ -25,40 +25,20 @@
   gap: var(--spacing-2);
 }
 
-/* A note: a card surface, a thin left edge and a dot in its label colour —
- * never a fully coloured card (D-121). */
+/* A note: a card surface with its text, then its label (an Astryx Badge, in
+ * NotesBoard.tsx) and its controls. No coloured edge or dot: the owner
+ * rejected coloured strips, and colour alone was the label's only cue (D-137). */
 .card {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: var(--spacing-2);
+  gap: var(--spacing-1);
   padding: var(--spacing-2) var(--spacing-2) var(--spacing-2) var(--spacing-3);
   background: var(--color-background-card);
   border-radius: var(--radius-element);
-  border-left: 3px solid var(--note-colour, var(--color-icon-blue));
   touch-action: pan-y;
   transition: box-shadow var(--duration-fast) var(--ease-standard);
-}
-
-.card[data-label='blue'] {
-  --note-colour: var(--color-icon-blue);
-}
-
-.card[data-label='green'] {
-  --note-colour: var(--color-icon-green);
-}
-
-.card[data-label='yellow'] {
-  --note-colour: var(--color-icon-yellow);
-}
-
-.card[data-label='red'] {
-  --note-colour: var(--color-icon-red);
-}
-
-.card[data-label='purple'] {
-  --note-colour: var(--color-icon-purple);
 }
 
 .card[data-dragging='true'] {
@@ -69,16 +49,7 @@
   transition: none;
 }
 
-.dot {
-  width: 8px;
-  height: 8px;
-  margin-top: 8px;
-  border-radius: var(--radius-full);
-  background: var(--note-colour, var(--color-icon-blue));
-}
-
 .text {
-  grid-column: 2;
   min-height: var(--size-element-md);
   padding: 4px 0;
   border: 0;
@@ -101,13 +72,12 @@
 }
 
 .editor {
-  grid-column: 2;
+  min-width: 0;
 }
 
 /* Edit, delete and the menu: shown on hover or keyboard focus; always shown
  * on a device without hover, where there is nothing to reveal them. */
 .actions {
-  grid-column: 2;
   display: flex;
   justify-content: flex-end;
   gap: var(--spacing-1);
