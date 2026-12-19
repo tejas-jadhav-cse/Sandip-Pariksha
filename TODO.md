@@ -110,15 +110,14 @@ After the UI review (19 Dec 2026, D-142 to D-148):
 UI (D-137, Astryx templates):
 
 - **Dev-mode hydration warning on student Home, Result and the faculty
-  dashboard.** On some loads React generates a different id for a
-  `ProgressBar` label on the server and in the browser. React's id encoding
-  is the same on both sides, and adding one more child above the bar (4 → 5
-  page sections) makes it go away — so one side counts one more child in an
-  array somewhere on the path, which only shows when the count crosses a
-  power of two. The sidebar's `SideNav` ids mismatch the same way on a
-  first load right after a compile. Likely a dev-only Flight/hydration
-  quirk; check a production build (the label and `aria-labelledby` must
-  still match there) before chasing further.
+  dashboard** (React gives a `ProgressBar` label, or the sidebar's
+  sections on a first load after a compile, a different id on the server
+  and in the browser). Checked against a production build on 19 Dec 2026:
+  five loads each of /s, /s/result, /s/progress, /f and /f/analytics left
+  every `aria-labelledby` and `aria-describedby` pointing at an element
+  that exists, with no console errors. React keeps the server's id on both
+  ends of a mismatch, so the label holds either way. Dev noise only; worth
+  a look only if a React upgrade changes that.
 - **The sidebar does not collapse.** The left-sidebar template's collapse
   button clipped our footer (name, PRN, language, sign out), which has no
   icon form yet.
