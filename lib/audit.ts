@@ -199,4 +199,8 @@ export const AUDIT = {
   paperUnpublished: 'paper.unpublished',
   paperUpdated: 'paper.updated',
   paperDeleted: 'paper.deleted',
+  // The paper builder: a paper placed from the bank, cell by cell
+  paperBuilt: 'paper.built',
+  paperBuildSaved: 'paper.build.saved',
+  paperDuplicated: 'paper.duplicated',
 } as const;

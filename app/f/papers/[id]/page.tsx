@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export const dynamic = 'force-dynamic';
 
-/** A model paper or PYQ, read-only, with its answers (D-126). */
+/** A model paper, PYQ or live exam paper, read-only, with its answers (D-126). */
 export default async function PaperPreviewPage({params}: {params: Promise<{id: string}>}) {
   await requireAction('papers.manage');
   const {id} = await params;

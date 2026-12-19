@@ -83,7 +83,10 @@ function sectionOf(blueprint: Blueprint, code: SectionCode): BlueprintSection | 
 }
 
 /** Does this question belong in this section? Q8 also has to be the right language. */
-function fitsSection(question: BankQuestion, section: BlueprintSection): boolean {
+export function fitsSection(
+  question: Pick<BankQuestion, 'type' | 'codeLanguage'>,
+  section: BlueprintSection,
+): boolean {
   if (question.type !== section.type) return false;
   if (section.code === 'Q8A' || section.code === 'Q8B') {
     return (question.codeLanguage ?? '').toUpperCase() === section.language.toUpperCase();
@@ -119,7 +122,7 @@ export function leastSeenFirst(
     .slice(0, count);
 }
 
-interface Cell {
+export interface Cell {
   section: BlueprintSection;
   chapterCode: string;
   need: number;
@@ -165,7 +168,7 @@ function cellsFor(
 }
 
 /** Q8A's two alternatives share group 1, Q8B's share group 2 (spec §7). */
-function orGroupFor(code: SectionCode): number | null {
+export function orGroupFor(code: SectionCode): number | null {
   if (code === 'Q8A') return 1;
   if (code === 'Q8B') return 2;
   return null;
@@ -250,6 +253,15 @@ export function generateFullMock(
       requested: filled.items.length,
     },
   };
+}
+
+/**
+ * The cells a full board paper fills — the same list, in the same order, that
+ * `generateFullMock` fills — for the faculty paper builder, which places the
+ * questions cell by cell instead of drawing them all at once.
+ */
+export function fullPaperCells(blueprint: Blueprint): Cell[] {
+  return cellsFor(blueprint, {includeOptional: true});
 }
 
 /**
@@ -544,7 +556,8 @@ export function bankCoverage(
     left.set(
       keyOf(cell),
       bank.filter(
-        (question) => question.chapterCode === cell.chapterCode && fitsSection(question, cell.section),
+        (question) =>
+          question.chapterCode === cell.chapterCode && fitsSection(question, cell.section),
       ).length,
     );
   }

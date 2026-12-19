@@ -14,9 +14,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export const dynamic = 'force-dynamic';
 
 /**
- * Papers (D-126): a course's model papers and PYQs — upload, preview,
- * publish, edit, delete. The Mock test is generated per student and is not
- * listed here; test series have no faculty screen yet (TODO).
+ * Papers (D-126): a course's model papers, PYQs and live exam papers —
+ * build (`/f/papers/build`), upload, preview, publish, edit, delete. The Mock
+ * test is generated per student and is not listed here; test series have no
+ * faculty screen yet (TODO).
  */
 export default async function PapersPage({
   searchParams,

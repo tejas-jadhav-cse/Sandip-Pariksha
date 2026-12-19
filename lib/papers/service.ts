@@ -11,6 +11,12 @@ import {prisma} from '../prisma';
 import {createQuestionsFrom, questionImportContext} from '../questions/service';
 import {deleteObject, getObject, putObject} from '../s3';
 import {subjectForCourse} from '../structure/subject';
+import {answerText} from './answer-text';
+import {builtPaperCompleteness, releasableOnDelete, releaseQuestions} from './build';
+import {type BuildLock, buildLock, isBuiltPaper} from './builder';
+import {PaperError} from './errors';
+
+export {PaperError, type PaperErrorCode} from './errors';
 
 /**
  * Faculty Papers (D-126): model papers and PYQs, per course.
@@ -25,14 +31,20 @@ import {subjectForCourse} from '../structure/subject';
  * in front of students. Its questions go into the bank PUBLISHED, tagged with
  * the paper's source and year, and — unless the teacher said not to — into
  * Practice as well.
+ *
+ * The paper builder (`./build`) adds papers placed from the bank, model
+ * papers and live exam papers, so the list carries LIVE papers too: a live
+ * paper's "Published" means ready for Create live exam, never seen by
+ * students.
  */
 
 export type FixedKind = 'MODEL' | 'PYQ';
+export type ListedKind = FixedKind | 'LIVE';
 
 export interface PaperRow {
   id: string;
   title: string;
-  kind: FixedKind;
+  kind: ListedKind;
   pyqYear: string | null;
   durationMin: number | null;
   totalMarks: number;
@@ -41,39 +53,22 @@ export interface PaperRow {
   questions: number;
   hasPdf: boolean;
   createdAt: Date;
+  /** Placed in the paper builder; it opens there while it is an unused Draft. */
+  built: boolean;
+  /** Why the builder shows it read-only, or null when it can be edited. */
+  lock: BuildLock;
+  liveExams: number;
 }
 
-/** Why a paper action was refused; a message key under `papers.error`. */
-export type PaperErrorCode =
-  | 'courseGone'
-  | 'uploadGone'
-  | 'fixFile'
-  | 'paperGone'
-  | 'satPaper'
-  | 'liveExamUses'
-  | 'invalidDetails';
-
-/**
- * A refusal a teacher can act on. `code` (with `values`) lets the screen say
- * it in the teacher's language; the English message is for the upload route,
- * logs and tests.
- */
-export class PaperError extends Error {
-  constructor(
-    message: string,
-    readonly code: PaperErrorCode = 'invalidDetails',
-    readonly values: Record<string, string | number> = {},
-  ) {
-    super(message);
-  }
-}
-
+/** Kinds students can open from Tests → Papers (and download the PDF of). */
 const KINDS: readonly PaperKind[] = [PaperKind.MODEL, PaperKind.PYQ];
+/** Kinds the Papers screen lists and manages: those, and live exam papers. */
+const MANAGED_KINDS: readonly PaperKind[] = [...KINDS, PaperKind.LIVE];
 
-/** A course's model papers and PYQs, newest first, with how often each was sat. */
+/** A course's model papers, PYQs and live exam papers, newest first, with how often each was sat. */
 export async function papersForCourse(courseId: string): Promise<PaperRow[]> {
   const papers = await prisma.paper.findMany({
-    where: {streamId: courseId, forUserId: null, kind: {in: [...KINDS]}},
+    where: {streamId: courseId, forUserId: null, kind: {in: [...MANAGED_KINDS]}},
     orderBy: {createdAt: 'desc'},
     select: {
       id: true,
@@ -85,14 +80,16 @@ export async function papersForCourse(courseId: string): Promise<PaperRow[]> {
       status: true,
       pdfKey: true,
       createdAt: true,
-      _count: {select: {items: true, attempts: {where: {isPreview: false}}}},
+      _count: {
+        select: {items: true, attempts: {where: {isPreview: false}}, liveExams: true},
+      },
     },
   });
 
   return papers.map((paper) => ({
     id: paper.id,
     title: paper.title,
-    kind: paper.kind as FixedKind,
+    kind: paper.kind as ListedKind,
     pyqYear: yearOf(paper.settings),
     durationMin: paper.durationMin,
     totalMarks: paper.totalMarks,
@@ -101,6 +98,13 @@ export async function papersForCourse(courseId: string): Promise<PaperRow[]> {
     questions: paper._count.items,
     hasPdf: Boolean(paper.pdfKey),
     createdAt: paper.createdAt,
+    built: isBuiltPaper(paper.settings),
+    lock: buildLock({
+      status: paper.status,
+      attempts: paper._count.attempts,
+      liveExams: paper._count.liveExams,
+    }),
+    liveExams: paper._count.liveExams,
   }));
 }
 
@@ -326,13 +330,20 @@ async function ownPaper(id: string) {
       _count: {select: {attempts: {where: {isPreview: false}}, liveExams: true}},
     },
   });
-  if (!paper || paper.forUserId || !KINDS.includes(paper.kind)) {
+  if (!paper || paper.forUserId || !MANAGED_KINDS.includes(paper.kind)) {
     throw new PaperError('That paper is no longer there', 'paperGone');
   }
   return paper;
 }
 
-/** Publish puts it in student Tests → Papers; unpublish takes it out again. */
+/**
+ * Publish puts it in student Tests → Papers (a live exam paper: in Create
+ * live exam's picker); unpublish takes it out again.
+ *
+ * A built paper is published only when every blueprint cell is filled — never
+ * a smaller paper (spec §8.1). A live exam paper a live exam uses stays
+ * published: the exam is built on it.
+ */
 export async function setPaperPublished(
   actorId: string,
   id: string,
@@ -341,6 +352,22 @@ export async function setPaperPublished(
   const paper = await ownPaper(id);
   const status = published ? PubStatus.PUBLISHED : PubStatus.DRAFT;
   if (paper.status === status) return;
+  if (published && isBuiltPaper(paper.settings)) {
+    const state = await builtPaperCompleteness(actorId, id);
+    if (!state.complete) {
+      throw new PaperError(
+        `${state.shortCells.length} parts of the blueprint are still short`,
+        'incomplete',
+        {count: state.shortCells.length},
+      );
+    }
+  }
+  if (!published && paper.kind === PaperKind.LIVE && paper._count.liveExams > 0) {
+    throw new PaperError(
+      'A live exam uses this paper. Delete the live exam first.',
+      'liveExamUses',
+    );
+  }
   await prisma.paper.update({where: {id}, data: {status}});
   await audit({
     actorId,
@@ -368,7 +395,14 @@ export async function updatePaperDetails(
   const problems = formProblems({...details, courseId: ''});
   if (problems.length > 0) throw new PaperError(problems[0]!);
 
-  const kind = details.kind === 'PYQ' ? PaperKind.PYQ : PaperKind.MODEL;
+  // A live paper and a built one keep their kind: a live paper's questions are
+  // held back for the hall, and a PYQ is transcribed, never built.
+  const kind =
+    paper.kind === PaperKind.LIVE || isBuiltPaper(paper.settings)
+      ? paper.kind
+      : details.kind === 'PYQ'
+        ? PaperKind.PYQ
+        : PaperKind.MODEL;
   const pyqYear = kind === PaperKind.PYQ ? (details.pyqYear?.trim() ?? null) : null;
   const settings = {...((paper.settings ?? {}) as Record<string, unknown>)};
   delete settings.pyqYear;
@@ -418,12 +452,19 @@ export async function deletePaper(actorId: string, id: string): Promise<void> {
     );
   }
 
+  // A built live paper reserved questions from the bank; they go back to it.
+  const releasable =
+    paper.kind === PaperKind.LIVE && isBuiltPaper(paper.settings)
+      ? await releasableOnDelete(id)
+      : [];
+
   await prisma.$transaction([
     prisma.attempt.deleteMany({where: {paperId: id}}),
     prisma.testSeriesItem.deleteMany({where: {paperId: id}}),
     prisma.paper.delete({where: {id}}),
   ]);
   if (paper.pdfKey) await deleteObject(paper.pdfKey).catch(() => undefined);
+  const released = await releaseQuestions(releasable);
 
   await audit({
     actorId,
@@ -431,6 +472,7 @@ export async function deletePaper(actorId: string, id: string): Promise<void> {
     entity: 'Paper',
     entityId: id,
     before: {title: paper.title, kind: paper.kind},
+    ...(released > 0 ? {after: {releasedQuestions: released}} : {}),
   });
 }
 
@@ -441,13 +483,15 @@ export async function deletePaper(actorId: string, id: string): Promise<void> {
 export interface PaperPreviewView {
   id: string;
   title: string;
-  kind: FixedKind;
+  kind: ListedKind;
   pyqYear: string | null;
   durationMin: number | null;
   totalMarks: number;
   status: 'DRAFT' | 'PUBLISHED';
   courseId: string;
   hasPdf: boolean;
+  /** Placed in the paper builder, which opens it (read-only once used). */
+  built: boolean;
   sections: {
     code: string;
     questions: {
@@ -500,7 +544,7 @@ export async function paperForPreview(id: string): Promise<PaperPreviewView | nu
       },
     },
   });
-  if (!paper || paper.forUserId || !KINDS.includes(paper.kind)) return null;
+  if (!paper || paper.forUserId || !MANAGED_KINDS.includes(paper.kind)) return null;
 
   const bySection = new Map<string, PaperPreviewView['sections'][number]['questions']>();
   for (const item of paper.items) {
@@ -523,13 +567,14 @@ export async function paperForPreview(id: string): Promise<PaperPreviewView | nu
   return {
     id: paper.id,
     title: paper.title,
-    kind: paper.kind as FixedKind,
+    kind: paper.kind as ListedKind,
     pyqYear: yearOf(paper.settings),
     durationMin: paper.durationMin,
     totalMarks: paper.totalMarks,
     status: paper.status === PubStatus.PUBLISHED ? 'PUBLISHED' : 'DRAFT',
     courseId: paper.streamId,
     hasPdf: Boolean(paper.pdfKey),
+    built: isBuiltPaper(paper.settings),
     sections: SECTION_ORDER.filter((code) => bySection.has(code)).map((code) => ({
       code,
       questions: bySection.get(code)!,
@@ -538,24 +583,6 @@ export async function paperForPreview(id: string): Promise<PaperPreviewView | nu
 }
 
 const SECTION_ORDER = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8A', 'Q8B'];
-const LETTERS = 'ABCDEF';
-
-function answerText(
-  type: string,
-  key: Prisma.JsonValue,
-  options: string[],
-  modelAnswer: string | null,
-): string {
-  if (type === 'TF') return key === true ? 'True' : 'False';
-  if (type === 'MCQ1' && typeof key === 'number') return `${LETTERS[key]}. ${options[key] ?? ''}`;
-  if (Array.isArray(key)) {
-    return (key as number[])
-      .map((index) => `${LETTERS[index]}. ${options[index] ?? ''}`)
-      .join(', ');
-  }
-  if (typeof key === 'string') return key;
-  return modelAnswer ?? '—';
-}
 
 /**
  * The original PDF's bytes, for whoever may open the paper: faculty always;
