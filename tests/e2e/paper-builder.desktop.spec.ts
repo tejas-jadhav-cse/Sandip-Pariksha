@@ -33,8 +33,12 @@ test.afterAll(cleanUp);
 
 async function startBuilding(page: Page, kind: 'Model paper' | 'Live exam paper') {
   await page.goto('/f/papers?course=SCI');
-  await page.getByRole('button', {name: 'Build a paper'}).click();
   const dialog = page.getByTestId('paper-build');
+  // A click before hydration opens nothing; open until the dialog shows.
+  await expect(async () => {
+    await page.getByRole('button', {name: 'Build a paper'}).click();
+    await expect(dialog).toBeVisible({timeout: 2_000});
+  }).toPass({timeout: 30_000});
   await dialog.getByRole('radio', {name: kind}).click();
   await dialog.getByRole('button', {name: 'Start building'}).click();
   await expect(page).toHaveURL(/\/f\/papers\/build\?/);

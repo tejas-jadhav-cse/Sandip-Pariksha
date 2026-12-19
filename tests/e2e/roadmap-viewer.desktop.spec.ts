@@ -372,8 +372,9 @@ test('a chapter with no blueprint entry shows no marks chip', async ({page}) => 
   await signIn(page, DEMO.commerce.loginId, DEMO.commerce.password);
   await page.goto('/s/roadmap');
 
-  // Commerce has no roadmaps, so there is nothing to chip either way — the
-  // page says so rather than showing empty cards.
-  await expect(page.getByText('No roadmaps yet')).toBeVisible();
+  // Commerce has no roadmaps, but every chapter is still listed (UI review,
+  // D-145) as a plain card to its chapter page — and none claims "0 marks".
+  await expect(page.getByRole('heading', {name: 'Digital Marketing'}).first()).toBeVisible();
+  await expect(page.getByText(/\b0 marks\b/)).toHaveCount(0);
   expect(saved, 'Commerce does have a blueprint, so this is about roadmaps').not.toBeNull();
 });
