@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect, useState} from 'react';
+import {useState} from 'react';
 import {useTranslations} from 'next-intl';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
@@ -11,6 +11,7 @@ import {Text} from '@astryxdesign/core/Text';
 import {acknowledgeInstructionsAction} from '@/app/s/(app)/live/actions';
 import {DesktopOnly} from '@/components/exam/DesktopOnly';
 import {EXAM_LAYOUT} from '@/components/exam/layout';
+import {useExamFit} from '@/components/exam/useExamFit';
 import styles from './Live.module.css';
 
 /**
@@ -44,19 +45,11 @@ export function LiveInstructionsScreen({
 }) {
   const t = useTranslations('liveInstructions');
   const [agreed, setAgreed] = useState(false);
-  const [fit, setFit] = useState<'unknown' | 'ok' | 'tooSmall'>('unknown');
+  const fit = useExamFit();
 
-  useEffect(() => {
-    const measure = () => {
-      const big =
-        window.innerWidth >= EXAM_LAYOUT.minWidth && window.innerHeight >= EXAM_LAYOUT.minHeight;
-      const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-      setFit(big && !touch ? 'ok' : 'tooSmall');
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, []);
+  // Nothing until the device is known: the page used to render in full and
+  // then flash to "open on a desktop".
+  if (fit === 'unknown') return null;
 
   if (fit === 'tooSmall') {
     return (

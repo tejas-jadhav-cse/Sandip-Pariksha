@@ -1,6 +1,7 @@
 import {
   AttemptStatus,
   IntegrityType,
+  LiveState,
   type PaperKind,
   PubStatus,
   SubmitReason,
@@ -20,6 +21,8 @@ import {publishIntegrity} from '../live/bus';
 import {prisma} from '../prisma';
 import {responsesOf} from './packed';
 import {studentContext} from './context';
+import {seriesWindowFor} from './open';
+import {scheduleAutoSubmit} from './queue';
 import type {QuestionTypeCode} from '../questions/definition';
 import {
   type DisplayAnswer,
@@ -76,18 +79,120 @@ export const EXPIRY_GRACE_MS = 30_000;
 export async function expireIfDue(user: {id: string}, attemptId: string): Promise<boolean> {
   const attempt = await prisma.attempt.findFirst({
     where: {id: attemptId, userId: user.id},
-    select: {status: true, deadlineAt: true},
+    select: {status: true, deadlineAt: true, liveExamId: true},
   });
 
   if (!attempt || attempt.status !== AttemptStatus.IN_PROGRESS || !attempt.deadlineAt) {
     return false;
   }
   if (attempt.deadlineAt.getTime() + EXPIRY_GRACE_MS > Date.now()) return false;
+  // A paused live exam's clock is stopped: resuming moves every deadline on
+  // by the length of the pause (spec §15), so a deadline that passed while
+  // the hall was waiting is not a deadline yet.
+  if (await isPausedLive(attempt.liveExamId)) return false;
 
   // `finishAttempt` refuses an attempt that is not in progress, so the job,
   // the sweep and this racing each other costs one submission, not three.
   const result = await finishAttempt(user, attemptId, SubmitReason.TIMER);
   return result !== null;
+}
+
+/** Is this attempt's live exam paused by its teacher right now? */
+export async function isPausedLive(liveExamId: string | null): Promise<boolean> {
+  if (!liveExamId) return false;
+  const exam = await prisma.liveExam.findUnique({
+    where: {id: liveExamId},
+    select: {state: true},
+  });
+  return exam?.state === LiveState.PAUSED;
+}
+
+// ---------------------------------------------------------------------------
+// Starting the clock (UI review, 19 Dec 2026)
+// ---------------------------------------------------------------------------
+
+/**
+ * A paper the student started themselves whose clock has not started yet.
+ *
+ * A full, custom, model, previous-year or series paper is created when the
+ * student presses Start on Tests, but its clock starts only when they press
+ * Start on the instructions page: time spent reading the rules, or on a phone
+ * being told to find a desktop, is not exam time. A live exam's clock is the
+ * teacher's (spec §15) and an untimed paper has none, so neither waits.
+ */
+export function awaitingStart(
+  attempt: {liveExamId: string | null; deadlineAt: Date | null},
+  paper: {durationMin: number | null},
+): boolean {
+  return attempt.liveExamId === null && attempt.deadlineAt === null && (paper.durationMin ?? 0) > 0;
+}
+
+export type BeginOutcome =
+  | {ok: true; deadlineAt: string | null}
+  | {ok: false; reason: 'gone' | 'closed' | 'window'};
+
+/**
+ * Starts the clock: Start on the instructions page (spec §10.1).
+ *
+ * Idempotent. A second press, a second tab or a retried request keeps the
+ * first deadline — the update only lands on a row that still has none — so
+ * pressing Start again can never buy time. The auto-submit job is scheduled
+ * here, not when the attempt was made: a paper nobody began never ends
+ * itself, never scores and never counts (analytics read SUBMITTED only).
+ *
+ * A test-series paper is sat inside its window (D-112), and that is checked
+ * again here: the window has to be open when the clock starts, not only when
+ * the paper was opened.
+ */
+export async function beginAttempt(
+  user: {id: string},
+  attemptId: string,
+  now: Date = new Date(),
+): Promise<BeginOutcome> {
+  const attempt = await prisma.attempt.findFirst({
+    where: {id: attemptId, userId: user.id},
+    select: {
+      id: true,
+      status: true,
+      deadlineAt: true,
+      liveExamId: true,
+      paper: {select: {id: true, durationMin: true, streamId: true}},
+    },
+  });
+  if (!attempt) return {ok: false, reason: 'gone'};
+  if (attempt.status !== AttemptStatus.IN_PROGRESS) return {ok: false, reason: 'closed'};
+
+  if (!awaitingStart(attempt, attempt.paper)) {
+    return {ok: true, deadlineAt: attempt.deadlineAt?.toISOString() ?? null};
+  }
+
+  const window = await seriesWindowFor(
+    {userId: user.id, streamId: attempt.paper.streamId},
+    attempt.paper.id,
+  );
+  if (window && (now < window.opensAt || now > window.closesAt)) {
+    return {ok: false, reason: 'window'};
+  }
+
+  const deadlineAt = new Date(now.getTime() + (attempt.paper.durationMin ?? 0) * 60_000);
+  const {count} = await prisma.attempt.updateMany({
+    where: {id: attempt.id, status: AttemptStatus.IN_PROGRESS, deadlineAt: null},
+    data: {startedAt: now, deadlineAt},
+  });
+
+  if (count === 0) {
+    // Another request began it first: theirs is the deadline.
+    const first = await prisma.attempt.findUnique({
+      where: {id: attempt.id},
+      select: {status: true, deadlineAt: true},
+    });
+    if (!first || first.status !== AttemptStatus.IN_PROGRESS) return {ok: false, reason: 'closed'};
+    return {ok: true, deadlineAt: first.deadlineAt?.toISOString() ?? null};
+  }
+
+  // The server ends the paper, not the browser (spec §10.2).
+  await scheduleAutoSubmit(attempt.id, user.id, deadlineAt);
+  return {ok: true, deadlineAt: deadlineAt.toISOString()};
 }
 
 // ---------------------------------------------------------------------------
@@ -149,13 +254,21 @@ export interface ExamView {
   title: string;
   totalMarks: number;
   status: AttemptStatus;
-  /** Null for an untimed paper; the screen then shows no clock. */
+  /** Null for an untimed paper, or one whose clock has not started. */
   deadlineAt: string | null;
   /** The server's clock, so the browser can work out its own offset. */
   serverNow: string;
   startedAt: string;
+  durationMin: number | null;
+  /**
+   * False while a self-started timed paper waits on its instructions page:
+   * its questions are not sent until the student presses Start, because the
+   * clock starts then (`beginAttempt`).
+   */
+  begun: boolean;
   student: {name: string; prn: string; className: string};
-  subject: string;
+  /** "12th Science": the class and course the paper is for, for the top bar. */
+  course: string;
   sections: ExamSection[];
   settings: ExamPaperSettings;
   /** Warnings already counted against this attempt (spec §11). */
@@ -230,6 +343,8 @@ export async function examView(user: CurrentUser, attemptId: string): Promise<Ex
     deadlineAt: attempt.deadlineAt?.toISOString() ?? null,
     serverNow: new Date().toISOString(),
     startedAt: attempt.startedAt.toISOString(),
+    durationMin: paper.durationMin,
+    begun: !awaitingStart(attempt, paper),
     student: {
       name: user.student?.fullName ?? user.name,
       prn: user.student?.prn ?? user.loginId,
@@ -239,11 +354,9 @@ export async function examView(user: CurrentUser, attemptId: string): Promise<Ex
         .filter(Boolean)
         .join(' '),
     },
-    // The subject, not the board's name: this is Sandip University's screen
-    // and it carries Sandip University's branding (spec §10).
-    subject: `Information Technology · ${[user.student?.className, user.student?.streamName]
-      .filter(Boolean)
-      .join(' ')}`.trim(),
+    // The subject line itself is the page's to translate; the board's name
+    // never appears — this is the college's screen (spec §10).
+    course: [user.student?.className, user.student?.streamName].filter(Boolean).join(' '),
     sections,
     settings,
     warnings,
@@ -334,7 +447,7 @@ export interface ExamSaveInput {
 
 export type SaveOutcome =
   | {ok: true; savedAt: string; deadlineAt: string | null}
-  | {ok: false; reason: 'gone' | 'closed' | 'unknown-question'};
+  | {ok: false; reason: 'gone' | 'closed' | 'unknown-question' | 'not-begun'};
 
 /**
  * Autosave (spec §10.2).
@@ -360,8 +473,11 @@ export async function saveExamAnswers(
   const loaded = await loadAttemptFor(user, attemptId);
   if (!loaded) return {ok: false, reason: 'gone'};
 
-  const {attempt, items, questions} = loaded;
+  const {attempt, paper, items, questions} = loaded;
   if (attempt.status !== AttemptStatus.IN_PROGRESS) return {ok: false, reason: 'closed'};
+  // Answers belong to a paper whose clock is running. The screen never shows
+  // a question before Start, so this only refuses a hand-made request.
+  if (awaitingStart(attempt, paper)) return {ok: false, reason: 'not-begun'};
 
   const byId = new Map(questions.map((question) => [question.id, question]));
   if (inputs.some((input) => !byId.has(input.questionId))) {
@@ -433,6 +549,20 @@ export interface IntegrityInput {
   meta?: Record<string, unknown>;
 }
 
+/**
+ * Does this event count against the warning limit?
+ *
+ * The screen reports leaving full screen twice: once on the way out, and
+ * once on the way back with how long it took (`meta.returned`). The second is
+ * the duration of the first, not a second offence — counting it turned one
+ * exit into two warnings, so a limit of three submitted the paper on the
+ * second exit (UI review, 19 Dec 2026).
+ */
+export function isWarning(input: IntegrityInput, integrityOn: boolean): boolean {
+  if (!integrityOn || !WARNING_EVENTS.includes(input.type)) return false;
+  return input.meta?.returned !== true;
+}
+
 export interface IntegrityOutcome {
   ok: boolean;
   warnings: number;
@@ -462,7 +592,7 @@ export async function recordIntegrityEvent(
 
   const {attempt, paper} = loaded;
   const settings = await attemptSettings(attempt, paper);
-  const countsAsWarning = settings.integrity && WARNING_EVENTS.includes(input.type);
+  const countsAsWarning = isWarning(input, settings.integrity);
 
   await prisma.integrityEvent.create({
     data: {

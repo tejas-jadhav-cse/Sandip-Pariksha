@@ -18,7 +18,13 @@ export async function processExamDeadline(job: Job<ExamDeadlineJob>): Promise<vo
 
   const attempt = await prisma.attempt.findUnique({
     where: {id: attemptId},
-    select: {id: true, userId: true, status: true, deadlineAt: true},
+    select: {
+      id: true,
+      userId: true,
+      status: true,
+      deadlineAt: true,
+      liveExam: {select: {state: true}},
+    },
   });
 
   if (!attempt || attempt.userId !== userId) {
@@ -32,6 +38,13 @@ export async function processExamDeadline(job: Job<ExamDeadlineJob>): Promise<vo
   // this one has nothing left to do.
   if (attempt.deadlineAt && attempt.deadlineAt.getTime() > Date.now() + 1_000) {
     logger.info('exam.deadline.extended', {attemptId, deadlineAt: attempt.deadlineAt});
+    return;
+  }
+
+  // Paused by the teacher: the students' clocks are stopped, and resuming
+  // moves every deadline on by the pause and schedules a new job (spec §15).
+  if (attempt.liveExam?.state === 'PAUSED') {
+    logger.info('exam.deadline.paused', {attemptId});
     return;
   }
 

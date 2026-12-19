@@ -74,6 +74,26 @@ export const PALETTE_LOOK: Record<PaletteStatus, PaletteLook> = {
   },
 };
 
+/** The accent, as a literal: the current-question ring sits beside the §10.3 colours. */
+export const CURRENT_RING = '#1B1B1B';
+
+/**
+ * The box-shadow a palette button carries (spec §10.1, §10.3).
+ *
+ * The current question gets a white inner ring and an accent outer ring. The
+ * accent alone, inset, vanished on the dark purple and green cells; the white
+ * line inside it shows on every status colour and the outer ring on the white
+ * palette around it. "Answered and marked" keeps its green ring inside both.
+ */
+export function paletteShadow(status: PaletteStatus, isCurrent: boolean): string | undefined {
+  const look = PALETTE_LOOK[status];
+  if (!isCurrent) return look.ring ?? undefined;
+  const rings = [`inset 0 0 0 2px #FFFFFF`];
+  if (look.ring) rings.push(`inset 0 0 0 5px ${EXAM_PALETTE.answeredMarkedRing}`);
+  rings.push(`0 0 0 3px ${CURRENT_RING}`);
+  return rings.join(', ');
+}
+
 /**
  * One question's status in the palette.
  *

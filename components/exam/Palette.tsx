@@ -1,7 +1,7 @@
 'use client';
 
 import {useTranslations} from 'next-intl';
-import {EXAM_PALETTE, PALETTE_LOOK, type PaletteStatus} from './layout';
+import {EXAM_PALETTE, PALETTE_LOOK, type PaletteStatus, paletteShadow} from './layout';
 import styles from './Exam.module.css';
 
 /**
@@ -12,13 +12,16 @@ import styles from './Exam.module.css';
  * decoration: roughly one boy in twelve cannot tell the green from the red,
  * and the board's own palette is the same way round.
  *
- * The current question carries a 3px accent outline on top of whatever its
- * status is, so "where am I" never costs a colour.
+ * The current question carries a white inner ring and an accent outer ring on
+ * top of whatever its status is, so "where am I" never costs a colour and
+ * shows on the dark cells too (`paletteShadow`).
  */
 
 export interface PaletteEntry {
-  /** What the button says: 1, 2, 3 … or 8A / 8B. */
+  /** What the button says: 1, 2, 3 … or 8A / 8A-1 / 8A-2. */
   label: string;
+  /** How it is read out: "8A, option 1" rather than "8A-1". */
+  name: string;
   status: PaletteStatus;
   isCurrent: boolean;
 }
@@ -95,7 +98,6 @@ export function Palette({
       <div className={styles.paletteGrid}>
         {entries.map((entry, index) => {
           const look = PALETTE_LOOK[entry.status];
-          const outline = `inset 0 0 0 3px ${CURRENT_OUTLINE}`;
           return (
             <button
               key={`${entry.label}-${index}`}
@@ -104,7 +106,7 @@ export function Palette({
               onClick={() => onGo(index)}
               aria-current={entry.isCurrent ? 'true' : undefined}
               aria-label={t('paletteItem', {
-                number: entry.label,
+                number: entry.name,
                 status: t(`legend.${entry.status}`),
               })}
               className={styles.paletteButton}
@@ -112,9 +114,7 @@ export function Palette({
                 background: look.background,
                 color: look.color,
                 borderRadius: look.radius,
-                boxShadow: entry.isCurrent
-                  ? [outline, look.ring].filter(Boolean).join(', ')
-                  : (look.ring ?? undefined),
+                boxShadow: paletteShadow(entry.status, entry.isCurrent),
               }}
             >
               {entry.label}
@@ -138,8 +138,5 @@ export function Palette({
     </aside>
   );
 }
-
-/** The accent, as a literal: this ring sits beside the §10.3 palette colours. */
-const CURRENT_OUTLINE = '#1B1B1B';
 
 export {EXAM_PALETTE};

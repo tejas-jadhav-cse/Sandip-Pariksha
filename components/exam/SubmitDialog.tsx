@@ -1,127 +1,150 @@
 'use client';
 
 import {useTranslations} from 'next-intl';
+import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
-import styles from './Exam.module.css';
-import {type ExamAnswer, type ExamPaperView, isAnswered} from './types';
+import type {PaperTally} from './progress';
 
 /**
  * The confirmation before a paper is handed in (spec §10.1).
  *
  * It shows the per-section counts because this is the last moment a student
  * can do anything about them, and a paper submitted with Q5 untouched because
- * they never opened that tab is a preventable mistake. Marked-for-review is
- * called out separately: the board's software evaluates those answers, and
- * students routinely believe it does not.
+ * they never opened that tab is a preventable mistake. The counts are against
+ * what each section NEEDS: Q7's spare three and Q8's unused OR option are
+ * optional, and saying "5 questions have no answer" about a complete paper
+ * sent students back to answer questions that could not earn a mark.
+ *
+ * Marked-for-review is called out separately: the board's software evaluates
+ * those answers, and students routinely believe it does not.
  */
 
 export function SubmitDialog({
-  paper,
-  answers,
-  marked,
+  tally,
   saving,
+  submitState,
   onCancel,
   onConfirm,
 }: {
-  paper: ExamPaperView;
-  answers: Record<string, ExamAnswer>;
-  marked: Record<string, boolean>;
+  tally: PaperTally;
   /** An unsent answer is still in flight — say so rather than hiding it. */
   saving: boolean;
+  submitState: 'idle' | 'submitting' | 'failed';
   onCancel: () => void;
   onConfirm: () => void;
 }) {
   const t = useTranslations('exam');
-
-  const rows = paper.sections.map((section) => {
-    const answered = section.questions.filter((question) =>
-      isAnswered(answers[question.questionId] ?? {kind: 'none'}),
-    ).length;
-    return {
-      code: section.code,
-      answered,
-      total: section.questions.length,
-      marked: section.questions.filter((question) => marked[question.questionId]).length,
-    };
-  });
-
-  const unanswered = rows.reduce((total, row) => total + (row.total - row.answered), 0);
-  const markedTotal = rows.reduce((total, row) => total + row.marked, 0);
+  const busy = submitState === 'submitting';
 
   return (
     <Dialog
       isOpen
       onOpenChange={(open: boolean) => {
-        if (!open) onCancel();
+        if (!open && !busy) onCancel();
       }}
       width={560}
       // "form": the backdrop stops dismissing the dialog once it has been
       // touched, so a stray click beside it cannot cancel a submit.
       purpose="form"
     >
-      <DialogHeader title={t('submitTitle')} onOpenChange={() => onCancel()} />
+      <DialogHeader title={t('submitTitle')} onOpenChange={() => (busy ? undefined : onCancel())} />
       <Stack gap={4} padding={5}>
         <Text color="secondary">{t('submitBlurb')}</Text>
 
-        <table className={styles.mixTable} style={{width: '100%', borderCollapse: 'collapse'}}>
-          <thead>
-            <tr>
-              <th style={{textAlign: 'left', padding: '6px 0'}}>
-                <Text type="supporting" color="secondary" weight="semibold">
-                  {t('section')}
-                </Text>
-              </th>
-              <th style={{textAlign: 'right', padding: '6px 0'}}>
-                <Text type="supporting" color="secondary" weight="semibold">
-                  {t('answered')}
-                </Text>
-              </th>
-              <th style={{textAlign: 'right', padding: '6px 0'}}>
-                <Text type="supporting" color="secondary" weight="semibold">
-                  {t('markedShort')}
-                </Text>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.code} style={{borderTop: '1px solid var(--color-border)'}}>
-                <td style={{padding: '8px 0'}}>
-                  <Text type="supporting">{row.code}</Text>
-                </td>
-                <td style={{padding: '8px 0', textAlign: 'right'}}>
-                  <Text
-                    type="supporting"
-                    weight="semibold"
-                    color={row.answered === 0 ? 'secondary' : 'primary'}
-                  >
-                    {row.answered} / {row.total}
-                  </Text>
-                </td>
-                <td style={{padding: '8px 0', textAlign: 'right'}}>
-                  <Text type="supporting" color="secondary">
-                    {row.marked}
-                  </Text>
-                </td>
-              </tr>
+        <Table density="compact" dividers="rows">
+          <TableHeader>
+            <TableRow>
+              <TableHeaderCell>{t('section')}</TableHeaderCell>
+              <TableHeaderCell>
+                <HStack hAlign="end">{t('answered')}</HStack>
+              </TableHeaderCell>
+              <TableHeaderCell>
+                <HStack hAlign="end">{t('markedShort')}</HStack>
+              </TableHeaderCell>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {tally.sections.map((row) => (
+              <TableRow key={row.code}>
+                <TableCell>
+                  <Stack gap={0}>
+                    <Text weight="semibold">{row.code}</Text>
+                    <Text type="supporting" color="secondary">
+                      {t(`sectionName.${row.code}`)}
+                    </Text>
+                  </Stack>
+                </TableCell>
+                <TableCell>
+                  <Stack gap={0} hAlign="end">
+                    <Text
+                      weight="semibold"
+                      color={row.missing > 0 ? 'primary' : 'secondary'}
+                      hasTabularNumbers
+                    >
+                      {row.missing > 0
+                        ? t('neededOf', {
+                            answered: Math.min(row.answered, row.required),
+                            required: row.required,
+                          })
+                        : t('neededDone', {required: row.required})}
+                    </Text>
+                    {row.optionalBlank > 0 && row.missing === 0 ? (
+                      <Text type="supporting" color="secondary">
+                        {t('optionalBlank', {count: row.optionalBlank})}
+                      </Text>
+                    ) : null}
+                  </Stack>
+                </TableCell>
+                <TableCell>
+                  <HStack hAlign="end">
+                    <Text color="secondary" hasTabularNumbers>
+                      {row.marked}
+                    </Text>
+                  </HStack>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
 
-        {unanswered > 0 ? (
-          <Text color="secondary">{t('submitUnanswered', {count: unanswered})}</Text>
-        ) : null}
-        {markedTotal > 0 ? (
-          <Text color="secondary">{t('submitMarked', {count: markedTotal})}</Text>
+        {tally.missing > 0 ? (
+          <Text color="secondary">{t('submitUnanswered', {count: tally.missing})}</Text>
+        ) : (
+          <Text color="secondary">{t('submitAllNeeded')}</Text>
+        )}
+        {tally.marked > 0 ? (
+          <Text color="secondary">{t('submitMarked', {count: tally.marked})}</Text>
         ) : null}
         {saving ? <Text color="secondary">{t('submitSaving')}</Text> : null}
 
+        {submitState === 'failed' ? (
+          <Banner status="error" collapsible={false} title={t('submitFailed')} />
+        ) : null}
+
         <HStack gap={2} hAlign="end" wrap="wrap">
-          <Button variant="secondary" label={t('keepWriting')} onClick={onCancel} />
-          <Button variant="primary" label={t('submitConfirm')} onClick={onConfirm} />
+          <Button
+            variant="secondary"
+            label={t('keepWriting')}
+            onClick={onCancel}
+            isDisabled={busy}
+          />
+          <Button
+            variant="primary"
+            label={submitState === 'failed' ? t('submitRetryNow') : t('submitConfirm')}
+            onClick={onConfirm}
+            isLoading={busy}
+          />
         </HStack>
       </Stack>
     </Dialog>

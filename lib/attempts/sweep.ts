@@ -1,4 +1,4 @@
-import {AttemptStatus, SubmitReason} from '@prisma/client';
+import {AttemptStatus, LiveState, SubmitReason} from '@prisma/client';
 import {logger} from '../logger';
 import {prisma} from '../prisma';
 import {finishAttempt} from './service';
@@ -34,6 +34,9 @@ export async function sweepExpiredAttempts(now = new Date()): Promise<SweepResul
     where: {
       status: AttemptStatus.IN_PROGRESS,
       deadlineAt: {not: null, lt: new Date(now.getTime() - EXPIRY_GRACE_MS)},
+      // A paused live exam's clock is stopped; resuming moves its deadlines
+      // on by the pause (spec §15), so they are not due yet.
+      OR: [{liveExamId: null}, {liveExam: {state: {not: LiveState.PAUSED}}}],
     },
     orderBy: {deadlineAt: 'asc'},
     take: SWEEP_LIMIT,
