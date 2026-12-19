@@ -127,7 +127,7 @@ export function ResultsTable({
                       </TableCell>
                       <TableCell>
                         {row.warnings > 0 ? (
-                          <Link href={`/f/flags?exam=${examId}`}>
+                          <Link href={`/f/flags?exam=${examId}&student=${row.userId}`}>
                             {t('warnings', {count: row.warnings})}
                           </Link>
                         ) : (

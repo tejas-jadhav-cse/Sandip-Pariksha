@@ -1139,7 +1139,12 @@ function useRoomColumns({
                   : []),
                 {type: 'divider' as const},
                 // New tabs: the control room keeps running behind them.
-                {label: t('viewFlags'), href: `/f/flags?exam=${examId}`, target: '_blank'},
+                {
+                  label: t('viewFlags'),
+                  // Scoped to this student (the flags page's ?student=, D-146).
+                  href: `/f/flags?exam=${examId}&student=${row.userId}`,
+                  target: '_blank',
+                },
                 {label: t('viewProfile'), href: `/f/students/${row.userId}`, target: '_blank'},
               ]}
             />
