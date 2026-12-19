@@ -119,6 +119,15 @@ export const AUDIT = {
   totpFailed: 'auth.totp.failed',
   languageChanged: 'user.language.changed',
 
+  // View as (spec §6, §12.4). The actor is always the super admin; the entity
+  // is the person being looked at.
+  viewAsStart: 'viewAs.start',
+  viewAsEnd: 'viewAs.end',
+  /** One per page opened while viewing as someone, with its path. */
+  viewAsPage: 'viewAs.page',
+  /** A write the read-only rule refused, with its method and path. */
+  viewAsBlockedWrite: 'viewAs.blockedWrite',
+
   // M3 — students, batches, slips
   studentsImportPreviewed: 'students.import.previewed',
   studentsImported: 'students.import.committed',

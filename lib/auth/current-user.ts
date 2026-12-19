@@ -3,6 +3,7 @@ import {redirect} from 'next/navigation';
 import {type Role, UserStatus} from '@prisma/client';
 import {type Action, type Actor, can} from '../rbac';
 import {readSession} from './session';
+import {type ViewAsInfo, viewAsTargetFor} from './view-as';
 import {touchActive} from '../health/active';
 
 /**
@@ -36,6 +37,12 @@ export interface CurrentUser extends Actor {
     standardIsLive: boolean;
   } | null;
   faculty: {facultyId: string; name: string} | null;
+  /**
+   * Set while a super admin is viewing the app as this person (spec §6,
+   * §12.4): who is really looking. Everything else on this object is the
+   * person being looked at. Read-only — see lib/auth/view-as.ts.
+   */
+  viewAs?: ViewAsInfo | null;
 }
 
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
@@ -46,9 +53,29 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   // A soft-deleted account must not be able to keep using a live cookie.
   if (user.deletedAt) return null;
 
-  // Counted on the System page as active now (G4.3). Not awaited.
+  // Counted on the System page as active now (G4.3). Not awaited. While
+  // viewing as someone it is still the super admin who is here.
   touchActive(user.id);
 
+  // A super admin viewing as a student or teacher sees that person — on a
+  // read the middleware has stamped, and never inside a server action.
+  const viewAs = await viewAsTargetFor(session);
+  if (viewAs) {
+    return {
+      ...toCurrentUser(viewAs.target),
+      // The person's own pages, not the forced password change they owe:
+      // the super admin cannot make it for them, and it would hide the rest.
+      mustChangePassword: false,
+      viewAs: viewAs.info,
+    };
+  }
+
+  return toCurrentUser(user);
+});
+
+type UserRow = NonNullable<Awaited<ReturnType<typeof readSession>>>['user'];
+
+function toCurrentUser(user: UserRow): CurrentUser {
   return {
     id: user.id,
     role: user.role,
@@ -72,8 +99,9 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
         }
       : null,
     faculty: user.faculty ? {facultyId: user.faculty.facultyId, name: user.faculty.name} : null,
+    viewAs: null,
   };
-});
+}
 
 /**
  * Requires a signed-in, active user whose password is current.

@@ -302,7 +302,8 @@
       "chooseOne": "Choose a faculty member",
       "selfBlock": "You cannot block your own account",
       "failed": "That could not be saved. Try again."
-    }
+    },
+    "viewAs": "View as"
   },
   "errors": {
     "notFoundTitle": "Page not found",
@@ -314,7 +315,8 @@
     "notAllowedTitle": "You are not allowed to open this page",
     "notAllowedBody": "This part of the app belongs to another role.",
     "notAllowedSignedInAs": "Signed in as {loginId}.",
-    "notFoundInArea": "This link may be old, or the page may have been removed. Everything else is in the menu."
+    "notFoundInArea": "This link may be old, or the page may have been removed. Everything else is in the menu.",
+    "notAllowedViewAs": "While viewing as someone, only that person's own pages open. Exam screens and live lobbies stay closed."
   },
   "syllabusAdmin": {
     "title": "Syllabus and blueprints",
@@ -1634,7 +1636,8 @@
     "toBackups": "Backups",
     "toProbe": "Raw health JSON",
     "openBackups": "Open backups",
-    "toSystem": "System health and errors"
+    "toSystem": "System health and errors",
+    "toViewAs": "View as a student or teacher"
   },
   "audit": {
     "title": "Audit log",
@@ -2547,5 +2550,49 @@
       "faculty": "Faculty guide"
     },
     "pdf": "Download PDF"
+  },
+  "viewAs": {
+    "metaTitle": "View as",
+    "title": "View as",
+    "subtitle": "See the app exactly as one student or teacher sees it, without changing anything.",
+    "loginLabel": "PRN or faculty ID",
+    "loginHint": "The login ID of the student or teacher.",
+    "find": "Find",
+    "start": "Start viewing as {name}",
+    "classLine": "Std {standard} · {stream} · Division {division}",
+    "role": {
+      "STUDENT": "Student",
+      "FACULTY": "Faculty",
+      "SUPER_ADMIN": "Super admin"
+    },
+    "rulesTitle": "How view as works",
+    "ruleReadOnly": "Read-only: nothing can be saved, submitted or changed while you view as someone — not even the language on their account.",
+    "ruleAudit": "It is recorded: starting, every page you open and leaving all go into the audit log under your name.",
+    "ruleExams": "Exam screens and live-exam lobbies stay closed. Results and answer reviews open as usual.",
+    "ruleEnds": "It ends when you press Exit in the red banner, after 60 minutes, or when you open a sign-in page.",
+    "error": {
+      "empty": "Type a PRN or a faculty ID.",
+      "notFound": "No student or teacher has that PRN or faculty ID."
+    },
+    "refusal": {
+      "notAllowed": "Only the super admin can view as someone.",
+      "notFound": "That account no longer exists.",
+      "self": "This is your own account.",
+      "superAdmin": "A super admin account cannot be viewed as.",
+      "blocked": "This account is blocked, so its owner sees nothing. Unblock it first.",
+      "failed": "That did not work. Try again."
+    },
+    "bannerTitle": "Viewing as {name} ({loginId}) — read-only",
+    "bannerBody": "Nothing you do here is saved. Every page you open is recorded in the audit log under your name. Ends at {time}.",
+    "exit": "Exit",
+    "endedTitle": "Your view as has ended",
+    "endedBody": "Changes stay blocked in this browser until you press Exit.",
+    "examClosedTitle": "Exam screens stay closed in view as",
+    "examClosedBody": "An exam screen or a live lobby starts the clock, goes full screen, saves answers and reports to the teacher — none of which may happen while you view as a student. Their results and answer reviews open as usual.",
+    "refusedTitle": "Not saved: view as is read-only",
+    "refusedBody": "Nothing was changed. To make changes, press Exit in the red banner and work as yourself.",
+    "backToPage": "Back to the page",
+    "refusedWrite": "Not saved: you are viewing as someone, and view as is read-only. Press Exit in the red banner first.",
+    "refusedRead": "This is not available while viewing as someone."
   }
 }

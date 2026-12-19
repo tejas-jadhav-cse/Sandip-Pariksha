@@ -99,11 +99,13 @@ export async function auditExport(
 ): Promise<void> {
   const {ip} = await requestContext().catch(() => ({ip: null}));
   await audit({
-    actorId: user.id,
+    // Viewing as someone, the file still went to the super admin: the row
+    // names them, and whose view it was taken from.
+    actorId: user.viewAs?.adminId ?? user.id,
     action: AUDIT.dataExported,
     entity,
     entityId,
-    after: {what, ...detail},
+    after: user.viewAs ? {what, ...detail, viewAsUserId: user.id} : {what, ...detail},
     ip: ip ?? null,
   });
 }

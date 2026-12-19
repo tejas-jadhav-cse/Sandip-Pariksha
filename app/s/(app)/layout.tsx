@@ -2,6 +2,7 @@ import {getTranslations} from 'next-intl/server';
 import {AccessDenied} from '@/components/auth/AccessDenied';
 import {appVersion} from '@/lib/version';
 import {RoleShell} from '@/components/shell/RoleShell';
+import {ViewAsBanner} from '@/components/shell/ViewAsBanner';
 import {DeviceProvider} from '@/components/useIsPhone';
 import {displayCollegeName, getBranding} from '@/lib/branding';
 import {guardArea} from '@/lib/auth/guard';
@@ -39,6 +40,7 @@ export default async function StudentLayout({children}: {children: React.ReactNo
         appName={branding.appName}
         collegeName={displayCollegeName(branding, tCommon('collegeName'))}
         role="student"
+        banner={<ViewAsBanner />}
         user={{
           name: guard.user.name,
           loginId: guard.user.loginId,

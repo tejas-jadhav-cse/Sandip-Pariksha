@@ -3,6 +3,7 @@ import {AccessDenied} from '@/components/auth/AccessDenied';
 import {WorkerBanner} from '@/components/admin/WorkerBanner';
 import {appVersion} from '@/lib/version';
 import {RoleShell} from '@/components/shell/RoleShell';
+import {ViewAsBanner} from '@/components/shell/ViewAsBanner';
 import {DeviceProvider} from '@/components/useIsPhone';
 import {displayCollegeName, getBranding} from '@/lib/branding';
 import {guardArea} from '@/lib/auth/guard';
@@ -33,7 +34,15 @@ export default async function SuperAdminLayout({children}: {children: React.Reac
         collegeName={displayCollegeName(branding, tCommon('collegeName'))}
         role="superAdmin"
         user={{name: guard.user.name, loginId: guard.user.loginId}}
-        banner={<WorkerBanner audience="admin" />}
+        // While viewing as someone this area is always "not allowed" (the
+        // person is never a super admin) and AccessDenied carries the red
+        // banner; here it shows only for a ticket that has stopped working.
+        banner={
+          <>
+            <ViewAsBanner />
+            <WorkerBanner audience="admin" />
+          </>
+        }
       >
         {children}
       </RoleShell>

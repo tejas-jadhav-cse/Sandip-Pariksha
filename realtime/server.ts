@@ -7,6 +7,7 @@ import {getEnv} from '../lib/env';
 import {createRedisConnection} from '../lib/redis';
 import {logger} from '../lib/logger';
 import {clientAddress, readSessionFromCookieHeader} from '../lib/auth/session';
+import {VIEW_AS_COOKIE, readCookie} from '../lib/auth/view-as-token';
 import {can} from '../lib/rbac';
 import {recordIntegrityEvent} from '../lib/attempts/exam';
 import {SWEEP_EVERY_MS, sweepExpiredAttempts} from '../lib/attempts/sweep';
@@ -175,6 +176,17 @@ live.use((socket, next) => {
         requestId: cleanRequestId(headerBag.get('x-request-id')),
       });
       next(new Error('unauthenticated'));
+      return;
+    }
+
+    // View as (spec §12.4) is read-only, and a socket is all writes: joining
+    // a lobby, starting or ending an exam. This server reads the real session
+    // — the super admin's — so a browser carrying a view-as ticket is refused
+    // outright, whether or not the ticket is still good. The web app clears a
+    // dead ticket on the next page load, so this never outlives a view-as.
+    if (readCookie(socket.handshake.headers.cookie, VIEW_AS_COOKIE)) {
+      logger.warn('realtime.refused', {reason: 'view_as', userId: session.user.id});
+      next(new Error('view-as'));
       return;
     }
 
