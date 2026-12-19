@@ -3,6 +3,7 @@ import {cookies, headers} from 'next/headers';
 import {prisma} from '../prisma';
 import {getSetting} from '../settings';
 import {isProduction} from '../env';
+import {SESSION_COOKIE} from './cookie-names';
 
 /**
  * Database-backed sessions (spec §4, §16).
@@ -16,7 +17,7 @@ import {isProduction} from '../env';
  * student must not be signed out mid-answer (spec §12.4 "session timeout
  * (default 12 h; exam sessions extend)").
  */
-export const SESSION_COOKIE = 'sujc_session';
+export {SESSION_COOKIE};
 
 const TOKEN_BYTES = 32;
 

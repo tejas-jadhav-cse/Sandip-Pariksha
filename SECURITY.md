@@ -513,6 +513,66 @@ to stderr and swallowed.
 
 ---
 
+## View as (super admin)
+
+Spec §6 and §12.4: the super admin can see the app exactly as one student or
+teacher does, under a red banner, with every step logged. The promise is
+**read-only** — nothing can be changed as the other person.
+
+- **The ticket.** Starting (`/sa/view-as`, or "View as" on a Faculty accounts
+  row) sets `sujc_view_as`: `httpOnly`, `SameSite=Lax`, `Secure` in
+  production. It is an HMAC-SHA256 over `{adminId, sessionId, targetId,
+  startedAt, expiresAt}` with `SESSION_SECRET` (domain-separated from the
+  roadmap tickets), lives at most 60 minutes and never past the super admin's
+  own session, and is bound to that session: signing in again, signing out or
+  the session ending makes it worthless. Only an active super admin holding
+  `user.impersonate` may start, and only for an active, undeleted student or
+  teacher — never another super admin.
+- **The middleware** (`middleware.ts`) sees every request but the build's
+  static files. With a live ticket, GET and HEAD go through with a stamp; a
+  POST to `/api/view-as/exit` goes through; **everything else is refused** —
+  every server action (they are POSTs), every POST/PUT/PATCH/DELETE route
+  handler — by rewriting it to `/api/view-as/blocked`, which writes
+  `viewAs.blockedWrite` and answers 403. The login-slip download is refused
+  even though it is a GET: it carries passwords. Opening `/login` or
+  `/sa/login` ends view-as. A forged, expired or other-session ticket is
+  removed from the request and the browser, and the request is the super
+  admin's own.
+- **The server** (`lib/auth/view-as.ts`) shows the other person only on a
+  request that carries the middleware's stamp (an HMAC of the ticket, which
+  nobody without `SESSION_SECRET` can make), that is not a server action,
+  whose ticket verifies and matches this session, whose real user is still an
+  active super admin, and whose target may still be looked at. Any "no" and
+  the request is the super admin's own. So the two layers fail safe
+  separately: a write that somehow got past the middleware would run as the
+  super admin, never as the student.
+- **The live-exam socket** reads the real session, so it refuses any
+  handshake that carries the view-as cookie at all.
+- **The exam screen and the live lobby** stay closed (the `(exam)` layout and
+  `guardArea`): they are machines that write, not pages to look at.
+- **Audit:** `viewAs.start`, `viewAs.page` (one per page opened, with its
+  path; not prefetches or the API's own reads), `viewAs.blockedWrite`,
+  `viewAs.end` — actor the super admin, entity the person viewed. An export
+  downloaded while viewing as someone is recorded against the super admin,
+  with `viewAsUserId`.
+
+Limits of the guarantee:
+
+- It rests on reads having no side effects. Two known ones remain, both the
+  system's rather than the person's: opening a result page closes an attempt
+  whose deadline passed more than 30 seconds ago (the worker would anyway,
+  D-55), and an export writes its audit row.
+- It hides nothing the person can see — their details, their marks, their
+  submitted answers. That is the feature. It shows no password: slips are
+  refused and none is stored.
+- Sign out is a write like any other: while viewing as someone it is refused,
+  and the banner's Exit comes first.
+- Ending by opening a sign-in page writes no `viewAs.end` row (the middleware
+  has no database); only Exit does. The ticket's hour limit still applies.
+- A teacher's live control room shows as disconnected: its socket is refused.
+
+---
+
 ## Known limits
 
 - A browser cannot fully prevent dev tools, screenshots, or a second device.

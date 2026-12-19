@@ -106,6 +106,8 @@ export async function HealthScreen({view}: {view: HealthView}) {
             <HStack gap={4} wrap="wrap">
               <AstryxLink href="/sa/system">{t('toSystem')}</AstryxLink>
               <AstryxLink href="/sa/audit">{t('toAudit')}</AstryxLink>
+              {/* View as has no sidebar entry; this is its way in (spec §12.4). */}
+              <AstryxLink href="/sa/view-as">{t('toViewAs')}</AstryxLink>
               <AstryxLink href="/sa/backups">{t('toBackups')}</AstryxLink>
               <AstryxLink href="/api/health">{t('toProbe')}</AstryxLink>
             </HStack>

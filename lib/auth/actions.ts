@@ -13,6 +13,7 @@ import {hashPassword, verifyPassword} from './password';
 import {type ChangePasswordState, MIN_PASSWORD_LENGTH, type SignInState} from './policy';
 import {getCurrentUser} from './current-user';
 import {clearFailedLogins, ipLimitExceeded, lockState, recordFailedLogin} from './lockout';
+import {VIEW_AS_COOKIE} from './cookie-names';
 import {createSession, destroyAllSessions, destroySession, requestContext} from './session';
 import {generateTotpSecret, verifyTotp} from './totp';
 
@@ -284,6 +285,11 @@ async function enrolmentState(email: string, secret: string): Promise<SignInStat
 
 export async function signOut(): Promise<never> {
   const context = await requestContext();
+  // Signing out ends any view-as too. (While one is running this action is
+  // refused like every other write — Exit comes first — so this only ever
+  // sweeps up a ticket left behind; it would be dead anyway, being bound to
+  // the session that ends here.)
+  (await cookies()).delete(VIEW_AS_COOKIE);
   const userId = await destroySession();
   if (userId) {
     await audit({

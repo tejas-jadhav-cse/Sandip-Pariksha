@@ -194,6 +194,17 @@ export function FacultyScreen({faculty}: {faculty: FacultyView[]}) {
             alignment="end"
             isDisabled={pending}
             items={[
+              // Read-only, bannered and audited (spec §12.4); the start
+              // screen shows who it is before anything begins.
+              ...(person.status === 'ACTIVE'
+                ? [
+                    {
+                      label: t('viewAs'),
+                      onClick: () =>
+                        router.push(`/sa/view-as?user=${encodeURIComponent(person.userId)}`),
+                    },
+                  ]
+                : []),
               {label: t('resetPassword'), onClick: () => setConfirm({kind: 'reset', person})},
               ...(person.isLocked
                 ? [

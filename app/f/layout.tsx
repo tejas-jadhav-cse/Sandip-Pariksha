@@ -3,6 +3,7 @@ import {AccessDenied} from '@/components/auth/AccessDenied';
 import {WorkerBanner} from '@/components/admin/WorkerBanner';
 import {appVersion} from '@/lib/version';
 import {RoleShell, type NavBadges} from '@/components/shell/RoleShell';
+import {ViewAsBanner} from '@/components/shell/ViewAsBanner';
 import {DeviceProvider} from '@/components/useIsPhone';
 import {displayCollegeName, getBranding} from '@/lib/branding';
 import {guardArea} from '@/lib/auth/guard';
@@ -49,7 +50,12 @@ export default async function FacultyLayout({children}: {children: React.ReactNo
         collegeName={displayCollegeName(branding, tCommon('collegeName'))}
         role="faculty"
         user={{name: guard.user.name, loginId: guard.user.loginId}}
-        banner={<WorkerBanner audience="faculty" />}
+        banner={
+          <>
+            <ViewAsBanner />
+            <WorkerBanner audience="faculty" />
+          </>
+        }
         badges={badges}
       >
         {children}
