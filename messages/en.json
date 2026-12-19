@@ -20,7 +20,10 @@
     "craftedBy": "Crafted by {name}",
     "about": "About",
     "help": "Help",
-    "privacy": "Privacy"
+    "privacy": "Privacy",
+    "loadingPage": "Loading the page…",
+    "search": "Search",
+    "mainTabs": "Main sections"
   },
   "login": {
     "cardTitle": "Sign in",
@@ -135,7 +138,9 @@
       "backups": "Backups and export",
       "readiness": "Launch readiness",
       "feedback": "Pilot feedback"
-    }
+    },
+    "badgeLive": "{count} live",
+    "badgeLobby": "{count} lobby"
   },
   "placeholder": {
     "title": "Not built yet",
@@ -272,7 +277,8 @@
     "goHome": "Go to home",
     "notAllowedTitle": "You are not allowed to open this page",
     "notAllowedBody": "This part of the app belongs to another role.",
-    "notAllowedSignedInAs": "Signed in as {loginId}."
+    "notAllowedSignedInAs": "Signed in as {loginId}.",
+    "notFoundInArea": "This link may be old, or the page may have been removed. Everything else is in the menu."
   },
   "syllabusAdmin": {
     "title": "Syllabus and blueprints",
@@ -858,7 +864,9 @@
   },
   "admin": {
     "workerDownTitle": "Background worker not running — auto-submit and roadmap rendering are paused",
-    "workerDownBody": "Papers still close when a student’s own screen or the next request reaches them, but a paper whose browser was closed will not be submitted until someone opens it. Uploaded roadmaps are not rendered. Start the worker before a live exam."
+    "workerDownBody": "Papers still close when a student’s own screen or the next request reaches them, but a paper whose browser was closed will not be submitted until someone opens it. Uploaded roadmaps are not rendered. Start the worker before a live exam.",
+    "workerDownFacultyTitle": "Some automatic jobs are paused",
+    "workerDownFacultyBody": "Exams still work. A paper whose browser was closed is submitted only when someone opens it, and new roadmaps will not appear yet. Tell the IT admin before a live exam."
   },
   "checking": {
     "queueTitle": "Q7 and Q8 checking",
@@ -1298,7 +1306,8 @@
       "cancel": "Cancel",
       "storedHere": "Notes are temporary and saved only on this device.",
       "notStored": "Notes won’t be kept after you close this tab."
-    }
+    },
+    "classShort": "{standard}th · Division {division}"
   },
   "search": {
     "filterLabel": "Filter results",

@@ -11,7 +11,7 @@ import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/Segment
 import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
-import {useMediaQuery} from '@astryxdesign/core/hooks';
+import {useIsPhone} from '@/components/useIsPhone';
 import {Search as SearchIcon, SearchX} from 'lucide-react';
 import {PageFrame, PageSection} from '@/components/layout/PageFrame';
 import {BackLink} from '@/components/layout/BackLink';
@@ -72,7 +72,7 @@ export function SearchScreen({view}: {view: SearchView}) {
   const [filter, setFilter] = useState<Filter>('all');
   // On a phone a row's action goes under its text: beside it, the button
   // squeezes the name and trail into a column a word wide.
-  const isPhone = useMediaQuery('(max-width: 767px)');
+  const isPhone = useIsPhone();
 
   const run = () => {
     const next = query.trim();

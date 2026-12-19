@@ -1,27 +1,21 @@
-/* Room under the student's content for the phone tab bar, which is fixed to
- * the bottom of the viewport and would otherwise cover the last card. */
-
-.withTabs {
-  display: contents;
-}
-
-@media (max-width: 768px) {
-  .withTabs {
-    display: block;
-    height: 100%;
-    box-sizing: border-box;
-    padding-bottom: 72px;
-  }
-}
-
-/* The faculty and super-admin areas (D-137): an optional banner, then the
- * page frame taking the rest of the height. `min-height: 0` lets the
- * frame's own content area scroll instead of the column growing past the
- * window. */
+/* The role areas (D-137): an optional banner, then the page frame taking the
+ * rest of the height. `min-height: 0` lets the frame's own content area
+ * scroll instead of the column growing past the window. */
 .column {
   height: 100%;
 }
 
 .page {
   min-height: 0;
+}
+
+/* Room under the content for the phone tab bar (MobileTabs), which is fixed
+ * to the bottom of the viewport and would otherwise cover the last card.
+ * 767px: the same breakpoint as useIsPhone and the AppShell, which shows its
+ * sidebar from 768px — so a 768px window never has both. */
+@media (max-width: 767px) {
+  .withTabs {
+    box-sizing: border-box;
+    padding-bottom: 72px;
+  }
 }

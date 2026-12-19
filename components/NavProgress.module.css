@@ -1,0 +1,8 @@
+/* The page-loading bar (NavProgress.tsx): an Astryx ProgressBar pinned along
+ * the top edge of the window, over everything, never taking layout space. */
+.bar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 1000;
+  pointer-events: none;
+}

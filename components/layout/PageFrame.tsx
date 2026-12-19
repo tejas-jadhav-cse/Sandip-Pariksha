@@ -5,7 +5,7 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {Layout, LayoutContent, LayoutHeader} from '@astryxdesign/core/Layout';
 import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
-import {useMediaQuery} from '@astryxdesign/core/hooks';
+import {useIsPhone} from '@/components/useIsPhone';
 import {FeedbackButton} from '@/components/feedback/FeedbackButton';
 
 /**
@@ -19,7 +19,8 @@ import {FeedbackButton} from '@/components/feedback/FeedbackButton';
  * (notes, a record's detail) goes in `end` as a `LayoutPanel`.
  *
  * Padding is the templates' 24px on desktop and 16px on a phone, where 24px
- * either side of a 390px screen costs a card an eighth of its width.
+ * either side of a 390px screen costs a card an eighth of its width. On a
+ * phone the header is not pinned: it scrolls away with the content.
  */
 
 export const PAGE_WIDTH = {
@@ -62,12 +63,14 @@ export function PageFrame({
   end,
   children,
 }: PageFrameProps) {
-  const isPhone = useMediaQuery('(max-width: 767px)');
+  const isPhone = useIsPhone();
   const padding = isPhone ? 4 : 6;
 
   return (
     <Layout
-      height="fill"
+      // On a phone the header scrolls away with the page: pinned, a greeting
+      // with its chips and actions held 40% of a 390px screen for good.
+      height={isPhone ? 'auto' : 'fill'}
       contentWidth={width === 'full' ? undefined : PAGE_WIDTH[width]}
       header={
         <LayoutHeader padding={padding} paddingBlockEnd={tabs ? 0 : padding} hasDivider>

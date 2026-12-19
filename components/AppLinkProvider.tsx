@@ -3,6 +3,7 @@
 import {forwardRef, type AnchorHTMLAttributes} from 'react';
 import NextLink from 'next/link';
 import {LinkProvider} from '@astryxdesign/core/Link';
+import {LinkPendingReporter} from './NavProgress';
 
 /**
  * Every Astryx link — `ClickableCard href`, `Button href`, `SideNavItem
@@ -15,17 +16,31 @@ import {LinkProvider} from '@astryxdesign/core/Link';
  *   page before falling back.
  * - anything with a scheme (`https:`, `mailto:`) or a `#` fragment, which
  *   Next has nothing to route.
+ *
+ * A page link also tells the page-loading bar when its navigation is pending
+ * (NavProgress.tsx). Use `AppLink` for any hand-built link to a page so the
+ * bar covers it too.
  */
-const AppLink = forwardRef<HTMLAnchorElement, AnchorHTMLAttributes<HTMLAnchorElement>>(
-  function AppLink({href, ...props}, ref) {
+export const AppLink = forwardRef<HTMLAnchorElement, AnchorHTMLAttributes<HTMLAnchorElement>>(
+  function AppLink({href, children, ...props}, ref) {
     const isPage =
       typeof href === 'string' &&
       href.startsWith('/') &&
       !href.startsWith('//') &&
       !href.startsWith('/api/') &&
       props.download === undefined;
-    if (!isPage) return <a ref={ref} href={href} {...props} />;
-    return <NextLink ref={ref} href={href} {...props} />;
+    if (!isPage)
+      return (
+        <a ref={ref} href={href} {...props}>
+          {children}
+        </a>
+      );
+    return (
+      <NextLink ref={ref} href={href} {...props}>
+        {children}
+        <LinkPendingReporter />
+      </NextLink>
+    );
   },
 );
 

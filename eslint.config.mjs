@@ -11,6 +11,7 @@ const config = [
       '.next/**',
       // NEXT_DIST_DIR, for building without disturbing a running dev server.
       '.next-build/**',
+      '.next-review/**',
       'next-env.d.ts',
       'dist/**',
       'coverage/**',

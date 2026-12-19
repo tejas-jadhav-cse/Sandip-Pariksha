@@ -6,6 +6,7 @@ node_modules/
 .next/
 # NEXT_DIST_DIR, for building without disturbing a running dev server
 .next-build/
+.next-review/
 out/
 next-env.d.ts
 

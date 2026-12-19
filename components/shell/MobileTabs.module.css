@@ -7,7 +7,7 @@
 
 /* The same breakpoint Astryx's AppShell collapses its sidebar at, so a phone
  * never has both and a tablet never has neither. */
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .bar {
     position: fixed;
     inset: auto 0 0 0;
@@ -49,5 +49,17 @@
   .tabOn {
     color: var(--color-text-primary);
     font-weight: var(--font-weight-semibold);
+  }
+}
+
+/* The selected tab also gets a bar across its top edge, so it is not told
+ * apart by colour and weight alone (WCAG 1.4.1). */
+@media (max-width: 767px) {
+  .tab {
+    border-top: 2px solid transparent;
+  }
+
+  .tabOn {
+    border-top-color: var(--color-accent);
   }
 }

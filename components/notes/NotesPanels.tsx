@@ -6,6 +6,7 @@ import {Drawer} from '@astryxdesign/core/Drawer';
 import {IconButton} from '@astryxdesign/core/IconButton';
 import {LayoutPanel} from '@astryxdesign/core/Layout';
 import {useMediaQuery} from '@astryxdesign/core/hooks';
+import {useIsPhone} from '@/components/useIsPhone';
 import {NotebookPen, PanelRightClose} from 'lucide-react';
 import {NotesBoard} from './NotesBoard';
 import {useNotes} from './NotesProvider';
@@ -24,13 +25,12 @@ import {useNotes} from './NotesProvider';
  */
 
 const DESKTOP = '(min-width: 1280px)';
-const PHONE = '(max-width: 767px)';
 
 export function NotesAction() {
   const t = useTranslations('home.notes');
   const notes = useNotes();
   const isDesktop = useMediaQuery(DESKTOP);
-  const isPhone = useMediaQuery(PHONE);
+  const isPhone = useIsPhone();
 
   // Until storage has been read, whether the panel is open is unknown: show
   // nothing rather than a button that is about to disappear.

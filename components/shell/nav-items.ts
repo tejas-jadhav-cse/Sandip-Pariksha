@@ -110,6 +110,17 @@ export const STUDENT_MOBILE_TABS: readonly NavItem[] = [
 ];
 
 /**
+ * Mobile bottom tabs for faculty (spec §12.3, design/FacultyDashboardMobile):
+ * the four jobs a teacher does from a phone. The rest is in the menu.
+ */
+export const FACULTY_MOBILE_TABS: readonly NavItem[] = [
+  {labelKey: 'dashboard', href: '/f', icon: LayoutDashboard},
+  {labelKey: 'students', href: '/f/students', icon: Users},
+  {labelKey: 'live', href: '/f/live', icon: RadioTower},
+  {labelKey: 'checking', href: '/f/checking', icon: ClipboardCheck},
+];
+
+/**
  * The selected sidebar item is the longest `href` that the current path starts
  * with, so `/s/syllabus/SCI-3` keeps "Syllabus" highlighted while `/s` only
  * matches exactly.

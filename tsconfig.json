@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -17,19 +21,33 @@
     "jsx": "preserve",
     "incremental": true,
     "verbatimModuleSyntax": false,
-    "plugins": [{"name": "next"}],
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": [
+        "./*"
+      ]
     }
   },
   "include": [
-    "next-env.d.ts",
+    "**/*.mjs",
     "**/*.ts",
     "**/*.tsx",
-    "**/*.mjs",
-    ".next/types/**/*.ts",
     ".next-build/types/**/*.ts",
-    "astryx-themes.js"
+    ".next/types/**/*.ts",
+    "astryx-themes.js",
+    "next-env.d.ts",
+    ".next-review/types/**/*.ts"
   ],
-  "exclude": ["node_modules", ".next", ".next-build", "dist", "theme.template.ts"]
+  "exclude": [
+    "node_modules",
+    ".next",
+    ".next-build",
+    ".next-review",
+    "dist",
+    "theme.template.ts"
+  ]
 }

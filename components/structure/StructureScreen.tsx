@@ -10,7 +10,7 @@ import {Card} from '@astryxdesign/core/Card';
 import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
-import {useMediaQuery} from '@astryxdesign/core/hooks';
+import {useIsPhone} from '@/components/useIsPhone';
 import {DeleteDialog, type DeleteTarget} from './DeleteDialog';
 import {PageFrame, PageSection} from '@/components/layout/PageFrame';
 import type {StructureAction, StructureLevelCode, StructureView} from './types';
@@ -413,7 +413,7 @@ function Row({
   label?: React.ReactNode;
   actions: React.ReactNode;
 }) {
-  const isPhone = useMediaQuery('(max-width: 767px)');
+  const isPhone = useIsPhone();
   const labelSpan = label ? (
     <HStack as="span" gap={2} vAlign="center" wrap="wrap">
       {label}

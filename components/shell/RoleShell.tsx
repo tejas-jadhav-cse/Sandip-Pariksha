@@ -5,18 +5,28 @@ import {useState} from 'react';
 import {usePathname} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import {AppShell} from '@astryxdesign/core/AppShell';
+import {Badge} from '@astryxdesign/core/Badge';
 import {Card} from '@astryxdesign/core/Card';
-import {Info} from 'lucide-react';
+import {LayerProvider} from '@astryxdesign/core/Layer';
+import {Info, Search} from 'lucide-react';
 import {Button} from '@astryxdesign/core/Button';
 import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesign/core/SideNav';
 import {Stack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {LanguageSwitcher} from '@/components/LanguageSwitcher';
-import {SearchPalette} from '@/components/search/SearchPalette';
+import {SearchPalette, openSearchPalette} from '@/components/search/SearchPalette';
+import {useIsPhone} from '@/components/useIsPhone';
+import type {StatusTone} from '@/lib/ui/status-tone';
 import {MobileTabs} from './MobileTabs';
 import {AboutDialog} from './AboutDialog';
 import {SignOutButton} from './SignOutButton';
-import {NAV_ITEMS, selectedHref, type NavRole} from './nav-items';
+import {
+  FACULTY_MOBILE_TABS,
+  NAV_ITEMS,
+  STUDENT_MOBILE_TABS,
+  selectedHref,
+  type NavRole,
+} from './nav-items';
 import styles from './RoleShell.module.css';
 
 /**
@@ -28,17 +38,35 @@ import styles from './RoleShell.module.css';
  * is a session to end. The user is passed down from the layout's own guard
  * rather than read again here: one database read per request, and a client
  * component never queries.
+ *
+ * `badges` are the faculty sidebar's counts (spec §12.3: live exams, Q7/Q8
+ * waiting, flags to review), keyed by the item's href and read by the layout.
  */
+
+export type NavBadgeVariant = 'neutral' | 'red' | 'yellow';
+export type NavBadges = Partial<Record<string, {label: string; variant: NavBadgeVariant}>>;
+
+/** The phone's bottom tab bar is this tall (MobileTabs.module.css), so
+ * toasts and popovers keep clear of it. */
+const TAB_BAR_HEIGHT = 72;
 export function RoleShell({
   role,
   user,
   appName,
   version,
   banner,
+  badges,
   children,
 }: {
   role: NavRole;
-  user?: {name: string; loginId: string};
+  user?: {
+    name: string;
+    loginId: string;
+    /** Students: "12th Science · Division A" and the course badge (spec §12.2). */
+    classLine?: string;
+    course?: {label: string; variant: StatusTone};
+  };
+  badges?: NavBadges;
   /** From lib/branding.ts, resolved by the layout (Phase 2 §G1.3). */
   appName: string;
   /** The running version, for the About pop-up (lib/version.ts). */
@@ -56,8 +84,11 @@ export function RoleShell({
   const tNav = useTranslations(`nav.${role}`);
   const tCommon = useTranslations('common');
 
+  const isPhone = useIsPhone();
   const items = NAV_ITEMS[role];
   const selected = selectedHref(items, pathname);
+  const mobileTabs =
+    role === 'student' ? STUDENT_MOBILE_TABS : role === 'faculty' ? FACULTY_MOBILE_TABS : null;
 
   return (
     <AppShell
@@ -70,14 +101,30 @@ export function RoleShell({
               as={Link}
               heading={appName}
               headingHref={items[0]?.href ?? '/'}
-              subheading={tCommon('collegeName')}
+              // The phone's top bar is one 48px row: a second line spilled
+              // under it and over the page.
+              subheading={isPhone ? undefined : tCommon('collegeName')}
             />
+          }
+          // Search was only reachable from Home's bar or a keyboard shortcut a
+          // phone does not have; here it is on every page and in the phone menu.
+          topContent={
+            role === 'student' ? (
+              <Stack paddingInline={2}>
+                <Button
+                  variant="secondary"
+                  icon={<Search size={16} aria-hidden="true" />}
+                  label={tCommon('search')}
+                  onClick={openSearchPalette}
+                />
+              </Stack>
+            ) : undefined
           }
           footer={
             <Stack padding={2}>
-              {/* A raised card, so who is signed in reads as a profile card
-                  apart from the nav background. */}
-              <Card elevation="low" padding={3}>
+              {/* A card, so who is signed in reads as a profile card apart from
+                  the nav background — flat, as the owner wants no shadows. */}
+              <Card padding={3}>
                 <Stack gap={2}>
                   {user ? (
                     <Stack gap={0}>
@@ -90,6 +137,16 @@ export function RoleShell({
                         <Text type="code" color="secondary" display="block">
                           {user.loginId}
                         </Text>
+                      ) : null}
+                      {user.classLine ? (
+                        <Text type="supporting" color="secondary" display="block">
+                          {user.classLine}
+                        </Text>
+                      ) : null}
+                      {user.course ? (
+                        <Stack paddingBlockStart={1}>
+                          <Badge variant={user.course.variant} label={user.course.label} />
+                        </Stack>
                       ) : null}
                     </Stack>
                   ) : null}
@@ -122,31 +179,35 @@ export function RoleShell({
             {items.map((item) => (
               <SideNavItem
                 key={item.href}
-                as={Link}
                 href={item.href}
                 icon={item.icon}
                 label={tNav(item.labelKey)}
                 isSelected={item.href === selected}
+                endContent={
+                  badges?.[item.href] ? (
+                    <Badge
+                      variant={badges[item.href]!.variant}
+                      label={badges[item.href]!.label}
+                    />
+                  ) : undefined
+                }
               />
             ))}
           </SideNavSection>
         </SideNav>
       }
     >
-      {role === 'student' ? (
-        <>
-          <div className={styles.withTabs}>{children}</div>
-          <MobileTabs />
-          <SearchPalette />
-        </>
-      ) : (
-        <VStack className={styles.column}>
+      {/* On a phone with a tab bar, toasts and popovers keep clear of it. */}
+      <LayerProvider inset={isPhone && mobileTabs ? {blockEnd: TAB_BAR_HEIGHT} : undefined}>
+        <VStack className={mobileTabs ? `${styles.column} ${styles.withTabs}` : styles.column}>
           {banner}
           <StackItem size="fill" className={styles.page}>
             {children}
           </StackItem>
         </VStack>
-      )}
+        {mobileTabs ? <MobileTabs items={mobileTabs} role={role} /> : null}
+        {role === 'student' ? <SearchPalette /> : null}
+      </LayerProvider>
     </AppShell>
   );
 }
