@@ -11,6 +11,8 @@ import {crossedMark, secondsLeftOn, submitRetryDelay} from '../../components/exa
 import type {ExamAnswer} from '../../components/exam/types';
 import type {SectionCode} from '../../lib/engine/blueprint';
 import {awaitingStart, isWarning, weakestOf} from '../../lib/attempts/exam';
+import {manualPendingAtSubmit} from '../../lib/attempts/service';
+import {DEFAULT_SCORING_RULES} from '../../lib/engine/score';
 import {customSelectionOf, sameSelection, secondsLeft} from '../../lib/attempts/open';
 import {toHistoryRow} from '../../lib/attempts/tests-catalogue';
 import {isMiss, reviewVerdict} from '../../components/exam/review-types';
@@ -267,5 +269,49 @@ describe('the result’s practice link', () => {
   it('has nothing to suggest after full marks', () => {
     expect(weakestOf([{code: 'SCI-1', name: 'A', marks: 5, possible: 5}])).toBeNull();
     expect(weakestOf([])).toBeNull();
+  });
+});
+
+describe('whether a submitted paper waits for a teacher', () => {
+  const items = [
+    ...Array.from({length: 8}, (_, index) => ({
+      section: 'Q7',
+      position: index + 1,
+      questionId: `q7-${index + 1}`,
+    })),
+    {section: 'Q8A', position: 1, questionId: 'q8a-1'},
+    {section: 'Q8A', position: 2, questionId: 'q8a-2'},
+    {section: 'Q1', position: 1, questionId: 'q1-1'},
+  ];
+
+  it('does not wait when every Q7/Q8 answer was left blank', () => {
+    // The total used to stay "awaiting check" for ever: nothing in the paper
+    // would ever be marked to release it.
+    const responses = [
+      {questionId: 'q1-1', answer: '<form>'},
+      {questionId: 'q7-1', answer: '   '},
+      {questionId: 'q8a-1', answer: null},
+    ];
+    expect(manualPendingAtSubmit(items, responses, 5, DEFAULT_SCORING_RULES)).toBe(false);
+  });
+
+  it('waits for a written Q7 answer or a written Q8 option', () => {
+    expect(
+      manualPendingAtSubmit(items, [{questionId: 'q7-3', answer: 'SEO'}], 5, DEFAULT_SCORING_RULES),
+    ).toBe(true);
+    expect(
+      manualPendingAtSubmit(items, [{questionId: 'q8a-2', answer: '<p>'}], 5, DEFAULT_SCORING_RULES),
+    ).toBe(true);
+  });
+
+  it('never waits on a paper with no Q7/Q8 at all', () => {
+    expect(
+      manualPendingAtSubmit(
+        [{section: 'Q1', position: 1, questionId: 'q1-1'}],
+        [{questionId: 'q1-1', answer: 'x'}],
+        5,
+        DEFAULT_SCORING_RULES,
+      ),
+    ).toBe(false);
   });
 });

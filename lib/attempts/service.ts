@@ -3,7 +3,15 @@ import type {CurrentUser} from '../auth/current-user';
 import type {SectionCode} from '../engine/blueprint';
 import {type ShortCell, generateCustomMock, generateFullMock} from '../engine/paper';
 import {mulberry32, newShuffleSeed} from '../engine/random';
-import {type Score, isAutoChecked, scoreAuto} from '../engine/score';
+import {
+  type ManualResponse,
+  type Score,
+  type ScoringRules,
+  isAutoChecked,
+  manualTotal,
+  scoreAuto,
+} from '../engine/score';
+import {shortAttemptFor} from '../checking/service';
 import {
   type AnswerInput,
   type CorrectAnswerView,
@@ -740,7 +748,7 @@ export async function finishAttempt(
   const loaded = await loadAttemptFor(user, attemptId);
   if (!loaded) return null;
 
-  const {attempt, paper, questions} = loaded;
+  const {attempt, paper, items, questions} = loaded;
 
   // Submitting twice must not score twice, and the second caller is usually
   // the deadline job arriving a moment after the student pressed Submit.
@@ -766,7 +774,16 @@ export async function finishAttempt(
     if (score.isCorrect) correct += 1;
   }
 
-  const manualPending = questions.some((question) => !isAutoChecked(question.type));
+  // A teacher is owed a mark only for a Q7/Q8 answer that was written and can
+  // count — not for a paper that merely HAS Q7/Q8. A paper with every Q7/Q8
+  // left blank used to wait "awaiting check" for ever, because nothing in it
+  // would ever be marked to release its total (UI review, 19 Dec 2026).
+  const hasManual = items.some(
+    (item) => item.section === 'Q7' || item.section.startsWith('Q8'),
+  );
+  const manualPending =
+    hasManual &&
+    manualPendingAtSubmit(items, responses, await shortAttemptFor(paper.id), rules);
 
   await prisma.$transaction([
     ...scored.map(({questionId, score}) =>
@@ -782,6 +799,8 @@ export async function finishAttempt(
         submittedAt: new Date(),
         submitReason: reason,
         scoreAuto: autoMarks,
+        // Nothing to mark: the manual half is a settled zero, not a pending one.
+        ...(hasManual && !manualPending ? {scoreManual: 0} : {}),
         scoreTotal: manualPending ? null : autoMarks,
         manualPending,
       },
@@ -806,6 +825,37 @@ export async function finishAttempt(
     correct,
     questionCount: questions.length,
   };
+}
+
+/**
+ * Does a just-submitted paper owe a teacher any mark?
+ *
+ * The same rule the checking screens use (`manualTotal`'s `pending`), at the
+ * moment nothing is marked yet: a written Q7 answer that can count, or any
+ * written Q8 option. Blank answers never need a mark, and neither does a Q7
+ * answer beyond the first N under the first-attempted rule.
+ */
+export function manualPendingAtSubmit(
+  items: readonly {section: string; position: number; questionId: string}[],
+  responses: readonly {questionId: string; answer: unknown}[],
+  shortAttempt: number,
+  rules: ScoringRules,
+): boolean {
+  const answers = new Map(responses.map((response) => [response.questionId, response.answer]));
+  const manual: ManualResponse[] = items
+    .filter((item) => item.section === 'Q7' || item.section.startsWith('Q8'))
+    .map((item) => {
+      const answer = answers.get(item.questionId);
+      return {
+        questionId: item.questionId,
+        section: item.section,
+        position: item.position,
+        attempted: typeof answer === 'string' && answer.trim().length > 0,
+        checked: false,
+        marksAwarded: null,
+      };
+    });
+  return manual.length > 0 && manualTotal(manual, shortAttempt, rules).pending;
 }
 
 /**
