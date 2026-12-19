@@ -73,5 +73,9 @@ test('an exam opens on a desktop and is refused on a phone', async ({page}, test
   await page.waitForURL(/\/s\/exam\/[a-z0-9]+$/, {timeout: 60_000});
 
   await expect(page.getByRole('heading', {name: 'Open this exam on a desktop'})).toHaveCount(0);
-  await expect(page.getByRole('button', {name: 'Start the paper'})).toBeVisible();
+  // A new paper shows its instructions; a resumed one that was already
+  // begun opens straight on the paper (D-144). Either way it opened.
+  await expect(
+    page.getByRole('button', {name: /^(Start the paper|Submit paper)$/}).first(),
+  ).toBeVisible();
 });

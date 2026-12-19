@@ -250,7 +250,7 @@ test.describe('a live exam', () => {
     const before = await clockOf(students[0]!);
     await faculty.getByRole('button', {name: 'Extend time'}).click();
     await faculty.getByRole('dialog').getByRole('button', {name: 'Add 5 min'}).click();
-    await expect(faculty.getByText(/Added 5 min for everybody still writing/)).toBeVisible({
+    await expect(faculty.getByText(/Added 5 min for everybody still writing/).first()).toBeVisible({
       timeout: 20_000,
     });
     await expect

@@ -116,6 +116,21 @@ test('three mocks sharing a Q7 question show it once, with three answers', async
   await expect(page.getByText('0 of 3')).toBeVisible();
 });
 
+/** How many of the three answers carry a mark, as rows or packed (v2 §7). */
+async function checkedCount(): Promise<number> {
+  const rows = await db().response.count({
+    where: {questionId: sharedQuestionId, attemptId: {in: attemptIds}, checkedAt: {not: null}},
+  });
+  const packed = (
+    await db().attempt.findMany({where: {id: {in: attemptIds}}, select: {answers: true}})
+  ).filter((attempt) =>
+    ((attempt.answers ?? []) as {q: string; at?: string}[]).some(
+      (answer) => answer.q === sharedQuestionId && answer.at,
+    ),
+  ).length;
+  return rows + packed;
+}
+
 test('marking walks all three without leaving the question', async ({page}) => {
   test.slow();
 
@@ -126,11 +141,12 @@ test('marking walks all three without leaving the question', async ({page}) => {
     if ((await page.getByText(/^ANSWER \d+ OF 3/).count()) === 0) break;
 
     await page.getByRole('radio', {name: 'Give 2', exact: true}).click();
-    // Wait for the save itself, not a fixed time: the last mark on a paper
-    // also packs its answers (v2 §7), and navigating away mid-save loses it.
-    const saved = page.waitForResponse((response) => response.request().method() === 'POST');
+    // Wait for the mark to be stored, not for "a POST": leaving an answer
+    // also releases its lock with a POST (D-143), which can answer first,
+    // and navigating away mid-save loses the mark.
+    const before = await checkedCount();
     await page.getByRole('button', {name: /^Save /}).click();
-    await saved;
+    await expect.poll(checkedCount, {timeout: 30_000}).toBe(before + 1);
   }
 
   // A finished paper's answers are packed into the attempt (v2 §7), so a
