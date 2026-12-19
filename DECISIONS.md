@@ -3295,3 +3295,128 @@ because an earlier owner decision covers them:
   `feed`; faculty replies carry `FacultyAck`/`FacultyRefusal` reasons;
   `exam:resume` answers `not-paused`, `participant:forceSubmit` answers
   `not-writing`. No student-side event changed.
+
+## D-144 — UI review: the exam screen, the student live flow, Tests, result and review
+
+- **The clock starts at Start.** A self-started timed paper (full or custom
+  mock, model, PYQ, series) is created with no deadline when the student
+  presses Start on Tests. `POST /api/attempts/:id/begin` — Start on the
+  instructions page — sets `startedAt`/`deadlineAt` and schedules the
+  auto-submit. It is idempotent (the update lands only on a row with no
+  deadline, so a second click, tab or retry keeps the first deadline) and
+  re-checks a series paper's window. The questions are not sent to the
+  browser before Start, and saves before it answer 425. A paper nobody began
+  never auto-submits, never scores and never counts. Live exams are
+  unchanged: their clock is the teacher's (spec §15).
+- **Start resumes.** An open full mock is always resumed; a custom mock only
+  when its chapters and sections match, otherwise the builder offers
+  "Continue that one / Start this one instead", and one never begun is
+  replaced. Expired open papers are closed first. Tests and Home list open
+  papers under "Continue where you left off" (`openTimedAttempts`).
+- **The device check judges the machine, not the window**: screen at least
+  1024×768 and no touch-primary pointer, measured once (`useExamFit`). A
+  maximised browser on a 1366×768 lab PC has about 650px of page and was
+  being sent to "Open this exam on a desktop". A paper on screen is never
+  unmounted; out of full screen it is blurred and `inert`.
+- **The exam counts what is required**: Q7 any N of those shown, Q8 one
+  option per part — in the tabs, the palette and the submit dialog ("5 of 5
+  needed ✓ · 3 optional left blank"). Q8 options are labelled 8A-1/8A-2.
+- **Integrity and pause.** Returning to full screen is recorded but is not a
+  second warning (a limit of 3 had been reached on the second exit). A
+  PAUSED live exam is never auto-submitted by the worker job, the sweep or
+  `expireIfDue`, and its countdown freezes on screen.
+- **A failed submit is visible**: "Not submitted yet — your answers are
+  saved. Trying again…", backoff from 2 s to 30 s, "Try again now"; the
+  time-out submits once.
+- **Nothing to mark means a total at once**: `manualPending` is set at
+  submit only when a written Q7/Q8 answer that can count exists; otherwise
+  `scoreTotal = scoreAuto` immediately (a student who left Q7/Q8 blank had
+  waited for a check that could never come).
+- One integrity sentence built from the exam's own `warningLimit` and
+  `autoSubmitOnLimit` is used on both instruction pages, the lobby and the
+  warning banner. The review shows checked Q7/Q8 marks with the teacher's
+  note (live exams only when `releaseQ7Q8` allows), a neutral state before
+  answers are released, and Q6 as its pairs. The result says how the paper
+  ended.
+
+## D-145 — UI review: the student learning screens
+
+- **Board estimate**: min–max of the last 3 fully checked 80-mark papers —
+  the same basis as Home's "Average mock test" and readiness — with a note
+  counting newer papers still waiting for Q7/Q8. Replaces D-115 §6, which
+  scaled unchecked papers' Q1–Q6 and showed 0 / 80 beside Home's 13 / 80.
+- **Practice**: Skip (not counted as wrong) and Previous; ending early asks
+  first; the session survives a refresh through `sessionStorage`
+  (`lms.practice.v1.<userId>.<query>`, 6 hours) with no new request, so
+  D-113 holds; default size 20; a match must be complete to be checked; the
+  end lists the wrong answers.
+- **Home live card** follows `/s/live`'s join rule: today's exam only (it
+  had shown any future exam as "today"), enterable before the start, after
+  it only for students already writing, a lab-desktop note on phones.
+- **Syllabus & roadmaps** lists every chapter: with a roadmap the card opens
+  it and holds a "Topics and practice" link; without one a plain card opens
+  the chapter page. The back link from both is "Syllabus & roadmaps".
+- **Results** on My progress, 10 per page, every submitted paper (answers
+  D-109's proposal of a "Checked" tag). `/s/search` shows questions and
+  papers too, from the same searches as the pop-up; question hits must be
+  in practice.
+- Smaller: Home tiles without holes, a three-quarter readiness gauge with
+  "+5 this week", "15 marks" not "15 m", the activity map as one labelled
+  image, note labels as Badges (no coloured strip), the chapter page in one
+  column below 1024px by CSS.
+
+## D-146 — UI review: faculty management screens
+
+- **Dashboard live card** (`pickLiveCard`): live or paused now, then today
+  (Kolkata), then a lobby left open on an earlier day ("Lobby open since 11
+  Dec — end or reschedule it"), then the next upcoming one with its date. It
+  had shown an 11 Dec lobby as "Today's live exam" a week later.
+- **Students roll** extends D-27: filtering, sorting and paging stay in the
+  browser, and the filters (`q`, `division`, `batch`, `status`) are copied
+  into the URL with `history.replaceState`. The selection survives all of
+  them and the toolbar says how many selected students are hidden. The slip
+  panel appears only with a selection or fresh passwords; "Reset passwords
+  and print slips" says what it does.
+- **Question bank paging** replaces the 500-row cap: one `questionWhere`
+  builds the page, its count and "select all N matching"; a bulk action
+  takes the page's address, not a list of ids. "Waiting" means DRAFT or
+  IN_REVIEW.
+- **Row actions**: one visible action plus an Astryx MoreMenu (Structure,
+  Papers, Batches, Flags, faculty accounts). **Errors** a teacher can see
+  are codes under `<area>.error.*`; service error classes carry the code.
+  Upload route handlers and importer row messages are still English
+  (TODO.md).
+- **Remembered on this computer**: the Structure tree's folds and the
+  question-bank coverage card (localStorage).
+- **Batch analytics** opens on the batch with the most recent scored paper
+  and puts it in the URL. **Integrity flags** open on "To review", with
+  "Mark all reviewed" (each event audited) and `?student=` / `?attempt=`.
+
+## D-147 — View as for the super admin (spec §6, §12.4)
+
+A super admin can see the app exactly as one active student or teacher does,
+read-only. It starts from `/sa/view-as` (linked from Overview, the faculty
+accounts menu and a student's profile menu), which sets `sujc_view_as`: an
+httpOnly, SameSite=Lax, Secure-in-production cookie holding an HMAC-SHA256
+(SESSION_SECRET with its own purpose string) over {adminId, sessionId,
+targetId, startedAt, expiresAt}. It lasts at most 60 minutes, never past the
+super admin's session, and is bound to that session row. No schema change.
+Rejected: swapping the session's user (every write would run as the student)
+and an impersonation table (nothing a cookie cannot carry).
+
+Read-only is enforced twice, independently. The root `middleware.ts` lets
+only GET/HEAD (stamped with an HMAC of the ticket) and `POST
+/api/view-as/exit` through, and rewrites every other request — server
+actions included — to `/api/view-as/blocked` (403 and a
+`viewAs.blockedWrite` audit row). `getCurrentUser` shows the target only on
+a stamped, non-action request whose ticket verifies against this session, a
+still-active super admin and a still-eligible target, so a write that
+slipped past the middleware would run as the super admin, never as the
+target. Closed even read-only: the exam screen and live lobby, the
+login-slip download and the live-exam socket. It ends on Exit (a form POST,
+full reload), after the hour, when the super admin's session ends, or on
+opening a sign-in page (unaudited: the middleware has no database). Sign
+out is a write and is refused while viewing. A red Banner with Exit sits
+above every area. Audit: `viewAs.start`, `viewAs.page` (each page render),
+`viewAs.blockedWrite`, `viewAs.end`; the actor is the super admin. Without
+the cookie the middleware does nothing but read one cookie.
