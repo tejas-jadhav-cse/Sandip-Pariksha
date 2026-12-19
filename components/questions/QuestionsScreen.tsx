@@ -715,7 +715,7 @@ function CoverageSection({rows}: {rows: CoverageRowView[]}) {
           window.localStorage.setItem(COVERAGE_OPEN_KEY, String(next));
         }}
         trigger={
-          <VStack gap={0}>
+          <VStack as="span" gap={0}>
             <Text weight="semibold">{t('coverageTitle')}</Text>
             <Text type="supporting" color="secondary">
               {short > 0
