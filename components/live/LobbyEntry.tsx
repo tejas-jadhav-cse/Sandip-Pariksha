@@ -24,12 +24,16 @@ export function LobbyEntry({
   marks,
   realtimeUrl,
   student,
+  rules,
+  college,
 }: {
   code: string;
   title: string;
   marks: number;
   realtimeUrl: string;
   student: {name: string; prn: string; className: string};
+  rules: {warningLimit: number; autoSubmitOnLimit: boolean};
+  college: string;
 }) {
   const fit = useExamFit();
 
@@ -38,7 +42,7 @@ export function LobbyEntry({
   if (fit === 'tooSmall') {
     return (
       <DesktopOnly
-        title={`${title} · ${code}`}
+        title={title ? `${title} · ${code}` : code}
         marks={marks}
         minWidth={EXAM_LAYOUT.minWidth}
         minHeight={EXAM_LAYOUT.minHeight}
@@ -46,5 +50,13 @@ export function LobbyEntry({
     );
   }
 
-  return <Lobby code={code} realtimeUrl={realtimeUrl} student={student} />;
+  return (
+    <Lobby
+      code={code}
+      realtimeUrl={realtimeUrl}
+      student={student}
+      rules={rules}
+      college={college}
+    />
+  );
 }

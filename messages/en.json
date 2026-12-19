@@ -1075,14 +1075,13 @@
     "alreadyPublicHelp": "Students may have met them in a mock test. An uploaded paper holds its own questions back until you release them; one built from existing questions cannot."
   },
   "lobby": {
-    "header": "Sandip University Junior College · Live exam",
+    "header": "{college} · Live exam",
     "examCode": "Exam code",
     "loading": "Loading your exam…",
     "waiting": "In the lobby · waiting for your teacher to start",
     "starting": "Starting now…",
     "marks": "Marks",
     "duration": "Duration",
-    "sections": "Sections",
     "scheduled": "Scheduled",
     "minutes": "{minutes} min",
     "blurb": "The paper appears on every screen at the same moment when your teacher presses Start. Once it starts, nobody else can join.",
@@ -1109,13 +1108,11 @@
       "rule7": "Write key combinations as <example></example>, not alt p."
     },
     "duringTitle": "During the exam",
-    "duringBlurb": "Leaving full screen or switching tabs shows a warning and is reported to your teacher. After 3 warnings the paper submits itself. Copy, paste and right-click are off.",
-    "iHaveRead": "I have read the instructions.",
     "backHome": "Back to home",
     "refused": {
       "not-found": {
         "title": "No exam with that code",
-        "body": "Check the code on the board. It is three groups of small letters, like abc-defg-hjk."
+        "body": "Check the code on the board. New codes are three groups of small letters, like abc-defg-hjk; older ones look like 7KQ-4M2."
       },
       "started": {
         "title": "Exam already started — late entry is not allowed",
@@ -1141,7 +1138,20 @@
         "title": "Could not reach the exam",
         "body": "The connection to the exam server failed. Tell your teacher, and try again."
       }
-    }
+    },
+    "pageTitle": "Exam lobby",
+    "connectionLostTitle": "Connection lost — trying again",
+    "connectionLostBody": "Stay on this page. If your teacher starts the exam meanwhile, your paper opens as soon as the connection is back.",
+    "fullscreenNag": "Enter full screen now — the paper opens in full screen the moment your teacher starts.",
+    "startsIn": "Starts in",
+    "anyMoment": "Any moment now",
+    "checkBrowserTouch": "Touch screen — use a desktop with a mouse",
+    "checkScreenSize": "Screen {width} × {height} (needs {minWidth} × {minHeight})",
+    "fullscreenReady": "Full screen is on. Stay in it until your teacher starts the exam.",
+    "fullscreenStep": "Before the exam starts: enter full screen. The paper opens in full screen.",
+    "labSent": "Sent to your teacher ✓",
+    "duringCopyPaste": "Copy, paste and right-click are turned off during the exam.",
+    "instructionsAcknowledged": "Instructions acknowledged ✓"
   },
   "control": {
     "connecting": "Connecting to the exam server…",
@@ -1883,8 +1893,8 @@
   },
   "join": {
     "title": "Join a live exam",
-    "codeLabel": "Test code",
-    "placeholder": "Enter test code",
+    "codeLabel": "Exam code",
+    "placeholder": "e.g. abc-defg-hjk",
     "join": "Join",
     "continue": "Continue",
     "hint": "Your teacher will share the code or a link.",
@@ -1895,7 +1905,8 @@
       "startsIn": "{minutes, plural, =0 {Starting now} one {Starts in 1 min} other {Starts in # min}}",
       "lobby": "Lobby open",
       "live": "In progress",
-      "ended": "Ended"
+      "ended": "Ended",
+      "startsInHours": "Starts in {hours} h {minutes} min"
     },
     "error": {
       "nomatch": "That code doesn't match an exam you can join.",
@@ -1906,7 +1917,11 @@
     "signInTo": "Sign in to join {title}",
     "signInToJoin": "Sign in to join the exam",
     "signInWhy": "Use your own PRN and password. Your answers and result belong to you.",
-    "studentsOnly": "Only students can join a live exam. Sign out and sign in with a PRN."
+    "studentsOnly": "Only students can join a live exam. Sign out and sign in with a PRN.",
+    "phoneTitle": "Join from a lab desktop",
+    "phoneBody": "Live exams open on a desktop or laptop, in full screen. Check today’s list here, then join from the computer you will write on.",
+    "joinOnDesktop": "Join from a desktop",
+    "seeResult": "See result"
   },
   "liveInstructions": {
     "subject": "Subject",
@@ -1931,7 +1946,6 @@
     "rulesTitle": "Rules",
     "rule": {
       "fullscreen": "Full screen is required for the whole exam.",
-      "tabSwitch": "Leaving the tab or the window is recorded and reported to your teacher.",
       "copyPaste": "Copy and paste are disabled.",
       "devtools": "Developer tools are blocked.",
       "late": "Nobody can join after the exam starts.",
@@ -1944,7 +1958,8 @@
       "network": "A stable internet connection."
     },
     "agree": "I have read and will follow these instructions",
-    "goToLobby": "Go to lobby"
+    "goToLobby": "Go to lobby",
+    "pageTitle": "Live exam instructions"
   },
   "progress": {
     "title": "My progress",

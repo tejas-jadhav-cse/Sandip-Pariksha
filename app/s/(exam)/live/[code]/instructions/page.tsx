@@ -1,3 +1,4 @@
+import type {Metadata} from 'next';
 import {redirect} from 'next/navigation';
 import {getFormatter, getTranslations} from 'next-intl/server';
 import {AccessDenied} from '@/components/auth/AccessDenied';
@@ -6,6 +7,8 @@ import {guardArea} from '@/lib/auth/guard';
 import {requestContext} from '@/lib/auth/session';
 import {liveInstructions} from '@/lib/live/instructions';
 import {resolveJoinCode} from '@/lib/live/join';
+import {liveContext} from '@/lib/live/runtime';
+import {DEFAULT_LIVE_RULES} from '@/lib/live/service';
 
 /**
  * Before the lobby (v2 §5.2.3): what the paper is, the rules, what the
@@ -18,6 +21,11 @@ import {resolveJoinCode} from '@/lib/live/join';
 
 export const dynamic = 'force-dynamic';
 
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('liveInstructions');
+  return {title: t('pageTitle')};
+}
+
 export default async function InstructionsPage({params}: {params: Promise<{code: string}>}) {
   const {code} = await params;
   const guard = await guardArea('student', `/s/live/${code}/instructions`);
@@ -29,8 +37,12 @@ export default async function InstructionsPage({params}: {params: Promise<{code:
   // A student rejoining a paper already under way goes straight back to it.
   if (!outcome.href.endsWith('/instructions')) redirect(outcome.href);
 
-  const info = await liveInstructions(outcome.code);
+  const [info, context] = await Promise.all([
+    liveInstructions(outcome.code),
+    liveContext(outcome.code),
+  ]);
   if (!info) redirect('/s/live');
+  const rules = context?.rules ?? DEFAULT_LIVE_RULES;
 
   const t = await getTranslations('liveInstructions');
   const format = await getFormatter();
@@ -63,6 +75,7 @@ export default async function InstructionsPage({params}: {params: Promise<{code:
         marks: section.marks,
       }))}
       marks={info.totalMarks}
+      rules={{warningLimit: rules.warningLimit, autoSubmitOnLimit: rules.autoSubmitOnLimit}}
     />
   );
 }
