@@ -444,10 +444,10 @@ export function ControlRoom({
               <StatusDot
                 variant={connected ? 'success' : 'warning'}
                 isPulsing={!connected}
-                label={connected ? t('connection.connected') : t('connection.reconnecting')}
+                label={t(`connection.${connection}`)}
               />
               <Text type="supporting" color="secondary">
-                {connected ? t('connection.connected') : t('connection.reconnecting')}
+                {t(`connection.${connection}`)}
               </Text>
             </HStack>
           )}

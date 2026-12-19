@@ -1296,7 +1296,8 @@
     "pageTitleFallback": "नियंत्रण कक्ष",
     "connection": {
       "connected": "जोडलेले",
-      "reconnecting": "पुन्हा जोडत आहे…"
+      "reconnecting": "पुन्हा जोडत आहे…",
+      "connecting": "जोडत आहे…"
     },
     "scheduledPassed": "नियोजित वेळ उलटली",
     "startWhenReady": "तयार असाल तेव्हा सुरू करा",

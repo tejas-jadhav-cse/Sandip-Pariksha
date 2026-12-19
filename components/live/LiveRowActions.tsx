@@ -59,7 +59,6 @@ export function LiveRowActions({
         size="sm"
         alignment="end"
         items={[
-          {label: t('openControlRoom'), href: `/f/live/${id}`},
           ...(canChange ? [{label: t('editOrReschedule'), href: `/f/live/${id}/edit`}] : []),
           {label: t('duplicate'), href: `/f/live/new?from=${id}`},
           ...(hasResults

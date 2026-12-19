@@ -1296,7 +1296,8 @@
     "pageTitleFallback": "Control room",
     "connection": {
       "connected": "Connected",
-      "reconnecting": "Reconnecting…"
+      "reconnecting": "Reconnecting…",
+      "connecting": "Connecting…"
     },
     "scheduledPassed": "SCHEDULED TIME PASSED",
     "startWhenReady": "Start when ready",
