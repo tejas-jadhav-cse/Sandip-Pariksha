@@ -1,6 +1,5 @@
 import {getTranslations} from 'next-intl/server';
 import {Badge} from '@astryxdesign/core/Badge';
-import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Grid} from '@astryxdesign/core/Grid';
 import {HStack, VStack} from '@astryxdesign/core/Stack';
@@ -13,13 +12,16 @@ import {
   TableHeaderCell,
   TableRow,
 } from '@astryxdesign/core/Table';
+import {Link as AstryxLink} from '@astryxdesign/core/Link';
 import {Text} from '@astryxdesign/core/Text';
 import {BackLink} from '@/components/layout/BackLink';
+import {StudentProfileActions} from '@/components/students/StudentProfileActions';
 import {PageFrame, PageSection} from '@/components/layout/PageFrame';
 import {StatTile} from '@/components/layout/StatTile';
 import styles from './Analytics.module.css';
-import {BarRow, Columns, HeatRow, type Band} from './Chart';
+import {BarRow, Columns, type Band} from './Chart';
 import {FacultyNote} from './FacultyNote';
+import {HeatCells} from './HeatCells';
 
 /**
  * A teacher's view of one student — design/FacultyStudentProfile.dc.html, on
@@ -40,6 +42,14 @@ export interface StudentProfileView {
   batchNames: string[];
   lastActive: string | null;
   blocked: boolean;
+  /** What the header's actions need (spec §14.2). */
+  actions: {
+    locked: boolean;
+    batches: {id: string; name: string}[];
+    memberOf: {id: string; name: string}[];
+    streams: {code: string; name: string}[];
+    mayIssuePasswords: boolean;
+  };
   kpis: {
     key: string;
     label: string;
@@ -64,8 +74,12 @@ export interface StudentProfileView {
     batchAverage: string;
     warnings: number;
     isLive: boolean;
+    /** Where the row leads, if anywhere a teacher can open exists. */
+    href: string | null;
+    /** That attempt's integrity flags, when it has any. */
+    flagsHref: string | null;
   }[];
-  engagement: {label: string; activeDays: number}[];
+  engagement: {key: string; label: string; activeDays: number}[];
   engagementNote: string;
   note: string;
 }
@@ -92,21 +106,25 @@ export async function StudentProfileScreen({
       })}
       meta={
         <>
-          {view.blocked ? <Badge variant="error" label={t('blocked')} /> : null}
+          {view.blocked ? <Badge variant="red" label={t('blocked')} /> : null}
+          {view.actions.locked ? <Badge variant="orange" label={t('locked')} /> : null}
           <Text type="supporting" color="secondary">
             {view.lastActive ? t('lastActive', {at: view.lastActive}) : t('neverSignedIn')}
           </Text>
         </>
       }
       actions={
-        <>
-          <Button href="/f/students" variant="secondary" label={t('manage')} />
-          <Button
-            href={`/api/students/${view.userId}/report.xlsx`}
-            variant="primary"
-            label={t('exportReport')}
-          />
-        </>
+        <StudentProfileActions
+          userId={view.userId}
+          fullName={view.fullName}
+          blocked={view.blocked}
+          locked={view.actions.locked}
+          batches={view.actions.batches}
+          memberOf={view.actions.memberOf}
+          streams={view.actions.streams}
+          mayIssuePasswords={view.actions.mayIssuePasswords}
+          reportHref={`/api/students/${view.userId}/report.xlsx`}
+        />
       }
     >
       {/* --- The counts --------------------------------------------------- */}
@@ -147,7 +165,7 @@ export async function StudentProfileScreen({
             {view.heat.map((chapter) => (
               <div key={chapter.code} className={styles.heatLine}>
                 <Text>{chapter.name}</Text>
-                <HeatRow cells={chapter.cells} />
+                <HeatCells cells={chapter.cells} />
                 <Text weight="semibold">
                   {chapter.accuracy === null ? '—' : `${Math.round(chapter.accuracy * 100)}%`}
                 </Text>
@@ -185,8 +203,8 @@ export async function StudentProfileScreen({
             <VStack gap={4}>
               <Columns
                 bars={view.engagement.map((week, index) => ({
-                  key: week.label,
-                  label: t('days', {count: week.activeDays}),
+                  key: week.key,
+                  label: week.label,
                   value: week.activeDays,
                   highlight: index === view.engagement.length - 1,
                 }))}
@@ -224,7 +242,13 @@ export async function StudentProfileScreen({
                       <Text color="secondary">{test.date}</Text>
                     </TableCell>
                     <TableCell>
-                      <Text weight="medium">{test.paper}</Text>
+                      {test.href ? (
+                        <AstryxLink href={test.href} color="primary" weight="medium">
+                          {test.paper}
+                        </AstryxLink>
+                      ) : (
+                        <Text weight="medium">{test.paper}</Text>
+                      )}
                     </TableCell>
                     <TableCell>{t(`kind.${test.kindKey}`)}</TableCell>
                     <TableCell>
@@ -236,13 +260,15 @@ export async function StudentProfileScreen({
                     <TableCell>
                       {!test.isLive && test.warnings === 0 ? (
                         <Text color="secondary">—</Text>
+                      ) : test.flagsHref ? (
+                        <AstryxLink
+                          href={test.flagsHref}
+                          label={t('openFlags', {count: test.warnings})}
+                        >
+                          <Badge variant="yellow" label={t('flags', {count: test.warnings})} />
+                        </AstryxLink>
                       ) : (
-                        <Badge
-                          variant={test.warnings === 0 ? 'success' : 'warning'}
-                          label={
-                            test.warnings === 0 ? t('noFlags') : t('flags', {count: test.warnings})
-                          }
-                        />
+                        <Badge variant="green" label={t('noFlags')} />
                       )}
                     </TableCell>
                   </TableRow>

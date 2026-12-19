@@ -5,6 +5,7 @@ import {requireAction} from '@/lib/auth/current-user';
 import {
   type PaperDetails,
   PaperError,
+  type PaperErrorCode,
   commitPaperUpload,
   deletePaper,
   setPaperPublished,
@@ -14,11 +15,18 @@ import {
 /**
  * Everything the Papers screen posts (D-126). The workbook itself goes to
  * `/api/papers/import`; these are small, and each re-checks `papers.manage`.
+ *
+ * A refusal is a message key under `papers.error` (with its values), so the
+ * Marathi screen says it in Marathi.
  */
+
+export type PaperActionError =
+  PaperErrorCode | 'titleRequired' | 'durationRange' | 'pyqYear' | 'failed';
 
 export interface PaperActionState {
   ok: boolean;
-  message?: string;
+  error?: PaperActionError;
+  values?: Record<string, string | number>;
   paperId?: string;
   questions?: number;
 }
@@ -30,9 +38,23 @@ async function run(work: () => Promise<PaperActionState>): Promise<PaperActionSt
     revalidatePath('/s/tests');
     return result;
   } catch (error) {
-    if (error instanceof PaperError) return {ok: false, message: error.message};
+    if (error instanceof PaperError) return {ok: false, error: error.code, values: error.values};
     throw error;
   }
+}
+
+/** The details form's own checks, said in the teacher's language. */
+function detailsProblem(details: PaperDetails): PaperActionError | null {
+  if (details.title.trim() === '') return 'titleRequired';
+  if (
+    !Number.isInteger(details.durationMin) ||
+    details.durationMin < 10 ||
+    details.durationMin > 300
+  ) {
+    return 'durationRange';
+  }
+  if (details.kind === 'PYQ' && !/\b(19|20)\d{2}\b/.test(details.pyqYear ?? '')) return 'pyqYear';
+  return null;
 }
 
 export async function createUploadedPaperAction(
@@ -63,6 +85,8 @@ export async function updatePaperDetailsAction(
   details: PaperDetails,
 ): Promise<PaperActionState> {
   const me = await requireAction('papers.manage');
+  const problem = detailsProblem(details);
+  if (problem) return {ok: false, error: problem};
   return run(async () => {
     await updatePaperDetails(me.id, id, details);
     return {ok: true};

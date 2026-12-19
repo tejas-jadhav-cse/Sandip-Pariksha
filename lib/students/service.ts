@@ -23,6 +23,21 @@ import {getObject, putObject} from '../s3';
  * are blocked — those are the things a parent might one day ask about.
  */
 
+/**
+ * A refusal a teacher can act on. `code` is a message key under
+ * `students.error`, so the screen says it in the teacher's language; the
+ * English message is for logs.
+ */
+export class StudentError extends Error {
+  constructor(
+    readonly code: 'importGone' | 'streamMissing' | 'yearMissing' | 'batchMissing' | 'prnTaken',
+    message: string,
+    readonly values: Record<string, string> = {},
+  ) {
+    super(message);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Listing
 // ---------------------------------------------------------------------------
@@ -45,6 +60,7 @@ export interface StudentRow {
   standard: number;
   division: string;
   batchNames: string[];
+  batchIds: string[];
   lastLoginAt: Date | null;
   status: UserStatus;
   isLocked: boolean;
@@ -104,6 +120,7 @@ export async function listStudents(filters: StudentFilters = {}): Promise<Studen
     standard: profile.stream.standard.number,
     division: profile.division,
     batchNames: profile.batches.map((link) => link.batch.name),
+    batchIds: profile.batches.map((link) => link.batchId),
     lastLoginAt: profile.user.lastLoginAt,
     status: profile.user.status,
     isLocked: (profile.user.lockedUntil?.getTime() ?? 0) > now,
@@ -249,7 +266,7 @@ export async function commitImportJob(
   options: {updateExisting: boolean},
 ): Promise<ImportResult> {
   const job = await readImportJob(id);
-  if (!job) throw new Error('That import is no longer available');
+  if (!job) throw new StudentError('importGone', 'That import is no longer available');
 
   const {preview} = job;
   const [years, streams] = await Promise.all([
@@ -588,7 +605,9 @@ export async function setClassAndStream(
   const stream = change.streamCode
     ? await prisma.stream.findUnique({where: {code: change.streamCode}})
     : null;
-  if (change.streamCode && !stream) throw new Error('That stream does not exist');
+  if (change.streamCode && !stream) {
+    throw new StudentError('streamMissing', 'That stream does not exist');
+  }
 
   const profiles = await prisma.studentProfile.findMany({
     where: {userId: {in: [...userIds]}, user: {deletedAt: null}},
@@ -629,7 +648,7 @@ export async function moveToBatch(
   batchId: string,
 ): Promise<number> {
   const batch = await prisma.batch.findUnique({where: {id: batchId}});
-  if (!batch) throw new Error('That batch does not exist');
+  if (!batch) throw new StudentError('batchMissing', 'That batch does not exist');
 
   const profiles = await prisma.studentProfile.findMany({
     where: {userId: {in: [...userIds]}, user: {deletedAt: null}},
@@ -682,9 +701,13 @@ export async function addStudent(
     prisma.user.findUnique({where: {loginId: input.prn}}),
   ]);
 
-  if (!stream) throw new Error('That stream does not exist');
-  if (!year) throw new Error('That academic year does not exist');
-  if (clash) throw new Error(`PRN ${input.prn} is already in the system`);
+  if (!stream) throw new StudentError('streamMissing', 'That stream does not exist');
+  if (!year) throw new StudentError('yearMissing', 'That academic year does not exist');
+  if (clash) {
+    throw new StudentError('prnTaken', `PRN ${input.prn} is already in the system`, {
+      prn: input.prn,
+    });
+  }
 
   const password = input.password || generatePassword();
   const user = await prisma.user.create({

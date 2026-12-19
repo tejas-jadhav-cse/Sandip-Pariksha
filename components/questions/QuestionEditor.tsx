@@ -3,6 +3,7 @@
 import {useEffect, useMemo, useState, useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
+import {AlertDialog} from '@astryxdesign/core/AlertDialog';
 import {Button} from '@astryxdesign/core/Button';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Heading} from '@astryxdesign/core/Heading';
@@ -11,14 +12,17 @@ import {HStack, Stack, StackItem} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import {useToast} from '@astryxdesign/core/Toast';
 import {
   type QuestionActionState,
   deleteQuestionAction,
   saveQuestionAction,
+  setQuestionStatusAction,
 } from '@/app/f/questions/actions';
 import {OPTION_LETTERS, QUESTION_TYPES} from '@/lib/questions/definition';
 import {ConceptTools} from './ConceptTools';
 import {QuestionPreview} from './QuestionPreview';
+import {useQuestionError} from './useQuestionError';
 import type {
   DifficultyCode,
   FilterOptions,
@@ -34,6 +38,12 @@ import type {
  * the student's view of the question live beside it. Marks are not a field: a
  * question is worth whatever the board gives its section, and the server
  * recomputes it from the blueprint on every save.
+ *
+ * Saving can keep the panel open for the next question ("Save and add
+ * another", which keeps the concept, type, difficulty and source), or approve
+ * in the same step for a teacher who may approve. Closing with unsaved
+ * changes asks first (the screen owns that question: it reports `isDirty`),
+ * and so does Delete.
  */
 
 const EMPTY: QuestionActionState = {ok: true};
@@ -122,30 +132,52 @@ export function QuestionEditor({
   detail,
   options,
   defaultConceptId,
+  mayApprove,
+  onDirtyChange,
   onClose,
+  onSaved,
 }: {
   /** The question being edited, or null for a new one. */
   detail: QuestionDetailView | null;
   options: FilterOptions;
   defaultConceptId: string;
+  /** This teacher may approve, so "Save and approve" is offered. */
+  mayApprove: boolean;
+  /** Whether the fields differ from what was opened or last saved. */
+  onDirtyChange: (isDirty: boolean) => void;
+  /** Close, asking first if anything is unsaved (the screen decides). */
   onClose: () => void;
+  /** Saved or deleted: the panel can go without asking. */
+  onSaved: () => void;
 }) {
   const t = useTranslations('questions');
   const tCommon = useTranslations('common');
   const router = useRouter();
+  const showToast = useToast();
+  const errorText = useQuestionError();
 
   const [form, setForm] = useState<FormState>(() =>
     detail ? fromDetail(detail) : blank(defaultConceptId),
   );
+  // What the fields held when opened or last saved, to tell an edit from none.
+  const [baseline, setBaseline] = useState<FormState>(form);
   const [state, setState] = useState<QuestionActionState>(EMPTY);
+  const [isDeleting, setDeleting] = useState(false);
   const [pending, startTransition] = useTransition();
 
   // Reopening the panel on a different row has to reload the fields; the panel
   // itself stays mounted so the aside does not jump.
   useEffect(() => {
-    setForm(detail ? fromDetail(detail) : blank(defaultConceptId));
+    const next = detail ? fromDetail(detail) : blank(defaultConceptId);
+    setForm(next);
+    setBaseline(next);
     setState(EMPTY);
   }, [detail, defaultConceptId]);
+
+  const isDirty = JSON.stringify(form) !== JSON.stringify(baseline);
+  useEffect(() => {
+    onDirtyChange(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]): void => {
     setForm((previous) => ({...previous, [key]: value}));
@@ -153,7 +185,9 @@ export function QuestionEditor({
 
   const optionLines = useMemo(() => splitLines(form.options), [form.options]);
 
-  const save = (): void => {
+  type Then = 'close' | 'another' | 'approve';
+
+  const save = (then: Then): void => {
     const formData = new FormData();
     if (form.id) formData.append('id', form.id);
     formData.append('conceptId', form.conceptId);
@@ -172,12 +206,48 @@ export function QuestionEditor({
     formData.append('codeLanguage', form.codeLanguage);
 
     startTransition(async () => {
-      const result = await saveQuestionAction(EMPTY, formData);
-      setState(result);
-      if (result.ok) {
-        router.refresh();
-        onClose();
+      let result: QuestionActionState;
+      try {
+        result = await saveQuestionAction(EMPTY, formData);
+        // Approving is a second, separate permission check on the server.
+        if (result.ok && then === 'approve' && result.questionId) {
+          const approval = new FormData();
+          approval.append('id', result.questionId);
+          approval.append('status', 'PUBLISHED');
+          const approved = await setQuestionStatusAction(EMPTY, approval);
+          if (!approved.ok) result = approved;
+        }
+      } catch {
+        result = {ok: false, error: 'failed'};
       }
+      setState(result);
+      if (!result.ok) return;
+
+      router.refresh();
+      showToast({
+        body:
+          then === 'approve'
+            ? t('toast.savedApproved')
+            : then === 'another'
+              ? t('toast.savedNext')
+              : t('toast.saved'),
+      });
+
+      if (then === 'another') {
+        // The next question of the same kind: keep what a batch shares.
+        const next = {
+          ...blank(form.conceptId),
+          type: form.type,
+          difficulty: form.difficulty,
+          source: form.source,
+          pyqYear: form.pyqYear,
+          codeLanguage: form.codeLanguage,
+        };
+        setForm(next);
+        setBaseline(next);
+        return;
+      }
+      onSaved();
     });
   };
 
@@ -187,15 +257,23 @@ export function QuestionEditor({
     formData.append('id', form.id);
 
     startTransition(async () => {
-      const result = await deleteQuestionAction(EMPTY, formData);
+      let result: QuestionActionState;
+      try {
+        result = await deleteQuestionAction(EMPTY, formData);
+      } catch {
+        result = {ok: false, error: 'failed'};
+      }
+      setDeleting(false);
       setState(result);
       if (result.ok) {
+        showToast({body: t('toast.deleted')});
         router.refresh();
-        onClose();
+        onSaved();
       }
     });
   };
 
+  const canSave = !pending && form.conceptId !== '' && form.body.trim() !== '';
   const isMcq = form.type === 'MCQ1' || form.type === 'MCQ2' || form.type === 'MCQ3';
   const isManual = form.type === 'SHORT' || form.type === 'CODE';
 
@@ -373,8 +451,15 @@ export function QuestionEditor({
         width="100%"
       />
 
-      {state.ok === false && state.message ? (
-        <Banner status="error" collapsible={false} title={state.message} />
+      {state.ok === false ? (
+        <Banner status="error" collapsible={false} title={errorText(state)} />
+      ) : null}
+
+      {/* Said before the button that does it, not after. */}
+      {form.id && detail?.status === 'PUBLISHED' ? (
+        <Text color="secondary" type="supporting">
+          {t('editSendsBackForReview')}
+        </Text>
       ) : null}
 
       <HStack gap={2} vAlign="center" wrap="wrap">
@@ -384,26 +469,48 @@ export function QuestionEditor({
             label={t('deleteQuestion')}
             isDisabled={pending || detail?.status === 'PUBLISHED'}
             tooltip={detail?.status === 'PUBLISHED' ? t('deleteNeedsUnpublish') : undefined}
-            onClick={remove}
+            onClick={() => setDeleting(true)}
           />
         ) : null}
         <StackItem size="fill" />
-        <HStack gap={2}>
+        <HStack gap={2} wrap="wrap" hAlign="end">
           <Button variant="secondary" label={tCommon('cancel')} onClick={onClose} />
+          {form.id ? null : (
+            <Button
+              variant="secondary"
+              label={t('saveAndAnother')}
+              isDisabled={!canSave}
+              onClick={() => save('another')}
+            />
+          )}
+          {mayApprove ? (
+            <Button
+              variant="secondary"
+              label={t('saveAndApprove')}
+              isDisabled={!canSave}
+              onClick={() => save('approve')}
+            />
+          ) : null}
           <Button
             variant="primary"
-            label={pending ? tCommon('submitting') : t('saveQuestion')}
-            isDisabled={pending || form.conceptId === '' || form.body.trim() === ''}
-            onClick={save}
+            label={t('saveQuestion')}
+            isLoading={pending}
+            isDisabled={!canSave}
+            onClick={() => save('close')}
           />
         </HStack>
       </HStack>
 
-      {form.id && detail?.status === 'PUBLISHED' ? (
-        <Text color="secondary" type="supporting">
-          {t('editSendsBackForReview')}
-        </Text>
-      ) : null}
+      <AlertDialog
+        isOpen={isDeleting}
+        onOpenChange={(next) => (next ? undefined : setDeleting(false))}
+        title={t('deleteConfirmTitle')}
+        description={t('deleteConfirmBody')}
+        actionLabel={t('deleteQuestion')}
+        cancelLabel={tCommon('cancel')}
+        isActionLoading={pending}
+        onAction={remove}
+      />
     </Stack>
   );
 }

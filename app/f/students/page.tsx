@@ -1,4 +1,5 @@
 import type {Metadata} from 'next';
+import {getTranslations} from 'next-intl/server';
 import {StudentsScreen} from '@/components/students/StudentsScreen';
 import type {ImportView} from '@/components/students/types';
 import {requireAction} from '@/lib/auth/current-user';
@@ -8,7 +9,10 @@ import {listStudents, readImportJob, studentFilterOptions} from '@/lib/students/
 import {courseChoices} from '@/lib/structure/courses';
 import {ALL_COURSES, CourseSwitch} from '@/components/shell/CourseSwitcher';
 
-export const metadata: Metadata = {title: 'Students'};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('pageTitle');
+  return {title: t('students')};
+}
 
 /**
  * Students, import and login slips — design/FacultyStudents.dc.html.
@@ -70,6 +74,7 @@ export default async function StudentsPage({
           standard: student.standard,
           division: student.division,
           batchNames: student.batchNames,
+          batchIds: student.batchIds,
           lastLoginAt: student.lastLoginAt?.toISOString() ?? null,
           status: student.status,
           isLocked: student.isLocked,

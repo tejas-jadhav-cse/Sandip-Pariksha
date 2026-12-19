@@ -43,7 +43,30 @@ export interface PaperRow {
   createdAt: Date;
 }
 
-export class PaperError extends Error {}
+/** Why a paper action was refused; a message key under `papers.error`. */
+export type PaperErrorCode =
+  | 'courseGone'
+  | 'uploadGone'
+  | 'fixFile'
+  | 'paperGone'
+  | 'satPaper'
+  | 'liveExamUses'
+  | 'invalidDetails';
+
+/**
+ * A refusal a teacher can act on. `code` (with `values`) lets the screen say
+ * it in the teacher's language; the English message is for the upload route,
+ * logs and tests.
+ */
+export class PaperError extends Error {
+  constructor(
+    message: string,
+    readonly code: PaperErrorCode = 'invalidDetails',
+    readonly values: Record<string, string | number> = {},
+  ) {
+    super(message);
+  }
+}
 
 const KINDS: readonly PaperKind[] = [PaperKind.MODEL, PaperKind.PYQ];
 
@@ -137,7 +160,7 @@ export async function previewPaperUpload(
     where: {id: form.courseId},
     select: {code: true},
   });
-  if (!course) throw new PaperError('That course is no longer there');
+  if (!course) throw new PaperError('That course is no longer there', 'courseGone');
 
   const preview = await previewOf(course.code, form, file.name, file.data);
 
@@ -202,14 +225,14 @@ export async function commitPaperUpload(
 ): Promise<{paperId: string; questions: number}> {
   const job = await prisma.importJob.findUnique({where: {id: jobId}});
   if (!job || job.kind !== IMPORT_KIND || job.status !== 'PREVIEW') {
-    throw new PaperError('That upload is no longer available');
+    throw new PaperError('That upload is no longer available', 'uploadGone');
   }
   const stored = job.summary as unknown as StoredUpload;
   const course = await prisma.stream.findUnique({
     where: {id: stored.courseId},
     select: {id: true, code: true},
   });
-  if (!course) throw new PaperError('That course is no longer there');
+  if (!course) throw new PaperError('That course is no longer there', 'courseGone');
 
   const preview = await previewOf(
     course.code,
@@ -218,7 +241,7 @@ export async function commitPaperUpload(
     await getObject(job.fileKey),
   );
   if (!preview.ok || !preview.cover) {
-    throw new PaperError('Fix the problems in the file before creating the paper');
+    throw new PaperError('Fix the problems in the file before creating the paper', 'fixFile');
   }
 
   const kind = stored.kind === 'PYQ' ? PaperKind.PYQ : PaperKind.MODEL;
@@ -304,7 +327,7 @@ async function ownPaper(id: string) {
     },
   });
   if (!paper || paper.forUserId || !KINDS.includes(paper.kind)) {
-    throw new PaperError('That paper is no longer there');
+    throw new PaperError('That paper is no longer there', 'paperGone');
   }
   return paper;
 }
@@ -384,10 +407,15 @@ export async function deletePaper(actorId: string, id: string): Promise<void> {
   if (paper._count.attempts > 0) {
     throw new PaperError(
       `${paper._count.attempts} ${paper._count.attempts === 1 ? 'student has' : 'students have'} sat this paper. Unpublish it instead; their results stay.`,
+      'satPaper',
+      {count: paper._count.attempts},
     );
   }
   if (paper._count.liveExams > 0) {
-    throw new PaperError('A live exam uses this paper. Delete the live exam first.');
+    throw new PaperError(
+      'A live exam uses this paper. Delete the live exam first.',
+      'liveExamUses',
+    );
   }
 
   await prisma.$transaction([

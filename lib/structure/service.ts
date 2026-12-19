@@ -203,7 +203,43 @@ export async function structureTree(): Promise<SchoolNode[]> {
   }));
 }
 
-export type StructureOutcome = {ok: true; id?: string} | {ok: false; message: string};
+/**
+ * What an add, rename or archive did. A refusal carries `code`, a message key
+ * under `structure.error` (with its `values`), so the screen says it in the
+ * teacher's language; `message` is the same in English, for logs and tests.
+ */
+export type StructureErrorCode =
+  | 'classNameRequired'
+  | 'classNumberRange'
+  | 'classExists'
+  | 'courseNameRequired'
+  | 'courseCodeFormat'
+  | 'courseCodeTaken'
+  | 'subjectNameRequired'
+  | 'subjectExists'
+  | 'chapterNameRequired'
+  | 'chapterNumberRange'
+  | 'subjectGone'
+  | 'noActiveVersion'
+  | 'chapterExists'
+  | 'nameRequired';
+
+export type StructureOutcome =
+  | {ok: true; id?: string}
+  | {
+      ok: false;
+      message: string;
+      code: StructureErrorCode;
+      values?: Record<string, string | number>;
+    };
+
+function refuse(
+  code: StructureErrorCode,
+  message: string,
+  values?: Record<string, string | number>,
+): StructureOutcome {
+  return {ok: false, message, code, values};
+}
 
 /** A class under a school. Only the super admin makes schools; faculty make these. */
 export async function addClass(
@@ -211,13 +247,15 @@ export async function addClass(
   input: {schoolId: string; name: string; number: number},
 ): Promise<StructureOutcome> {
   const name = input.name.trim();
-  if (!name) return {ok: false, message: 'Give the class a name'};
+  if (!name) return refuse('classNameRequired', 'Give the class a name');
   if (!Number.isInteger(input.number) || input.number < 1 || input.number > 20) {
-    return {ok: false, message: 'A class number is between 1 and 20'};
+    return refuse('classNumberRange', 'A class number is between 1 and 20');
   }
 
   const clash = await prisma.standard.findUnique({where: {number: input.number}});
-  if (clash) return {ok: false, message: `Class ${input.number} already exists`};
+  if (clash) {
+    return refuse('classExists', `Class ${input.number} already exists`, {number: input.number});
+  }
 
   const created = await prisma.standard.create({
     data: {
@@ -247,12 +285,12 @@ export async function addCourse(
 ): Promise<StructureOutcome> {
   const name = input.name.trim();
   const code = input.code.trim().toUpperCase();
-  if (!name) return {ok: false, message: 'Give the course a name'};
+  if (!name) return refuse('courseNameRequired', 'Give the course a name');
   if (!/^[A-Z0-9_]{2,16}$/.test(code)) {
-    return {ok: false, message: 'A course code is 2–16 letters, digits or underscores'};
+    return refuse('courseCodeFormat', 'A course code is 2–16 letters, digits or underscores');
   }
   if (await prisma.stream.findUnique({where: {code}})) {
-    return {ok: false, message: `The code ${code} is already in use`};
+    return refuse('courseCodeTaken', `The code ${code} is already in use`, {code});
   }
 
   const last = await prisma.stream.findFirst({
@@ -286,12 +324,14 @@ export async function addSubject(
   input: {courseId: string; name: string; code?: string},
 ): Promise<StructureOutcome> {
   const name = input.name.trim();
-  if (!name) return {ok: false, message: 'Give the subject a name'};
+  if (!name) return refuse('subjectNameRequired', 'Give the subject a name');
 
   const clash = await prisma.subject.findUnique({
     where: {courseId_name: {courseId: input.courseId, name}},
   });
-  if (clash) return {ok: false, message: `${name} is already a subject in this course`};
+  if (clash) {
+    return refuse('subjectExists', `${name} is already a subject in this course`, {name});
+  }
 
   const last = await prisma.subject.findFirst({
     where: {courseId: input.courseId},
@@ -331,28 +371,30 @@ export async function addChapter(
   input: {subjectId: string; number: number; name: string},
 ): Promise<StructureOutcome> {
   const name = input.name.trim();
-  if (!name) return {ok: false, message: 'Give the chapter a name'};
+  if (!name) return refuse('chapterNameRequired', 'Give the chapter a name');
   if (!Number.isInteger(input.number) || input.number < 1 || input.number > 99) {
-    return {ok: false, message: 'A chapter number is between 1 and 99'};
+    return refuse('chapterNumberRange', 'A chapter number is between 1 and 99');
   }
 
   const subject = await prisma.subject.findUnique({
     where: {id: input.subjectId},
     select: {id: true, course: {select: {id: true, code: true, standardId: true}}},
   });
-  if (!subject) return {ok: false, message: 'That subject is gone'};
+  if (!subject) return refuse('subjectGone', 'That subject is gone');
 
   const version = await prisma.syllabusVersion.findFirst({
     where: {standardId: subject.course.standardId, status: VersionStatus.ACTIVE},
     select: {id: true},
   });
   if (!version) {
-    return {ok: false, message: 'That class has no active syllabus version yet'};
+    return refuse('noActiveVersion', 'That class has no active syllabus version yet');
   }
 
   const code = `${subject.course.code}-${input.number}`;
   if (await prisma.chapter.findUnique({where: {versionId_code: {versionId: version.id, code}}})) {
-    return {ok: false, message: `Chapter ${input.number} already exists here`};
+    return refuse('chapterExists', `Chapter ${input.number} already exists here`, {
+      number: input.number,
+    });
   }
 
   const created = await prisma.chapter.create({
@@ -386,7 +428,7 @@ export async function renameNode(
   name: string,
 ): Promise<StructureOutcome> {
   const trimmed = name.trim();
-  if (!trimmed) return {ok: false, message: 'A name cannot be empty'};
+  if (!trimmed) return refuse('nameRequired', 'A name cannot be empty');
 
   if (level === 'class') {
     const before = await prisma.standard.findUnique({where: {id}, select: {name: true}});

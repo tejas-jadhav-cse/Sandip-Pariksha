@@ -6,6 +6,7 @@ import {Button} from '@astryxdesign/core/Button';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
+import {useToast} from '@astryxdesign/core/Toast';
 
 /**
  * A teacher's private note on a student (spec §14.2).
@@ -28,7 +29,10 @@ export function FacultyNote({
   const t = useTranslations('profile');
   const [note, setNote] = useState(initial);
   const [saved, setSaved] = useState(false);
+  // What the server last kept, so Save wakes again after a change.
+  const [stored, setStored] = useState(initial);
   const [pending, startTransition] = useTransition();
+  const showToast = useToast();
 
   return (
     <Stack gap={2}>
@@ -48,11 +52,24 @@ export function FacultyNote({
           variant="secondary"
           size="sm"
           label={t('saveNote')}
-          isDisabled={pending || note === initial}
+          isLoading={pending}
+          isDisabled={pending || note === stored}
           onClick={() =>
             startTransition(async () => {
-              const result = await save(userId, note);
-              if (result.ok) setSaved(true);
+              let ok = false;
+              try {
+                ok = (await save(userId, note)).ok;
+              } catch {
+                ok = false;
+              }
+              // A failed save must never look like a saved one.
+              if (ok) {
+                setSaved(true);
+                setStored(note);
+                showToast({body: t('noteSavedToast')});
+              } else {
+                showToast({body: t('noteFailed'), type: 'error'});
+              }
             })
           }
         />

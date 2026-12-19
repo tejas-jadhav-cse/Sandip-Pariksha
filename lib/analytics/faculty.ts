@@ -2,7 +2,8 @@ import {AttemptStatus, LiveState, PubStatus, VersionStatus} from '@prisma/client
 import {READABLE} from '../roadmaps/readable';
 import {prisma} from '../prisma';
 import {chapterBoardMarks, type Blueprint} from '../engine/blueprint';
-import {checkingQueue} from '../checking/service';
+import {checkingQueue, questionsToCheck} from '../checking/service';
+import {pickLiveCard, type LiveCardKind} from './live-card';
 
 /**
  * The faculty dashboard's numbers (spec §12.3,
@@ -22,10 +23,13 @@ export interface CoverageRow {
   streamCode: string;
   streamName: string;
   boardMarks: number;
-  /** 1 when the chapter has a roadmap students can read, else 0 (D-123). */
-  slots: number;
+  /** The chapter has a roadmap students can read (D-123). */
+  hasRoadmap: boolean;
   approvedQuestions: number;
 }
+
+/** Spec §12.3: a chapter with fewer approved questions than this is called out. */
+export const THIN_BANK = 60;
 
 export interface AlertRow {
   key: string;
@@ -36,7 +40,9 @@ export interface AlertRow {
   href: string;
 }
 
-export interface LiveToday {
+export interface LiveCard {
+  /** What the card is showing: see `pickLiveCard`. */
+  kind: LiveCardKind;
   id: string;
   title: string;
   state: LiveState;
@@ -57,8 +63,20 @@ export interface FacultyDashboard {
   coveragePercent: number;
   coverage: CoverageRow[];
   alerts: AlertRow[];
-  liveToday: LiveToday | null;
-  queue: {paperId: string; title: string; pending: number; batches: string}[];
+  liveCard: LiveCard | null;
+  queue: QueueRow[];
+}
+
+export interface QueueRow {
+  paperId: string;
+  title: string;
+  streamName: string;
+  pending: number;
+  /** Students whose attempt at this paper is waiting. */
+  students: number;
+  lastSubmittedAt: Date | null;
+  /** The paper's first question with answers left, as the by-paper queue links it. */
+  href: string;
 }
 
 const WEEK_MS = 7 * 24 * 3600 * 1000;
@@ -66,7 +84,7 @@ const WEEK_MS = 7 * 24 * 3600 * 1000;
 export async function facultyDashboard(): Promise<FacultyDashboard> {
   const since = new Date(Date.now() - WEEK_MS);
 
-  const [streams, students, active, queue, live, unreviewedFlags] = await Promise.all([
+  const [streams, students, active, queue, openExams, unreviewedFlags] = await Promise.all([
     prisma.stream.findMany({
       where: {standard: {isLive: true}},
       select: {
@@ -80,20 +98,12 @@ export async function facultyDashboard(): Promise<FacultyDashboard> {
     prisma.studentProfile.count(),
     prisma.user.count({where: {role: 'STUDENT', lastLoginAt: {gte: since}}}),
     checkingQueue(),
-    prisma.liveExam.findFirst({
+    prisma.liveExam.findMany({
       where: {
         state: {in: [LiveState.SCHEDULED, LiveState.LOBBY, LiveState.LIVE, LiveState.PAUSED]},
       },
       orderBy: {scheduledAt: 'asc'},
-      select: {
-        id: true,
-        title: true,
-        state: true,
-        scheduledAt: true,
-        batchIds: true,
-        paper: {select: {totalMarks: true, durationMin: true}},
-        participants: {select: {status: true}},
-      },
+      select: {id: true, state: true, scheduledAt: true},
     }),
     prisma.integrityEvent.count({where: {reviewed: false, countsAsWarning: true}}),
   ]);
@@ -102,9 +112,28 @@ export async function facultyDashboard(): Promise<FacultyDashboard> {
 
   const pendingChecks = queue.reduce((sum, paper) => sum + paper.pending, 0);
 
-  // --- Today's live exam --------------------------------------------------
-  let liveToday: LiveToday | null = null;
-  if (live) {
+  // --- The live exam card -------------------------------------------------
+  //
+  // What is actually happening (pickLiveCard), not simply the first open
+  // exam by schedule: a lobby left open last week is not today's exam.
+  const picked = pickLiveCard(openExams);
+  const live = picked
+    ? await prisma.liveExam.findUnique({
+        where: {id: picked.exam.id},
+        select: {
+          id: true,
+          title: true,
+          state: true,
+          scheduledAt: true,
+          batchIds: true,
+          paper: {select: {totalMarks: true, durationMin: true}},
+          participants: {select: {status: true}},
+        },
+      })
+    : null;
+
+  let liveCard: LiveCard | null = null;
+  if (picked && live) {
     const [batches, allowed] = await Promise.all([
       prisma.batch.findMany({where: {id: {in: live.batchIds}}, select: {name: true}}),
       prisma.studentProfile.count({
@@ -112,7 +141,8 @@ export async function facultyDashboard(): Promise<FacultyDashboard> {
       }),
     ]);
 
-    liveToday = {
+    liveCard = {
+      kind: picked.kind,
       id: live.id,
       title: live.title,
       state: live.state,
@@ -151,11 +181,11 @@ export async function facultyDashboard(): Promise<FacultyDashboard> {
       tone: 'warning',
       messageKey: 'inactive',
       values: {count: inactive},
-      href: '/f/students',
+      href: '/f/students?status=inactive',
     });
   }
 
-  const thin = coverage.filter((row) => row.approvedQuestions < 60);
+  const thin = coverage.filter((row) => row.approvedQuestions < THIN_BANK);
   if (thin.length > 0) {
     alerts.push({
       key: 'thin',
@@ -177,8 +207,28 @@ export async function facultyDashboard(): Promise<FacultyDashboard> {
   }
 
   const slotsFilled = coverage.length
-    ? coverage.reduce((sum, row) => sum + row.slots, 0) / coverage.length
+    ? coverage.filter((row) => row.hasRoadmap).length / coverage.length
     : 0;
+
+  // Each queue row opens that paper's checking view on its first question
+  // with answers left — the link the by-paper queue gives the same question.
+  const queueRows: QueueRow[] = await Promise.all(
+    queue.slice(0, 5).map(async (paper) => {
+      const questions = await questionsToCheck(paper.paperId);
+      const first =
+        questions.find((question) => question.remaining > 0) ??
+        questions.find((question) => question.total > 0);
+      return {
+        paperId: paper.paperId,
+        title: paper.title,
+        streamName: paper.streamName,
+        pending: paper.pending,
+        students: paper.students,
+        lastSubmittedAt: paper.lastSubmittedAt,
+        href: first ? `/f/checking/${paper.paperId}/${first.questionId}` : '/f/checking?view=paper',
+      };
+    }),
+  );
 
   return {
     students,
@@ -193,13 +243,8 @@ export async function facultyDashboard(): Promise<FacultyDashboard> {
     coveragePercent: Math.round(slotsFilled * 100),
     coverage,
     alerts,
-    liveToday,
-    queue: queue.slice(0, 5).map((paper) => ({
-      paperId: paper.paperId,
-      title: paper.title,
-      pending: paper.pending,
-      batches: paper.streamName,
-    })),
+    liveCard,
+    queue: queueRows,
   };
 }
 
@@ -279,7 +324,7 @@ async function coverageByChapter(
         streamCode: stream.code,
         streamName: stream.name,
         boardMarks: blueprint ? chapterBoardMarks(blueprint, chapter.code) : 0,
-        slots: withRoadmap.has(chapter.id) ? 1 : 0,
+        hasRoadmap: withRoadmap.has(chapter.id),
         approvedQuestions: concepts.reduce((sum, concept) => sum + concept._count.questions, 0),
       });
     }

@@ -1,11 +1,12 @@
 'use client';
 
-import {useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
+import {InfoTip} from '@astryxdesign/core/InfoTip';
 import {List, ListItem} from '@astryxdesign/core/List';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
 import {HStack, Stack, VStack} from '@astryxdesign/core/Stack';
@@ -50,12 +51,25 @@ interface Outcome {
   text: string;
 }
 
+/** How often the board looks again while a roadmap is rendering. */
+const POLL_MS = 4000;
+
 export function RoadmapBoardScreen({board, courses, context}: Props) {
   const t = useTranslations('roadmapBoard');
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [progress, setProgress] = useState<{done: number; total: number} | null>(null);
   const bulkInput = useRef<HTMLInputElement>(null);
+
+  // A rendering row only changes on the server: look again every few
+  // seconds while any row is rendering, and stop when none is.
+  const isRendering = board?.rows.some((row) => row.state === 'PROCESSING') ?? false;
+  useEffect(() => {
+    if (!isRendering) return;
+    const timer = window.setInterval(() => router.refresh(), POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [isRendering, router]);
 
   const upload = async (row: RoadmapRow, file: File) => {
     if (!board) return;
@@ -97,11 +111,14 @@ export function RoadmapBoardScreen({board, courses, context}: Props) {
 
     const placed: string[] = [];
     const unplaced: string[] = [];
+    const all = [...files];
+    setProgress({done: 0, total: all.length});
 
-    for (const file of [...files]) {
+    for (const [index, file] of all.entries()) {
       const row = matchRow(board.rows, file.name);
       if (!row) {
         unplaced.push(file.name);
+        setProgress({done: index + 1, total: all.length});
         continue;
       }
 
@@ -110,13 +127,21 @@ export function RoadmapBoardScreen({board, courses, context}: Props) {
       if (row.chapterId) body.set('chapterId', row.chapterId);
       body.set('file', file);
 
-      const response = await fetch('/api/roadmaps/upload', {method: 'POST', body});
-      const result = (await response.json()) as {ok: boolean; message?: string};
-      if (result.ok) placed.push(row.title);
-      else unplaced.push(`${file.name} — ${result.message ?? t('failed')}`);
+      // One file failing — the network, a server error page instead of
+      // JSON — is reported against that file; the rest still go.
+      try {
+        const response = await fetch('/api/roadmaps/upload', {method: 'POST', body});
+        const result = (await response.json()) as {ok: boolean; message?: string};
+        if (result.ok) placed.push(row.title);
+        else unplaced.push(`${file.name} — ${result.message ?? t('failed')}`);
+      } catch {
+        unplaced.push(`${file.name} — ${t('networkFailed')}`);
+      }
+      setProgress({done: index + 1, total: all.length});
     }
 
     setBusy(null);
+    setProgress(null);
     setOutcome({
       tone: unplaced.length > 0 ? 'error' : 'success',
       text:
@@ -130,7 +155,14 @@ export function RoadmapBoardScreen({board, courses, context}: Props) {
   return (
     <PageFrame
       title={t('title')}
-      subtitle={t('seedNote')}
+      subtitle={
+        <>
+          {t('purpose')}{' '}
+          {/* How a roadmap fills in topics and concepts: worth knowing, not
+              worth the subtitle. */}
+          <InfoTip content={t('seedNote')} label={t('seedNoteLabel')} />
+        </>
+      }
       before={context ? <ContextBar context={context} /> : undefined}
       actions={
         <>
@@ -146,11 +178,16 @@ export function RoadmapBoardScreen({board, courses, context}: Props) {
               event.target.value = '';
             }}
           />
+          {progress ? (
+            <Text color="secondary" role="status">
+              {t('bulkProgress', {done: progress.done, total: progress.total})}
+            </Text>
+          ) : null}
           <Button
             variant="primary"
             label={t('uploadMany')}
             isLoading={busy === 'bulk'}
-            isDisabled={!board}
+            isDisabled={!board || busy !== null}
             onClick={() => bulkInput.current?.click()}
           />
         </>
@@ -314,10 +351,10 @@ function StateBadge({row}: {row: RoadmapRow}) {
 
   return (
     <>
-      {row.isReadable ? <Badge label={t('live')} variant="success" /> : null}
-      {row.state === 'PROCESSING' ? <Badge label={t('processing')} variant="warning" /> : null}
+      {row.isReadable ? <Badge label={t('live')} variant="green" /> : null}
+      {row.state === 'PROCESSING' ? <Badge label={t('processing')} variant="yellow" /> : null}
       {row.state === 'FAILED' ? (
-        <Badge label={row.isReadable ? t('lastUploadFailed') : t('failed')} variant="error" />
+        <Badge label={row.isReadable ? t('lastUploadFailed') : t('failed')} variant="red" />
       ) : null}
       {row.state === 'EMPTY' ? <Badge label={t('empty')} variant="neutral" /> : null}
     </>

@@ -1,7 +1,12 @@
+import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {getFormatter, getTranslations} from 'next-intl/server';
 import {requireAction} from '@/lib/auth/current-user';
 import {studentProfile} from '@/lib/analytics/profile';
+import {questionsToCheck} from '@/lib/checking/service';
+import {prisma} from '@/lib/prisma';
+import {can} from '@/lib/rbac';
+import {studentFilterOptions} from '@/lib/students/service';
 import {accuracyBand} from '@/lib/analytics/readiness';
 import {KIND_LABEL} from '@/lib/analytics/home';
 import {getSetting} from '@/lib/settings';
@@ -20,18 +25,57 @@ import {saveFacultyNoteAction} from './actions';
 
 export const dynamic = 'force-dynamic';
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{id: string}>;
+}): Promise<Metadata> {
+  const t = await getTranslations('pageTitle');
+  const {id} = await params;
+  const student = await prisma.studentProfile.findUnique({
+    where: {userId: id},
+    select: {fullName: true},
+  });
+  return {title: student ? t('student', {name: student.fullName}) : t('students')};
+}
+
 export default async function StudentProfilePage({params}: {params: Promise<{id: string}>}) {
-  await requireAction('analytics.viewAll');
+  const me = await requireAction('analytics.viewAll');
   const {id} = await params;
 
   const t = await getTranslations('profile');
   const format = await getFormatter();
 
-  const [profile, showRank] = await Promise.all([
+  const [profile, showRank, options, account, links] = await Promise.all([
     studentProfile(id),
     getSetting('analytics.showRank'),
+    studentFilterOptions(),
+    prisma.user.findUnique({where: {id}, select: {lockedUntil: true}}),
+    prisma.batchStudent.findMany({
+      where: {studentId: id},
+      select: {batch: {select: {id: true, name: true}}},
+    }),
   ]);
   if (!profile) notFound();
+
+  // Where each test row leads (finding: rows went nowhere). There is no
+  // faculty view of one student's answers, so: a paper still waiting on
+  // Q7/Q8 opens its checking view, a live exam its control room, a model
+  // paper or PYQ its preview; the integrity pill opens that attempt's flags.
+  const tests = profile.analytics.attempts.slice(0, 12);
+  const pendingPapers = [
+    ...new Set(tests.filter((attempt) => attempt.manualPending).map((a) => a.paperId)),
+  ];
+  const checkingHref = new Map<string, string>();
+  for (const paperId of pendingPapers) {
+    const questions = await questionsToCheck(paperId);
+    const first = questions.find((question) => question.remaining > 0);
+    if (first) checkingHref.set(paperId, `/f/checking/${paperId}/${first.questionId}`);
+  }
+  const testHref = (attempt: (typeof tests)[number]): string | null =>
+    (attempt.manualPending ? checkingHref.get(attempt.paperId) : undefined) ??
+    (attempt.liveExamId ? `/f/live/${attempt.liveExamId}` : null) ??
+    (attempt.kind === 'MODEL' || attempt.kind === 'PYQ' ? `/f/papers/${attempt.paperId}` : null);
 
   const {analytics, header} = profile;
   const pct = (value: number | null) => (value === null ? '—' : `${Math.round(value * 100)}%`);
@@ -52,6 +96,13 @@ export default async function StudentProfilePage({params}: {params: Promise<{id:
       ? format.dateTime(header.lastActiveAt, {day: 'numeric', month: 'short', year: 'numeric'})
       : null,
     blocked: header.blocked,
+    actions: {
+      locked: (account?.lockedUntil?.getTime() ?? 0) > Date.now(),
+      batches: options.batches,
+      memberOf: links.map((link) => link.batch),
+      streams: options.streams,
+      mayIssuePasswords: can(me, 'students.issuePassword'),
+    },
     kpis: [
       {
         key: 'readiness',
@@ -124,7 +175,7 @@ export default async function StudentProfilePage({params}: {params: Promise<{id:
           student: Math.round(weakestWithBatch.type.accuracy! * 100),
         })
       : null,
-    tests: analytics.attempts.slice(0, 12).map((attempt) => {
+    tests: tests.map((attempt) => {
       const batchAverage = profile.batchByPaper.get(attempt.paperId) ?? null;
       return {
         id: attempt.id,
@@ -140,9 +191,19 @@ export default async function StudentProfilePage({params}: {params: Promise<{id:
             : `${format.number(batchAverage, {maximumFractionDigits: 0})} / ${attempt.totalMarks}`,
         warnings: attempt.warnings,
         isLive: attempt.liveExamId !== null,
+        href: testHref(attempt),
+        flagsHref: attempt.warnings > 0 ? `/f/flags?attempt=${attempt.id}&reviewed=all` : null,
       };
     }),
-    engagement: profile.engagement,
+    // Each column by the day its week starts; the count is already above it.
+    engagement: profile.engagement.map((week, index, weeks) => ({
+      key: week.label,
+      label:
+        index === weeks.length - 1
+          ? t('thisWeek')
+          : format.dateTime(week.from, {day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata'}),
+      activeDays: week.activeDays,
+    })),
     engagementNote: t('engagementNote', {
       practice: profile.practiceTests,
       hour:

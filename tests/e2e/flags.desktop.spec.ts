@@ -184,6 +184,26 @@ test('on a phone the filters apply from a sheet and show as removable chips', as
   await expect(page.getByTestId('flag-card')).toHaveCount(2);
 });
 
+test('one student’s flags, as the control room links them, with a removable chip', async ({
+  page,
+}) => {
+  const aarav = await db().user.findUniqueOrThrow({where: {loginId: DEMO.science.loginId}});
+  await page.setViewportSize({width: 1440, height: 900});
+  await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
+  await page.goto(`/f/flags?exam=${examId}&student=${aarav.id}`);
+
+  const chips = page.getByTestId('scope-filters');
+  await expect(chips).toContainText(`Student: ${STUDENT}`);
+  const rows = page.getByTestId('flags-table').getByRole('row').filter({hasText: 'Switched'});
+  await expect(rows).toHaveCount(1);
+
+  await chips.getByRole('button', {name: /Student: /}).click();
+  await page.waitForURL((url) => !url.search.includes('student='));
+  await expect(page.getByTestId('flags-table').getByRole('row').filter({hasText: '×'})).toHaveCount(
+    2,
+  );
+});
+
 test('an exam with no flags says so', async ({page}) => {
   await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
   await page.goto(`/f/flags?exam=${quietId}`);

@@ -62,7 +62,7 @@ test('a teacher renames a concept, then merges it into another', async ({page}) 
   await page
     .getByRole('row')
     .filter({hasText: 'Probe statement for Probe concept alpha'})
-    .getByRole('button', {name: 'Edit'})
+    .getByRole('button', {name: /Probe statement for Probe concept alpha/})
     .click();
 
   // Rename.

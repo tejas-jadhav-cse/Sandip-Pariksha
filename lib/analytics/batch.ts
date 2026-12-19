@@ -16,6 +16,10 @@ export interface BatchOption {
   id: string;
   name: string;
   students: number;
+  /** Scored papers its students have handed in. */
+  scored: number;
+  /** The newest of those, or null when nobody has a score yet. */
+  lastScoredAt: Date | null;
 }
 
 export interface DistributionBucket {
@@ -43,6 +47,8 @@ export interface PaperReport {
   sat: number;
   average: number | null;
   distribution: DistributionBucket[];
+  /** Where a teacher can open this paper, if anywhere: a preview or a control room. */
+  href: string | null;
 }
 
 export interface BatchAnalytics {
@@ -60,15 +66,47 @@ const BUCKETS = 10;
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 
 export async function batchOptions(): Promise<BatchOption[]> {
-  const batches = await prisma.batch.findMany({
-    select: {id: true, name: true, _count: {select: {students: true}}},
-  });
+  const [batches, links] = await Promise.all([
+    prisma.batch.findMany({
+      select: {id: true, name: true, _count: {select: {students: true}}},
+    }),
+    prisma.batchStudent.findMany({select: {batchId: true, studentId: true}}),
+  ]);
 
-  // Biggest first, so the page's default is a class with students in it. By
-  // name, the 11th standard's one-student placeholder batch sorts to the top
-  // and a teacher opens an empty screen every morning.
+  // Each student's scored papers and the newest of them, rolled up per batch.
+  const perStudent = await prisma.attempt.groupBy({
+    by: ['userId'],
+    where: {
+      userId: {in: [...new Set(links.map((link) => link.studentId))]},
+      status: AttemptStatus.SUBMITTED,
+      isPreview: false,
+      scoreTotal: {not: null},
+    },
+    _count: {_all: true},
+    _max: {submittedAt: true},
+  });
+  const byStudent = new Map(perStudent.map((row) => [row.userId, row]));
+  const activity = new Map<string, {scored: number; lastScoredAt: Date | null}>();
+  for (const link of links) {
+    const row = byStudent.get(link.studentId);
+    if (!row) continue;
+    const entry = activity.get(link.batchId) ?? {scored: 0, lastScoredAt: null};
+    entry.scored += row._count._all;
+    const at = row._max.submittedAt;
+    if (at && (!entry.lastScoredAt || at > entry.lastScoredAt)) entry.lastScoredAt = at;
+    activity.set(link.batchId, entry);
+  }
+
+  // Biggest first in the picker. By name, the 11th standard's one-student
+  // placeholder batch would sort to the top.
   return batches
-    .map((batch) => ({id: batch.id, name: batch.name, students: batch._count.students}))
+    .map((batch) => ({
+      id: batch.id,
+      name: batch.name,
+      students: batch._count.students,
+      scored: activity.get(batch.id)?.scored ?? 0,
+      lastScoredAt: activity.get(batch.id)?.lastScoredAt ?? null,
+    }))
     .sort((a, b) => b.students - a.students || a.name.localeCompare(b.name));
 }
 
@@ -102,7 +140,14 @@ export async function batchAnalytics(batchId: string): Promise<BatchAnalytics> {
     },
   });
   const ids = members.map((member) => member.userId);
-  if (ids.length === 0) return {...empty, batch: {...batch, students: 0}};
+  const option = {
+    id: batch.id,
+    name: batch.name,
+    students: batch._count.students,
+    scored: 0,
+    lastScoredAt: null,
+  };
+  if (ids.length === 0) return {...empty, batch: {...option, students: 0}};
 
   const [attempts, flagRows] = await Promise.all([
     prisma.attempt.findMany({
@@ -190,7 +235,7 @@ export async function batchAnalytics(batchId: string): Promise<BatchAnalytics> {
     paperGroups.set(attempt.paperId, group);
   }
 
-  const papers: PaperReport[] = [...paperGroups.entries()]
+  const papers: Omit<PaperReport, 'href'>[] = [...paperGroups.entries()]
     .map(([paperId, group]) => ({
       paperId,
       title: group.title,
@@ -210,8 +255,24 @@ export async function batchAnalytics(batchId: string): Promise<BatchAnalytics> {
     .sort((a, b) => b.sat - a.sat)
     .slice(0, 8);
 
+  // Where each paper opens for a teacher: a model paper or PYQ's preview, a
+  // live exam's control room. A generated mock test has no faculty view.
+  const liveExams = await prisma.liveExam.findMany({
+    where: {paperId: {in: papers.map((paper) => paper.paperId)}},
+    select: {id: true, paperId: true},
+  });
+  const liveByPaper = new Map(liveExams.map((exam) => [exam.paperId, exam.id]));
+  const linked: PaperReport[] = papers.map((paper) => ({
+    ...paper,
+    href: liveByPaper.has(paper.paperId)
+      ? `/f/live/${liveByPaper.get(paper.paperId)}`
+      : paper.kind === 'MODEL' || paper.kind === 'PYQ'
+        ? `/f/papers/${paper.paperId}`
+        : null,
+  }));
+
   return {
-    batch: {id: batch.id, name: batch.name, students: batch._count.students},
+    batch: option,
     students,
     distribution: bucket(scored.map((student) => student.average!)),
     average:
@@ -223,7 +284,7 @@ export async function batchAnalytics(batchId: string): Promise<BatchAnalytics> {
     inactive: students.filter(
       (student) => !student.lastActiveAt || student.lastActiveAt.getTime() < since,
     ),
-    papers,
+    papers: linked,
   };
 }
 

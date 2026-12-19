@@ -92,7 +92,9 @@ test.describe('a teacher', () => {
     await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
     await page.goto('/f');
 
-    await expect(page.getByRole('heading', {name: /Good day/})).toBeVisible();
+    await expect(
+      page.getByRole('heading', {name: /Good (morning|afternoon|evening)/}),
+    ).toBeVisible();
     await expect(
       page.locator('#astryx-app-shell-main').getByText('Students', {exact: true}),
     ).toBeVisible();
@@ -151,7 +153,8 @@ test.describe('a teacher', () => {
     // (D-128).
     await page.getByTestId('flags-table').getByRole('button', {name: 'Timeline'}).first().click();
     const timeline = page.getByTestId('flag-timeline');
-    await timeline.getByRole('button', {name: 'Review'}).first().click();
+    // Exact: "Mark all 6 reviewed" sits above the events and says "review" too.
+    await timeline.getByRole('button', {name: 'Review', exact: true}).first().click();
     await timeline
       .getByRole('textbox', {name: 'What you make of it'})
       .fill('Screen glare, checked.');

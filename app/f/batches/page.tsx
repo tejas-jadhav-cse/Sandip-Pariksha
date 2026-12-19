@@ -1,10 +1,14 @@
 import type {Metadata} from 'next';
+import {getTranslations} from 'next-intl/server';
 import {BatchesScreen} from '@/components/batches/BatchesScreen';
 import {requireAction} from '@/lib/auth/current-user';
 import {listBatches} from '@/lib/batches/service';
 import {prisma} from '@/lib/prisma';
 
-export const metadata: Metadata = {title: 'Batches'};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('pageTitle');
+  return {title: t('batches')};
+}
 
 /** Batches (spec §12.3): the teaching groups a live exam is run for. */
 export default async function BatchesPage() {

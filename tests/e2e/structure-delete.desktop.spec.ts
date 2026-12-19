@@ -133,7 +133,9 @@ async function openDelete(page: Page, rowText: string): Promise<void> {
     .getByText(rowText, {exact: true})
     .first()
     .locator('xpath=ancestor::div[.//button][1]');
-  await row.getByRole('button', {name: 'Delete', exact: true}).click();
+  // Delete sits behind the row's MoreMenu, with Rename and the rest.
+  await row.getByRole('button', {name: /^More actions for /}).click();
+  await page.getByRole('menuitem', {name: 'Delete', exact: true}).click();
   await expect(page.getByTestId('structure-delete-dialog')).toBeVisible();
 }
 
@@ -312,7 +314,9 @@ test('another teacher’s item can be deleted; one in another school cannot', as
     .first()
     .locator('xpath=ancestor::div[.//button][1]');
   await expect(row).toBeVisible();
-  await expect(row.getByRole('button', {name: 'Delete', exact: true})).toHaveCount(1);
+  await row.getByRole('button', {name: /^More actions for /}).click();
+  await expect(page.getByRole('menuitem', {name: 'Delete', exact: true})).toHaveCount(1);
+  await page.keyboard.press('Escape');
   const allowed = await deleteStructureItem(faculty, 'chapter', theirs.chapterId, 'Probe chapter');
   expect(allowed).toMatchObject({ok: true});
 

@@ -1,15 +1,20 @@
 'use client';
 
-import {useMemo, useState, useTransition} from 'react';
-import {useRouter} from 'next/navigation';
+import {useEffect, useMemo, useRef, useState, useTransition} from 'react';
+import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import {useTranslations} from 'next-intl';
+import {AlertDialog} from '@astryxdesign/core/AlertDialog';
 import {Badge} from '@astryxdesign/core/Badge';
-import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
+import {Collapsible} from '@astryxdesign/core/Collapsible';
 import {Divider} from '@astryxdesign/core/Divider';
 import {Drawer} from '@astryxdesign/core/Drawer';
+import {EmptyState} from '@astryxdesign/core/EmptyState';
+import {InfoTip} from '@astryxdesign/core/InfoTip';
 import {LayoutPanel} from '@astryxdesign/core/Layout';
+import {Link as AstryxLink} from '@astryxdesign/core/Link';
+import {Pagination} from '@astryxdesign/core/Pagination';
 import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, Stack, VStack} from '@astryxdesign/core/Stack';
 import {
@@ -22,17 +27,22 @@ import {
 } from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import {useToast} from '@astryxdesign/core/Toast';
 import {useMediaQuery} from '@astryxdesign/core/hooks';
 import {
   type QuestionActionState,
   loadQuestionAction,
   setQuestionStatusAction,
+  setQuestionStatusForSearchAction,
 } from '@/app/f/questions/actions';
 import {QUESTION_TYPES} from '@/lib/questions/definition';
+import {WAITING} from '@/lib/questions/query';
+import {PUB_STATUS_TONE} from '@/lib/ui/status-tone';
 import {ImportDialog, ImportPanel} from './ImportPanel';
 import {QuestionEditor} from './QuestionEditor';
 import styles from './QuestionsScreen.module.css';
-import {PageFrame, PageSection} from '@/components/layout/PageFrame';
+import {useQuestionError} from './useQuestionError';
+import {PageFrame} from '@/components/layout/PageFrame';
 import {CourseContent, CourseTabs, hasCourseTabs} from '@/components/shell/CourseSwitcher';
 import {ContextBar, type StructureContext} from '@/components/structure/ContextBar';
 import type {
@@ -51,10 +61,15 @@ import type {
  * which has no screen of its own for this: filters bar, table, selection
  * toolbar, side panel.
  *
- * The structural filters go through the URL, because the query runs in the
- * database and because "chapter 3, Q4, still draft" is a thing one teacher
- * sends another. Only the text box filters in the browser, over the rows this
- * page already holds.
+ * Everything that picks rows — the structural filters, the search and the
+ * page — goes through the URL and runs in the database, fifty rows a page
+ * (spec §12.3). A selection can be widened to every question the filters
+ * match ("select all N matching"); the bulk change then re-reads the same
+ * address on the server.
+ *
+ * A row opens the editor from its question text. Approving is one click and
+ * says how many it changed; sending back to draft and archiving ask first,
+ * because both take questions away from students.
  */
 
 const EMPTY: QuestionActionState = {ok: true};
@@ -67,70 +82,118 @@ export interface SelectedFilters {
   difficulty: string | null;
   source: string | null;
   status: string | null;
+  q: string | null;
 }
+
+/** Spec §12.3: a chapter under 60 % is called out, in the error colour. */
+const LOW_COVERAGE = 60;
+
+/** Held for a live exam, so not green: approved, but students cannot meet it yet (D-62). */
+const STATUS_TONE = {...PUB_STATUS_TONE, RESERVED: 'purple'} as const satisfies Record<
+  StatusCode,
+  string
+>;
+
+type Bulk = 'PUBLISHED' | 'DRAFT' | 'ARCHIVED';
 
 export function QuestionsScreen({
   questions,
   coverage,
   options,
   selected,
+  paging,
+  waiting,
+  mayApprove,
   importJob,
-  pageSize,
   context,
 }: {
   questions: QuestionRowView[];
   coverage: CoverageRowView[];
   options: FilterOptions;
   selected: SelectedFilters;
+  paging: {page: number; pageSize: number; total: number};
+  /** Drafts and edits sent back for review, in this subject. */
+  waiting: number;
+  mayApprove: boolean;
   importJob: ImportView | null;
-  pageSize: number;
   /** Which subject's bank this is (M10A §2.1). */
   context: StructureContext | null;
 }) {
   const t = useTranslations('questions');
   const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const showToast = useToast();
+  const errorText = useQuestionError();
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(selected.q ?? '');
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
+  const [allMatching, setAllMatching] = useState(false);
   const [isImportOpen, setImportOpen] = useState(false);
   const [editing, setEditing] = useState<{detail: QuestionDetailView | null} | null>(null);
-  const [state, setState] = useState<QuestionActionState>(EMPTY);
+  const [isDirty, setDirty] = useState(false);
+  const [discard, setDiscard] = useState<(() => void) | null>(null);
+  const [confirming, setConfirming] = useState<Bulk | null>(null);
   const [pending, startTransition] = useTransition();
+  const [isNavigating, startNavigating] = useTransition();
   // Wide enough for the editor beside the table (the panel and the table's
   // own minimum); below this it opens in a drawer.
   const isWide = useMediaQuery('(min-width: 1200px)');
 
-  /** Rewrites one search parameter and reloads, keeping the rest. */
-  const setFilter = (key: keyof SelectedFilters, value: string | null): void => {
-    const params = new URLSearchParams();
-    const next = {...selected, [key]: value};
-    // Changing the stream makes a chapter or concept from another stream
-    // meaningless, so they go rather than silently filtering to nothing.
-    if (key === 'stream') {
-      next.chapter = null;
-      next.concept = null;
-    }
-    if (key === 'chapter') next.concept = null;
+  // The dashboard's "Upload questions" lands here with ?open=import.
+  useEffect(() => {
+    if (params.get('open') !== 'import') return;
+    setImportOpen(true);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('open');
+    window.history.replaceState(null, '', url);
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-    for (const [name, entry] of Object.entries(next)) {
-      // The course is the shared tabs' parameter (D-122).
-      if (entry) params.set(name === 'stream' ? 'course' : name, entry);
+  // A different set of rows is a different selection: "all 240 matching" of
+  // the old filters must not carry over to new ones.
+  const filterKey = JSON.stringify(selected);
+  useEffect(() => {
+    setAllMatching(false);
+  }, [filterKey]);
+
+  /** Rewrites search parameters and reloads, keeping the rest; back to page 1. */
+  const navigate = (change: Record<string, string | null>, replace = false): void => {
+    const next = new URLSearchParams(params.toString());
+    next.delete('page');
+    next.delete('import');
+    for (const [name, value] of Object.entries(change)) {
+      if (value) next.set(name, value);
+      else next.delete(name);
     }
-    startTransition(() => router.push(`/f/questions?${params.toString()}`));
+    const href = `${pathname}?${next.toString()}`;
+    startNavigating(() => (replace ? router.replace(href) : router.push(href)));
   };
 
-  const visible = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (term === '') return questions;
-    return questions.filter((question) =>
-      `${question.body} ${question.conceptCode} ${question.conceptName}`
-        .toLowerCase()
-        .includes(term),
-    );
-  }, [questions, search]);
+  const setFilter = (key: keyof SelectedFilters, value: string | null): void => {
+    // A chapter or concept from another chapter would filter to nothing.
+    if (key === 'chapter') return navigate({chapter: value, concept: null});
+    return navigate({[key]: value});
+  };
+
+  // The search runs on the server: wait for a pause in typing.
+  const searchTimer = useRef<number | undefined>(undefined);
+  const onSearch = (value: string): void => {
+    setSearch(value);
+    window.clearTimeout(searchTimer.current);
+    searchTimer.current = window.setTimeout(() => navigate({q: value.trim() || null}, true), 400);
+  };
+
+  const goToPage = (page: number): void => {
+    const next = new URLSearchParams(params.toString());
+    if (page > 1) next.set('page', String(page));
+    else next.delete('page');
+    startNavigating(() => router.push(`${pathname}?${next.toString()}`));
+  };
 
   const {selectionConfig, selectionState} = useTableSelectionState({
-    data: visible,
+    data: questions,
     idKey: 'id',
     selectedKeys,
     setSelectedKeys,
@@ -140,33 +203,73 @@ export function QuestionsScreen({
     getRowLabel: (question: QuestionRowView) => question.body.slice(0, 60),
   });
 
-  const runStatus = (status: StatusCode): void => {
-    const formData = new FormData();
-    for (const id of selectedKeys) formData.append('id', id);
-    formData.append('status', status);
+  const clearSelection = () => {
+    setSelectedKeys(new Set());
+    setAllMatching(false);
+  };
+
+  const runStatus = (status: Bulk): void => {
+    const query = Object.fromEntries(params.entries());
+    const ids = [...selectedKeys];
 
     startTransition(async () => {
-      const result = await setQuestionStatusAction(EMPTY, formData);
-      setState(result);
-      if (result.ok) setSelectedKeys(new Set());
+      let result: QuestionActionState;
+      try {
+        if (allMatching) {
+          result = await setQuestionStatusForSearchAction(query, status);
+        } else {
+          const formData = new FormData();
+          for (const id of ids) formData.append('id', id);
+          formData.append('status', status);
+          result = await setQuestionStatusAction(EMPTY, formData);
+        }
+      } catch {
+        result = {ok: false, error: 'failed'};
+      }
+      setConfirming(null);
+      showToast(
+        result.ok
+          ? {body: t(`toast.status.${status}`, {count: result.count ?? 0})}
+          : {body: errorText(result), type: 'error'},
+      );
+      if (result.ok) clearSelection();
       router.refresh();
     });
   };
 
-  const openEditor = (id: string | null): void => {
-    if (id === null) {
-      setEditing({detail: null});
-      return;
-    }
-    const formData = new FormData();
-    formData.append('id', id);
-
-    startTransition(async () => {
-      const result = await loadQuestionAction(EMPTY, formData);
-      setState(result);
-      if (result.ok && result.detail) setEditing({detail: result.detail});
-    });
+  /** Anything that would drop unsaved edits asks first. */
+  const guard = (action: () => void): void => {
+    if (editing && isDirty) setDiscard(() => action);
+    else action();
   };
+
+  const closeEditor = () =>
+    guard(() => {
+      setEditing(null);
+      setDirty(false);
+    });
+
+  const openEditor = (id: string | null): void =>
+    guard(() => {
+      setDirty(false);
+      if (id === null) {
+        setEditing({detail: null});
+        return;
+      }
+      const formData = new FormData();
+      formData.append('id', id);
+
+      startTransition(async () => {
+        let result: QuestionActionState;
+        try {
+          result = await loadQuestionAction(EMPTY, formData);
+        } catch {
+          result = {ok: false, error: 'failed'};
+        }
+        if (result.ok && result.detail) setEditing({detail: result.detail});
+        else showToast({body: errorText(result), type: 'error'});
+      });
+    });
 
   const chaptersForStream = options.chapters.filter(
     (chapter) => chapter.streamId === selected.stream,
@@ -189,9 +292,12 @@ export function QuestionsScreen({
         key: 'body',
         header: t('columnQuestion'),
         width: proportional(1),
+        // The row's link to the editor (Astryx: a control in the main cell).
         renderCell: (question: QuestionRowView) => (
           <Stack gap={0}>
-            <Text>{question.body}</Text>
+            <AstryxLink color="primary" onClick={() => openEditor(question.id)}>
+              {question.body}
+            </AstryxLink>
             <Text color="secondary" type="supporting" display="block">
               {question.conceptCode} · {question.conceptName}
               {question.codeLanguage ? ` · ${question.codeLanguage}` : ''}
@@ -204,7 +310,7 @@ export function QuestionsScreen({
         key: 'marks',
         header: t('columnMarks'),
         width: pixel(68),
-        renderCell: (question: QuestionRowView) => <Text>{question.marks}</Text>,
+        renderCell: (question: QuestionRowView) => <Text hasTabularNumbers>{question.marks}</Text>,
       },
       {
         key: 'difficulty',
@@ -217,27 +323,15 @@ export function QuestionsScreen({
       {
         key: 'status',
         header: t('columnStatus'),
-        width: pixel(108),
+        width: pixel(118),
         renderCell: (question: QuestionRowView) => (
-          <Badge variant={STATUS_VARIANT[question.status]} label={t(`status.${question.status}`)} />
-        ),
-      },
-      {
-        key: 'actions',
-        header: '',
-        width: pixel(76),
-        renderCell: (question: QuestionRowView) => (
-          <Button
-            variant="ghost"
-            size="sm"
-            label={t('edit')}
-            isDisabled={pending}
-            onClick={() => openEditor(question.id)}
-          />
+          <Badge variant={STATUS_TONE[question.status]} label={t(`status.${question.status}`)} />
         ),
       },
     ],
-    [t, pending],
+    // openEditor reads the latest dirty state through guard.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [t, editing, isDirty],
   );
 
   const courses = options.streams.map((course) => ({id: course.id, label: course.name}));
@@ -249,19 +343,24 @@ export function QuestionsScreen({
       defaultConceptId={
         selected.concept ?? conceptsForChapter[0]?.id ?? options.concepts[0]?.id ?? ''
       }
-      onClose={() => setEditing(null)}
+      mayApprove={mayApprove}
+      onDirtyChange={setDirty}
+      onClose={closeEditor}
+      onSaved={() => {
+        setDirty(false);
+        setEditing(null);
+      }}
     />
   ) : null;
   const editorLabel = editing?.detail ? t('editTitle') : t('newTitle');
 
+  const selectedCount = allMatching ? paging.total : selectedKeys.size;
+  const isWaiting = selected.status === WAITING;
+
   return (
     <PageFrame
       title={t('title')}
-      subtitle={
-        questions.length >= pageSize
-          ? t('subtitleCapped', {count: pageSize})
-          : t('subtitle', {count: questions.length})
-      }
+      subtitle={t('subtitle', {count: paging.total})}
       // The bank belongs to a subject, not to the course (M10A §2.1).
       before={context ? <ContextBar context={context} /> : undefined}
       width="full"
@@ -293,10 +392,6 @@ export function QuestionsScreen({
       }
     >
       <CourseContent>
-        {state.ok === false && state.message ? (
-          <Banner status="error" collapsible={false} title={state.message} />
-        ) : null}
-
         <ImportPanel job={importJob} />
 
         <CoverageSection rows={coverage} />
@@ -309,9 +404,16 @@ export function QuestionsScreen({
                 isLabelHidden
                 placeholder={t('searchPlaceholder')}
                 value={search}
-                onChange={setSearch}
+                onChange={onSearch}
                 size="sm"
-                width={200}
+                width={220}
+                hasClear
+              />
+              <Button
+                variant={isWaiting ? 'primary' : 'secondary'}
+                size="sm"
+                label={t('waitingFilter', {count: waiting})}
+                onClick={() => setFilter('status', isWaiting ? null : WAITING)}
               />
               <Selector
                 label={t('filterChapter')}
@@ -388,60 +490,99 @@ export function QuestionsScreen({
                 placeholder={t('filterStatus')}
                 value={selected.status}
                 onChange={(value) => setFilter('status', value)}
-                options={(
-                  ['DRAFT', 'IN_REVIEW', 'PUBLISHED', 'RESERVED', 'ARCHIVED'] as StatusCode[]
-                ).map((value) => ({value, label: t(`status.${value}`)}))}
+                options={[
+                  {value: WAITING, label: t('statusWaiting')},
+                  ...(
+                    ['DRAFT', 'IN_REVIEW', 'PUBLISHED', 'RESERVED', 'ARCHIVED'] as StatusCode[]
+                  ).map((value) => ({value, label: t(`status.${value}`)})),
+                ]}
               />
             </HStack>
 
             <Divider />
 
-            {selectionState.hasSelection ? (
+            {selectionState.hasSelection || allMatching ? (
               <TableSelectionToolbar
-                selection={selectionState}
-                renderSelectionLabel={(count) => t('selected', {count})}
+                selection={{
+                  ...selectionState,
+                  hasSelection: selectionState.hasSelection || allMatching,
+                  clearSelection,
+                }}
+                renderSelectionLabel={() =>
+                  allMatching
+                    ? t('allMatchingSelected', {count: paging.total})
+                    : t('selected', {count: selectedKeys.size})
+                }
                 clearLabel={t('clearSelection')}
                 label={t('bulkActions')}
                 startContent={
                   <HStack gap={1} wrap="wrap" vAlign="center">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      label={t('approve')}
-                      isDisabled={pending}
-                      onClick={() => runStatus('PUBLISHED')}
-                    />
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      label={t('unpublish')}
-                      isDisabled={pending}
-                      onClick={() => runStatus('DRAFT')}
-                    />
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      label={t('archive')}
-                      isDisabled={pending}
-                      onClick={() => runStatus('ARCHIVED')}
-                    />
+                    {!allMatching && paging.total > selectedKeys.size ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        label={t('selectAllMatching', {count: paging.total})}
+                        onClick={() => setAllMatching(true)}
+                      />
+                    ) : null}
+                    {mayApprove ? (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          label={t('approve')}
+                          isLoading={pending && confirming === null}
+                          isDisabled={pending}
+                          onClick={() => runStatus('PUBLISHED')}
+                        />
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          label={t('unpublish')}
+                          isDisabled={pending}
+                          onClick={() => setConfirming('DRAFT')}
+                        />
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          label={t('archive')}
+                          isDisabled={pending}
+                          onClick={() => setConfirming('ARCHIVED')}
+                        />
+                      </>
+                    ) : null}
                   </HStack>
                 }
               />
             ) : null}
 
-            <Stack className={styles.tableScroll}>
+            <Stack className={styles.tableScroll} aria-busy={isNavigating || undefined}>
               <Table
-                data={visible}
+                data={questions}
                 columns={columns}
                 idKey="id"
                 density="compact"
                 hasHover
                 textOverflow="wrap"
+                rowCount={paging.total}
+                rowIndexStart={(paging.page - 1) * paging.pageSize + 1}
                 plugins={{selection: selectionPlugin}}
-                emptyState={<Text color="secondary">{t('noneMatch')}</Text>}
+                emptyState={<EmptyState isCompact title={t('noneMatch')} />}
               />
             </Stack>
+
+            {paging.total > paging.pageSize ? (
+              <HStack hAlign="center" padding={3}>
+                <Pagination
+                  page={paging.page}
+                  onChange={goToPage}
+                  totalItems={paging.total}
+                  pageSize={paging.pageSize}
+                  isDisabled={isNavigating}
+                  label={t('pagination')}
+                />
+              </HStack>
+            ) : null}
           </VStack>
         </Card>
       </CourseContent>
@@ -450,7 +591,7 @@ export function QuestionsScreen({
         <Drawer
           isOpen
           onOpenChange={(isOpen) => {
-            if (!isOpen) setEditing(null);
+            if (!isOpen) closeEditor();
           }}
           label={editorLabel}
           width={440}
@@ -461,30 +602,60 @@ export function QuestionsScreen({
         </Drawer>
       ) : null}
 
+      {/* Both take questions away from students, so both ask first. */}
+      <AlertDialog
+        isOpen={confirming !== null}
+        onOpenChange={(next) => (next ? undefined : setConfirming(null))}
+        title={confirming ? t(`confirmStatus.${confirming}.title`, {count: selectedCount}) : ''}
+        description={confirming ? t(`confirmStatus.${confirming}.body`) : ''}
+        actionLabel={confirming ? t(`confirmStatus.${confirming}.action`) : ''}
+        actionVariant={confirming === 'ARCHIVED' ? 'destructive' : 'primary'}
+        isActionLoading={pending}
+        onAction={() => confirming && runStatus(confirming)}
+      />
+
+      <AlertDialog
+        isOpen={discard !== null}
+        onOpenChange={(next) => (next ? undefined : setDiscard(null))}
+        title={t('discardTitle')}
+        description={t('discardBody')}
+        actionLabel={t('discardAction')}
+        cancelLabel={t('keepEditing')}
+        onAction={() => {
+          const action = discard;
+          setDiscard(null);
+          setDirty(false);
+          action?.();
+        }}
+      />
+
       <ImportDialog isOpen={isImportOpen} onClose={() => setImportOpen(false)} />
     </PageFrame>
   );
 }
 
-const STATUS_VARIANT: Record<StatusCode, 'green' | 'yellow' | 'blue' | 'purple' | 'neutral'> = {
-  PUBLISHED: 'green',
-  IN_REVIEW: 'blue',
-  DRAFT: 'yellow',
-  // Held back for a live exam, so not green: it is approved but students
-  // cannot meet it yet (D-62).
-  RESERVED: 'purple',
-  ARCHIVED: 'neutral',
-};
-
 // ---------------------------------------------------------------------------
 // Coverage
 // ---------------------------------------------------------------------------
 
-/** Spec §12.3: a chapter under 60 % is called out. */
-const LOW_COVERAGE = 60;
+const COVERAGE_OPEN_KEY = 'questions.coverageOpen';
 
+/**
+ * What a paper could be built from, per chapter and section. Folded away once
+ * every chapter clears the threshold — then it is a reference, not the first
+ * thing on the page — and open while any is short. A teacher's own choice is
+ * remembered on this computer.
+ */
 function CoverageSection({rows}: {rows: CoverageRowView[]}) {
   const t = useTranslations('questions');
+  const short = rows.filter((row) => row.percent < LOW_COVERAGE).length;
+  const [isOpen, setOpen] = useState(short > 0);
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem(COVERAGE_OPEN_KEY);
+    if (saved === 'true' || saved === 'false') setOpen(saved === 'true');
+  }, []);
+
   if (rows.length === 0) return null;
 
   const columns = [
@@ -501,7 +672,7 @@ function CoverageSection({rows}: {rows: CoverageRowView[]}) {
     {
       key: 'cells',
       header: t('columnSections'),
-      width: pixel(330),
+      width: pixel(380),
       renderCell: (row: CoverageRowView) => (
         <HStack gap={1} wrap="wrap">
           {row.cells
@@ -509,8 +680,8 @@ function CoverageSection({rows}: {rows: CoverageRowView[]}) {
             .map((cell) => (
               <Badge
                 key={cell.section}
-                variant={cell.have < cell.need ? 'error' : 'neutral'}
-                label={`${cell.section} ${cell.have}/${cell.need}`}
+                variant={cell.have < cell.need ? 'red' : 'neutral'}
+                label={t('cellLabel', {section: cell.section, have: cell.have, need: cell.need})}
               />
             ))}
         </HStack>
@@ -520,11 +691,12 @@ function CoverageSection({rows}: {rows: CoverageRowView[]}) {
       key: 'percent',
       header: t('columnApproved'),
       width: pixel(130),
-      renderCell: (row: CoverageRowView) => (
-        <Text color={row.percent < LOW_COVERAGE ? 'accent' : 'secondary'}>
-          {t('percentOf', {percent: row.percent})}
-        </Text>
-      ),
+      renderCell: (row: CoverageRowView) =>
+        row.percent < LOW_COVERAGE ? (
+          <Badge variant="red" label={t('percentOf', {percent: row.percent})} />
+        ) : (
+          <Text color="secondary">{t('percentOf', {percent: row.percent})}</Text>
+        ),
     },
     {
       key: 'pending',
@@ -535,12 +707,36 @@ function CoverageSection({rows}: {rows: CoverageRowView[]}) {
   ];
 
   return (
-    <PageSection title={t('coverageTitle')} description={t('coverageSubtitle')}>
-      <Card padding={0}>
-        <Stack className={styles.tableScroll}>
-          <Table data={rows} columns={columns} idKey="chapterId" density="compact" hasHover />
-        </Stack>
-      </Card>
-    </PageSection>
+    <Card padding={4}>
+      <Collapsible
+        isOpen={isOpen}
+        onOpenChange={(next) => {
+          setOpen(next);
+          window.localStorage.setItem(COVERAGE_OPEN_KEY, String(next));
+        }}
+        trigger={
+          <VStack as="span" gap={0}>
+            <Text weight="semibold">{t('coverageTitle')}</Text>
+            <Text type="supporting" color="secondary">
+              {short > 0
+                ? t('coverageShort', {count: short, threshold: LOW_COVERAGE})
+                : t('coverageAllGood', {threshold: LOW_COVERAGE})}
+            </Text>
+          </VStack>
+        }
+      >
+        <VStack gap={3}>
+          <HStack gap={1} vAlign="center">
+            <Text type="supporting" color="secondary">
+              {t('coverageSubtitle')}
+            </Text>
+            <InfoTip content={t('cellLegend')} label={t('cellLegendLabel')} />
+          </HStack>
+          <Stack className={styles.tableScroll}>
+            <Table data={rows} columns={columns} idKey="chapterId" density="compact" hasHover />
+          </Stack>
+        </VStack>
+      </Collapsible>
+    </Card>
   );
 }

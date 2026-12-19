@@ -17,8 +17,13 @@ import type {SlipBrandingView, StudentView} from './types';
  * So the preview masks it until an issue or reset has actually happened, and
  * then offers the download for as long as the token lives.
  *
- * It sits in the students page's end panel on a wide screen (D-137), so it
- * draws no card of its own; the slip inside is a card, as it will print.
+ * Printing slips for students who already have passwords means giving them
+ * new ones, so the button says so: "Reset passwords and print slips", with a
+ * confirmation that the old passwords stop working.
+ *
+ * It appears only once there is something to print — students selected, or
+ * passwords just issued — so the roll keeps the width the rest of the time
+ * (D-137's end panel from 1180 px, under the table below that).
  */
 export function SlipPanel({
   selected,
@@ -28,6 +33,7 @@ export function SlipPanel({
   mayIssuePasswords,
   isPending,
   onPrint,
+  onDownloaded,
 }: {
   selected: StudentView[];
   branding: SlipBrandingView;
@@ -36,6 +42,8 @@ export function SlipPanel({
   mayIssuePasswords: boolean;
   isPending: boolean;
   onPrint: () => void;
+  /** A download was started, so leaving the page no longer loses passwords. */
+  onDownloaded: () => void;
 }) {
   const t = useTranslations('students');
   const sample = selected[0];
@@ -85,23 +93,28 @@ export function SlipPanel({
             width="100%"
             href={`/api/students/slips/${slipToken}`}
             label={t('printSlipsFor', {count: issuedCount ?? selected.length})}
+            onClick={onDownloaded}
           />
           <Button
             variant="secondary"
             width="100%"
             href={`/api/students/slips/${slipToken}?format=list`}
             label={t('downloadList')}
+            onClick={onDownloaded}
           />
+          <Text color="secondary" type="supporting" display="block">
+            {t('slipsOnce')}
+          </Text>
         </VStack>
-      ) : (
+      ) : mayIssuePasswords && selected.length > 0 ? (
         <Button
           variant="primary"
           width="100%"
-          isDisabled={!mayIssuePasswords || selected.length === 0 || isPending}
+          isDisabled={isPending}
           onClick={onPrint}
-          label={t('printSlipsFor', {count: selected.length})}
+          label={t('resetAndPrintFor', {count: selected.length})}
         />
-      )}
+      ) : null}
     </VStack>
   );
 }

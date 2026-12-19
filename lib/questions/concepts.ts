@@ -10,7 +10,18 @@ import {prisma} from '../prisma';
  * picker, where the list actually matters.
  */
 
-export class ConceptError extends Error {}
+/** Why a rename or merge was refused; a message key under `questions.error`. */
+export type ConceptErrorCode =
+  'conceptNameLength' | 'conceptGone' | 'mergeSame' | 'mergeOtherChapter';
+
+export class ConceptError extends Error {
+  constructor(
+    message: string,
+    readonly code: ConceptErrorCode,
+  ) {
+    super(message);
+  }
+}
 
 export async function renameConcept(
   actorId: string,
@@ -19,14 +30,14 @@ export async function renameConcept(
 ): Promise<void> {
   const name = rawName.trim().replace(/\s+/g, ' ');
   if (name.length < 2 || name.length > 160) {
-    throw new ConceptError('A concept name is 2 to 160 characters.');
+    throw new ConceptError('A concept name is 2 to 160 characters.', 'conceptNameLength');
   }
 
   const concept = await prisma.concept.findUnique({
     where: {id: conceptId},
     select: {id: true, code: true, name: true},
   });
-  if (!concept) throw new ConceptError('That concept is no longer there.');
+  if (!concept) throw new ConceptError('That concept is no longer there.', 'conceptGone');
   if (concept.name === name) return;
 
   await prisma.concept.update({where: {id: conceptId}, data: {name}});
@@ -50,7 +61,9 @@ export async function mergeConcepts(
   fromId: string,
   intoId: string,
 ): Promise<{questionsMoved: number}> {
-  if (fromId === intoId) throw new ConceptError('Pick a different concept to merge into.');
+  if (fromId === intoId) {
+    throw new ConceptError('Pick a different concept to merge into.', 'mergeSame');
+  }
 
   const [from, into] = await Promise.all(
     [fromId, intoId].map((id) =>
@@ -60,9 +73,9 @@ export async function mergeConcepts(
       }),
     ),
   );
-  if (!from || !into) throw new ConceptError('That concept is no longer there.');
+  if (!from || !into) throw new ConceptError('That concept is no longer there.', 'conceptGone');
   if (from.topic.chapterId !== into.topic.chapterId) {
-    throw new ConceptError('Only concepts of the same chapter can be merged.');
+    throw new ConceptError('Only concepts of the same chapter can be merged.', 'mergeOtherChapter');
   }
 
   const questionsMoved = await prisma.$transaction(async (tx) => {

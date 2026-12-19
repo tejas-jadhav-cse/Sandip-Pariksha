@@ -1,6 +1,9 @@
-import {getFormatter} from 'next-intl/server';
+import type {Metadata} from 'next';
+import {redirect} from 'next/navigation';
+import {getFormatter, getTranslations} from 'next-intl/server';
 import {requireAction} from '@/lib/auth/current-user';
 import {batchAnalytics, batchOptions} from '@/lib/analytics/batch';
+import {defaultBatch} from '@/lib/analytics/batch-pick';
 import {KIND_LABEL} from '@/lib/analytics/home';
 import {
   BatchAnalyticsScreen,
@@ -11,10 +14,17 @@ import {
  * Batch analytics (spec §14.3).
  *
  * The batch is in the URL, so a teacher can keep a link to the class they
- * look at every morning.
+ * look at every morning. Without one, the page opens on the batch with the
+ * most recent scored paper and writes it into the URL, so a reload or a
+ * shared link shows the same class.
  */
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('pageTitle');
+  return {title: t('analytics')};
+}
 
 export default async function BatchAnalyticsPage({
   searchParams,
@@ -26,7 +36,11 @@ export default async function BatchAnalyticsPage({
   const {batch} = await searchParams;
 
   const batches = await batchOptions();
-  const selectedId = batch ?? batches[0]?.id ?? null;
+  if (!batch) {
+    const opening = defaultBatch(batches);
+    if (opening) redirect(`/f/analytics?batch=${opening.id}`);
+  }
+  const selectedId = batch ?? null;
   const data = selectedId ? await batchAnalytics(selectedId) : null;
 
   const percent = (value: number | null) => (value === null ? '—' : `${Math.round(value * 100)}%`);
@@ -37,7 +51,7 @@ export default async function BatchAnalyticsPage({
   const view: BatchAnalyticsView = {
     students: data?.batch?.students ?? 0,
     averageValue: data?.average ?? null,
-    batches,
+    batches: batches.map(({id, name, students}) => ({id, name, students})),
     selectedId,
     batchName: data?.batch?.name ?? null,
     average: percent(data?.average ?? null),
@@ -78,6 +92,7 @@ export default async function BatchAnalyticsPage({
         average:
           paper.average === null ? '—' : format.number(paper.average, {maximumFractionDigits: 0}),
         totalMarks: paper.totalMarks,
+        href: paper.href,
         fraction:
           paper.average === null || paper.totalMarks <= 0 ? null : paper.average / paper.totalMarks,
       })) ?? [],

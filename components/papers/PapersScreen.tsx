@@ -13,14 +13,18 @@ import {Dialog} from '@astryxdesign/core/Dialog';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {FileInput} from '@astryxdesign/core/FileInput';
 import {Heading} from '@astryxdesign/core/Heading';
+import {MoreMenu} from '@astryxdesign/core/MoreMenu';
+import {NumberInput} from '@astryxdesign/core/NumberInput';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {HStack, Stack, StackItem} from '@astryxdesign/core/Stack';
 import {Switch} from '@astryxdesign/core/Switch';
 import {Table, pixel, proportional} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
+import {useToast} from '@astryxdesign/core/Toast';
 import {FileText} from 'lucide-react';
 import {
+  type PaperActionState,
   createUploadedPaperAction,
   deletePaperAction,
   setPaperPublishedAction,
@@ -34,6 +38,7 @@ import {
   type CourseOption,
 } from '@/components/shell/CourseSwitcher';
 import {ContextBar, type StructureContext} from '@/components/structure/ContextBar';
+import {PUB_STATUS_TONE} from '@/lib/ui/status-tone';
 import styles from './Papers.module.css';
 
 /**
@@ -41,7 +46,9 @@ import styles from './Papers.module.css';
  *
  * One table, one upload. The table is the list a teacher manages — type,
  * length, marks, whether students can see it, how often it was sat — with
- * the four things they do to a paper on each row. The upload is two steps,
+ * Preview in sight on each row and the rest (publish or unpublish, edit
+ * details, delete) behind an Astryx MoreMenu. Unpublishing asks first, since
+ * it takes the paper away from students. The upload is two steps,
  * like the question bank's: check the file against the blueprint, then
  * create. Nothing becomes a paper until it fits.
  */
@@ -104,16 +111,21 @@ export function PapersScreen({
   const [uploading, setUploading] = useState(false);
   const [editing, setEditing] = useState<PaperRowView | null>(null);
   const [deleting, setDeleting] = useState<PaperRowView | null>(null);
-  const [outcome, setOutcome] = useState<{tone: 'success' | 'error'; text: string} | null>(null);
+  const [unpublishing, setUnpublishing] = useState<PaperRowView | null>(null);
+  const showToast = useToast();
+  const errorText = usePaperError();
 
-  const act = (work: () => Promise<{ok: boolean; message?: string}>, done: string) =>
+  /** Runs one change and says how it went in a toast. */
+  const act = (work: () => Promise<PaperActionState>, done: string, after?: () => void) =>
     startTransition(async () => {
-      const result = await work();
-      setOutcome(
-        result.ok
-          ? {tone: 'success', text: done}
-          : {tone: 'error', text: result.message ?? t('failed')},
-      );
+      let result: PaperActionState;
+      try {
+        result = await work();
+      } catch {
+        result = {ok: false, error: 'failed'};
+      }
+      showToast(result.ok ? {body: done} : {body: errorText(result), type: 'error'});
+      after?.();
       router.refresh();
     });
 
@@ -157,10 +169,7 @@ export function PapersScreen({
       header: t('columnStatus'),
       width: pixel(110),
       renderCell: (paper: PaperRowView) => (
-        <Badge
-          variant={paper.status === 'PUBLISHED' ? 'green' : 'neutral'}
-          label={t(`status.${paper.status}`)}
-        />
+        <Badge variant={PUB_STATUS_TONE[paper.status]} label={t(`status.${paper.status}`)} />
       ),
     },
     {
@@ -172,44 +181,43 @@ export function PapersScreen({
     {
       key: 'actions',
       header: t('columnActions'),
-      width: pixel(360),
+      width: pixel(150),
       renderCell: (paper: PaperRowView) => (
-        <HStack gap={1} wrap="wrap">
+        <HStack gap={1} vAlign="center">
           <Button
             as={Link}
             href={`/f/papers/${paper.id}`}
-            variant="ghost"
+            variant="secondary"
             size="sm"
             label={t('preview')}
           />
-          <Button
-            variant="ghost"
+          <MoreMenu
+            label={t('rowActions', {title: paper.title})}
             size="sm"
-            label={paper.status === 'PUBLISHED' ? t('unpublish') : t('publish')}
+            alignment="end"
             isDisabled={pending}
-            onClick={() =>
-              act(
-                () => setPaperPublishedAction(paper.id, paper.status !== 'PUBLISHED'),
-                paper.status === 'PUBLISHED'
-                  ? t('unpublished', {title: paper.title})
-                  : t('published', {title: paper.title}),
-              )
-            }
-          />
-          <Button
-            variant="ghost"
-            size="sm"
-            label={t('editDetails')}
-            isDisabled={pending}
-            onClick={() => setEditing(paper)}
-          />
-          <Button
-            variant="ghost"
-            size="sm"
-            label={t('delete')}
-            isDisabled={pending || paper.attempts > 0}
-            tooltip={paper.attempts > 0 ? t('deleteBlocked') : undefined}
-            onClick={() => setDeleting(paper)}
+            items={[
+              paper.status === 'PUBLISHED'
+                ? {label: t('unpublish'), onClick: () => setUnpublishing(paper)}
+                : {
+                    label: t('publish'),
+                    onClick: () =>
+                      act(
+                        () => setPaperPublishedAction(paper.id, true),
+                        t('published', {title: paper.title}),
+                      ),
+                  },
+              {label: t('editDetails'), onClick: () => setEditing(paper)},
+              {type: 'divider' as const},
+              {
+                label: t('delete'),
+                variant: 'destructive' as const,
+                isDisabled: paper.attempts > 0,
+                // Why it is off, said where the teacher is looking.
+                description: paper.attempts > 0 ? t('deleteBlocked') : undefined,
+                onClick: () => setDeleting(paper),
+              },
+            ]}
           />
         </HStack>
       ),
@@ -237,16 +245,6 @@ export function PapersScreen({
     >
       <CourseContent>
         <Stack gap={4}>
-          {outcome ? (
-            <Banner
-              status={outcome.tone}
-              collapsible={false}
-              title={outcome.text}
-              isDismissable
-              onDismiss={() => setOutcome(null)}
-            />
-          ) : null}
-
           {papers.length === 0 ? (
             <EmptyState
               icon={<FileText size={32} aria-hidden="true" />}
@@ -277,7 +275,7 @@ export function PapersScreen({
           onClose={() => setUploading(false)}
           onCreated={(title) => {
             setUploading(false);
-            setOutcome({tone: 'success', text: t('created', {title})});
+            showToast({body: t('created', {title})});
             router.refresh();
           }}
         />
@@ -289,11 +287,38 @@ export function PapersScreen({
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
-            setOutcome({tone: 'success', text: t('saved')});
+            showToast({body: t('saved')});
             router.refresh();
           }}
         />
       ) : null}
+
+      {/* It takes the paper away from students, so it asks first. */}
+      <AlertDialog
+        isOpen={unpublishing !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setUnpublishing(null);
+        }}
+        title={t('unpublishTitle', {title: unpublishing?.title ?? ''})}
+        description={
+          (unpublishing?.attempts ?? 0) > 0
+            ? t('unpublishBodySat', {count: unpublishing?.attempts ?? 0})
+            : t('unpublishBody')
+        }
+        actionLabel={t('unpublish')}
+        actionVariant="primary"
+        cancelLabel={t('cancel')}
+        isActionLoading={pending}
+        onAction={() => {
+          const paper = unpublishing;
+          if (!paper) return;
+          act(
+            () => setPaperPublishedAction(paper.id, false),
+            t('unpublished', {title: paper.title}),
+            () => setUnpublishing(null),
+          );
+        }}
+      />
 
       <AlertDialog
         isOpen={deleting !== null}
@@ -355,13 +380,14 @@ function UploadDialog({
   const [kind, setKind] = useState<Kind>('MODEL');
   const [title, setTitle] = useState('');
   const [year, setYear] = useState('');
-  const [duration, setDuration] = useState(String(defaultDuration));
+  const [duration, setDuration] = useState<number | null>(defaultDuration);
   const [file, setFile] = useState<File | null>(null);
   const [pdf, setPdf] = useState<File | null>(null);
   const [inPractice, setInPractice] = useState(true);
   const [problems, setProblems] = useState<string[]>([]);
   const [review, setReview] = useState<ReviewView | null>(null);
   const [pending, startTransition] = useTransition();
+  const errorText = usePaperError();
 
   const check = () =>
     startTransition(async () => {
@@ -371,25 +397,36 @@ function UploadDialog({
       body.set('kind', kind);
       body.set('title', title);
       body.set('year', year);
-      body.set('duration', duration);
+      body.set('duration', String(duration ?? ''));
       if (file) body.set('file', file);
       if (pdf) body.set('pdf', pdf);
-      const response = await fetch('/api/papers/import', {method: 'POST', body});
-      const result = (await response.json()) as
-        ({ok: true} & ReviewView) | {ok: false; problems?: string[]; message?: string};
-      if (!result.ok) {
-        setProblems(result.problems ?? [result.message ?? t('failed')]);
-        return;
+      // The network, or an error page instead of JSON, must say so rather
+      // than leave the dialog silently where it was.
+      try {
+        const response = await fetch('/api/papers/import', {method: 'POST', body});
+        const result = (await response.json()) as
+          ({ok: true} & ReviewView) | {ok: false; problems?: string[]; message?: string};
+        if (!result.ok) {
+          setProblems(result.problems ?? [result.message ?? t('failed')]);
+          return;
+        }
+        setReview(result);
+      } catch {
+        setProblems([t('networkFailed')]);
       }
-      setReview(result);
     });
 
   const create = () =>
     startTransition(async () => {
       if (!review) return;
-      const result = await createUploadedPaperAction(review.id, inPractice);
+      let result: PaperActionState;
+      try {
+        result = await createUploadedPaperAction(review.id, inPractice);
+      } catch {
+        result = {ok: false, error: 'failed'};
+      }
       if (result.ok) onCreated(title);
-      else setProblems([result.message ?? t('failed')]);
+      else setProblems([errorText(result)]);
     });
 
   return (
@@ -427,10 +464,14 @@ function UploadDialog({
                   width={160}
                 />
               ) : null}
-              <TextInput
+              <NumberInput
                 label={t('fieldDuration')}
                 value={duration}
                 onChange={setDuration}
+                min={10}
+                max={300}
+                step={5}
+                isIntegerOnly
                 width={140}
               />
             </HStack>
@@ -497,7 +538,7 @@ function UploadDialog({
             <Button
               variant="primary"
               label={t('check')}
-              isDisabled={!file || title.trim() === '' || pending}
+              isDisabled={!file || title.trim() === '' || duration === null || pending}
               isLoading={pending}
               onClick={check}
             />
@@ -593,20 +634,26 @@ function EditDialog({
   const [kind, setKind] = useState<Kind>(paper.kind);
   const [title, setTitle] = useState(paper.title);
   const [year, setYear] = useState(paper.pyqYear ?? '');
-  const [duration, setDuration] = useState(String(paper.durationMin ?? ''));
+  const [duration, setDuration] = useState<number | null>(paper.durationMin);
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const errorText = usePaperError();
 
   const save = () =>
     startTransition(async () => {
-      const result = await updatePaperDetailsAction(paper.id, {
-        title,
-        kind,
-        pyqYear: kind === 'PYQ' ? year : null,
-        durationMin: Number(duration),
-      });
+      let result: PaperActionState;
+      try {
+        result = await updatePaperDetailsAction(paper.id, {
+          title,
+          kind,
+          pyqYear: kind === 'PYQ' ? year : null,
+          durationMin: duration ?? 0,
+        });
+      } catch {
+        result = {ok: false, error: 'failed'};
+      }
       if (result.ok) onSaved();
-      else setProblem(result.message ?? t('failed'));
+      else setProblem(errorText(result));
     });
 
   return (
@@ -633,10 +680,14 @@ function EditDialog({
           {kind === 'PYQ' ? (
             <TextInput label={t('fieldYear')} value={year} onChange={setYear} width={160} />
           ) : null}
-          <TextInput
+          <NumberInput
             label={t('fieldDuration')}
             value={duration}
             onChange={setDuration}
+            min={10}
+            max={300}
+            step={5}
+            isIntegerOnly
             width={140}
           />
         </HStack>
@@ -647,11 +698,18 @@ function EditDialog({
             variant="primary"
             label={t('save')}
             isLoading={pending}
-            isDisabled={pending}
+            isDisabled={pending || title.trim() === '' || duration === null}
             onClick={save}
           />
         </HStack>
       </Stack>
     </Dialog>
   );
+}
+
+/** A refused paper action, in the teacher's language (`papers.error.*`). */
+function usePaperError(): (state: PaperActionState) => string {
+  const t = useTranslations('papers');
+  return (state: PaperActionState) =>
+    state.error ? t(`error.${state.error}`, state.values ?? {}) : t('error.failed');
 }

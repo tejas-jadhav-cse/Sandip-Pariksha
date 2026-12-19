@@ -1,3 +1,5 @@
+import type {Metadata} from 'next';
+import {getTranslations} from 'next-intl/server';
 import {StructureScreen} from '@/components/structure/StructureScreen';
 import type {StructureView} from '@/components/structure/types';
 import {requireAction} from '@/lib/auth/current-user';
@@ -13,6 +15,11 @@ import {structureAction} from './actions';
  * is drawn only on what this person may delete (D-124); the server checks
  * again.
  */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('pageTitle');
+  return {title: t('structure')};
+}
+
 export default async function StructurePage() {
   const user = await requireAction('structure.manage');
 

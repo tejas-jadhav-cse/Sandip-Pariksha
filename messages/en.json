@@ -241,7 +241,51 @@
     "downloadList": "Download credential list",
     "prnIsLogin": "This becomes the student’s login ID.",
     "rollNo": "Roll number",
-    "academicYear": "Academic year"
+    "academicYear": "Academic year",
+    "filterBatch": "Batch",
+    "filterStatus": "Status",
+    "clearFilters": "Clear filters",
+    "matching": "{count} of {total}",
+    "pagination": "Student list pages",
+    "selectedHidden": "{count} selected ({hidden} hidden by filters)",
+    "selectAllMatching": "Select all {count} matching",
+    "emptyTitle": "No students yet",
+    "emptyBody": "Import the department's class list (CSV or Excel) to create accounts and print login slips.",
+    "emptyImport": "Import your class list",
+    "chooseBatch": "Choose a batch",
+    "setClassNeedsOne": "Choose a stream, a division, or both.",
+    "resetAndPrintFor": "Reset passwords and print slips for {count, plural, one {# student} other {# students}}",
+    "tileErrorsNote": "These rows will not import",
+    "toast": {
+      "classSet": "Class and stream changed for {count, plural, one {# student} other {# students}}.",
+      "moved": "{count, plural, one {# student} other {# students}} added to {batch}.",
+      "removed": "{count, plural, one {# student} other {# students}} taken out of {batch}.",
+      "reset": "New passwords issued for {count, plural, one {# student} other {# students}}. Print the slips now — they are shown only once.",
+      "blocked": "{count, plural, one {# account} other {# accounts}} blocked.",
+      "unblocked": "{count, plural, one {# account} other {# accounts}} unblocked.",
+      "unlocked": "{count, plural, one {# account} other {# accounts}} unlocked.",
+      "added": "{name} added. Print their slip now — the password is shown only once."
+    },
+    "error": {
+      "chooseFile": "Choose a CSV or Excel file first.",
+      "fileTooLarge": "That file is larger than 5 MB.",
+      "unreadableFile": "That file could not be read: {detail}",
+      "importGone": "That import is no longer available. Upload the file again.",
+      "selectStudents": "Select at least one student.",
+      "noneFound": "None of those students could be found.",
+      "chooseClassChange": "Choose a stream, a division, or both.",
+      "chooseBatch": "Choose a batch.",
+      "streamMissing": "That stream does not exist.",
+      "yearMissing": "That academic year does not exist.",
+      "batchMissing": "That batch does not exist any more.",
+      "prnTaken": "PRN {prn} is already in the system.",
+      "prnRequired": "PRN is required.",
+      "nameRequired": "Full name is required.",
+      "streamRequired": "Choose a stream.",
+      "divisionRequired": "Division is required.",
+      "yearRequired": "Choose an academic year.",
+      "failed": "That could not be saved. Try again."
+    }
   },
   "batches": {
     "title": "Batches",
@@ -255,7 +299,41 @@
     "columnStudents": "Students",
     "none": "No batches yet. An import can create them, or make one here.",
     "deleteTitle": "Delete {name}?",
-    "deleteBody": "The {count, plural, one {# student} other {# students}} in it stay exactly as they are — only the grouping goes."
+    "deleteBody": "The {count, plural, one {# student} other {# students}} in it stay exactly as they are — only the grouping goes.",
+    "members": "Members",
+    "membersOf": "Members of {name}",
+    "membersMeta": "{count, plural, one {# student} other {# students}} · {course} · {year}",
+    "rowActions": "More actions for {name}",
+    "close": "Close",
+    "addStudents": "Add students",
+    "addStudentsHint": "Students of this batch's course and year who are not in it yet.",
+    "searchStudents": "Name, PRN or division",
+    "pickStudents": "Choose students",
+    "noCandidates": "Everyone in this course is already in the batch.",
+    "addCount": "{count, plural, =0 {Add students} one {Add # student} other {Add # students}}",
+    "remove": "Remove",
+    "removeHint": "Take {name} out of this batch",
+    "division": "Division {division}",
+    "noMembers": "Nobody is in this batch yet",
+    "noMembersHint": "Add students above, from the Students screen, or with an import file.",
+    "loadFailed": "The members could not be loaded. Close and open the batch again.",
+    "emptyTitle": "No batches yet",
+    "toast": {
+      "created": "Batch {name} created.",
+      "renamed": "Renamed to {name}.",
+      "deleted": "Batch {name} deleted. Its students are unchanged.",
+      "added": "{count, plural, one {# student} other {# students}} added to {name}.",
+      "removed": "{student} taken out of {name}."
+    },
+    "error": {
+      "nameRequired": "Give the batch a name.",
+      "yearRequired": "Choose an academic year.",
+      "streamRequired": "Choose a course.",
+      "nameTaken": "There is already a batch called {name} that year.",
+      "batchMissing": "That batch does not exist any more.",
+      "selectStudents": "Choose at least one student.",
+      "failed": "That could not be saved. Try again."
+    }
   },
   "facultyAccounts": {
     "title": "Faculty accounts",
@@ -481,6 +559,64 @@
       "openStudents": "Open Students",
       "openLive": "Open Live exams",
       "openPapers": "Open Papers"
+    },
+    "moreFor": "More actions for {name}",
+    "expand": "Expand {name}",
+    "collapse": "Collapse {name}",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
+    "archiveClass": "Hide from students",
+    "openRoadmap": "Open roadmaps",
+    "openQuestions": "Open in question bank",
+    "save": "Save",
+    "renameTitle": "Rename {level} {name}",
+    "numberRange": "A whole number from {min} to {max}",
+    "toast": {
+      "added": "{name} added.",
+      "renamed": "Renamed to {name}.",
+      "deleted": "{name} deleted."
+    },
+    "confirm": {
+      "publishClass": {
+        "title": "Make {name} live for students?",
+        "body": "Every student in {name} will see its courses, roadmaps, practice and tests instead of “Coming soon”.",
+        "action": "Make it live",
+        "done": "{name} is live for students."
+      },
+      "hideClass": {
+        "title": "Hide {name} from students?",
+        "body": "Every student in {name} will see “Coming soon” in place of its content until it is made live again. Nothing is deleted.",
+        "action": "Hide from students",
+        "done": "{name} is hidden from students."
+      },
+      "archiveSubject": {
+        "title": "Archive {name}?",
+        "body": "Students stop seeing {name}: its roadmaps, practice and papers are hidden. Nothing is deleted; Restore brings it back.",
+        "action": "Archive",
+        "done": "{name} archived."
+      },
+      "restoreSubject": {
+        "title": "Restore {name}?",
+        "body": "Students see {name} again: its roadmaps, practice and papers.",
+        "action": "Restore",
+        "done": "{name} restored."
+      }
+    },
+    "error": {
+      "classNameRequired": "Give the class a name.",
+      "classNumberRange": "A class number is between 1 and 20.",
+      "classExists": "Class {number} already exists.",
+      "courseNameRequired": "Give the course a name.",
+      "courseCodeFormat": "A course code is 2–16 letters, digits or underscores.",
+      "courseCodeTaken": "The code {code} is already in use.",
+      "subjectNameRequired": "Give the subject a name.",
+      "subjectExists": "{name} is already a subject in this course.",
+      "chapterNameRequired": "Give the chapter a name.",
+      "chapterNumberRange": "A chapter number is between 1 and 99.",
+      "subjectGone": "That subject has been deleted.",
+      "noActiveVersion": "That class has no active syllabus version yet.",
+      "chapterExists": "Chapter {number} already exists here.",
+      "nameRequired": "A name cannot be empty."
     }
   },
   "syllabus": {
@@ -516,12 +652,11 @@
   "questions": {
     "title": "Question bank",
     "subtitle": "{count, plural, one {# question} other {# questions}} · a question reaches a student only once it is approved",
-    "subtitleCapped": "Showing the newest {count} · narrow the filters to see the rest",
     "downloadTemplate": "Download template",
     "newQuestion": "New question",
     "importButton": "Upload questions",
     "searchLabel": "Search questions",
-    "searchPlaceholder": "Search the questions on this page",
+    "searchPlaceholder": "Search questions and concepts",
     "filterChapter": "Chapter",
     "filterConcept": "Concept",
     "filterType": "Type",
@@ -550,7 +685,6 @@
     "approve": "Approve",
     "unpublish": "Send back to draft",
     "archive": "Archive",
-    "edit": "Edit",
     "hasImage": "has a picture",
     "noneMatch": "No question matches these filters",
     "type": {
@@ -681,7 +815,74 @@
     "conceptMergeHint": "Its questions and students’ results move across, and {code} is removed. This can’t be undone.",
     "conceptRenameConfirm": "Rename",
     "conceptMergeConfirm": "Merge",
-    "conceptFailed": "That did not work. Try again."
+    "pagination": "Question pages",
+    "waitingFilter": "Waiting for approval ({count})",
+    "statusWaiting": "Waiting for approval",
+    "selectAllMatching": "Select all {count} matching",
+    "allMatchingSelected": "All {count} matching questions selected",
+    "cellLabel": "{section}: {have}, needs {need}",
+    "cellLegendLabel": "What the section chips mean",
+    "cellLegend": "Each chip is one section of the board paper: approved questions held for this chapter, then how many one full paper needs from it (OR options included). Red when the bank is short.",
+    "coverageShort": "{count, plural, one {# chapter is} other {# chapters are}} below {threshold}% — open to see which sections are short",
+    "coverageAllGood": "Every chapter is at {threshold}% or more",
+    "saveAndAnother": "Save and add another",
+    "saveAndApprove": "Save and approve",
+    "deleteConfirmTitle": "Delete this question?",
+    "deleteConfirmBody": "It is removed from the bank with its pictures. This can’t be undone.",
+    "discardTitle": "Discard your changes?",
+    "discardBody": "This question has changes that are not saved. They will be lost.",
+    "discardAction": "Discard changes",
+    "keepEditing": "Keep editing",
+    "confirmStatus": {
+      "DRAFT": {
+        "title": "Send {count, plural, one {# question} other {# questions}} back to draft?",
+        "body": "Students stop getting them in practice and new mock tests until they are approved again.",
+        "action": "Send back to draft"
+      },
+      "ARCHIVED": {
+        "title": "Archive {count, plural, one {# question} other {# questions}}?",
+        "body": "Archived questions leave practice and new mock tests. Papers students already sat keep them.",
+        "action": "Archive"
+      }
+    },
+    "toast": {
+      "status": {
+        "PUBLISHED": "{count, plural, =0 {Nothing changed — they were already approved.} one {# question approved.} other {# questions approved.}}",
+        "DRAFT": "{count, plural, =0 {Nothing changed — they were already drafts.} one {# question sent back to draft.} other {# questions sent back to draft.}}",
+        "ARCHIVED": "{count, plural, =0 {Nothing changed — they were already archived.} one {# question archived.} other {# questions archived.}}"
+      },
+      "saved": "Question saved.",
+      "savedNext": "Saved. The form is ready for the next one.",
+      "savedApproved": "Saved and approved.",
+      "deleted": "Question deleted.",
+      "conceptRenamed": "Concept renamed to {name}.",
+      "conceptMerged": "Concepts merged; {count, plural, one {# question} other {# questions}} moved."
+    },
+    "error": {
+      "importGone": "That import is no longer available. Upload the file again.",
+      "noUsableRows": "The file has no usable rows.",
+      "conceptMissing": "That concept does not exist any more.",
+      "noBlueprint": "This subject has no exam blueprint yet, so its marks cannot be set.",
+      "noSection": "The blueprint has no section for this kind of question.",
+      "questionGone": "That question is no longer there.",
+      "unpublishFirst": "Send it back to draft first, so nothing in flight loses its question.",
+      "inSatPaper": "This question is in a paper a student has sat. Archive it instead.",
+      "conceptNameLength": "A concept name is 2 to 160 characters.",
+      "conceptGone": "That concept is no longer there.",
+      "mergeSame": "Pick a different concept to merge into.",
+      "mergeOtherChapter": "Only concepts of the same chapter can be merged.",
+      "chooseConcept": "Choose a concept.",
+      "writeQuestion": "Write the question.",
+      "chooseSome": "Choose some questions first.",
+      "notAStatus": "That is not a status.",
+      "writeAnswer": "Write the answer.",
+      "chooseTrueFalse": "Choose True or False.",
+      "needOptions": "A {type} question needs at least {least} options.",
+      "chooseCorrect": "Choose exactly {count, plural, one {# correct option} other {# correct options}}.",
+      "correctNotOption": "One of the correct answers is not one of the options.",
+      "networkFailed": "The upload did not reach the server. Try again.",
+      "failed": "That could not be saved. Try again."
+    }
   },
   "practice": {
     "title": "Practice",
@@ -1721,7 +1922,6 @@
     "paperWhere": "{kind} · {marks} marks"
   },
   "faculty": {
-    "greeting": "Good day, {name}",
     "todayLine": "{date} · academic year {year}",
     "importStudents": "Import students",
     "uploadQuestions": "Upload questions",
@@ -1734,7 +1934,11 @@
       "pending": "Pending checks",
       "pendingNote": "{papers, plural, =0 {nothing waiting} one {Q7/Q8 answers on 1 paper} other {Q7/Q8 answers across # papers}}",
       "coverage": "Roadmap coverage",
-      "coverageNote": "chapters with a roadmap, every course"
+      "coverageNote": "chapters with a roadmap, every course",
+      "studentsLink": "Students: {count}. Open the student list",
+      "activeLink": "Active this week: {count}. Open the active students",
+      "pendingLink": "Pending checks: {count}. Open the checking queue",
+      "coverageLink": "Roadmap coverage: {percent}%. Open the roadmaps"
     },
     "state": {
       "SCHEDULED": "Scheduled",
@@ -1750,7 +1954,6 @@
     "notJoined": "{count, plural, =0 {everybody has joined} other {# not joined yet}}",
     "alerts": "Alerts",
     "noAlerts": "Nothing needs you right now.",
-    "liveTodayTitle": "Today's live exam",
     "alertUrgent": "Needs action now",
     "alertSoon": "Worth a look",
     "alert": {
@@ -1764,21 +1967,38 @@
     "queueEmpty": "Nothing to check. Every submitted paper has its total.",
     "col": {
       "paper": "Paper",
-      "stream": "Stream",
-      "toCheck": "To check"
+      "toCheck": "To check",
+      "course": "Course"
     },
     "coverageTitle": "Roadmap coverage",
-    "coverageNote": "roadmap · approved questions",
-    "questions": "{count} Qs",
+    "coverageNote": "Roadmap status and approved questions; red under {target}",
     "roadmapUp": "Roadmap up",
-    "roadmapMissing": "No roadmap"
+    "roadmapMissing": "No roadmap",
+    "greetingAt": {
+      "morning": "Good morning, {name}",
+      "afternoon": "Good afternoon, {name}",
+      "evening": "Good evening, {name}"
+    },
+    "liveCard": {
+      "now": "Live now",
+      "today": "Today's live exam",
+      "staleLobby": "Lobby left open",
+      "next": "Next live exam",
+      "staleScheduled": "Live exam that never started",
+      "staleLobbyNote": "Lobby open since {date} — end or reschedule it.",
+      "staleScheduledNote": "Scheduled for {date} and never opened — reschedule or end it.",
+      "allowed": "{count, plural, =0 {No students in its batches yet} one {1 student in its batches} other {# students in its batches}}"
+    },
+    "queueMeta": "{students, plural, one {1 student} other {# students}} · last submitted {date}",
+    "queueMetaNoDate": "{students, plural, one {1 student} other {# students}}",
+    "questionsOf": "{count} of {target} questions",
+    "coverageEmpty": "No chapters yet. Add them under Structure."
   },
   "profile": {
     "blocked": "Blocked",
     "meta": "PRN {prn} · {className} · {batches}",
     "lastActive": "Last signed in {at}",
     "neverSignedIn": "Has never signed in",
-    "manage": "Manage student",
     "exportReport": "Export report",
     "kpi": {
       "readiness": "Readiness",
@@ -1821,7 +2041,6 @@
     "noFlags": "None",
     "flags": "{count, plural, one {1 warning} other {# warnings}}",
     "engagement": "Engagement · last 4 weeks",
-    "days": "{count} d",
     "engagementNote": "{practice, plural, one {1 practice test} other {# practice tests}} · most active {hour}",
     "hourRange": "{from}:00–{to}:00",
     "noHour": "no pattern yet",
@@ -1838,7 +2057,17 @@
     "notePlaceholder": "Only teachers see this. It is never shown to the student or exported.",
     "saveNote": "Save note",
     "noteSaved": "Saved.",
-    "notePrivate": "Private to teachers."
+    "notePrivate": "Private to teachers.",
+    "changeClass": "Change class or stream",
+    "resetPassword": "Reset password",
+    "moreActions": "More actions for this student",
+    "leaveBatch": "Remove from {batch}",
+    "slipTitle": "New password for {name}",
+    "locked": "Locked",
+    "thisWeek": "This week",
+    "openFlags": "{count, plural, one {1 warning} other {# warnings}}: open the integrity flags",
+    "noteSavedToast": "Note saved.",
+    "noteFailed": "The note could not be saved. Try again."
   },
   "batchAnalytics": {
     "title": "Batch analytics",
@@ -1879,7 +2108,9 @@
     "kpiStudents": "Students",
     "kpiScored": "With a score",
     "kpiInactive": "Inactive 7 days",
-    "kpiPapers": "Papers sat"
+    "kpiPapers": "Papers sat",
+    "seeAll": "See all {count}",
+    "showFewer": "Show fewer"
   },
   "flags": {
     "title": "Integrity flags",
@@ -1887,7 +2118,7 @@
     "unreviewed": "{count, plural, one {1 unreviewed} other {# unreviewed}}",
     "filterReviewed": "Status",
     "allFlags": "All flags",
-    "onlyUnreviewed": "Not reviewed",
+    "onlyUnreviewed": "To review",
     "onlyReviewed": "Reviewed",
     "filterExam": "Live exam",
     "allExams": "All exams",
@@ -1942,7 +2173,17 @@
     "openStudent": "Student profile",
     "timelineFor": "Timeline for {name}",
     "zoneNote": "Times are India Standard Time.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "rowActions": "More actions for {name}",
+    "markAll": "Mark all reviewed",
+    "markAllCount": "Mark all {count} reviewed",
+    "markAllTitle": "Mark {count, plural, one {# flag} other {# flags}} of {name} reviewed?",
+    "markAllNoteHint": "The same note goes on each of them. Flags already reviewed keep theirs.",
+    "markAllDone": "{count, plural, =0 {Nothing was left to review.} one {# flag marked reviewed.} other {# flags marked reviewed.}}",
+    "reviewSaved": "Marked reviewed.",
+    "reviewFailed": "That review could not be saved. Try again.",
+    "studentChip": "Student: {name}",
+    "attemptChip": "One paper: {title}"
   },
   "health": {
     "title": "System health",
@@ -2118,7 +2359,11 @@
     "replacementFailed": "Students still see the previous roadmap. The replacement failed: {reason}",
     "noSubject": "No subject to put roadmaps against",
     "noSubjectHint": "Add a subject to this course under Structure first.",
-    "seedNote": "A chapter roadmap also fills in that chapter’s topics and concepts, which questions are tagged to. Nothing with questions is ever removed."
+    "seedNote": "A chapter roadmap also fills in that chapter’s topics and concepts, which questions are tagged to. Nothing with questions is ever removed.",
+    "purpose": "Put up one roadmap per chapter, and the complete-syllabus map. Students study from these.",
+    "seedNoteLabel": "How a roadmap fills in topics and concepts",
+    "networkFailed": "the upload did not reach the server",
+    "bulkProgress": "{done} of {total} uploaded"
   },
   "activity": {
     "practice": "{n, plural, one {# practice session} other {# practice sessions}}",
@@ -2431,6 +2676,24 @@
       "Q7": "Q7 · Short answers",
       "Q8A": "Q8A · Code (one of two)",
       "Q8B": "Q8B · Code (one of two)"
+    },
+    "rowActions": "More actions for {title}",
+    "unpublishTitle": "Unpublish {title}?",
+    "unpublishBody": "Students stop seeing it under Tests → Papers. You can publish it again at any time.",
+    "unpublishBodySat": "Students stop seeing it under Tests → Papers. The {count, plural, one {# student who has} other {# students who have}} sat it keep their results. You can publish it again at any time.",
+    "networkFailed": "The file did not reach the server. Check the connection and try again.",
+    "error": {
+      "courseGone": "That course is no longer there.",
+      "uploadGone": "That upload is no longer available. Check the file again.",
+      "fixFile": "Fix the problems in the file before creating the paper.",
+      "paperGone": "That paper is no longer there.",
+      "satPaper": "{count, plural, one {# student has} other {# students have}} sat this paper. Unpublish it instead; their results stay.",
+      "liveExamUses": "A live exam uses this paper. Delete the live exam first.",
+      "invalidDetails": "Check the paper's details and try again.",
+      "titleRequired": "Give the paper a title.",
+      "durationRange": "Duration is a whole number of minutes, 10 to 300.",
+      "pyqYear": "A PYQ needs its year, such as 2023 or March 2023.",
+      "failed": "That did not work. Try again."
     }
   },
   "back": {
@@ -2989,5 +3252,19 @@
     },
     "pending": "Q7/Q8 pending",
     "checked": "Checked"
+  },
+  "pageTitle": {
+    "dashboard": "Dashboard",
+    "students": "Students",
+    "student": "{name} · Student analytics",
+    "batches": "Batches",
+    "structure": "Structure",
+    "roadmaps": "Roadmaps",
+    "roadmapPreview": "Roadmap preview",
+    "questions": "Question bank",
+    "papers": "Papers",
+    "paperPreview": "Paper preview",
+    "analytics": "Batch analytics",
+    "flags": "Integrity flags"
   }
 }
