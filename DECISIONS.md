@@ -3601,3 +3601,21 @@ Two specs clicked before hydration and failed on HEAD too, about half the
 time (checked by running each against HEAD's screen): the phone flag
 timeline and Tests' "Build your own". They now retry the click until the
 sheet shows or the URL changes, the same pattern as 795e27c.
+
+## D-155 — Micro-interactions: Astryx's states, plus three small additions (owner brief M3, 20 Dec 2026)
+
+Buttons (hover surface, press, a loading state that keeps the width),
+inputs (focus ring, validation messages), checkboxes, radios, switches and
+the focus ring are Astryx's own and are left as they are; no error shake
+is added. Saves already confirm without a modal (toasts and the rules
+banner). The brief's hover lift with a shadow on cards is not added: the
+owner turned down hover shadows on cards (18 Dec 2026), and Astryx's
+ClickableCard and ListItem carry their own hover. Added:
+- The control room's copy buttons (exam code, join link) use Astryx's
+  `useClipboard`: the icon flips to a check and the label to "Copied" for
+  1.5 s, and "Copied" is announced to screen readers.
+- A dragged note lifts (`scale(var(--motion-lift-scale))`, 1.02; 1 under
+  Reduce motion) on top of its existing drag shadow, and its landing slot
+  fades in. The slot still takes its height at once (height is never
+  animated). Structure and papers reorder through menus, not drag, so
+  there is nothing to animate there.

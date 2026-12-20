@@ -98,6 +98,8 @@
 
 /* Where a dragged note will land: a dashed box the height of a short card. */
 .slot {
+  /* Fades in where the note will land (D-155); opacity only. */
+  animation: slot-in var(--motion-fast) var(--motion-ease-enter) both;
   height: var(--size-element-lg);
   border: 2px dashed var(--color-border-control);
   border-radius: var(--radius-element);
@@ -106,5 +108,11 @@
 @media (max-width: 767px) {
   .text {
     min-height: 44px;
+  }
+}
+
+@keyframes slot-in {
+  from {
+    opacity: 0;
   }
 }

@@ -27,7 +27,8 @@ import {
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useToast} from '@astryxdesign/core/Toast';
-import {CircleDot, TriangleAlert} from 'lucide-react';
+import {Check, CircleDot, Copy, TriangleAlert} from 'lucide-react';
+import {useClipboard} from '@astryxdesign/core/hooks';
 import {liveStateChangedAction, releaseQuestionsAction} from '@/app/f/live/actions';
 import {formatClock} from '@/components/exam/layout';
 import {BackLink} from '@/components/layout/BackLink';
@@ -1159,23 +1160,21 @@ function joinUrl(code: string): string {
   return typeof window === 'undefined' ? `/join/${code}` : `${window.location.origin}/join/${code}`;
 }
 
+/**
+ * Copy on Astryx's useClipboard (D-155): the icon flips to a check and the
+ * label to "Copied" for 1.5 s, and "Copied" is announced to screen readers.
+ * A browser without clipboard access still shows the code itself.
+ */
 function CopyButton({label, text}: {label: string; text: string}) {
   const t = useTranslations('control');
-  const [copied, setCopied] = useState(false);
+  const {copy, isCopied} = useClipboard({announce: t('copied'), resetAfterMs: 1500});
   return (
     <Button
       variant="secondary"
       size="sm"
-      label={copied ? t('copied') : label}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
-        } catch {
-          // A browser without clipboard access still shows the code itself.
-        }
-      }}
+      icon={isCopied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+      label={isCopied ? t('copied') : label}
+      onClick={() => void copy(text)}
     />
   );
 }

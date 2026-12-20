@@ -386,7 +386,12 @@ function NoteCard({
       data-label={note.label}
       data-status={note.status}
       data-dragging={drag ? 'true' : undefined}
-      style={drag ? {transform: `translate(${drag.dx}px, ${drag.dy}px)`} : undefined}
+      // Picked up: it follows the pointer and lifts slightly (D-155).
+      style={
+        drag
+          ? {transform: `translate(${drag.dx}px, ${drag.dy}px) scale(var(--motion-lift-scale, 1.02))`}
+          : undefined
+      }
       onPointerDown={onPointerDown}
     >
       {isEditing ? (

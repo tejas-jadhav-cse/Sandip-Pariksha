@@ -36,6 +36,7 @@
     --motion-slide: var(--spacing-6); /* panels from an edge */
     --motion-scale-from: 0.96;
     --motion-press-scale: 0.98;
+    --motion-lift-scale: 1.02; /* a dragged card, picked up */
     --motion-travel: 1; /* 0 under Reduce motion: nothing moves */
 
     --motion-stagger-step: 30ms;
@@ -54,6 +55,7 @@
       --motion-travel: 0;
       --motion-scale-from: 1;
       --motion-press-scale: 1;
+      --motion-lift-scale: 1;
       --motion-stagger-step: 0ms;
     }
   }
@@ -79,6 +81,7 @@
     --motion-travel: 0;
     --motion-scale-from: 1;
     --motion-press-scale: 1;
+    --motion-lift-scale: 1;
     --motion-stagger-step: 0ms;
   }
 
