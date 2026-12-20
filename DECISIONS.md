@@ -3752,6 +3752,6 @@ Junior College signboard (`public/images/campus.webp`, `CAMPUS_PHOTO` in
 cropped. On a phone (under 768px) the earlier single-column
 sign-in stays, with no photo (owner). The language switch and footnotes stay under the card. About
 and the join-link page keep the single-column `login-card` frame (no
-`cover`). The photo is a 4:5 portrait (about 1120×1400),
-sized for the roughly 450×550px box; a new photo replaces the file with no
+`cover`). The photo is a 4:5 WebP, 1000×1250 at quality 85
+(115 KB), twice the roughly 450×550px box for high-density screens; a new photo replaces the file with no
 code change.
