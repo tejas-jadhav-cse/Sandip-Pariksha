@@ -9,6 +9,7 @@ import {StackItem, VStack} from '@astryxdesign/core/Layout';
 import {Section} from '@astryxdesign/core/Section';
 import {Text} from '@astryxdesign/core/Text';
 import {useIsPhone} from '@/components/useIsPhone';
+import {AuthBackdrop} from './AuthBackdrop';
 
 /**
  * The frame every sign-in screen sits in.
@@ -26,6 +27,8 @@ import {useIsPhone} from '@/components/useIsPhone';
  */
 
 const PAGE_STYLE: CSSProperties = {backgroundColor: 'var(--color-background-body)'};
+// The card and footer stack above the fixed backdrop layer (D-164).
+const ABOVE_BACKDROP: CSSProperties = {position: 'relative', zIndex: 1};
 
 // The template's numbers. Grid emits minmax(MIN, 1fr); 240 still fits a
 // 320px phone (320 − 2×24 page − 2×16 inset). Two columns collapse to one
@@ -110,7 +113,10 @@ export function AuthFrame({
   footer,
   cover,
   width = 400,
+  backdropTone = 'light',
 }: {
+  /** The desktop backdrop's colouring: `dark` on a page in dark mode. */
+  backdropTone?: 'light' | 'dark';
   /** The college's `BrandMark`: above the card, or atop the form when split. */
   lockup?: ReactNode;
   /** Above the title: a badge ("Super admin"). */
@@ -138,7 +144,8 @@ export function AuthFrame({
           style={PAGE_STYLE}
         >
           <style>{SPLIT_CSS}</style>
-          <VStack gap={4} width="100%">
+          <AuthBackdrop tone={backdropTone} />
+          <VStack gap={4} width="100%" style={ABOVE_BACKDROP}>
             <div style={CARD_WRAP}>
               <Card padding={0} width="100%">
                 <Grid

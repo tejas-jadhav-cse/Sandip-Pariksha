@@ -39,6 +39,7 @@ export default async function SuperAdminLoginPage() {
       <Theme theme={themes[defaultThemeSlug]} mode="dark">
         <AuthFrame
           width={420}
+          backdropTone="dark"
           lockup={
             <BrandMark
               size="sm"

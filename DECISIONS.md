@@ -3770,3 +3770,30 @@ The shadcn-style `components/ui/astryx-spinner.tsx` wrapper from the owner's
 snippet was not added: the app already loads the Astryx CSS once in
 `app/globals.css` and imports components from their own entry, and it uses no
 Tailwind or shadcn (spec §4).
+
+## D-164 — Animated sign-in background on desktop (owner, 21 Dec 2026)
+
+On a desktop the split sign-in frame (`AuthFrame` with a cover photo:
+`/login`, `/join`, `/change-password`, `/sa/login`) now has React Bits'
+GradientASCII (MIT; `components/backgrounds/GradientASCII.jsx`, copied as is
+apart from a CSS module and a `.d.ts` for its props) filling the window
+behind the card, through `components/auth/AuthBackdrop.tsx`. Owner saw it and
+chose to keep it.
+
+- Phones keep the plain sign-in (the phone frame never renders it).
+- It loads in the browser only, after the form (`next/dynamic`, `ssr: false`),
+  never takes clicks, and holds still under reduced motion.
+- It is skipped where WebGL2 is missing or drawn in software (SwiftShader,
+  llvmpipe, Microsoft Basic Render Driver: a lab PC without a graphics driver,
+  or headless Chrome); the plain page colour shows. On a software renderer the
+  shaders starved the page: the e2e lockout test typed into the sign-in form
+  faster than the page could take it and submitted half-filled forms (passes
+  with the check). The canvas is held to 1x pixel density.
+- Light pages draw it in the component's light mode with deeper blues
+  (`#1e3fd8 → #7cc4ff`): its own pale ramp vanished on the light grey. The
+  dark super-admin page (`backdropTone="dark"`) uses the component's own ramp.
+- The click "wave" is off so clicks in the form don't ripple; pointer
+  scrambling stays.
+- The colours are hex in `AuthBackdrop.tsx`, an exception to spec §0.5: the
+  canvas reads colours through a 2D context and cannot resolve Astryx CSS
+  variables.
