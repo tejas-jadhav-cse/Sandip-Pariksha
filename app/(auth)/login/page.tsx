@@ -9,11 +9,11 @@ import {VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {BrandMark} from '@/components/BrandMark';
 import {LanguageSwitcher} from '@/components/LanguageSwitcher';
-import {AuthFrame} from '@/components/auth/AuthFrame';
+import {AuthFrame, AuthLockup, AuthNote} from '@/components/auth/AuthFrame';
 import {FormBanner} from '@/components/auth/FormBanner';
 import {SignInForm} from '@/components/auth/SignInForm';
 import {getCurrentUser} from '@/lib/auth/current-user';
-import {CREATOR, displayCollegeName, getBranding} from '@/lib/branding';
+import {CAMPUS_PHOTO, CREATOR, displayCollegeName, getBranding} from '@/lib/branding';
 import {homePathFor} from '@/lib/rbac';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,10 +22,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Students and faculty sign in here. The layout is the Astryx `login-card`
- * template, shared by every sign-in screen through `AuthFrame` (D-137): one centred column with the college lockup, a card
- * holding the form, an "or" divider leading to the test-code entry, and a
- * footnote (DECISIONS.md D-119). The super admin has a separate, unlinked
+ * Students and faculty sign in here. The layout is the Astryx `login-split`
+ * template, shared by every sign-in screen through `AuthFrame` (D-161): the
+ * college lockup and the form on the left, the campus photo on the right, an
+ * "or" divider leading to the test-code entry, and a footnote under the card. The super admin has a separate, unlinked
  * page at /sa/login (spec §12.1).
  *
  * `?next=` is set by the route guards so a deep link survives the detour
@@ -52,20 +52,17 @@ export default async function LoginPage({
   return (
     <AuthFrame
       lockup={
-        <VStack gap={3} hAlign="center">
+        <AuthLockup>
           <BrandMark
             title={branding.appName}
             subtitle={displayCollegeName(branding, tCommon('collegeName'))}
             logoPath={branding.logoPath}
           />
           <Badge variant="neutral" label={tCommon('subjectBadge')} />
-          {branding.tagline ? (
-            <Text color="secondary" justify="center" display="block">
-              {branding.tagline}
-            </Text>
-          ) : null}
-        </VStack>
+          {branding.tagline ? <AuthNote type="body">{branding.tagline}</AuthNote> : null}
+        </AuthLockup>
       }
+      cover={{src: CAMPUS_PHOTO, alt: tCommon('campusPhotoAlt')}}
       title={t('cardTitle')}
       subtitle={t('cardSubtitle')}
       footer={
@@ -103,9 +100,7 @@ export default async function LoginPage({
       {/* v2 §5: a student arriving with a code goes to the code box. */}
       <Button href="/join" variant="secondary" size="lg" width="100%" label={t('haveCode')} />
 
-      <Text type="supporting" color="secondary" justify="center" display="block">
-        {t('help')}
-      </Text>
+      <AuthNote>{t('help')}</AuthNote>
     </AuthFrame>
   );
 }

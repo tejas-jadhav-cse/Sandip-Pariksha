@@ -8,7 +8,7 @@ import {BrandMark} from '@/components/BrandMark';
 import {AuthFrame} from '@/components/auth/AuthFrame';
 import {ChangePasswordForm} from '@/components/auth/ChangePasswordForm';
 import {getCurrentUser} from '@/lib/auth/current-user';
-import {displayCollegeName, getBranding} from '@/lib/branding';
+import {CAMPUS_PHOTO, displayCollegeName, getBranding} from '@/lib/branding';
 import {signOut} from '@/lib/auth/actions';
 import {homePathFor} from '@/lib/rbac';
 
@@ -44,6 +44,7 @@ export default async function ChangePasswordPage() {
           logoPath={branding.logoPath}
         />
       }
+      cover={{src: CAMPUS_PHOTO, alt: tCommon('campusPhotoAlt')}}
       title={t('title')}
       subtitle={user.mustChangePassword ? t('descriptionForced') : t('description')}
       footer={

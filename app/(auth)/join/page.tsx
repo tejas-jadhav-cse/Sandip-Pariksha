@@ -6,7 +6,7 @@ import {BrandMark} from '@/components/BrandMark';
 import {LanguageSwitcher} from '@/components/LanguageSwitcher';
 import {AuthFrame} from '@/components/auth/AuthFrame';
 import {JoinCodeForm} from '@/components/live/JoinCodeForm';
-import {displayCollegeName, getBranding} from '@/lib/branding';
+import {CAMPUS_PHOTO, displayCollegeName, getBranding} from '@/lib/branding';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('join');
@@ -34,6 +34,7 @@ export default async function JoinCodePage() {
           logoPath={branding.logoPath}
         />
       }
+      cover={{src: CAMPUS_PHOTO, alt: tCommon('campusPhotoAlt')}}
       title={t('title')}
       footer={
         <VStack gap={3} hAlign="center">

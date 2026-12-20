@@ -18,6 +18,9 @@ import {SETTING_DEFAULTS, getSetting} from './settings';
 
 export {CREATOR, CREATOR_LINKEDIN, ROADMAP_CREDITS} from './credits';
 
+/** The campus photo beside every sign-in form (owner, 21 Dec 2026, D-161). */
+export const CAMPUS_PHOTO = '/images/campus.webp';
+
 export const DEFAULT_BRANDING = {
   appName: 'IT Practice',
   shortName: 'IT Practice',

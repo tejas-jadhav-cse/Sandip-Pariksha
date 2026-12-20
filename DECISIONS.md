@@ -3740,3 +3740,18 @@ and a 600 ms climb only delays reading them.
   client modules, minified) and 3.3 KB of CSS; no animation library.
 - Not done: Lighthouse before/after (not installed in the project;
   installing it needs the owner's go-ahead) and screen recordings.
+
+## D-161 — Sign-in screens on the login-split template with the campus photo (owner, 21 Dec 2026)
+
+The sign-in screens — `/login`, `/sa/login`, `/join` and
+`/change-password` — use the Astryx `login-split` template through
+`AuthFrame`'s `cover` prop: one card up to 1000px, the college lockup and
+the form on the left, the owner's photo of the Sandip Global School and
+Junior College signboard (`public/images/campus.webp`, `CAMPUS_PHOTO` in
+`lib/branding.ts`) filling the right half, held on the signboard when
+cropped. On a phone (under 768px) the earlier single-column
+sign-in stays, with no photo (owner). The language switch and footnotes stay under the card. About
+and the join-link page keep the single-column `login-card` frame (no
+`cover`). The photo is a 4:5 portrait (about 1120×1400),
+sized for the roughly 450×550px box; a new photo replaces the file with no
+code change.
