@@ -31,7 +31,8 @@
 .card {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  /* Text, then its controls on the same row (no label row since D-162). */
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: var(--spacing-1);
   padding: var(--spacing-2) var(--spacing-2) var(--spacing-2) var(--spacing-3);
@@ -39,6 +40,41 @@
   border-radius: var(--radius-element);
   touch-action: pan-y;
   transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+/* The note's colour fills its card (owner, 21 Dec 2026, D-162): the muted
+ * Astryx tone as the surface and its "on" tone for the text. */
+.card[data-label='blue'] {
+  background: var(--color-info-muted);
+  --note-text: var(--color-on-info-muted);
+}
+.card[data-label='green'] {
+  background: var(--color-success-muted);
+  --note-text: var(--color-on-success-muted);
+}
+.card[data-label='yellow'] {
+  background: var(--color-warning-muted);
+  --note-text: var(--color-on-warning-muted);
+}
+.card[data-label='red'] {
+  background: var(--color-error-muted);
+  --note-text: var(--color-on-error-muted);
+}
+.card[data-label='purple'] {
+  background: var(--color-background-purple);
+  --note-text: var(--color-text-purple);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .card[data-dragging='true'] {
@@ -54,7 +90,7 @@
   padding: 4px 0;
   border: 0;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--note-text, var(--color-text-primary));
   font: inherit;
   text-align: start;
   overflow-wrap: anywhere;
@@ -62,7 +98,8 @@
 }
 
 .card[data-status='done'] .text {
-  color: var(--color-text-secondary);
+  color: var(--note-text, var(--color-text-secondary));
+  text-decoration: line-through;
 }
 
 .text:focus-visible {

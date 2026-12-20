@@ -3191,8 +3191,8 @@ because an earlier owner decision covers them:
   menu (D-139).
 - **No route `loading.tsx`** (D-120 still holds). The "nothing happens after
   a click" problem is solved instead by a page-loading bar: every app link
-  reports Next's `useLinkStatus` to one indeterminate Astryx ProgressBar
-  pinned to the top of the window (`components/NavProgress.tsx`), shown only
+  reports Next's `useLinkStatus` to one Astryx Spinner (was a ProgressBar
+  until D-162) pinned to the top of the window (`components/NavProgress.tsx`), shown only
   after 120 ms so a prefetched page never flashes it. Hand-built links use
   `AppLink` so they report too.
 - **Phones paint the phone layout first.** The role layouts read a phone
@@ -3755,3 +3755,18 @@ and the join-link page keep the single-column `login-card` frame (no
 `cover`). The photo is a 4:5 WebP, 1000×1250 at quality 85
 (115 KB), twice the roughly 450×550px box for high-density screens; a new photo replaces the file with no
 code change.
+
+## D-162 — Page-loading indicator is an Astryx Spinner (owner, 21 Dec 2026)
+
+The owner asked for the Astryx `Spinner` in place of the indeterminate
+`ProgressBar` that showed while a page link is loading. `NavProgress.tsx`
+now renders `<Spinner size="xl">` in the middle of the window over an 8px
+backdrop blur and a faint wash of the page colour (clicks pass through). Once
+shown it stays at least 300 ms, then fades the blur and the spinner out
+together before unmounting, so nothing flashes (motion tokens), owner
+follow-ups the same day,
+with the same 120 ms delay and the same "Loading the page…" accessible name.
+The shadcn-style `components/ui/astryx-spinner.tsx` wrapper from the owner's
+snippet was not added: the app already loads the Astryx CSS once in
+`app/globals.css` and imports components from their own entry, and it uses no
+Tailwind or shadcn (spec §4).

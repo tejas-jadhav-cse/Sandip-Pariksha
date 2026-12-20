@@ -389,7 +389,9 @@ function NoteCard({
       // Picked up: it follows the pointer and lifts slightly (D-155).
       style={
         drag
-          ? {transform: `translate(${drag.dx}px, ${drag.dy}px) scale(var(--motion-lift-scale, 1.02))`}
+          ? {
+              transform: `translate(${drag.dx}px, ${drag.dy}px) scale(var(--motion-lift-scale, 1.02))`,
+            }
           : undefined
       }
       onPointerDown={onPointerDown}
@@ -426,44 +428,44 @@ function NoteCard({
           {note.text}
         </button>
       )}
-      <HStack gap={2} vAlign="center" hAlign="between">
-        <Badge variant={note.label} label={t(`colour.${note.label}`)} />
-        <div className={styles.actions} data-note-control>
-          <IconButton
-            size="sm"
-            variant="ghost"
-            label={t('edit')}
-            icon={<Pencil size={16} aria-hidden="true" />}
-            onClick={() => onEdit(true)}
-          />
-          <IconButton
-            size="sm"
-            variant="ghost"
-            label={t('delete')}
-            icon={<Trash2 size={16} aria-hidden="true" />}
-            onClick={onDelete}
-          />
-          <MoreMenu
-            label={t('moreFor', {text: note.text})}
-            size="sm"
-            alignment="end"
-            items={[
-              ...moveItems,
-              ...(position > 0
-                ? [{label: t('moveUp'), onClick: () => notes.nudge(note.id, -1)}]
-                : []),
-              ...(position < groupSize - 1
-                ? [{label: t('moveDown'), onClick: () => notes.nudge(note.id, 1)}]
-                : []),
-              {type: 'divider' as const},
-              ...NOTE_LABELS.filter((label) => label !== note.label).map((label) => ({
-                label: t('labelAs', {colour: t(`colour.${label}`)}),
-                onClick: () => notes.label(note.id, label),
-              })),
-            ]}
-          />
-        </div>
-      </HStack>
+      {/* The colour is the card's own tint (D-162); its name stays for
+          screen readers so colour is not the only cue. */}
+      <span className={styles.srOnly}>{t(`colour.${note.label}`)}</span>
+      <div className={styles.actions} data-note-control>
+        <IconButton
+          size="sm"
+          variant="ghost"
+          label={t('edit')}
+          icon={<Pencil size={16} aria-hidden="true" />}
+          onClick={() => onEdit(true)}
+        />
+        <IconButton
+          size="sm"
+          variant="ghost"
+          label={t('delete')}
+          icon={<Trash2 size={16} aria-hidden="true" />}
+          onClick={onDelete}
+        />
+        <MoreMenu
+          label={t('moreFor', {text: note.text})}
+          size="sm"
+          alignment="end"
+          items={[
+            ...moveItems,
+            ...(position > 0
+              ? [{label: t('moveUp'), onClick: () => notes.nudge(note.id, -1)}]
+              : []),
+            ...(position < groupSize - 1
+              ? [{label: t('moveDown'), onClick: () => notes.nudge(note.id, 1)}]
+              : []),
+            {type: 'divider' as const},
+            ...NOTE_LABELS.filter((label) => label !== note.label).map((label) => ({
+              label: t('labelAs', {colour: t(`colour.${label}`)}),
+              onClick: () => notes.label(note.id, label),
+            })),
+          ]}
+        />
+      </div>
     </li>
   );
 }

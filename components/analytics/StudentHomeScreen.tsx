@@ -56,7 +56,9 @@ export async function StudentHomeScreen({view}: {view: StudentHomeView}) {
       <PageFrame
         width="wide"
         titleType="display-3"
-        title={t(`greeting.${view.partOfDay}`, {name: view.name})}
+        // The wave is the owner's request (21 Dec 2026, D-162); after the name in
+        // both languages, so it stays out of the translated strings.
+        title={`${t(`greeting.${view.partOfDay}`, {name: view.name})} 👋`}
         subtitle={view.classLine}
         meta={<HomeMeta examDaysLeft={view.examDaysLeft} streak={view.streak} />}
         // On the greeting's own line, so on a phone it is not left alone on a

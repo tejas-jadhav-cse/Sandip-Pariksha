@@ -1,8 +1,41 @@
-/* The page-loading bar (NavProgress.tsx): an Astryx ProgressBar pinned along
- * the top edge of the window, over everything, never taking layout space. */
-.bar {
+/* The page-loading overlay (NavProgress.tsx): an Astryx Spinner in the
+ * middle of the window over a blur of the page with a faint wash of the page
+ * colour. Clicks pass through, so a slow page never traps anyone.
+ *
+ * It fades in, and when the page arrives it fades the blur, the wash and the
+ * spinner out together (NavProgress unmounts it on `animationend`). Durations
+ * are the app's motion tokens, which drop to 0 ms for reduced motion. */
+.overlay {
   position: fixed;
-  inset: 0 0 auto 0;
+  inset: 0;
   z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   pointer-events: none;
+  background: color-mix(in srgb, var(--color-background-body) 45%, transparent);
+  -webkit-backdrop-filter: blur(var(--spacing-2));
+  backdrop-filter: blur(var(--spacing-2));
+  will-change: opacity, backdrop-filter;
+  animation: nav-overlay-in var(--motion-base, 0ms) var(--motion-ease-enter, ease-out) both;
+}
+
+.overlay[data-state='closing'] {
+  animation: nav-overlay-out var(--motion-base, 0ms) ease-in both;
+}
+
+@keyframes nav-overlay-in {
+  from {
+    opacity: 0;
+    -webkit-backdrop-filter: blur(0);
+    backdrop-filter: blur(0);
+  }
+}
+
+@keyframes nav-overlay-out {
+  to {
+    opacity: 0;
+    -webkit-backdrop-filter: blur(0);
+    backdrop-filter: blur(0);
+  }
 }

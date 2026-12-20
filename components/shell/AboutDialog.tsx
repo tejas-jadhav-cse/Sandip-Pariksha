@@ -7,6 +7,7 @@ import {Link} from '@astryxdesign/core/Link';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {CREATOR, CREATOR_LINKEDIN, ROADMAP_CREDITS} from '@/lib/credits';
+import searchStyles from '@/components/search/SearchPalette.module.css';
 
 /**
  * About, as a pop-up over the current page (like the search palette) instead
@@ -47,7 +48,13 @@ export function AboutDialog({
   ];
 
   return (
-    <Dialog isOpen={isOpen} onOpenChange={onOpenChange} width={440}>
+    // Blurs the page behind, like the search pop-up (owner, 21 Dec 2026, D-162).
+    <Dialog
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+      width={440}
+      className={searchStyles.palette}
+    >
       <DialogHeader title={t('title')} subtitle={appName} onOpenChange={onOpenChange} />
       <Stack gap={3} padding={4}>
         {rows.map(([label, value], index) => (
