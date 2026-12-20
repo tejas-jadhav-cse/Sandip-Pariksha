@@ -56,6 +56,15 @@ Never animate `width`, `height`, `top` or `left`; use `transform` and
 | `.motion-slide-from-right` / `-bottom` | slides in from an edge | orient |
 | `.motion-stagger` | children fade up 30 ms apart, capped at 8 | orient |
 | `.motion-swap` | on a container: whatever replaces its `aria-busy` skeleton fades in | soften waiting |
+| `.motion-step-forward` / `-back` | a step in a sequence slides in from the right / left | orient |
+| `.motion-stagger-inner` | wrap a grid: its cells come in turn | orient |
+| `.motion-breathe` | slow opacity loop for "still waiting" (never on a paper) | soften waiting |
+| `.motion-flag` | a count that went up bumps and lights once (re-key to replay) | guide |
+| `data-motion-once="home"` + `<MotionOnce id="home" />` | an entrance plays once per session | orient |
+| `data-motion-inview` + `data-motion-draw="grow-x\|grow-y\|reveal-x"` | a chart draws in when first on screen | orient |
+| `<CountUpNumber value storageKey />` | counts from the value last shown on this device | confirm |
+| `burstConfetti(el)` (extras) | one small burst for a milestone | confirm |
+| `haptic(ms)` (extras) | a short vibration on Android, off under Reduce motion | confirm |
 | `.motion-press` | scale 0.98 on press — custom surfaces only | confirm |
 | `.motion-tabular` | tabular figures for changing numbers | — |
 | `useCountUp()` (`lib/motion/extras`) | number animates to its value in 600 ms | confirm |
@@ -98,3 +107,19 @@ Profile page and the sidebar's account card for every role. It is stored in
 Effects that are not Astryx patterns (count-up, confetti, chart draw-in, the
 activity-map fill, the lobby countdown) live in `lib/motion/extras`, so they
 can be removed in one change.
+
+## The exam paper
+
+Functional motion only (D-157): no page transition, stagger, count-up,
+confetti, hover lift or loop. The clock pulses softly once when it turns red;
+Astryx's Banner and Dialog keep their own motion. `tests/unit/motion.test.ts`
+fails if a motion class or a looping animation appears under
+`components/exam` (outside the result and review pages), and
+`tests/e2e/motion.desktop.spec.ts` checks the running animations on a paper.
+
+## Decisions
+
+D-153 motion system · D-154 app-wide transitions (why not the View
+Transitions API yet) · D-155 micro-interactions · D-156 student screens ·
+D-157 exam screen · D-158 faculty and super admin · D-159 extras · D-160
+checks and budgets.

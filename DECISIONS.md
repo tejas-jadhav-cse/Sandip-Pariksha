@@ -3722,3 +3722,21 @@ and a 600 ms climb only delays reading them.
   already restores scroll on Back; a highlight needs a cross-page store),
   and a shadow on sticky headers once scrolled (owner: no shadows; Astryx's
   Layout header keeps its own divider). No pull-to-refresh, as asked.
+
+## D-160 — Motion checks and budgets (owner brief M8, 20 Dec 2026)
+
+- `tests/e2e/motion.desktop.spec.ts`: under `reducedMotion: 'reduce'` the
+  student screens (Home, Practice, Tests, My progress, Roadmaps) run no
+  animation that moves, loops or lasts over 150 ms; the exam paper runs no
+  decorative or looping animation; a Tests tab switch never draws the old
+  tab again; the sign-out dialog gives focus back to its button, and "?"
+  opens and closes the shortcuts. The spec closes the demo student's open
+  full mocks before and after it runs: the a11y spec clicks Start without
+  doing so, and a mock left open sent it past the instructions page.
+- `tests/unit/motion.test.ts` guards the tokens (every duration and curve
+  is an Astryx token), the reduce switch, the exam screen (no motion
+  classes, no loops) and the helpers.
+- Bundle: the motion code adds about 3.9 KB of JavaScript gzipped (all new
+  client modules, minified) and 3.3 KB of CSS; no animation library.
+- Not done: Lighthouse before/after (not installed in the project;
+  installing it needs the owner's go-ahead) and screen recordings.
