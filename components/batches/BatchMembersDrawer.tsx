@@ -153,44 +153,49 @@ export function BatchMembersDrawer({
           </HStack>
         </Stack>
 
-        {/* Who is in it now. */}
-        {loadFailed ? (
-          <EmptyState isCompact title={t('loadFailed')} />
-        ) : members === null ? (
-          <Stack gap={2} aria-busy="true">
-            {[0, 1, 2, 3].map((index) => (
-              <Skeleton key={index} height={44} index={index} />
-            ))}
-          </Stack>
-        ) : members.length === 0 ? (
-          <EmptyState isCompact title={t('noMembers')} description={t('noMembersHint')} />
-        ) : (
-          <List hasDividers density="compact">
-            {members.map((student) => (
-              <ListItem
-                key={student.userId}
-                label={student.fullName}
-                description={`${student.prn} · ${t('division', {division: student.division})}`}
-                endContent={
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    label={t('remove')}
-                    tooltip={t('removeHint', {name: student.fullName})}
-                    isDisabled={pending}
-                    onClick={() =>
-                      change(
-                        () => removeBatchMembersAction(shown?.id ?? '', [student.userId]),
-                        () =>
-                          t('toast.removed', {student: student.fullName, name: shown?.name ?? ''}),
-                      )
-                    }
-                  />
-                }
-              />
-            ))}
-          </List>
-        )}
+        {/* Who is in it now. The list fades in over its skeleton (D-154). */}
+        <Stack className="motion-swap">
+          {loadFailed ? (
+            <EmptyState isCompact title={t('loadFailed')} />
+          ) : members === null ? (
+            <Stack gap={2} aria-busy="true">
+              {[0, 1, 2, 3].map((index) => (
+                <Skeleton key={index} height={44} index={index} />
+              ))}
+            </Stack>
+          ) : members.length === 0 ? (
+            <EmptyState isCompact title={t('noMembers')} description={t('noMembersHint')} />
+          ) : (
+            <List hasDividers density="compact">
+              {members.map((student) => (
+                <ListItem
+                  key={student.userId}
+                  label={student.fullName}
+                  description={`${student.prn} · ${t('division', {division: student.division})}`}
+                  endContent={
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      label={t('remove')}
+                      tooltip={t('removeHint', {name: student.fullName})}
+                      isDisabled={pending}
+                      onClick={() =>
+                        change(
+                          () => removeBatchMembersAction(shown?.id ?? '', [student.userId]),
+                          () =>
+                            t('toast.removed', {
+                              student: student.fullName,
+                              name: shown?.name ?? '',
+                            }),
+                        )
+                      }
+                    />
+                  }
+                />
+              ))}
+            </List>
+          )}
+        </Stack>
       </Stack>
     </Drawer>
   );

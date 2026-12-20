@@ -10,9 +10,15 @@
 
   /* A quiet "working on it": the old course's content stays, dimmed, until
      the new one replaces it in a single commit. Nothing outside moves. */
+  .content > * {
+    transition: opacity var(--motion-fast, 175ms) var(--motion-ease-enter, ease-out);
+  }
+
+  /* ...and when the new course lands in that one commit, the dim lifts on
+     the same fade, so the panel cross-fades without ever showing the old
+     tab again (D-154). */
   .content[data-pending='true'] > * {
     opacity: 0.55;
     pointer-events: none;
-    transition: opacity var(--duration-fast, 175ms) var(--ease-entrance, ease-out);
   }
 }

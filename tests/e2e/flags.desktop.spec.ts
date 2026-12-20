@@ -142,13 +142,16 @@ test('on a phone a card opens its timeline in a bottom sheet, in India time', as
   await page.setViewportSize({width: 390, height: 800});
   await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
   await page.goto(`/f/flags?exam=${examId}`);
-  await page
-    .getByTestId('flag-card')
-    .filter({hasText: STUDENT})
-    .getByRole('button', {name: 'Open timeline'})
-    .click();
   const timeline = page.getByTestId('flag-timeline');
-  await expect(timeline).toBeVisible();
+  // A click before hydration opens nothing, so click until the sheet shows.
+  await expect(async () => {
+    await page
+      .getByTestId('flag-card')
+      .filter({hasText: STUDENT})
+      .getByRole('button', {name: 'Open timeline'})
+      .click();
+    await expect(timeline).toBeVisible({timeout: 2_000});
+  }).toPass({timeout: 30_000});
   await expect(timeline).toContainText('Times are India Standard Time.');
   // 04:32 UTC is 10:02 in Kolkata.
   await expect(timeline).toContainText('10:02');

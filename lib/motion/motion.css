@@ -146,6 +146,13 @@
   .motion-stagger > :nth-child(6) { --motion-index: 5; }
   .motion-stagger > :nth-child(7) { --motion-index: 6; }
 
+  /* Swap: on a container that shows a skeleton while loading. The skeleton
+   * carries aria-busy="true"; whatever replaces it fades in when it mounts
+   * (D-154). Opacity only. */
+  .motion-swap > :not([aria-busy='true']) {
+    animation: motion-fade var(--motion-fast) var(--motion-ease-enter) both;
+  }
+
   /* Press: for custom clickable surfaces only. Astryx Button, IconButton,
    * ListItem and the rest have their own press feedback; don't add this. */
   .motion-press {

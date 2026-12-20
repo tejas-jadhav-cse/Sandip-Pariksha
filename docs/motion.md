@@ -55,6 +55,7 @@ Never animate `width`, `height`, `top` or `left`; use `transform` and
 | `.motion-scale-in` | fades in from 0.96 | orient |
 | `.motion-slide-from-right` / `-bottom` | slides in from an edge | orient |
 | `.motion-stagger` | children fade up 30 ms apart, capped at 8 | orient |
+| `.motion-swap` | on a container: whatever replaces its `aria-busy` skeleton fades in | soften waiting |
 | `.motion-press` | scale 0.98 on press — custom surfaces only | confirm |
 | `.motion-tabular` | tabular figures for changing numbers | — |
 | `useCountUp()` (`lib/motion/extras`) | number animates to its value in 600 ms | confirm |
@@ -72,7 +73,9 @@ Never animate `width`, `height`, `top` or `left`; use `transform` and
 | A panel, sheet, dialog, menu, toast | the Astryx component — don't add motion |
 | Something leaves | `--motion-exit` on `--motion-ease-exit`, or no exit at all (menus, tooltips) |
 | A number changes | `useCountUp` + `.motion-tabular` |
-| Waiting for data | Astryx `Skeleton` shaped like the final layout |
+| Waiting for data | Astryx `Skeleton` shaped like the final layout, marked `aria-busy="true"`, inside a `.motion-swap` container |
+| A page change | nothing to do: the role area's `template.tsx` plays the content entrance (D-154) |
+| A tab panel changes | key the panel by tab and give it `.motion-fade` |
 | The exam screen | functional motion only (question change, autosave, timer threshold) |
 
 ## Reduce motion

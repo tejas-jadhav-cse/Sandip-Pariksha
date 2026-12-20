@@ -80,3 +80,25 @@ describe('motion.css', () => {
     expect(css).toContain(":root:not([data-motion='full'])");
   });
 });
+
+describe('app-wide transitions (D-154)', () => {
+  it('every role area plays the page entrance; the exam routes do not', async () => {
+    const {existsSync} = await import('node:fs');
+    for (const area of ['app/s/(app)', 'app/f', 'app/sa/(admin)']) {
+      expect(readFileSync(`${area}/template.tsx`, 'utf8')).toContain('PageEnter');
+    }
+    expect(existsSync('app/s/(exam)/template.tsx')).toBe(false);
+    expect(existsSync('app/s/(exam)/exam/template.tsx')).toBe(false);
+  });
+
+  it('the page entrance and the skeleton swap move only opacity and transform', () => {
+    const frame = readFileSync('components/shell/PageFrame.module.css', 'utf8');
+    expect(frame).toContain('var(--motion-rise');
+    const keyframes = frame.slice(frame.indexOf('@keyframes page-enter'));
+    const block = keyframes.slice(0, keyframes.indexOf('\n}') + 2);
+    expect(block).toContain('transform');
+    expect(block).not.toMatch(/(width|height|top|left)\s*:/);
+    const css = readFileSync('lib/motion/motion.css', 'utf8');
+    expect(css).toContain(".motion-swap > :not([aria-busy='true'])");
+  });
+});

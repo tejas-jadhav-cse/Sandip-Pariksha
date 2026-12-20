@@ -277,9 +277,9 @@ export function FlagsScreen({
         </Stack>
       </BottomSheet>
 
-      <section aria-busy={isFiltering || undefined} className={styles.results}>
+      <section aria-busy={isFiltering || undefined} className={`${styles.results} motion-swap`}>
         {isFiltering ? (
-          <Stack gap={2} data-testid="flags-loading">
+          <Stack gap={2} data-testid="flags-loading" aria-busy="true">
             {[0, 1, 2, 3].map((index) => (
               <Skeleton key={index} height={56} index={index} />
             ))}

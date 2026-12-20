@@ -1,18 +1,20 @@
 /* The page frame inside each role area: the enter transition every route
  * change plays. Astryx tokens only (D-120). */
 
-/* A fade with a 4px rise on the motion tokens (D-153). Under Reduce motion
+/* A fade with an 8px rise on the motion tokens (D-153, D-154). Only the
+ * page moves: the sidebar, the phone's top bar and its tab bar live in the
+ * role layout, outside this wrapper, and stay still. Under Reduce motion
  * --motion-travel is 0 and the duration 0, or a short fade under a finger.
  * `both` ends on `transform: none`, so the wrapper never becomes a
  * containing block for fixed descendants. */
 .enter {
-  animation: page-enter var(--motion-fast, 175ms) var(--motion-ease-enter, ease-out) both;
+  animation: page-enter var(--motion-base, 230ms) var(--motion-ease-enter, ease-out) both;
 }
 
 @keyframes page-enter {
   from {
     opacity: 0;
-    transform: translateY(calc(var(--motion-nudge, 4px) * var(--motion-travel, 1)));
+    transform: translateY(calc(var(--motion-rise, 8px) * var(--motion-travel, 1)));
   }
 
   to {

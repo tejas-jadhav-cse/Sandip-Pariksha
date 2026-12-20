@@ -135,9 +135,13 @@ export function TestsScreen({
       }
     >
       {open.length > 0 ? <OpenPapers open={open} /> : null}
-      {tab === 'mock' ? <MockTab mock={mock} history={history} /> : null}
-      {tab === 'papers' ? <PapersTab papers={papers} /> : null}
-      {tab === 'series' ? <SeriesTab series={series} /> : null}
+      {/* Keyed by tab: the chosen panel fades in once, opacity only, the
+          moment the tab is clicked (D-154). The indicator is Astryx's. */}
+      <VStack key={tab} gap={6} className="motion-fade">
+        {tab === 'mock' ? <MockTab mock={mock} history={history} /> : null}
+        {tab === 'papers' ? <PapersTab papers={papers} /> : null}
+        {tab === 'series' ? <SeriesTab series={series} /> : null}
+      </VStack>
     </PageFrame>
   );
 }

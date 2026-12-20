@@ -68,8 +68,13 @@ test('Mock test is the default tab and Build your own opens the builder', async 
   await expect(page.getByRole('button', {name: 'Mock test'})).toBeVisible();
   await expect(page.getByRole('heading', {name: /^Mock test · /})).toBeVisible();
 
-  await page.getByRole('link', {name: 'Build your own'}).click();
-  await expect(page).toHaveURL(/\/s\/tests\/build$/);
+  // A click during hydration can be dropped, so click until it navigates.
+  await expect(async () => {
+    if (!/\/s\/tests\/build$/.test(page.url())) {
+      await page.getByRole('link', {name: 'Build your own'}).click();
+    }
+    await expect(page).toHaveURL(/\/s\/tests\/build$/, {timeout: 5_000});
+  }).toPass({timeout: 30_000});
   await expect(page.getByRole('heading', {name: 'Choose chapters'})).toBeVisible();
 });
 

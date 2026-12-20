@@ -125,33 +125,36 @@ export function DeleteDialog({
       <Stack gap={4} data-testid="structure-delete-dialog">
         <Heading level={3}>{t('deleteTitle', {name: label})}</Heading>
 
-        {problem === 'forbidden' || problem === 'gone' ? (
-          <Banner status="error" collapsible={false} title={t(`deleteProblem.${problem}`)} />
-        ) : !impact ? (
-          <Stack gap={2} aria-busy="true">
-            <Skeleton height={16} />
-            <Skeleton height={16} width="70%" />
-          </Stack>
-        ) : (
-          <>
-            {counts.length > 0 ? (
-              <Stack gap={1}>
-                <Text weight="semibold">{t('deleteAlso')}</Text>
-                <Stack data-testid="delete-impact">
-                  <List listStyle="disc" density="compact" edge="flush">
-                    {counts.map((count) => (
-                      <ListItem key={count.key} label={count.text} />
-                    ))}
-                  </List>
+        {/* What else goes fades in over its skeleton (D-154). */}
+        <Stack gap={4} className="motion-swap">
+          {problem === 'forbidden' || problem === 'gone' ? (
+            <Banner status="error" collapsible={false} title={t(`deleteProblem.${problem}`)} />
+          ) : !impact ? (
+            <Stack gap={2} aria-busy="true">
+              <Skeleton height={16} />
+              <Skeleton height={16} width="70%" />
+            </Stack>
+          ) : (
+            <>
+              {counts.length > 0 ? (
+                <Stack gap={1}>
+                  <Text weight="semibold">{t('deleteAlso')}</Text>
+                  <Stack data-testid="delete-impact">
+                    <List listStyle="disc" density="compact" edge="flush">
+                      {counts.map((count) => (
+                        <ListItem key={count.key} label={count.text} />
+                      ))}
+                    </List>
+                  </Stack>
                 </Stack>
-              </Stack>
-            ) : (
-              <Text color="secondary">{t('deleteNothingElse')}</Text>
-            )}
+              ) : (
+                <Text color="secondary">{t('deleteNothingElse')}</Text>
+              )}
 
-            {impact.isBlocked ? <Blockers impact={impact} /> : null}
-          </>
-        )}
+              {impact.isBlocked ? <Blockers impact={impact} /> : null}
+            </>
+          )}
+        </Stack>
 
         <Text weight="semibold">{t('cantUndo')}</Text>
 

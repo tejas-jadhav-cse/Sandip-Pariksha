@@ -3556,3 +3556,48 @@ asks for less; Astryx components still follow the OS. The old blanket
 reduced-motion rule in globals.css now applies only with a mouse, so
 Astryx's touch cross-fade survives. Non-Astryx effects (count-up, and later
 confetti, chart draw-in) live in `lib/motion/extras`. See docs/motion.md.
+
+## D-154 — App-wide transitions: CSS on the page, not the View Transitions API (owner brief M2, 20 Dec 2026)
+
+**Page changes stay a CSS entrance, retuned.** The brief asks for the View
+Transitions API on route changes and up to three shared-element morphs.
+Two ways exist here, and both break one of the brief's hard rules. React's
+`<ViewTransition>` reaches Next 15.5's router only behind
+`experimental.viewTransition`, which switches the whole app onto Next's
+bundled *experimental* React (19.2.0-experimental) — not for a board-exam
+app two months from the exams. A hand-made `document.startViewTransition`
+around `router.push` freezes the old screen until the next page's server
+render arrives (dynamic pages have no prefetch here), so a slow page
+becomes a frozen one: rule 3, "never blocks". So each role area's
+`template.tsx` keeps re-mounting `PageEnter`, whose content now fades and
+rises 8 px (`--motion-rise`) over `--motion-base` (230 ms, Astryx
+`--duration-fast-max`). The sidebar, phone top bar and tab bar are in the
+role layouts, outside it, and stay still. Exam routes (`app/s/(exam)`) have
+no template, so no page motion. Shared-element morphs are left out until
+`ViewTransition` is stable in Next's own React; revisit then.
+
+**Astryx built-ins, untouched:** Dialog / AlertDialog (backdrop fade, scale,
+focus in and back to the trigger), Drawer, BottomSheet (drag to close with
+springs and velocity — the notes rail and flag timeline on phones),
+Popover, Menu, Tooltip (Astryx's 200 ms show delay, instant hide — not the
+brief's 400 ms), Toast (stacking, position), CommandPalette (the Ctrl+K
+search: backdrop, scale-in, moving highlight), SegmentedControl (sliding
+highlight). Astryx's TabList marks the chosen tab without a sliding
+underline; it is kept as Astryx draws it (owner: pure Astryx, see
+astryx-only UI notes) rather than overlaid with a custom indicator. No
+undo toast exists, so there is no progress line to add.
+
+**Added where Astryx has nothing:**
+- Tests tabs: the chosen panel is keyed by tab and fades in
+  (`.motion-fade`, opacity only) the moment the tab is clicked.
+- Course tabs (D-122): the content's dim now lifts on the same fade when
+  the new course lands in its single commit, so the switch reads as one
+  cross-fade and an older tab is still never drawn again.
+- Skeleton → content (`.motion-swap`, `--motion-fast`): the flags list,
+  the batch members drawer and the structure delete dialog. The skeleton
+  carries `aria-busy="true"`; what replaces it fades in on mount.
+
+Two specs clicked before hydration and failed on HEAD too, about half the
+time (checked by running each against HEAD's screen): the phone flag
+timeline and Tests' "Build your own". They now retry the click until the
+sheet shows or the URL changes, the same pattern as 795e27c.
