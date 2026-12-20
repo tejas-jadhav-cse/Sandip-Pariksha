@@ -62,8 +62,12 @@ test.describe('student Home v2', () => {
   });
 
   test('finds results as the student types, and Enter opens one', async ({page}) => {
-    await page.keyboard.press('Control+k');
     const input = page.getByRole('combobox', {name: 'Search'});
+    // Ctrl+K before hydration opens nothing, so press until the box shows.
+    await expect(async () => {
+      await page.keyboard.press('Control+k');
+      await expect(input).toBeVisible({timeout: 2_000});
+    }).toPass({timeout: 30_000});
     await input.fill('event');
 
     const list = page.getByRole('listbox');

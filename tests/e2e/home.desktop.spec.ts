@@ -103,8 +103,14 @@ test.describe('quick start', () => {
       // Each tile is an Astryx ClickableCard: its link is a hidden anchor for
       // keyboards and screen readers, and a pointer clicks the card (D-137).
       await expect(page.getByRole('link', {name, exact: true})).toHaveCount(1);
-      await page.getByRole('heading', {name, exact: true, level: 3}).click();
-      await expect(page).toHaveURL(url);
+      // The card's pointer click is a script handler: before hydration it
+      // does nothing, so click until the page changes.
+      await expect(async () => {
+        if (/\/s$/.test(page.url())) {
+          await page.getByRole('heading', {name, exact: true, level: 3}).click();
+        }
+        await expect(page).toHaveURL(url, {timeout: 5_000});
+      }).toPass({timeout: 30_000});
     }
   });
 

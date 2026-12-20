@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import {type Page, expect, test} from '@playwright/test';
-import {DEMO, signIn, signInSuperAdmin, signOut} from './helpers/auth';
+import {DEMO, db, signIn, signInSuperAdmin, signOut} from './helpers/auth';
 
 /**
  * The launch accessibility pass (Phase 2 §G1.5): axe on the screens a student
@@ -63,9 +63,24 @@ test('student screens', async ({page}) => {
 });
 
 test('the exam screen and the result page', async ({page}) => {
+  // A mock left open by another spec would be resumed past its instructions;
+  // expired, Start closes it and begins a fresh one (D-55, D-144).
+  const student = await db().user.findUniqueOrThrow({where: {loginId: DEMO.science.loginId}});
+  await db().attempt.updateMany({
+    where: {
+      userId: student.id,
+      status: 'IN_PROGRESS',
+      deadlineAt: {not: null},
+      paper: {kind: 'FULL_MOCK'},
+    },
+    data: {deadlineAt: new Date(Date.now() - 120_000)},
+  });
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/tests');
-  await page.getByRole('button', {name: /^(Start|Resume)$/}).first().click(); // an open mock is resumed (D-144)
+  await page
+    .getByRole('button', {name: /^(Start|Resume)$/})
+    .first()
+    .click(); // an open mock is resumed (D-144)
   await page.waitForURL(/\/s\/exam\/[a-z0-9]+$/, {timeout: 60_000});
   const attemptId = page.url().split('/').pop()!;
 
