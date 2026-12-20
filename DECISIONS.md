@@ -3679,3 +3679,26 @@ switch (a cross-fade is allowed but not needed). The save state, the
 integrity warning and Finish Exam's confirmation are unchanged: Astryx's
 Banner and Dialog, with their own motion. A unit test now fails if a
 motion class or a looping animation appears on the exam screen.
+
+## D-158 — Faculty and super admin: the control room and checking (owner brief M6, 20 Dec 2026)
+
+**Control room.** A student's status badge is keyed by what it says, so a
+change of state fades the new badge in; a student who joins fades into the
+list; a new integrity flag bumps the warnings count once (scale) and lights
+it once in the warning token (`.motion-flag`, keyed by the count so only a
+change replays it). Opacity and transform only, on single cells, so 350
+rows update with no reflow; socket updates are already batched by React's
+render. **Checking (Q7/Q8).** Each answer steps in (`motion-step-*`): Save
+and Skip from the right, Previous from the left; the save is the existing
+quiet confirmation.
+
+**Astryx built-ins, untouched:** the upload drop zones (FileInput's
+dropzone mode), ProgressBar fills, the Structure TreeList's expand and
+collapse, menus and the delete dialog.
+
+**Not done:** row highlights for new or updated rows, deleted rows fading
+out and FLIP re-ordering on sort — Astryx's Table exposes no per-row class
+or style, so these would mean reaching inside the component (owner: pure
+Astryx). Count-ups on the readiness and system pages are left out too:
+those numbers are operational readings a super admin compares at a glance,
+and a 600 ms climb only delays reading them.

@@ -35,12 +35,7 @@ import {BackLink} from '@/components/layout/BackLink';
 import {PageFrame, PageSection} from '@/components/layout/PageFrame';
 import {StatTile} from '@/components/layout/StatTile';
 import {ask, connectLive} from '@/lib/live/client';
-import {
-  type RoomFilter,
-  type RoomSortKey,
-  clockView,
-  visibleRows,
-} from '@/lib/live/control-room';
+import {type RoomFilter, type RoomSortKey, clockView, visibleRows} from '@/lib/live/control-room';
 import {
   EVENT,
   type AttendanceRow,
@@ -332,16 +327,12 @@ export function ControlRoom({
         );
       }
       case 'forceSubmit':
-        return void act(
-          EVENT.forceSubmit,
-          {userId: dialog.row.userId, reason: text.trim()},
-          () => showToast({body: t('toast.forceSubmitted', {name: dialog.row.name})}),
+        return void act(EVENT.forceSubmit, {userId: dialog.row.userId, reason: text.trim()}, () =>
+          showToast({body: t('toast.forceSubmitted', {name: dialog.row.name})}),
         );
       case 'remove':
-        return void act(
-          EVENT.remove,
-          {userId: dialog.row.userId, reason: text.trim()},
-          () => showToast({body: t('toast.removed', {name: dialog.row.name})}),
+        return void act(EVENT.remove, {userId: dialog.row.userId, reason: text.trim()}, () =>
+          showToast({body: t('toast.removed', {name: dialog.row.name})}),
         );
       case 'release':
         setBusy(true);
@@ -373,9 +364,7 @@ export function ControlRoom({
       visibleRows(state?.rows ?? [], {
         filter: shownFilter,
         query,
-        sort: sort[0]
-          ? {key: sort[0].sortKey as RoomSortKey, direction: sort[0].direction}
-          : null,
+        sort: sort[0] ? {key: sort[0].sortKey as RoomSortKey, direction: sort[0].direction} : null,
       }) as RoomRow[],
     [state?.rows, shownFilter, query, sort],
   );
@@ -422,8 +411,10 @@ export function ControlRoom({
         {label: t('kpi.flags'), value: state.flags},
       ];
 
-  const needsText = dialog?.kind === 'message' || dialog?.kind === 'remove' || dialog?.kind === 'forceSubmit';
-  const minutesValid = Number.isInteger(extendMinutes) && extendMinutes >= 1 && extendMinutes <= 120;
+  const needsText =
+    dialog?.kind === 'message' || dialog?.kind === 'remove' || dialog?.kind === 'forceSubmit';
+  const minutesValid =
+    Number.isInteger(extendMinutes) && extendMinutes >= 1 && extendMinutes <= 120;
 
   return (
     <PageFrame
@@ -565,9 +556,7 @@ export function ControlRoom({
           status="warning"
           collapsible={false}
           title={
-            updatedAt
-              ? t('offlineTitle', {time: clockTime(updatedAt)})
-              : t('offlineTitleNever')
+            updatedAt ? t('offlineTitle', {time: clockTime(updatedAt)}) : t('offlineTitleNever')
           }
           description={t('offlineBody')}
         />
@@ -885,9 +874,7 @@ export function ControlRoom({
               />
             ) : null}
 
-            {dialogError ? (
-              <Banner status="error" collapsible={false} title={dialogError} />
-            ) : null}
+            {dialogError ? <Banner status="error" collapsible={false} title={dialogError} /> : null}
 
             <HStack gap={2} hAlign="end" wrap="wrap">
               <Button
@@ -1029,19 +1016,27 @@ function useRoomColumns({
     key: 'status',
     header: t('col.status'),
     sortable: true,
+    // Keyed by what it says, so a change of state fades the new badge in
+    // (D-158); opacity only, no reflow with 350 rows.
     renderCell: (row) => (
-      <Badge
-        variant={
-          row.status !== 'ABSENT' && !row.fullscreen && isLobby
-            ? 'yellow'
-            : PARTICIPANT_TONE[row.status]
-        }
-        label={
-          row.status !== 'ABSENT' && !row.fullscreen && isLobby
-            ? t('status.NOT_FULLSCREEN')
-            : t(`status.${row.status}`)
-        }
-      />
+      <span
+        key={`${row.status}-${row.fullscreen}`}
+        className="motion-fade"
+        style={{display: 'inline-flex'}}
+      >
+        <Badge
+          variant={
+            row.status !== 'ABSENT' && !row.fullscreen && isLobby
+              ? 'yellow'
+              : PARTICIPANT_TONE[row.status]
+          }
+          label={
+            row.status !== 'ABSENT' && !row.fullscreen && isLobby
+              ? t('status.NOT_FULLSCREEN')
+              : t(`status.${row.status}`)
+          }
+        />
+      </span>
     ),
   };
 
@@ -1049,7 +1044,12 @@ function useRoomColumns({
     key: 'name',
     header: t('col.student'),
     sortable: true,
-    renderCell: (row) => <Text weight="semibold">{row.name}</Text>,
+    // A student who joins fades into the list (D-158).
+    renderCell: (row) => (
+      <span className="motion-fade">
+        <Text weight="semibold">{row.name}</Text>
+      </span>
+    ),
   };
   const prn: TableColumn<RoomRow> = {
     key: 'prn',
@@ -1100,8 +1100,18 @@ function useRoomColumns({
       key: 'warnings',
       header: t('col.warnings'),
       sortable: true,
+      // A new flag bumps the count and lights it once (D-158): keyed by the
+      // count, so only a change replays it.
       renderCell: (row) =>
-        row.status === 'ABSENT' ? '—' : row.warnings > 0 ? t('warnings', {count: row.warnings}) : '0',
+        row.status === 'ABSENT' ? (
+          '—'
+        ) : row.warnings > 0 ? (
+          <span key={row.warnings} className="motion-flag">
+            {t('warnings', {count: row.warnings})}
+          </span>
+        ) : (
+          '0'
+        ),
     },
     status,
     {
@@ -1172,7 +1182,9 @@ function CopyButton({label, text}: {label: string; text: string}) {
     <Button
       variant="secondary"
       size="sm"
-      icon={isCopied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+      icon={
+        isCopied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />
+      }
       label={isCopied ? t('copied') : label}
       onClick={() => void copy(text)}
     />

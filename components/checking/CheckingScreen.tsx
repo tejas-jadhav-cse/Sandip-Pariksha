@@ -57,6 +57,9 @@ import type {CheckingScreenProps} from './types';
  * once everything else has been offered. Both let go of this answer's lock.
  */
 
+/** Which way the last move went, for the next answer's slide (D-158). */
+let lastStep: 'forward' | 'back' = 'forward';
+
 /** Half marks up to the question's own ceiling (spec §9.2). */
 function markOptions(max: number): {value: number; label: string}[] {
   const out: {value: number; label: string}[] = [];
@@ -123,13 +126,19 @@ export function CheckingScreen({view}: CheckingScreenProps) {
       go(params);
     });
   };
+  const stepClass = lastStep === 'back' ? 'motion-step-back' : 'motion-step-forward';
   const previous = () =>
-    answer && moveAway({before: answer.attemptId, ...(view.reviewing ? {review: '1'} : {})});
+    answer &&
+    (lastStep = 'back') &&
+    moveAway({before: answer.attemptId, ...(view.reviewing ? {review: '1'} : {})});
   const skip = () =>
-    answer && moveAway({after: answer.attemptId, ...(view.reviewing ? {review: '1'} : {})});
+    answer &&
+    (lastStep = 'forward') &&
+    moveAway({after: answer.attemptId, ...(view.reviewing ? {review: '1'} : {})});
 
   const save = () => {
     if (!answer || marks === null) return;
+    lastStep = 'forward';
     if (isRecheck && reason.trim().length < 3) {
       setProblem(t('reasonRequired'));
       return;
@@ -439,79 +448,86 @@ export function CheckingScreen({view}: CheckingScreenProps) {
             </Card>
 
             {answer ? (
-              <Card padding={5}>
-                <VStack gap={3}>
-                  <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
-                    <Text type="supporting" color="secondary" weight="semibold">
-                      {t('answerOf', {
-                        index: answer.index,
-                        count: answer.count,
-                        who:
-                          hideNames || !answer.studentName
-                            ? t('studentHidden')
-                            : answer.studentName,
-                      })}
-                    </Text>
-                    <HStack gap={2} vAlign="center">
-                      {answer.orOption !== null ? (
-                        <Badge variant="neutral" label={t('orOption', {option: answer.orOption})} />
-                      ) : null}
-                      <Text type="supporting" color="secondary">
-                        {t('typedIn', {
-                          minutes: Math.floor(answer.timeSpentS / 60),
-                          seconds: answer.timeSpentS % 60,
+              // Each answer steps in: Save and Skip from the right, Previous
+              // from the left (D-158). Enter-only, so checking never waits.
+              <div key={answer.attemptId} className={stepClass}>
+                <Card padding={5}>
+                  <VStack gap={3}>
+                    <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
+                      <Text type="supporting" color="secondary" weight="semibold">
+                        {t('answerOf', {
+                          index: answer.index,
+                          count: answer.count,
+                          who:
+                            hideNames || !answer.studentName
+                              ? t('studentHidden')
+                              : answer.studentName,
                         })}
                       </Text>
+                      <HStack gap={2} vAlign="center">
+                        {answer.orOption !== null ? (
+                          <Badge
+                            variant="neutral"
+                            label={t('orOption', {option: answer.orOption})}
+                          />
+                        ) : null}
+                        <Text type="supporting" color="secondary">
+                          {t('typedIn', {
+                            minutes: Math.floor(answer.timeSpentS / 60),
+                            seconds: answer.timeSpentS % 60,
+                          })}
+                        </Text>
+                      </HStack>
                     </HStack>
-                  </HStack>
 
-                  {!answer.counts ? (
-                    <Banner
-                      status="info"
-                      collapsible={false}
-                      title={t('notCountedTitle')}
-                      description={
-                        question.section === 'Q7' ? t('notCountedShort') : t('notCountedOr')
-                      }
-                    />
-                  ) : null}
+                    {!answer.counts ? (
+                      <Banner
+                        status="info"
+                        collapsible={false}
+                        title={t('notCountedTitle')}
+                        description={
+                          question.section === 'Q7' ? t('notCountedShort') : t('notCountedOr')
+                        }
+                      />
+                    ) : null}
 
-                  {answer.isCode && answer.answer ? (
-                    <CodeBlock
-                      code={answer.answer}
-                      hasLineNumbers
-                      hasLanguageLabel={false}
-                      hasCopyButton={false}
-                      isWrapped
-                      width="100%"
-                      size="sm"
-                    />
-                  ) : (
-                    <Card variant="muted" padding={4}>
-                      <VStack className={styles.preserveLines}>
-                        <Text>{answer.answer || t('leftBlank')}</Text>
-                      </VStack>
-                    </Card>
-                  )}
+                    {answer.isCode && answer.answer ? (
+                      <CodeBlock
+                        code={answer.answer}
+                        hasLineNumbers
+                        hasLanguageLabel={false}
+                        hasCopyButton={false}
+                        isWrapped
+                        width="100%"
+                        size="sm"
+                      />
+                    ) : (
+                      <Card variant="muted" padding={4}>
+                        <VStack className={styles.preserveLines}>
+                          <Text>{answer.answer || t('leftBlank')}</Text>
+                        </VStack>
+                      </Card>
+                    )}
 
-                  {answer.hints.length > 0 ? (
-                    <HStack gap={2} wrap="wrap" vAlign="center">
-                      {answer.hints.map((hint) => (
-                        <Token
-                          key={hint.text}
-                          size="sm"
-                          color={hint.found ? 'green' : 'default'}
-                          icon={hint.found ? <Check size={14} aria-hidden="true" /> : undefined}
-                          label={hint.text}
-                        />
-                      ))}
-                      <Text type="supporting" color="secondary">
-                        {t('hintsOnly')}
-                      </Text>
-                    </HStack>
-                  ) : null}
-                </VStack>
-              </Card>
+                    {answer.hints.length > 0 ? (
+                      <HStack gap={2} wrap="wrap" vAlign="center">
+                        {answer.hints.map((hint) => (
+                          <Token
+                            key={hint.text}
+                            size="sm"
+                            color={hint.found ? 'green' : 'default'}
+                            icon={hint.found ? <Check size={14} aria-hidden="true" /> : undefined}
+                            label={hint.text}
+                          />
+                        ))}
+                        <Text type="supporting" color="secondary">
+                          {t('hintsOnly')}
+                        </Text>
+                      </HStack>
+                    ) : null}
+                  </VStack>
+                </Card>
+              </div>
             ) : (
               <Card padding={6}>
                 <EmptyState

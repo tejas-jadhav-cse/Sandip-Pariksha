@@ -233,6 +233,26 @@
     }
   }
 
+  /* Flag: a count that just went up (the control room's warnings). It
+   * bumps once (scale, transform only) and its background lights once in
+   * the warning token, then rests. Replay by re-keying the element. */
+  .motion-flag {
+    display: inline-block;
+    border-radius: var(--radius-inner);
+    padding-inline: var(--spacing-1);
+    animation:
+      motion-bump var(--motion-fast) var(--motion-ease-move) 1,
+      motion-light 1s var(--motion-ease-exit) 1;
+  }
+
+  @keyframes motion-bump {
+    50% { transform: scale(calc(1 + 0.15 * var(--motion-travel))); }
+  }
+
+  @keyframes motion-light {
+    from { background-color: var(--color-warning-muted); }
+  }
+
   /* Swap: on a container that shows a skeleton while loading. The skeleton
    * carries aria-busy="true"; whatever replaces it fades in when it mounts
    * (D-154). Opacity only. */
