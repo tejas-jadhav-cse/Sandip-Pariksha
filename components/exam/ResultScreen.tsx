@@ -112,59 +112,63 @@ export async function ResultScreen({result}: {result: ExamResultView}) {
         />
       ) : null}
 
-      {/* --- The scorecard ------------------------------------------------ */}
-      <Grid columns={{minWidth: 200, max: hasManual ? 5 : 4}} gap={4}>
-        <StatTile
-          label={t('autoChecked')}
-          value={result.autoMarks}
-          unit={`/ ${result.autoPossible}`}
-        />
-
-        {hasManual ? (
+      {/* --- The scorecard: the tiles come in turn (D-156) --------------- */}
+      <div className="motion-stagger-inner">
+        <Grid columns={{minWidth: 200, max: hasManual ? 5 : 4}} gap={4}>
           <StatTile
-            label={t('manualLabel')}
-            value={result.manualPending ? t('awaitingCheckShort') : (result.manualMarks ?? '—')}
-            unit={result.manualPending ? undefined : `/ ${result.manualPossible}`}
-            hint={
-              result.manualPending ? t('manualHint', {marks: result.manualPossible}) : undefined
-            }
+            label={t('autoChecked')}
+            value={result.autoMarks}
+            unit={`/ ${result.autoPossible}`}
           />
-        ) : null}
 
-        {hasManual ? (
+          {hasManual ? (
+            <StatTile
+              label={t('manualLabel')}
+              value={result.manualPending ? t('awaitingCheckShort') : (result.manualMarks ?? '—')}
+              unit={result.manualPending ? undefined : `/ ${result.manualPossible}`}
+              hint={
+                result.manualPending ? t('manualHint', {marks: result.manualPossible}) : undefined
+              }
+            />
+          ) : null}
+
+          {hasManual ? (
+            <StatTile
+              label={t('totalLabel')}
+              value={result.manualPending ? '—' : (result.scoreTotal ?? '—')}
+              unit={`/ ${result.totalMarks}`}
+              hint={
+                result.manualPending ? t('totalAppearsHere', {total: result.totalMarks}) : undefined
+              }
+            />
+          ) : null}
+
           <StatTile
-            label={t('totalLabel')}
-            value={result.manualPending ? '—' : (result.scoreTotal ?? '—')}
-            unit={`/ ${result.totalMarks}`}
-            hint={
-              result.manualPending ? t('totalAppearsHere', {total: result.totalMarks}) : undefined
+            label={t('timeUsedLabel')}
+            value={
+              result.durationMin === null
+                ? t('minutes', {minutes: result.minutesUsed})
+                : result.minutesUsed
             }
+            unit={
+              result.durationMin === null
+                ? undefined
+                : `/ ${t('minutes', {minutes: result.durationMin})}`
+            }
+            hint={result.durationMin === null ? t('untimed') : undefined}
           />
-        ) : null}
 
-        <StatTile
-          label={t('timeUsedLabel')}
-          value={
-            result.durationMin === null
-              ? t('minutes', {minutes: result.minutesUsed})
-              : result.minutesUsed
-          }
-          unit={
-            result.durationMin === null
-              ? undefined
-              : `/ ${t('minutes', {minutes: result.durationMin})}`
-          }
-          hint={result.durationMin === null ? t('untimed') : undefined}
-        />
-
-        <StatTile
-          label={t('integrityTitle')}
-          value={
-            result.warnings > 0 ? t('warningsRecorded', {count: result.warnings}) : t('noWarnings')
-          }
-          hint={result.events.length > 0 ? t('teacherCanSee') : undefined}
-        />
-      </Grid>
+          <StatTile
+            label={t('integrityTitle')}
+            value={
+              result.warnings > 0
+                ? t('warningsRecorded', {count: result.warnings})
+                : t('noWarnings')
+            }
+            hint={result.events.length > 0 ? t('teacherCanSee') : undefined}
+          />
+        </Grid>
+      </div>
 
       <Grid columns={{minWidth: 360, max: 2}} gap={6}>
         {/* --- By section ------------------------------------------------- */}

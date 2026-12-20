@@ -34,7 +34,11 @@ export function countUpValue(from: number, to: number, progress: number, decimal
  */
 export function useCountUp(
   target: number,
-  {from = 0, decimals = 0, durationMs = COUNT_UP_MS}: {from?: number; decimals?: number; durationMs?: number} = {},
+  {
+    from = 0,
+    decimals = 0,
+    durationMs = COUNT_UP_MS,
+  }: {from?: number; decimals?: number; durationMs?: number} = {},
 ): number {
   const [value, setValue] = useState(target);
   const shown = useRef(from);

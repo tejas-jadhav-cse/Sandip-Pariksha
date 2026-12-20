@@ -146,3 +146,49 @@
 .legend > :last-child {
   margin-left: var(--spacing-1);
 }
+
+/* Motion (D-156): the squares fade in column by column, about 400 ms across
+ * twenty weeks, once per session (motion.css switches it off after). Today's
+ * square has a soft breathing outline; none under Reduce motion. */
+.cells [data-day] {
+  animation: cell-in var(--motion-fast, 175ms) var(--motion-ease-enter, ease-out) both;
+  animation-delay: calc(var(--col, 0) * var(--motion-stagger-step, 30ms) * 2 / 3);
+}
+
+.cells [data-today='true'] {
+  position: relative;
+}
+
+.cells [data-today='true']::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--border-width, 1px));
+  border: var(--border-width, 1px) solid var(--color-text-primary);
+  border-radius: inherit;
+  animation: today-breathe 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes cell-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes today-breathe {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(:root:not([data-motion='full'])) .cells [data-today='true']::after {
+    animation: none;
+  }
+}
+
+:global(:root[data-motion='reduce']) .cells [data-today='true']::after {
+  animation: none;
+}

@@ -5,6 +5,7 @@ import {HStack} from '@astryxdesign/core/Stack';
 import {Token} from '@astryxdesign/core/Token';
 import {CalendarDays, Flame} from 'lucide-react';
 import {useIsPhone} from '@/components/useIsPhone';
+import {StreakCelebration} from './StreakCelebration';
 
 /**
  * The two chips under Home's greeting: days to the board exam and the
@@ -31,7 +32,12 @@ export function HomeMeta({examDaysLeft, streak}: {examDaysLeft: number | null; s
         />
       ) : null}
       {streak > 0 ? (
-        <Token icon={<Flame size={16} aria-hidden="true" />} label={t('streak', {days: streak})} />
+        <StreakCelebration streak={streak}>
+          <Token
+            icon={<Flame size={16} aria-hidden="true" />}
+            label={t('streak', {days: streak})}
+          />
+        </StreakCelebration>
       ) : null}
     </HStack>
   );

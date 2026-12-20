@@ -102,3 +102,27 @@ describe('app-wide transitions (D-154)', () => {
     expect(css).toContain(".motion-swap > :not([aria-busy='true'])");
   });
 });
+
+describe('student screen motion (D-156)', () => {
+  it('celebrates the highest unseen streak milestone only', async () => {
+    const {milestoneToCelebrate} = await import('@/lib/motion/extras/confetti');
+    expect(milestoneToCelebrate(3, new Set())).toBeNull();
+    expect(milestoneToCelebrate(7, new Set())).toBe(7);
+    expect(milestoneToCelebrate(45, new Set())).toBe(30);
+    expect(milestoneToCelebrate(45, new Set([7, 30]))).toBeNull();
+    expect(milestoneToCelebrate(120, new Set([7, 30]))).toBe(100);
+  });
+
+  it('records once-per-session keys once', async () => {
+    const {addSeenKey} = await import('@/lib/motion/preference');
+    expect(addSeenKey(null, 'home')).toBe('home');
+    expect(addSeenKey('home', 'activity')).toBe('home activity');
+    expect(addSeenKey('home activity', 'home')).toBe('home activity');
+  });
+
+  it('switches once-per-session entrances off and draws charts only in view', () => {
+    const css = readFileSync('lib/motion/motion.css', 'utf8');
+    expect(css).toContain(":root[data-motion-seen~='home'] [data-motion-once='home']");
+    expect(css).toContain('[data-motion-inview]:not([data-inview]) [data-motion-draw]');
+  });
+});

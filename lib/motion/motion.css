@@ -129,6 +129,17 @@
     animation: motion-slide-from-right var(--motion-slow) var(--motion-ease-enter) both;
   }
 
+  /* Stepping through a sequence (practice questions, checking answers):
+   * forward comes in from the right, back from the left, on the base
+   * duration. Enter-only, so the step never waits on the animation. */
+  .motion-step-forward {
+    animation: motion-slide-from-right var(--motion-base) var(--motion-ease-move) both;
+  }
+
+  .motion-step-back {
+    animation: motion-slide-from-left var(--motion-base) var(--motion-ease-move) both;
+  }
+
   .motion-slide-from-bottom {
     animation: motion-slide-from-bottom var(--motion-slow) var(--motion-ease-enter) both;
   }
@@ -136,18 +147,91 @@
   /* Stagger: direct children fade up 30 ms apart, capped at 8; the rest come
    * in with the eighth. Lists from data may set --motion-index themselves
    * (lib/motion/stagger.ts). */
-  .motion-stagger > * {
+  .motion-stagger > *,
+  .motion-stagger-inner > * > * {
     animation: motion-fade-up var(--motion-base) var(--motion-ease-enter) both;
     animation-delay: calc(var(--motion-index, 7) * var(--motion-stagger-step));
   }
 
-  .motion-stagger > :nth-child(1) { --motion-index: 0; }
-  .motion-stagger > :nth-child(2) { --motion-index: 1; }
-  .motion-stagger > :nth-child(3) { --motion-index: 2; }
-  .motion-stagger > :nth-child(4) { --motion-index: 3; }
-  .motion-stagger > :nth-child(5) { --motion-index: 4; }
-  .motion-stagger > :nth-child(6) { --motion-index: 5; }
-  .motion-stagger > :nth-child(7) { --motion-index: 6; }
+  .motion-stagger > :nth-child(1),
+  .motion-stagger-inner > * > :nth-child(1) { --motion-index: 0; }
+  .motion-stagger > :nth-child(2),
+  .motion-stagger-inner > * > :nth-child(2) { --motion-index: 1; }
+  .motion-stagger > :nth-child(3),
+  .motion-stagger-inner > * > :nth-child(3) { --motion-index: 2; }
+  .motion-stagger > :nth-child(4),
+  .motion-stagger-inner > * > :nth-child(4) { --motion-index: 3; }
+  .motion-stagger > :nth-child(5),
+  .motion-stagger-inner > * > :nth-child(5) { --motion-index: 4; }
+  .motion-stagger > :nth-child(6),
+  .motion-stagger-inner > * > :nth-child(6) { --motion-index: 5; }
+  .motion-stagger > :nth-child(7),
+  .motion-stagger-inner > * > :nth-child(7) { --motion-index: 6; }
+
+  /* `.motion-stagger-inner` staggers a grid's cells when the grid component
+   * takes no class: wrap it, and its children's children come in turn. */
+
+  /* Once per session (D-156): an element marked data-motion-once="<key>"
+   * plays its entrance only until <html data-motion-seen> lists the key
+   * (lib/motion MotionOnce sets it after the first play). */
+  :root[data-motion-seen~='home'] [data-motion-once='home'],
+  :root[data-motion-seen~='home'] [data-motion-once='home'] *,
+  :root[data-motion-seen~='activity'] [data-motion-once='activity'] * {
+    animation: none !important;
+  }
+
+  /* Draw-in (D-156, lib/motion extras): charts marked data-motion-inview
+   * hold their [data-motion-draw] parts paused at the start until
+   * components/MotionInView marks them on screen, then draw once. Under
+   * Reduce motion the duration is 0, so they show finished at once. */
+  [data-motion-draw='grow-x'] {
+    transform-origin: left center;
+    animation: motion-grow-x var(--motion-slow) var(--motion-ease-enter) both;
+  }
+
+  [data-motion-draw='grow-y'] {
+    transform-origin: center bottom;
+    animation: motion-grow-y var(--motion-slow) var(--motion-ease-enter) both;
+  }
+
+  [data-motion-draw='reveal-x'] {
+    animation: motion-reveal-x var(--motion-slow) var(--motion-ease-enter) both;
+  }
+
+  [data-motion-inview]:not([data-inview]) [data-motion-draw],
+  [data-motion-inview]:not([data-inview])[data-motion-draw] {
+    animation-play-state: paused;
+  }
+
+  @keyframes motion-grow-x {
+    from { transform: scaleX(calc(1 - var(--motion-travel))); }
+  }
+
+  @keyframes motion-grow-y {
+    from { transform: scaleY(calc(1 - var(--motion-travel))); }
+  }
+
+  @keyframes motion-reveal-x {
+    from { clip-path: inset(0 calc(100% * var(--motion-travel)) 0 0); }
+  }
+
+  /* Breathe: a calm "still waiting" on a status (the live lobby). A slow
+   * opacity loop, well under 3 flashes a second; off under Reduce motion.
+   * Never on an exam paper. */
+  .motion-breathe {
+    display: inline-flex;
+    animation: motion-breathe 2.4s ease-in-out infinite alternate;
+  }
+
+  @keyframes motion-breathe {
+    to { opacity: 0.6; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full']) .motion-breathe {
+      animation: none;
+    }
+  }
 
   /* Swap: on a container that shows a skeleton while loading. The skeleton
    * carries aria-busy="true"; whatever replaces it fades in when it mounts

@@ -215,7 +215,8 @@ export function Lobby({
   ];
 
   const startingSoon = toStart !== null && toStart <= FULLSCREEN_NAG_SECONDS;
-  const at = (value: string) => format.dateTime(new Date(value), {hour: 'numeric', minute: '2-digit'});
+  const at = (value: string) =>
+    format.dateTime(new Date(value), {hour: 'numeric', minute: '2-digit'});
 
   return (
     <Stack gap={5} className={styles.lobby}>
@@ -258,10 +259,13 @@ export function Lobby({
           <Card padding={6}>
             <Stack gap={3}>
               <HStack>
-                <Badge
-                  variant={phase === 'starting' ? 'success' : 'warning'}
-                  label={phase === 'starting' ? t('starting') : t('waiting')}
-                />
+                {/* Waiting breathes, calmly; starting holds still (D-156). */}
+                <span className={phase === 'starting' ? undefined : 'motion-breathe'}>
+                  <Badge
+                    variant={phase === 'starting' ? 'success' : 'warning'}
+                    label={phase === 'starting' ? t('starting') : t('waiting')}
+                  />
+                </span>
               </HStack>
 
               <Heading level={1}>{joined?.exam.title ?? t('loading')}</Heading>
@@ -270,11 +274,7 @@ export function Lobby({
                 <Tile
                   label={t('startsIn')}
                   value={
-                    toStart === null
-                      ? '—'
-                      : toStart > 0
-                        ? formatClock(toStart)
-                        : t('anyMoment')
+                    toStart === null ? '—' : toStart > 0 ? formatClock(toStart) : t('anyMoment')
                   }
                 />
                 <Tile label={t('marks')} value={String(joined?.exam.totalMarks ?? '—')} />
@@ -286,10 +286,7 @@ export function Lobby({
                       : '—'
                   }
                 />
-                <Tile
-                  label={t('scheduled')}
-                  value={joined ? at(joined.exam.scheduledAt) : '—'}
-                />
+                <Tile label={t('scheduled')} value={joined ? at(joined.exam.scheduledAt) : '—'} />
               </div>
 
               <Text color="secondary">{t('blurb')}</Text>
@@ -359,9 +356,7 @@ export function Lobby({
                   setLabSent(null);
                 }}
                 placeholder={t('labPlaceholder')}
-                description={
-                  labSent !== null && labSent === lab.trim() ? t('labSent') : undefined
-                }
+                description={labSent !== null && labSent === lab.trim() ? t('labSent') : undefined}
               />
             </Stack>
           </Card>

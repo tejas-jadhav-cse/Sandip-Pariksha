@@ -308,11 +308,14 @@ function PapersTab({papers}: {papers: PaperCardView[]}) {
     );
   }
   return (
-    <Grid columns={CARD_COLUMNS} gap={4}>
-      {papers.map((paper) => (
-        <FixedPaperCard key={paper.id} paper={paper} />
-      ))}
-    </Grid>
+    // The cards come in turn (D-156).
+    <div className="motion-stagger-inner">
+      <Grid columns={CARD_COLUMNS} gap={4}>
+        {papers.map((paper) => (
+          <FixedPaperCard key={paper.id} paper={paper} />
+        ))}
+      </Grid>
+    </div>
   );
 }
 
@@ -447,11 +450,13 @@ function SeriesTab({series}: {series: SeriesView[]}) {
       ) : (
         series.map((entry) => (
           <PageSection key={entry.id} title={entry.name}>
-            <Grid columns={CARD_COLUMNS} gap={4}>
-              {entry.items.map((item) => (
-                <SeriesItemCard key={item.paperId} item={item} />
-              ))}
-            </Grid>
+            <div className="motion-stagger-inner">
+              <Grid columns={CARD_COLUMNS} gap={4}>
+                {entry.items.map((item) => (
+                  <SeriesItemCard key={item.paperId} item={item} />
+                ))}
+              </Grid>
+            </div>
           </PageSection>
         ))
       )}

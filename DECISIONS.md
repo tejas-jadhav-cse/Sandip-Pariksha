@@ -3619,3 +3619,47 @@ ClickableCard and ListItem carry their own hover. Added:
   fades in. The slot still takes its height at once (height is never
   animated). Structure and papers reorder through menus, not drag, so
   there is nothing to animate there.
+
+## D-156 — Student screens: what moves, and what was left out (owner brief M4, 20 Dec 2026)
+
+**Home.** The Quick start tiles and the three progress tiles come in turn
+(30 ms apart), once per browser session: `MotionOnce` records the key in
+sessionStorage and the head script puts it on `<html data-motion-seen>`
+before first paint, so a return visit in the same session shows them still.
+The progress numbers count up (`CountUpNumber`, 600 ms, tabular figures)
+from the value last shown on this device; the first time there is no
+earlier value, so the number simply shows rather than dropping to zero
+under an already painted figure. The activity map fills column by column
+(~400 ms), once per session, and today's square has a soft breathing
+outline. The first time a streak reaches 7, 30 or 100 days on a device, a
+short canvas confetti burst (~800 ms, 40 pieces, the theme's status
+colours, no library) comes from the streak chip; each milestone plays
+once, and milestones already passed are marked with it.
+
+**Practice.** Next slides the question in from the right and Previous
+from the left (`motion-step-forward/back`, 230 ms, enter-only so nothing
+waits); the marked answer's colours fade in and the verdict banner with
+its explanation fades up. The progress bar is Astryx's ProgressBar, which
+animates its own fill. A session that ends at 80 % or more gets one small
+confetti burst.
+
+**Tests and results.** Paper and series cards and the result scorecard
+tiles come in turn.
+
+**My progress (and the same charts elsewhere).** Bars grow (scaleX /
+scaleY) and the score trend line reveals left to right (clip-path) the
+first time each chart scrolls into view: `MotionInView`, mounted once in
+the root layout, marks `[data-motion-inview]` elements with one
+IntersectionObserver, and motion.css holds their draw-in paused until
+then.
+
+**Live lobby.** "Waiting for your teacher" breathes slowly (opacity, 2.4 s,
+off under Reduce motion); "starting" holds still.
+
+**Left out, on purpose:** the 3-2-1 countdown before a live exam opens
+(it would delay the synchronised start, a flow change, spec §15); the
+segmented join-code input (an input change, not motion); the roadmap
+viewer's inertia and eased fly-to and the chapter strip's morphing pill
+(the viewer is its own canvas component; a separate piece of work);
+sliding the old question out (it would keep two questions mounted and
+make Next wait); haptics are M7.

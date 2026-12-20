@@ -46,7 +46,7 @@ export function TrendChart({points}: {points: TrendDatum[]}) {
     .join(' ');
 
   return (
-    <figure className={styles.trend} aria-label={t('trendLabel', {count})}>
+    <figure className={styles.trend} aria-label={t('trendLabel', {count})} data-motion-inview="">
       <span className={styles.yAxis} aria-hidden="true">
         {TICKS.map((tick) => (
           <span key={tick} className={styles.yTick} style={{top: `${yAt(tick)}%`}}>
@@ -57,6 +57,7 @@ export function TrendChart({points}: {points: TrendDatum[]}) {
 
       <span className={styles.plot}>
         <svg
+          data-motion-draw="reveal-x"
           className={styles.trendSvg}
           viewBox="0 0 100 100"
           preserveAspectRatio="none"

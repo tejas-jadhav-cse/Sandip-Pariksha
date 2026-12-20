@@ -111,6 +111,7 @@ export function BarRow({
       </div>
       <div
         className={styles.barTrack}
+        data-motion-inview=""
         role="meter"
         aria-valuenow={percent}
         aria-valuemin={0}
@@ -120,6 +121,7 @@ export function BarRow({
         <div
           className={`${styles.barFill} ${band ? BAND_CLASS[band] : ''}`}
           style={widthOf(percent)}
+          data-motion-draw="grow-x"
         />
       </div>
       {trailing === undefined ? null : <span className={styles.barTrailing}>{trailing}</span>}
@@ -147,7 +149,7 @@ export function Columns({
   height?: number;
 }) {
   return (
-    <figure className={styles.chart} role="img" aria-label={label}>
+    <figure className={styles.chart} role="img" aria-label={label} data-motion-inview="">
       <div className={styles.columns} style={{height}}>
         {bars.map((bar) => (
           <div key={bar.key} className={styles.column}>
@@ -155,6 +157,7 @@ export function Columns({
             <div
               className={`${styles.columnBar} ${bar.highlight ? styles.columnBarOn : ''}`}
               style={heightOf(max > 0 ? bar.value / max : 0)}
+              data-motion-draw="grow-y"
             />
           </div>
         ))}

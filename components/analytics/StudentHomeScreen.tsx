@@ -16,6 +16,8 @@ import {HomeSearchBar} from '@/components/search/HomeSearchBar';
 import {NotesProvider} from '@/components/notes/NotesProvider';
 import {NotesAction, NotesPanel} from '@/components/notes/NotesPanels';
 import {ActivityMap} from './ActivityMap';
+import {MotionOnce} from '@/components/MotionOnce';
+import {CountUp} from '@/lib/motion/extras/CountUpNumber';
 import {BarRow, Ring} from './Chart';
 import {HomeContinue} from './HomeContinue';
 import {HomeMeta} from './HomeMeta';
@@ -75,59 +77,63 @@ export async function StudentHomeScreen({view}: {view: StudentHomeView}) {
             other, so three tiles never leave an empty fourth cell; one
             column on a narrow screen. */}
         <PageSection title={t('quickStart')}>
-          <Grid columns={{minWidth: 300, max: 2}} gap={4}>
-            <ClickableCard
-              label={t('bento.practiseTitle')}
-              href="/s/practice"
-              padding={5}
-              height="100%"
-            >
-              <VStack gap={2}>
-                <PencilLine size={20} aria-hidden="true" />
-                <Heading level={3}>{t('bento.practiseTitle')}</Heading>
-                <Text color="secondary">{t('bento.practiseLine')}</Text>
-                {view.chapters.length > 0 ? (
-                  <VStack gap={2} paddingBlockStart={2}>
-                    <Text type="supporting" color="secondary">
-                      {t('bento.chapters')}
-                    </Text>
-                    <HomeChapterLinks chapters={view.chapters} />
-                  </VStack>
-                ) : null}
-              </VStack>
-            </ClickableCard>
+          {/* The tiles come in turn, once per session (D-156). */}
+          <MotionOnce id="home" />
+          <div className="motion-stagger-inner" data-motion-once="home">
+            <Grid columns={{minWidth: 300, max: 2}} gap={4}>
+              <ClickableCard
+                label={t('bento.practiseTitle')}
+                href="/s/practice"
+                padding={5}
+                height="100%"
+              >
+                <VStack gap={2}>
+                  <PencilLine size={20} aria-hidden="true" />
+                  <Heading level={3}>{t('bento.practiseTitle')}</Heading>
+                  <Text color="secondary">{t('bento.practiseLine')}</Text>
+                  {view.chapters.length > 0 ? (
+                    <VStack gap={2} paddingBlockStart={2}>
+                      <Text type="supporting" color="secondary">
+                        {t('bento.chapters')}
+                      </Text>
+                      <HomeChapterLinks chapters={view.chapters} />
+                    </VStack>
+                  ) : null}
+                </VStack>
+              </ClickableCard>
 
-            <VStack gap={4}>
-              <StackItem size="fill">
-                <ClickableCard
-                  label={t('bento.mockTitle')}
-                  href="/s/tests"
-                  padding={5}
-                  height="100%"
-                >
-                  <VStack gap={2}>
-                    <FileText size={20} aria-hidden="true" />
-                    <Heading level={3}>{t('bento.mockTitle')}</Heading>
-                    <Text color="secondary">{t('bento.mockLine')}</Text>
-                  </VStack>
-                </ClickableCard>
-              </StackItem>
-              <StackItem size="fill">
-                <ClickableCard
-                  label={t('bento.roadmapsTitle')}
-                  href="/s/roadmap"
-                  padding={5}
-                  height="100%"
-                >
-                  <VStack gap={2}>
-                    <MapIcon size={20} aria-hidden="true" />
-                    <Heading level={3}>{t('bento.roadmapsTitle')}</Heading>
-                    <Text color="secondary">{t('bento.roadmapsLine')}</Text>
-                  </VStack>
-                </ClickableCard>
-              </StackItem>
-            </VStack>
-          </Grid>
+              <VStack gap={4}>
+                <StackItem size="fill">
+                  <ClickableCard
+                    label={t('bento.mockTitle')}
+                    href="/s/tests"
+                    padding={5}
+                    height="100%"
+                  >
+                    <VStack gap={2}>
+                      <FileText size={20} aria-hidden="true" />
+                      <Heading level={3}>{t('bento.mockTitle')}</Heading>
+                      <Text color="secondary">{t('bento.mockLine')}</Text>
+                    </VStack>
+                  </ClickableCard>
+                </StackItem>
+                <StackItem size="fill">
+                  <ClickableCard
+                    label={t('bento.roadmapsTitle')}
+                    href="/s/roadmap"
+                    padding={5}
+                    height="100%"
+                  >
+                    <VStack gap={2}>
+                      <MapIcon size={20} aria-hidden="true" />
+                      <Heading level={3}>{t('bento.roadmapsTitle')}</Heading>
+                      <Text color="secondary">{t('bento.roadmapsLine')}</Text>
+                    </VStack>
+                  </ClickableCard>
+                </StackItem>
+              </VStack>
+            </Grid>
+          </div>
         </PageSection>
 
         {/* --- Your progress: the scorecard template's tiles -------------- */}
@@ -135,43 +141,57 @@ export async function StudentHomeScreen({view}: {view: StudentHomeView}) {
           title={t('progressTitle')}
           actions={<AstryxLink href="/s/progress">{t('activityMore')}</AstryxLink>}
         >
-          <Grid columns={{minWidth: 220, max: 3}} gap={4}>
-            <StatTile
-              label={t('readiness')}
-              value={view.readiness}
-              unit="/ 100"
-              hint={
-                view.readinessDelta !== null
-                  ? view.readinessDelta > 0
-                    ? t('readinessUp', {delta: view.readinessDelta})
-                    : view.readinessDelta < 0
-                      ? t('readinessDown', {delta: -view.readinessDelta})
-                      : t('readinessSame')
-                  : view.fullMockCount === 0
-                    ? t('readinessNew')
-                    : t('readinessNoHistory')
-              }
-              media={
-                <Ring
-                  value={view.readiness}
-                  size={64}
-                  shape="gauge"
-                  label={t('readinessLabel', {value: view.readiness})}
-                />
-              }
-            />
-            <StatTile
-              label={t('avgMock')}
-              value={view.mockAverage ?? '—'}
-              unit={view.mockAverage ? '/ 80' : undefined}
-              hint={view.mockAverage ? t('avgMockNote') : t('avgMockNone')}
-            />
-            <StatTile
-              label={t('testsTaken')}
-              value={view.testsTaken}
-              hint={t('testsNote', {mocks: view.fullMockCount})}
-            />
-          </Grid>
+          <div className="motion-stagger-inner" data-motion-once="home">
+            <Grid columns={{minWidth: 220, max: 3}} gap={4}>
+              <StatTile
+                label={t('readiness')}
+                value={<CountUp value={view.readiness} storageKey="home.readiness" />}
+                unit="/ 100"
+                hint={
+                  view.readinessDelta !== null
+                    ? view.readinessDelta > 0
+                      ? t('readinessUp', {delta: view.readinessDelta})
+                      : view.readinessDelta < 0
+                        ? t('readinessDown', {delta: -view.readinessDelta})
+                        : t('readinessSame')
+                    : view.fullMockCount === 0
+                      ? t('readinessNew')
+                      : t('readinessNoHistory')
+                }
+                media={
+                  <Ring
+                    value={view.readiness}
+                    size={64}
+                    shape="gauge"
+                    label={t('readinessLabel', {value: view.readiness})}
+                  />
+                }
+              />
+              <StatTile
+                label={t('avgMock')}
+                value={
+                  view.mockAverage === null ? (
+                    '—'
+                  ) : Number.isFinite(Number(view.mockAverage)) ? (
+                    <CountUp
+                      value={Number(view.mockAverage)}
+                      storageKey="home.mockAverage"
+                      decimals={view.mockAverage.includes('.') ? 1 : 0}
+                    />
+                  ) : (
+                    view.mockAverage
+                  )
+                }
+                unit={view.mockAverage ? '/ 80' : undefined}
+                hint={view.mockAverage ? t('avgMockNote') : t('avgMockNone')}
+              />
+              <StatTile
+                label={t('testsTaken')}
+                value={<CountUp value={view.testsTaken} storageKey="home.testsTaken" />}
+                hint={t('testsNote', {mocks: view.fullMockCount})}
+              />
+            </Grid>
+          </div>
         </PageSection>
 
         {/* --- What to revise, and the series ----------------------------- */}

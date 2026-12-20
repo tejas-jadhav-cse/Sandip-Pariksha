@@ -3,10 +3,14 @@
 import {useSyncExternalStore} from 'react';
 import {
   MOTION_CHANGE_EVENT,
+  MOTION_SEEN_ATTRIBUTE,
+  MOTION_SEEN_STORAGE_KEY,
   MOTION_STORAGE_KEY,
+  addSeenKey,
   applyMotionPreference,
   parseMotionPreference,
   resolveReducedMotion,
+  type MotionOnceKey,
   type MotionPreference,
 } from './preference';
 
@@ -38,6 +42,25 @@ export function setMotionPreference(pref: MotionPreference): void {
   }
   applyMotionPreference(document.documentElement, pref);
   window.dispatchEvent(new Event(MOTION_CHANGE_EVENT));
+}
+
+/**
+ * Records that a once-per-session entrance has played (D-156). The <html>
+ * mark is set only after the entrance has had time to finish, so it is never
+ * cut short; the next visit in this session finds it and skips the entrance.
+ */
+export function markMotionSeen(key: MotionOnceKey, afterMs = 1000): () => void {
+  try {
+    const list = addSeenKey(window.sessionStorage.getItem(MOTION_SEEN_STORAGE_KEY), key);
+    window.sessionStorage.setItem(MOTION_SEEN_STORAGE_KEY, list);
+  } catch {
+    // No session storage: the entrance plays again on the next visit.
+  }
+  const timer = window.setTimeout(() => {
+    const root = document.documentElement;
+    root.setAttribute(MOTION_SEEN_ATTRIBUTE, addSeenKey(root.getAttribute(MOTION_SEEN_ATTRIBUTE), key));
+  }, afterMs);
+  return () => window.clearTimeout(timer);
 }
 
 /** Whether motion is reduced right now (the device choice, else the OS). */

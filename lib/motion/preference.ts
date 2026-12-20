@@ -26,6 +26,22 @@ export const MOTION_ATTRIBUTE = 'data-motion';
  * gestures) reads it on <html>. Not a public API yet — see D-153.
  */
 export const ASTRYX_REDUCED_MOTION_ATTRIBUTE = 'data-astryx-reduced-motion';
+/**
+ * Entrances that play once per browser session (D-156): the keys already
+ * played, space-separated, in sessionStorage and on <html data-motion-seen>,
+ * which motion.css reads to switch those entrances off.
+ */
+export const MOTION_SEEN_STORAGE_KEY = 'sp-motion-seen';
+export const MOTION_SEEN_ATTRIBUTE = 'data-motion-seen';
+export const MOTION_ONCE_KEYS = ['home', 'activity'] as const;
+export type MotionOnceKey = (typeof MOTION_ONCE_KEYS)[number];
+
+/** Adds `key` to a space-separated list, once. */
+export function addSeenKey(list: string | null, key: string): string {
+  const keys = (list ?? '').split(' ').filter(Boolean);
+  return keys.includes(key) ? keys.join(' ') : [...keys, key].join(' ');
+}
+
 /** Fired on window when the preference changes on this page. */
 export const MOTION_CHANGE_EVENT = 'sp-motion-change';
 
@@ -60,4 +76,6 @@ export const MOTION_INIT_SCRIPT = `(function(){try{var p=localStorage.getItem(${
   MOTION_STORAGE_KEY,
 )});var r=document.documentElement;if(p==='reduce'||p==='full'){r.setAttribute(${JSON.stringify(
   MOTION_ATTRIBUTE,
-)},p)}if(p==='reduce'){r.setAttribute(${JSON.stringify(ASTRYX_REDUCED_MOTION_ATTRIBUTE)},'')}}catch(e){}})();`;
+)},p)}if(p==='reduce'){r.setAttribute(${JSON.stringify(ASTRYX_REDUCED_MOTION_ATTRIBUTE)},'')}var s=sessionStorage.getItem(${JSON.stringify(
+  MOTION_SEEN_STORAGE_KEY,
+)});if(s){r.setAttribute(${JSON.stringify(MOTION_SEEN_ATTRIBUTE)},s)}}catch(e){}})();`;

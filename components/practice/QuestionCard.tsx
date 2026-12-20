@@ -59,7 +59,10 @@ export function QuestionCard({
       )}
 
       {result ? (
-        <Marked question={question} draft={draft} />
+        // The verdict's colours come in on a short fade (D-156).
+        <div className="motion-fade">
+          <Marked question={question} draft={draft} />
+        </div>
       ) : (
         <Live
           question={question}
@@ -71,6 +74,7 @@ export function QuestionCard({
       )}
 
       {result ? (
+        <div className="motion-fade-up">
         <Banner
           status={result.isCorrect ? 'success' : 'error'}
           collapsible={false}
@@ -81,6 +85,7 @@ export function QuestionCard({
           }
           description={result.explanation ?? undefined}
         />
+        </div>
       ) : null}
     </VStack>
   );

@@ -5,6 +5,7 @@ import {useFormatter, useTranslations} from 'next-intl';
 import {Text} from '@astryxdesign/core/Text';
 import {Tooltip} from '@astryxdesign/core/Tooltip';
 import type {ActivityGrid, DayCounts, GridCell} from '@/lib/analytics/activity-grid';
+import {MotionOnce} from '@/components/MotionOnce';
 import styles from './ActivityMap.module.css';
 
 /**
@@ -84,6 +85,11 @@ export function ActivityMap({
   const monthLabel = (month: number) =>
     format.dateTime(new Date(Date.UTC(2026, month - 1, 15)), {month: 'short', timeZone: 'UTC'});
 
+  // The newest day in the map is today: it carries a soft outline (D-156).
+  const today = grid.weeks
+    .flat()
+    .reduce<string>((last, cell) => (cell && cell.day > last ? cell.day : last), '');
+
   const describe = (cell: GridCell) => {
     const parts = (['practice', 'mock', 'paper', 'live'] as (keyof DayCounts)[])
       .filter((key) => cell.counts[key] > 0)
@@ -92,7 +98,12 @@ export function ActivityMap({
   };
 
   return (
-    <figure className={`${styles.figure} ${size === 'full' ? styles.full : styles.compact}`}>
+    <figure
+      className={`${styles.figure} ${size === 'full' ? styles.full : styles.compact}`}
+      data-motion-once="activity"
+    >
+      {/* The squares fill in column by column, once per session (D-156). */}
+      <MotionOnce id="activity" />
       {/* Focusable, so a keyboard can scroll the map sideways on a narrow
           screen (axe: scrollable-region-focusable). */}
       <div className={styles.scroller} ref={scroller} tabIndex={0}>
@@ -131,8 +142,13 @@ export function ActivityMap({
                     <Tooltip key={cell.day} content={describe(cell)} hasHoverIndication={false}>
                       <span
                         className={`${styles.cell} ${SHADE_CLASS[cell.shade]}`}
-                        style={{gridColumn: column + 1, gridRow: row + 1}}
+                        style={{
+                          gridColumn: column + 1,
+                          gridRow: row + 1,
+                          ['--col' as string]: column,
+                        }}
                         aria-hidden="true"
+                        data-today={cell.day === today ? 'true' : undefined}
                         data-day={cell.day}
                         data-shade={cell.shade}
                       />
@@ -141,8 +157,13 @@ export function ActivityMap({
                     <span
                       key={cell.day}
                       className={`${styles.cell} ${SHADE_CLASS[cell.shade]}`}
-                      style={{gridColumn: column + 1, gridRow: row + 1}}
+                      style={{
+                        gridColumn: column + 1,
+                        gridRow: row + 1,
+                        ['--col' as string]: column,
+                      }}
                       aria-hidden="true"
+                      data-today={cell.day === today ? 'true' : undefined}
                       data-day={cell.day}
                       data-shade={cell.shade}
                     />

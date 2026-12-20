@@ -21,6 +21,7 @@ import {type SavedSession, clearSession, readSession, writeSession} from '@/lib/
 import {isAnswered} from '@/lib/practice/draft';
 import {QuestionCard, wordedAnswer} from './QuestionCard';
 import {QuestionText} from './QuestionText';
+import {SessionCelebration} from './SessionCelebration';
 import type {Draft, RunnerQuestion, RunnerResult} from './types';
 
 /**
@@ -119,7 +120,13 @@ function Session(props: SessionRunnerProps & {start: SavedSession}) {
 
   const byId = useMemo(() => new Map(start.keys.map((key) => [key.id, key])), [start.keys]);
   const [questions, setQuestions] = useState<RunnerQuestion[]>(start.questions);
-  const [index, setIndex] = useState(start.index);
+  const [index, setIndexState] = useState(start.index);
+  // Which way the last move went, for the question's slide (D-156).
+  const direction = useRef<'forward' | 'back'>('forward');
+  const setIndex = (to: number) => {
+    direction.current = to < index ? 'back' : 'forward';
+    setIndexState(to);
+  };
   const [drafts, setDrafts] = useState<Record<string, Draft>>(start.drafts);
   const [skipped, setSkipped] = useState<string[]>(start.skipped);
   const [finished, setFinished] = useState<Tally | null>(null);
@@ -259,6 +266,9 @@ function Session(props: SessionRunnerProps & {start: SavedSession}) {
       <VStack gap={6}>
         <VStack gap={4}>
           <VStack gap={1}>
+            <SessionCelebration
+              isEarned={finished.possible > 0 && finished.marks / finished.possible >= 0.8}
+            />
             <Heading level={2}>{t('sessionDone')}</Heading>
             <Text color="secondary">
               {finished.attempted === 0
@@ -412,14 +422,21 @@ function Session(props: SessionRunnerProps & {start: SavedSession}) {
         max={questions.length}
       />
 
-      <QuestionCard
+      {/* Next slides the new question in from the right, Previous from the
+          left (D-156). Enter-only: the old card goes at once, so nothing
+          waits on the animation. */}
+      <div
         key={question.questionId}
-        question={question}
-        draft={draft}
-        onDraft={setDraft}
-        isBusy={false}
-        onEnter={check}
-      />
+        className={direction.current === 'back' ? 'motion-step-back' : 'motion-step-forward'}
+      >
+        <QuestionCard
+          question={question}
+          draft={draft}
+          onDraft={setDraft}
+          isBusy={false}
+          onEnter={check}
+        />
+      </div>
 
       <VStack gap={4}>
         <Divider />
