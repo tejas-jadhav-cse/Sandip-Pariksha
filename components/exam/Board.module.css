@@ -1,0 +1,732 @@
+/* The board's exam client (owner, 20 Dec 2026, from MSBSHSE IT exam
+ * screenshots): the instructions page and the exam page, mock and live.
+ *
+ * Hand-built rather than Astryx components, because the whole point of the
+ * screen is that it looks like someone else's software — the one a student
+ * meets in February (spec §10). The board's colours arrive as custom
+ * properties from layout.ts (BOARD_COLOURS, via boardVars()), the one file
+ * where its literals live; sizes come from BOARD_LAYOUT the same way. Only
+ * the neutral whites and greys of borders are written here. */
+
+.frame {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--board-page);
+  color: #1b1b1b;
+  font-family: Arial, Figtree, 'Noto Sans Devanagari', sans-serif;
+  font-size: 14px;
+  /* Nothing on this screen is meant to be selected and copied (spec §11). */
+  user-select: none;
+  overflow: hidden;
+}
+
+/* --- The blue band -------------------------------------------------------- */
+
+.band {
+  flex: none;
+  min-height: var(--board-band);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+  padding: var(--spacing-2) var(--spacing-5);
+  background: var(--board-band-bg);
+  color: var(--board-band-text);
+}
+
+.bandBrand {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  min-width: 0;
+}
+
+.emblem {
+  width: 72px;
+  height: 72px;
+  flex: none;
+}
+
+.bandTitle {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 34px;
+  line-height: 1.15;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.demo {
+  color: var(--board-demo);
+  font-family: Arial, sans-serif;
+  font-weight: 800;
+  font-size: 34px;
+  letter-spacing: 1px;
+}
+
+.bandEnd {
+  display: grid;
+  grid-template-columns: auto auto auto auto;
+  align-items: center;
+  gap: var(--spacing-2) var(--spacing-2);
+}
+
+.clockLabel {
+  padding: 2px 8px;
+  background: var(--board-clock-label);
+  color: var(--board-clock-label-text);
+  font-style: italic;
+  font-weight: 700;
+  font-size: 15px;
+  border: 1px solid #b8a21f;
+  white-space: nowrap;
+}
+
+.clockValue {
+  min-width: 112px;
+  padding: 2px 8px;
+  background: var(--board-clock-value);
+  color: #1b1b1b;
+  font-family: Arial, sans-serif;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid #b9b39a;
+}
+
+.clockValueLow {
+  color: var(--board-date);
+  font-weight: 700;
+}
+
+.hcValue {
+  min-width: 36px;
+  text-align: center;
+}
+
+/* --- Seat No, Index No, Paper ID ------------------------------------------ */
+
+.details {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto auto 1fr auto auto;
+  column-gap: var(--spacing-3);
+  row-gap: var(--spacing-1);
+  align-items: center;
+  padding: var(--spacing-2) var(--spacing-5) 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 15px;
+}
+
+.detailLabel {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.detailChip {
+  min-width: 112px;
+  padding: 1px 8px;
+  background: var(--board-panel);
+  font-family: 'Courier New', monospace;
+  font-size: 15px;
+}
+
+.detailValue {
+  font-weight: 700;
+}
+
+.detailGroup {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: var(--spacing-3);
+  row-gap: var(--spacing-1);
+  align-items: center;
+  justify-self: start;
+}
+
+/* --- Under the details: the status panel and the question panel ----------- */
+
+.work {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--board-status) minmax(0, 1fr);
+  gap: var(--spacing-4);
+  padding: var(--spacing-1) var(--spacing-5) var(--spacing-3);
+}
+
+.status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.statusTitle {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  font-size: 15px;
+  padding-top: var(--spacing-4);
+  padding-bottom: var(--spacing-1);
+}
+
+.statusRow {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--spacing-2);
+  padding: var(--spacing-1);
+  background: var(--board-panel);
+  border: 1px solid #e6e6ee;
+}
+
+.sectionButton {
+  height: 32px;
+  border: 1px solid var(--board-rule);
+  background: var(--board-section-button);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  font-size: 15px;
+  text-align: left;
+  padding: 0 var(--spacing-2);
+  cursor: pointer;
+}
+
+.sectionButtonOn {
+  background: var(--board-current-section);
+  border-color: #c58a00;
+}
+
+.squares {
+  display: grid;
+  grid-template-columns: repeat(var(--board-squares), 1fr);
+  gap: var(--spacing-2);
+  justify-items: center;
+}
+
+.square {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 4px solid #ffffff;
+  outline: 1px solid #d8d8d8;
+  cursor: pointer;
+}
+
+.square:focus-visible,
+.sectionButton:focus-visible,
+.tab:focus-visible,
+.action:focus-visible,
+.startButton:focus-visible {
+  outline: 2px solid var(--board-title);
+  outline-offset: 2px;
+}
+
+.statusFoot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-3);
+  padding-top: var(--spacing-2);
+}
+
+.action {
+  min-height: 36px;
+  padding: 0 var(--spacing-5);
+  background: var(--board-action);
+  color: #ffffff;
+  border: 2px solid var(--board-action-border);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 45%);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* --- The question panel --------------------------------------------------- */
+
+.paper {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.paperHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: var(--spacing-4);
+  padding-bottom: var(--spacing-1);
+}
+
+.paperTitle {
+  margin: 0;
+  justify-self: center;
+  color: var(--board-title);
+  text-decoration: underline;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  font-size: 19px;
+}
+
+.paperMeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 15px;
+}
+
+.fileSize {
+  font-weight: 700;
+}
+
+.marksLine {
+  color: var(--board-marks);
+  font-family: Arial, sans-serif;
+  font-size: 18px;
+}
+
+.anyOf {
+  color: var(--board-note-purple);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--board-rule);
+}
+
+.tab {
+  min-width: 44px;
+  height: 28px;
+  padding: 0 var(--spacing-3);
+  border: 1px solid transparent;
+  border-bottom: 0;
+  background: transparent;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.tabOn {
+  background: var(--board-panel);
+  border-color: var(--board-rule);
+  font-weight: 700;
+  margin-bottom: -1px;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--board-panel);
+  border: 1px solid var(--board-rule);
+  border-top: 0;
+  padding: var(--spacing-3);
+}
+
+.blurred {
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+.rows {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 var(--spacing-2);
+}
+
+.rowLabel {
+  width: 72px;
+  vertical-align: middle;
+  text-align: center;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  border: 1px solid #d6d6de;
+  border-right: 0;
+  background: var(--board-panel);
+}
+
+.rowBody {
+  padding: var(--spacing-1) var(--spacing-2);
+  border: 1px solid #d6d6de;
+  background: var(--board-panel);
+}
+
+.rowAnswer {
+  width: 230px;
+  vertical-align: top;
+  padding: var(--spacing-1) var(--spacing-2);
+  border: 1px solid #d6d6de;
+  border-left: 0;
+  background: var(--board-panel);
+}
+
+.questionBox {
+  min-height: 64px;
+  padding: var(--spacing-1) var(--spacing-2);
+  background: var(--board-question);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.optionBox {
+  padding: var(--spacing-2) var(--spacing-4);
+  border: 1px solid #e4e4ea;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.optionLine {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.optionLine input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #2a3d8f;
+}
+
+.optionLineOff {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.counter {
+  font-size: 12px;
+  color: #474747;
+}
+
+.counterFull {
+  color: var(--board-note-purple);
+  font-weight: 700;
+}
+
+.blank {
+  width: 100%;
+  height: 28px;
+  padding: 0 var(--spacing-2);
+  border: 1px solid #9fb4cf;
+  font-size: 15px;
+  user-select: text;
+}
+
+.blank:focus-visible,
+.matchInput:focus-visible,
+.editorBox:focus-visible {
+  outline: 2px solid var(--board-title);
+  outline-offset: 0;
+}
+
+.clearLink {
+  border: 0;
+  background: transparent;
+  color: var(--board-title);
+  text-decoration: underline;
+  font-size: 12px;
+  padding: var(--spacing-1) 0 0;
+  cursor: pointer;
+}
+
+.orRow {
+  text-align: center;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  color: var(--board-note-purple);
+}
+
+.partRow {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  color: var(--board-title);
+  padding-top: var(--spacing-3);
+}
+
+.submitRow {
+  text-align: center;
+  padding: var(--spacing-3) 0 var(--spacing-2);
+}
+
+/* Q6, laid out as the board prints it. */
+
+.match {
+  padding: var(--spacing-4) var(--spacing-6);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.matchTitle {
+  margin-bottom: var(--spacing-5);
+}
+
+.matchColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--spacing-6);
+  row-gap: var(--spacing-4);
+}
+
+.matchAnswers {
+  display: grid;
+  grid-template-columns: auto 72px;
+  align-items: center;
+  gap: var(--spacing-3);
+  margin-top: var(--spacing-6);
+  justify-content: start;
+}
+
+.matchInput {
+  width: 64px;
+  height: 30px;
+  padding: 0 var(--spacing-2);
+  border: 1px solid #8a8a8a;
+  font-size: 15px;
+  user-select: text;
+}
+
+.matchHint {
+  margin-top: var(--spacing-2);
+  font-family: Arial, sans-serif;
+  font-weight: 400;
+  font-size: 12px;
+  color: #474747;
+}
+
+/* Q7 and Q8: the answer box under the question. */
+
+.editor {
+  display: flex;
+  border: 2px solid #5a5a5a;
+  height: var(--board-editor);
+  background: #ffffff;
+}
+
+.lineNumbers {
+  flex: none;
+  width: 40px;
+  padding: var(--spacing-2) var(--spacing-1);
+  text-align: right;
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+  line-height: 20px;
+  color: #8a8a8a;
+  background: #f4f4f4;
+  overflow: hidden;
+  white-space: pre;
+}
+
+.editorBox {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  border: 0;
+  padding: var(--spacing-2);
+  font-family: Arial, sans-serif;
+  font-size: 15px;
+  line-height: 20px;
+  user-select: text;
+}
+
+.editorCode {
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+  white-space: pre;
+}
+
+.editorHint {
+  font-size: 12px;
+  color: #474747;
+  padding-top: var(--spacing-1);
+}
+
+/* --- The instructions page ------------------------------------------------- */
+
+.intro {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--spacing-4) var(--spacing-8) var(--spacing-6);
+}
+
+.introTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-4);
+  max-width: 1040px;
+  margin: 0 auto var(--spacing-4);
+}
+
+.introWho {
+  display: flex;
+  gap: var(--spacing-6);
+  padding: var(--spacing-1) var(--spacing-3);
+  background: var(--board-panel);
+  font-size: 24px;
+}
+
+.introSeat {
+  font-family: 'Courier New', monospace;
+}
+
+.introDate {
+  color: var(--board-date);
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.introTable {
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.introTable td {
+  border: 1px solid var(--board-rule);
+  padding: var(--spacing-2) var(--spacing-3);
+  vertical-align: top;
+}
+
+.introSwatchCell {
+  width: 48px;
+  text-align: center;
+}
+
+.introSwatch {
+  display: inline-block;
+  width: 32px;
+  height: 18px;
+  border: 1px solid #6a6a6a;
+}
+
+.notePurple {
+  color: var(--board-note-purple);
+  font-weight: 700;
+}
+
+.noteRed {
+  color: var(--board-note-red);
+  font-weight: 700;
+}
+
+.noteGreen {
+  color: var(--board-note-green);
+  font-weight: 700;
+}
+
+.introRules {
+  margin: var(--spacing-1) 0 0;
+  padding-left: var(--spacing-5);
+  color: var(--board-note-purple);
+}
+
+.introRules code {
+  font-family: 'Courier New', monospace;
+  font-weight: 700;
+}
+
+.allTheBest {
+  text-align: center;
+  color: var(--board-note-purple);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.introAgree {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-4);
+  font-weight: 700;
+  color: var(--board-note-purple);
+}
+
+.introAgree input {
+  width: 16px;
+  height: 16px;
+  accent-color: #2a3d8f;
+}
+
+.introStart {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--spacing-3);
+}
+
+.startButton {
+  min-width: 150px;
+  min-height: 40px;
+  padding: 0 var(--spacing-5);
+  background: var(--board-start);
+  border: 2px solid var(--board-start-border);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 55%);
+  font-weight: 700;
+  font-size: 15px;
+  color: #1b1b1b;
+  cursor: pointer;
+}
+
+.startButton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.introProblem {
+  max-width: 820px;
+  margin: var(--spacing-3) auto 0;
+}
+
+/* The lab floor is 1024 × 768: the band and the details shrink there. */
+@media (max-width: 1180px) {
+  .bandTitle,
+  .demo {
+    font-size: 26px;
+  }
+
+  .emblem {
+    width: 56px;
+    height: 56px;
+  }
+
+  .rowAnswer {
+    width: 190px;
+  }
+}
+
+/* Read by a screen reader, not drawn: the page's heading on a screen whose
+ * visible titles are the board's. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

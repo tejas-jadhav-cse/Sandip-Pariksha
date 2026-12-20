@@ -33,9 +33,12 @@ async function seriousViolations(page: Page) {
     }));
 }
 
-async function check(page: Page, path: string) {
+async function check(page: Page, path: string, {headingHidden = false} = {}) {
   await page.goto(path);
-  await expect(page.locator('h1').first()).toBeVisible();
+  // The board-style exam pages title themselves the board's way; their h1 is
+  // there for a screen reader only (D-152).
+  if (headingHidden) await expect(page.locator('h1').first()).toBeAttached();
+  else await expect(page.locator('h1').first()).toBeVisible();
   // Let client effects (counts, charts) settle before reading the tree. A
   // screen with a live socket never goes quiet, so this is bounded.
   await page.waitForLoadState('networkidle', {timeout: 5_000}).catch(() => undefined);
@@ -67,19 +70,19 @@ test('the exam screen and the result page', async ({page}) => {
   const attemptId = page.url().split('/').pop()!;
 
   // The instructions page.
-  await check(page, `/s/exam/${attemptId}`);
+  await check(page, `/s/exam/${attemptId}`, {headingHidden: true});
 
   await page.getByRole('checkbox', {name: 'I have read the instructions'}).click();
-  await page.getByRole('button', {name: 'Start the paper'}).click();
+  await page.getByRole('button', {name: 'START EXAM'}).click();
   await expect(page.getByRole('heading', {name: /^Question /})).toBeVisible();
   expect(await seriousViolations(page), 'exam screen').toEqual([]);
 
-  await page.getByRole('button', {name: 'Submit paper'}).click();
-  await expect(page.getByRole('heading', {name: 'Submit this paper?'})).toBeVisible();
+  await page.getByRole('button', {name: 'Finish Exam'}).click();
+  await expect(page.getByRole('heading', {name: 'Finish Exam Confirmation'})).toBeVisible();
   // The dialog fades in; axe reading contrast mid-fade sees half-opaque text.
   await page.waitForTimeout(600);
   expect(await seriousViolations(page), 'submit dialog').toEqual([]);
-  await page.getByRole('button', {name: 'Submit paper', exact: true}).last().click();
+  await page.getByRole('button', {name: 'Yes', exact: true}).click();
   await expect(page).toHaveURL(new RegExp(`/s/result/${attemptId}$`), {timeout: 60_000});
   await check(page, `/s/result/${attemptId}`);
 });

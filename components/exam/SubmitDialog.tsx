@@ -26,8 +26,8 @@ import type {PaperTally} from './progress';
  * optional, and saying "5 questions have no answer" about a complete paper
  * sent students back to answer questions that could not earn a mark.
  *
- * Marked-for-review is called out separately: the board's software evaluates
- * those answers, and students routinely believe it does not.
+ * Worded as the board's client asks it — "Finish Exam Confirmation … Yes /
+ * No" (owner, 20 Dec 2026) — with the counts under the question.
  */
 
 export function SubmitDialog({
@@ -45,6 +45,7 @@ export function SubmitDialog({
   onConfirm: () => void;
 }) {
   const t = useTranslations('exam');
+  const tb = useTranslations('exam.board');
   const busy = submitState === 'submitting';
 
   return (
@@ -58,9 +59,9 @@ export function SubmitDialog({
       // touched, so a stray click beside it cannot cancel a submit.
       purpose="form"
     >
-      <DialogHeader title={t('submitTitle')} onOpenChange={() => (busy ? undefined : onCancel())} />
+      <DialogHeader title={tb('finishTitle')} onOpenChange={() => (busy ? undefined : onCancel())} />
       <Stack gap={4} padding={5}>
-        <Text color="secondary">{t('submitBlurb')}</Text>
+        <Text weight="semibold">{tb('finishQuestion')}</Text>
 
         <Table density="compact" dividers="rows">
           <TableHeader>
@@ -68,9 +69,6 @@ export function SubmitDialog({
               <TableHeaderCell>{t('section')}</TableHeaderCell>
               <TableHeaderCell>
                 <HStack hAlign="end">{t('answered')}</HStack>
-              </TableHeaderCell>
-              <TableHeaderCell>
-                <HStack hAlign="end">{t('markedShort')}</HStack>
               </TableHeaderCell>
             </TableRow>
           </TableHeader>
@@ -106,13 +104,6 @@ export function SubmitDialog({
                     ) : null}
                   </Stack>
                 </TableCell>
-                <TableCell>
-                  <HStack hAlign="end">
-                    <Text color="secondary" hasTabularNumbers>
-                      {row.marked}
-                    </Text>
-                  </HStack>
-                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -123,9 +114,6 @@ export function SubmitDialog({
         ) : (
           <Text color="secondary">{t('submitAllNeeded')}</Text>
         )}
-        {tally.marked > 0 ? (
-          <Text color="secondary">{t('submitMarked', {count: tally.marked})}</Text>
-        ) : null}
         {saving ? <Text color="secondary">{t('submitSaving')}</Text> : null}
 
         {submitState === 'failed' ? (
@@ -135,13 +123,13 @@ export function SubmitDialog({
         <HStack gap={2} hAlign="end" wrap="wrap">
           <Button
             variant="secondary"
-            label={t('keepWriting')}
+            label={tb('no')}
             onClick={onCancel}
             isDisabled={busy}
           />
           <Button
             variant="primary"
-            label={submitState === 'failed' ? t('submitRetryNow') : t('submitConfirm')}
+            label={submitState === 'failed' ? t('submitRetryNow') : tb('yes')}
             onClick={onConfirm}
             isLoading={busy}
           />

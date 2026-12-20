@@ -3,12 +3,13 @@ import {notFound, redirect} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {AccessDenied} from '@/components/auth/AccessDenied';
 import {ExamEntry} from '@/components/exam/ExamEntry';
-import type {ExamIntroView, ExamPaperView} from '@/components/exam/types';
+import type {ExamBoardView, ExamIntroView, ExamPaperView} from '@/components/exam/types';
+import {paperIdLabel} from '@/components/exam/board';
 import {examView} from '@/lib/attempts/exam';
 import {guardArea} from '@/lib/auth/guard';
-import {getBranding} from '@/lib/branding';
 import {shortAttemptFor} from '@/lib/checking/service';
 import {getEnv} from '@/lib/env';
+import {prisma} from '@/lib/prisma';
 import {scoringRules} from '@/lib/scoring';
 
 /**
@@ -43,13 +44,35 @@ export default async function ExamScreenPage({params}: {params: Promise<{attempt
   if (!view) notFound();
   if (view.status === 'SUBMITTED') redirect(`/s/result/${attemptId}`);
 
-  const [t, common, branding, shortAttempt, scoring] = await Promise.all([
+  const student = guard.user.student;
+  const [t, shortAttempt, scoring, stream, batch, live] = await Promise.all([
     getTranslations('exam'),
-    getTranslations('common'),
-    getBranding(),
     shortAttemptFor(view.paperId),
     scoringRules(),
+    student
+      ? prisma.stream.findUnique({
+          where: {code: student.streamCode},
+          select: {boardSubjectCode: true},
+        })
+      : null,
+    prisma.batchStudent.findFirst({
+      where: {studentId: guard.user.id},
+      select: {batch: {select: {name: true}}},
+    }),
+    view.liveExamId
+      ? prisma.liveExam.findUnique({where: {id: view.liveExamId}, select: {code: true}})
+      : null,
   ]);
+
+  // The details the board's client prints under its band (owner, 20 Dec 2026).
+  const board: ExamBoardView = {
+    seatNo: student?.prn ?? guard.user.loginId,
+    indexNo: student?.rollNo ?? '—',
+    batch: batch?.batch.name ?? student?.division ?? '—',
+    subjectCode: stream?.boardSubjectCode ?? '—',
+    paperId: paperIdLabel(view.kind, live?.code ?? null),
+    isDemo: view.liveExamId === null,
+  };
 
   const subject = view.course
     ? t('subjectLine', {course: view.course})
@@ -71,6 +94,8 @@ export default async function ExamScreenPage({params}: {params: Promise<{attempt
     questionCount: questions.length,
     hasManual: questions.some((question) => question.type === 'SHORT' || question.type === 'CODE'),
     settings,
+    board,
+    studentName: view.student.name,
   };
 
   // Only what the screen draws, and only once the clock is running.
@@ -87,6 +112,7 @@ export default async function ExamScreenPage({params}: {params: Promise<{attempt
         settings,
         rules: {shortAttempt, q7Counted: scoring.q7Counted},
         warnings: view.warnings,
+        board,
       }
     : null;
 
@@ -103,11 +129,6 @@ export default async function ExamScreenPage({params}: {params: Promise<{attempt
       intro={intro}
       paper={paper}
       underWay={underWay}
-      brand={{
-        appName: branding.appName,
-        collegeName: branding.collegeName || common('collegeName'),
-        logoPath: branding.logoPath,
-      }}
       live={
         view.liveExamId ? {liveExamId: view.liveExamId, realtimeUrl: getEnv().REALTIME_URL} : null
       }

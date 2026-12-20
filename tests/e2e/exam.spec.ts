@@ -60,7 +60,7 @@ test('an exam opens on a desktop and is refused on a phone', async ({page}, test
       await expect(page.getByRole('heading', {name: 'Open this exam on a desktop'})).toBeVisible();
       await expect(page.getByRole('link', {name: 'Keep revising on my phone'})).toBeVisible();
       // The paper itself never renders, so none of it is in the page.
-      await expect(page.getByRole('button', {name: 'Submit paper'})).toHaveCount(0);
+      await expect(page.getByRole('button', {name: 'Finish Exam'})).toHaveCount(0);
       await expect(page.getByRole('timer')).toHaveCount(0);
     } finally {
       await db().attempt.delete({where: {id: attempt.id}});
@@ -76,6 +76,6 @@ test('an exam opens on a desktop and is refused on a phone', async ({page}, test
   // A new paper shows its instructions; a resumed one that was already
   // begun opens straight on the paper (D-144). Either way it opened.
   await expect(
-    page.getByRole('button', {name: /^(Start the paper|Submit paper)$/}).first(),
+    page.getByRole('button', {name: /^(START EXAM|Finish Exam)$/}).first(),
   ).toBeVisible();
 });

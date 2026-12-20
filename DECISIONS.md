@@ -3500,3 +3500,29 @@ the greeting's line (PageFrame `titleEnd`), the countdown and streak share
 one line in shorter wording, "Start a chapter" is a list of numbered
 chapter names (no hover on a phone to show a chip's name), and the activity
 map opens on the current week and stays there until the student scrolls.
+
+## D-152 — The exam screen is laid out as the board's client (owner, 20 Dec 2026)
+
+Mock papers and live exams (FULL_MOCK, CUSTOM, MODEL, PYQ, SERIES, LIVE)
+now open in a copy of the MSBSHSE IT exam client's layout, from the
+owner's screenshots, replacing spec §10.1's palette layout. Instructions:
+the blue band, seat number and name, the ticking date, the board's table
+of colours, rules and "All The Best For Exam", a checkbox and START EXAM.
+Exam page: the band with Current Time, Time Left and HC; Seat No, Index No
+(roll number), Subject Code (97/99), Batch and Paper ID (MOCK_PAPER … or
+the live exam code); a Status panel of a button per tab and a square per
+question, red until answered and green once it is, and Finish Exam; tabs
+Q1–Q8 with "Question No n. TITLE", Ans File Size and the red marks line;
+each tab is one scrolling list of its questions with Submit at the end;
+Q6 is answered with a number per letter; Q8A and Q8B are one Q8 tab with
+OR lines. The band shows a neutral demo emblem and "IT Examination" — not
+the board's name or seal, and (owner's request) not the college's name.
+"DEMO" shows on everything but a live exam. The board has no mark for
+review, so the screen has none (stored marks are kept, not shown). Answers
+still save as they are written (spec §10.2); the per-tab Submit sends what
+is pending and moves to the next tab. Finish Exam asks "Are you sure you
+want to finish the exam?" with the per-section counts, Yes / No.
+Everything else is unchanged: the clock starts at START EXAM, full screen,
+integrity warnings, the live socket, Q7 any-five, Q4/Q5 tick limits, code
+editor keys, the 10/5/1-minute notices. The board's colours live in
+`components/exam/layout.ts` (BOARD_COLOURS); the practice UI is untouched.

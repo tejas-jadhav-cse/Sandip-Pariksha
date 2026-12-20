@@ -1,24 +1,31 @@
 'use client';
 
-import {type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {useFormatter, useTranslations} from 'next-intl';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {useAnnounce} from '@astryxdesign/core/hooks';
-import {Tooltip} from '@astryxdesign/core/Tooltip';
-import {monogram} from '@/lib/monogram';
-import {AnswerArea} from './AnswerArea';
-import styles from './Exam.module.css';
-import {EXAM_LAYOUT, formatClock, paletteStatus} from './layout';
+import {Spinner} from '@astryxdesign/core/Spinner';
+import {
+  BOARD_TAB_TITLE_KEYS,
+  type BoardTab,
+  answerBytes,
+  boardTabs,
+  boardVars,
+  marksLine,
+  rowColour,
+} from './board';
+import styles from './Board.module.css';
+import {BoardHeader} from './BoardHeader';
+import {BoardQuestions} from './BoardQuestions';
+import {EXAM_LAYOUT, formatClock} from './layout';
 import {type IntegrityReport, enterFullscreen, isFullscreen, watchIntegrity} from './integrity';
-import {Palette, type PaletteCounts, type PaletteEntry} from './Palette';
-import {questionLabel, tallyPaper} from './progress';
+import {tallyPaper} from './progress';
 import {SubmitDialog} from './SubmitDialog';
 import {crossedMark, submitRetryDelay} from './timing';
 import {
   type ExamAnswer,
-  type ExamBrandView,
   type ExamPaperView,
   type ExamQuestionView,
   bankIdsOf,
@@ -30,49 +37,46 @@ import {useCountdown, useExamSync} from './useExamSync';
 import {useLiveExam} from './useLiveExam';
 
 /**
- * The board-style exam screen (spec §10, design/ExamScreen.dc.html).
+ * The exam screen, laid out as the board's own exam client (owner, 20 Dec
+ * 2026, from the MSBSHSE IT exam screenshots; spec §10). Mock papers and live
+ * exams both use it.
  *
- * The whole paper is in memory. A student moving from Q1.3 to Q7.6 and back
- * should never wait for a request, and an exam hall's network is the last
- * thing worth depending on — so the only things that cross the wire during a
- * paper are saves, integrity events and the submit.
+ * The blue band with the clocks; Seat No, Index No, Subject Code, Batch and
+ * Paper ID under it; on the left the Status panel — a button per question
+ * and a square per answer, red until answered and green once it is — and
+ * Finish Exam; on the right the question tabs Q1 to Q8, each a scrolling list
+ * of every question in it with Submit at the end.
  *
- * Nothing in this component knows an answer. The verdict does not exist until
- * the paper is submitted and `finishAttempt` has run (spec §8.3).
+ * The board's client has no "mark for review", so neither does this screen.
+ * Every answer is saved as it is written (spec §10.2); the board's per-tab
+ * Submit sends anything still on its way and moves to the next tab.
+ *
+ * The whole paper is in memory. Nothing in this component knows an answer —
+ * the verdict does not exist until the paper is submitted (spec §8.3).
  *
  * The paper is made `inert` — not only blurred — whenever the student may not
- * write: out of full screen, paused by the teacher, or being handed in. A
- * blur alone still let the keyboard type into it.
+ * write: out of full screen, paused by the teacher, or being handed in.
  */
-
-/** Q4 allows two selections, Q5 three; nothing else is limited. */
-function limitFor(question: ExamQuestionView): number | null {
-  if (question.type === 'MCQ2') return 2;
-  if (question.type === 'MCQ3') return 3;
-  return null;
-}
 
 type SubmitState = 'idle' | 'submitting' | 'failed';
 
 export function ExamScreen({
   paper,
-  brand,
   live,
 }: {
   paper: ExamPaperView;
-  brand: ExamBrandView;
   /** Set only for a live exam: the socket that carries a teacher's orders. */
   live?: {liveExamId: string; realtimeUrl: string} | null;
 }) {
   const t = useTranslations('exam');
+  const tb = useTranslations('exam.board');
   const format = useFormatter();
   const router = useRouter();
   const announce = useAnnounce();
 
-  const [sectionIndex, setSectionIndex] = useState(0);
-  const [questionIndex, setQuestionIndex] = useState(0);
+  const tabs = useMemo(() => boardTabs(paper.sections), [paper.sections]);
+  const [tabIndex, setTabIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, ExamAnswer>>(() => initialAnswers(paper));
-  const [marked, setMarked] = useState<Record<string, boolean>>(() => initialMarks(paper));
   const [visited, setVisited] = useState<Record<string, boolean>>(() => initialVisited(paper));
   const [confirming, setConfirming] = useState(false);
   const [warning, setWarning] = useState<{number: number; at: Date} | null>(null);
@@ -80,6 +84,7 @@ export function ExamScreen({
   const [submitState, setSubmitState] = useState<SubmitState>('idle');
   const [pasteHint, setPasteHint] = useState(false);
   const [timeMark, setTimeMark] = useState<number | null>(null);
+  const [tabSubmitted, setTabSubmitted] = useState<{id: number; code: string} | null>(null);
 
   // In a live exam a teacher can move the deadline, so it is state rather
   // than a fixed prop — and the server's time is read again with it, because
@@ -88,9 +93,7 @@ export function ExamScreen({
   const [notice, setNotice] = useState<{id: number; text: string} | null>(null);
   const [paused, setPaused] = useState(false);
 
-  const section = paper.sections[sectionIndex]!;
-  const question = section.questions[questionIndex]!;
-  const key = question.questionId;
+  const tab = tabs[tabIndex]!;
   const submitting = submitState === 'submitting';
 
   const leave = useCallback(
@@ -98,7 +101,7 @@ export function ExamScreen({
     [router, paper.attemptId],
   );
 
-  const {state, savedAt, save, flush, report, submit} = useExamSync({
+  const {state, save, flush, report, submit} = useExamSync({
     attemptId: paper.attemptId,
     onClosed: leave,
   });
@@ -112,13 +115,31 @@ export function ExamScreen({
     else if (state === 'idle' || state === 'closed') setConnectionLost(false);
   }, [state]);
 
-  // How long this question has been on the screen (spec §10.2).
+  // --- Time on each question (spec §10.2) ------------------------------------
+  //
+  // A whole tab is on the screen at once, so the question being worked on is
+  // the one the student is typing or clicking in. Its time runs from then
+  // until they move to another question, another tab, or hand the paper in.
+  const current = useRef<ExamQuestionView | null>(null);
   const shownAt = useRef(Date.now());
-  const spend = useCallback(() => {
+  const recordTime = useCallback(() => {
     const seconds = Math.round((Date.now() - shownAt.current) / 1000);
     shownAt.current = Date.now();
-    return seconds;
-  }, []);
+    const question = current.current;
+    if (!question || seconds <= 0) return;
+    for (const id of bankIdsOf(question))
+      save({questionId: id, visited: true, timeSpentS: seconds});
+  }, [save]);
+
+  const focusQuestion = useCallback(
+    (question: ExamQuestionView) => {
+      if (current.current?.questionId === question.questionId) return;
+      recordTime();
+      current.current = question;
+      setVisited((all) => (all[question.questionId] ? all : {...all, [question.questionId]: true}));
+    },
+    [recordTime],
+  );
 
   const countdown = useCountdown(clock.deadlineAt, clock.serverNow, paused);
 
@@ -134,6 +155,7 @@ export function ExamScreen({
     if (inFlight.current) return;
     inFlight.current = true;
     setSubmitState('submitting');
+    recordTime();
     await flush();
     const ok = await submit();
     inFlight.current = false;
@@ -143,7 +165,7 @@ export function ExamScreen({
     }
     failures.current += 1;
     setSubmitState('failed');
-  }, [flush, submit, leave]);
+  }, [recordTime, flush, submit, leave]);
 
   useEffect(() => {
     if (submitState !== 'failed') return;
@@ -175,6 +197,17 @@ export function ExamScreen({
     const id = window.setTimeout(() => setTimeMark(null), 10_000);
     return () => window.clearTimeout(id);
   }, [countdown, announce, t]);
+
+  // The band's "Current Time": the server's clock, ticking. Set after mount,
+  // so the server's render and the browser's agree.
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const offset = Date.parse(clock.serverNow) - Date.now();
+    const tick = () => setNow(Date.now() + offset);
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [clock.serverNow]);
 
   // --- The live exam ---------------------------------------------------------
   const answersRef = useRef(answers);
@@ -256,210 +289,137 @@ export function ExamScreen({
     return () => window.clearTimeout(id);
   }, [pasteHint]);
 
+  useEffect(() => {
+    if (!tabSubmitted) return;
+    const id = window.setTimeout(() => setTabSubmitted(null), 5_000);
+    return () => window.clearTimeout(id);
+  }, [tabSubmitted]);
+
   // --- Answering and moving ---------------------------------------------------
-  const setAnswer = (next: ExamAnswer) => {
+  const setAnswer = (question: ExamQuestionView, next: ExamAnswer) => {
+    const key = question.questionId;
     setAnswers((all) => ({...all, [key]: next}));
     setVisited((all) => ({...all, [key]: true}));
-
     for (const entry of toSavedAnswers(question, next)) {
-      save({
-        questionId: entry.questionId,
-        answer: entry.answer,
-        visited: true,
-        markedReview: marked[key] ?? false,
-      });
+      save({questionId: entry.questionId, answer: entry.answer, visited: true});
     }
   };
 
-  const go = (nextSection: number, nextQuestion: number) => {
-    const seconds = spend();
-    if (seconds > 0) {
-      for (const id of bankIdsOf(question)) {
-        save({questionId: id, visited: true, timeSpentS: seconds});
-      }
-    }
-    setSectionIndex(nextSection);
-    setQuestionIndex(nextQuestion);
+  // The question list of the tab, and the row a status square asked for.
+  const list = useRef<HTMLDivElement>(null);
+  const [goTo, setGoTo] = useState<string | null>(null);
 
-    const landing = paper.sections[nextSection]?.questions[nextQuestion];
-    if (landing) setVisited((all) => ({...all, [landing.questionId]: true}));
+  const openTab = (index: number, questionId: string | null = null) => {
+    if (index !== tabIndex) {
+      recordTime();
+      current.current = null;
+      setTabIndex(index);
+    }
+    setGoTo(questionId);
+    if (questionId === null && list.current) list.current.scrollTop = 0;
   };
 
-  const isLast =
-    sectionIndex === paper.sections.length - 1 && questionIndex === section.questions.length - 1;
-
-  const next = () => {
-    if (questionIndex < section.questions.length - 1) go(sectionIndex, questionIndex + 1);
-    else if (sectionIndex < paper.sections.length - 1) go(sectionIndex + 1, 0);
-    else {
-      // The last question: there is nowhere further, so the review of the
-      // whole paper is the next step.
-      go(sectionIndex, questionIndex);
-      setConfirming(true);
+  // Once the tab is on the screen: bring the asked-for question into view and
+  // put the caret in its answer, as the board's squares do.
+  useEffect(() => {
+    if (goTo === null) return;
+    const row = list.current?.querySelector<HTMLElement>(`[data-question="${goTo}"]`);
+    if (row) {
+      row.scrollIntoView({block: 'center'});
+      const field =
+        row.querySelector<HTMLElement>('input, textarea') ??
+        row.nextElementSibling?.querySelector<HTMLElement>('input, textarea');
+      field?.focus({preventScroll: true});
     }
-  };
+    setGoTo(null);
+  }, [goTo, tabIndex]);
 
-  const previous = () => {
-    if (questionIndex > 0) go(sectionIndex, questionIndex - 1);
-    else if (sectionIndex > 0) {
-      const above = paper.sections[sectionIndex - 1]!;
-      go(sectionIndex - 1, above.questions.length - 1);
-    }
-  };
-
-  const clear = () => {
-    const blank = emptyAnswer(question);
-    setAnswers((all) => ({...all, [key]: blank}));
-    for (const entry of toSavedAnswers(question, {kind: 'none'})) {
-      save({questionId: entry.questionId, answer: {kind: 'none'}, visited: true});
-    }
-  };
-
-  const isMarked = marked[key] ?? false;
-  const markAndNext = () => {
-    const now = !isMarked;
-    setMarked((all) => ({...all, [key]: now}));
-    for (const id of bankIdsOf(question)) save({questionId: id, markedReview: now, visited: true});
-    next();
+  // The board's per-tab Submit: whatever is still on its way goes now, then
+  // on to the next tab. The answers were already being saved as written.
+  const submitTab = () => {
+    recordTime();
+    void flush();
+    setTabSubmitted({id: Date.now(), code: tab.code});
+    announce(tb('submitted', {tab: tab.code}), 'polite');
+    if (tabIndex < tabs.length - 1) openTab(tabIndex + 1);
   };
 
   // --- What the screen shows ---------------------------------------------------
-  const answer = answers[key] ?? emptyAnswer(question);
   const shortAttempt = paper.rules.shortAttempt;
-
-  const counts = useMemo(
-    () => countSection(section.questions, answers, marked, visited),
-    [section, answers, marked, visited],
-  );
   const whole = useMemo(
-    () => tallyPaper(paper.sections, answers, marked, visited, shortAttempt),
-    [paper.sections, answers, marked, visited, shortAttempt],
+    () => tallyPaper(paper.sections, answers, {}, visited, shortAttempt),
+    [paper.sections, answers, visited, shortAttempt],
   );
-  const here = whole.sections[sectionIndex]!;
-
-  const optionsInPart = section.code.startsWith('Q8') ? section.questions.length : 0;
-  const label = questionLabel(section.code, questionIndex, optionsInPart);
-  const heading =
-    label.option === null
-      ? t('questionNumber', {number: label.number})
-      : t('questionOption', {number: label.number, option: label.option});
-
-  const entries: PaletteEntry[] = section.questions.map((entry, index) => {
-    const own = questionLabel(section.code, index, optionsInPart);
-    return {
-      label: own.short,
-      name:
-        own.option === null
-          ? own.number
-          : t('optionName', {number: own.number, option: own.option}),
-      status: paletteStatus({
-        answered: isAnswered(answers[entry.questionId] ?? {kind: 'none'}),
-        markedReview: marked[entry.questionId] ?? false,
-        visited: visited[entry.questionId] ?? false,
-      }),
-      isCurrent: index === questionIndex,
-    };
-  });
+  const bytes = useMemo(() => answerBytes(answers), [answers]);
+  const worth = marksLine(tab, shortAttempt);
+  const shortTab = tab.code === 'Q7' ? whole.sections.find((entry) => entry.code === 'Q7') : null;
 
   const low = countdown !== null && countdown <= EXAM_LAYOUT.clockWarningSeconds;
   const blocked = outOfFullscreen || paused || submitting;
   const at = (value: Date | number) => format.dateTime(value, {hour: 'numeric', minute: '2-digit'});
+  const titleKey = BOARD_TAB_TITLE_KEYS[tab.code] ?? 'fib';
 
   // Q7: a sixth answer is not a sixth mark (spec §9.2), and the student is
   // told so before they spend the time writing it.
   const shortCountNote =
-    section.code === 'Q7' &&
-    here.required < section.questions.length &&
-    (here.answered > here.required || (here.answered === here.required && !isAnswered(answer)))
+    shortTab && shortTab.required < tab.rows.length && shortTab.answered > shortTab.required
       ? paper.rules.q7Counted === 'BEST'
-        ? t('shortExtraBest', {count: here.required, answered: here.answered})
-        : t('shortExtraFirst', {count: here.required, answered: here.answered})
+        ? t('shortExtraBest', {count: shortTab.required, answered: shortTab.answered})
+        : t('shortExtraFirst', {count: shortTab.required, answered: shortTab.answered})
       : null;
 
-  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const last = paper.sections.length - 1;
-    const target =
-      event.key === 'ArrowRight'
-        ? index === last
-          ? 0
-          : index + 1
-        : event.key === 'ArrowLeft'
-          ? index === 0
-            ? last
-            : index - 1
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? last
-              : null;
-    if (target === null) return;
-    event.preventDefault();
-    go(target, 0);
-    document.getElementById(tabId(paper.sections[target]!.code))?.focus();
-  };
-
   return (
-    <div
-      className={styles.shell}
-      style={
-        {
-          '--exam-top-bar': `${EXAM_LAYOUT.topBarHeight}px`,
-          '--exam-warning-bar': `${EXAM_LAYOUT.warningBarHeight}px`,
-          '--exam-section-tabs': `${EXAM_LAYOUT.sectionTabsHeight}px`,
-          '--exam-palette-width': `${EXAM_LAYOUT.paletteWidth}px`,
-          '--exam-palette-columns': EXAM_LAYOUT.paletteColumns,
-          '--exam-control-height': `${EXAM_LAYOUT.controlHeight}px`,
-          '--exam-footer-button': `${EXAM_LAYOUT.footerButtonHeight}px`,
-          '--exam-editor-height': `${EXAM_LAYOUT.editorHeight}px`,
-        } as React.CSSProperties
-      }
-    >
-      <header className={styles.topBar}>
-        <div className={styles.brand}>
-          {brand.logoPath ? (
-            // A plain <img>: the logo may be an https URL the image optimiser
-            // has not been told about (BrandMark does the same).
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={brand.logoPath} alt="" className={styles.logo} />
-          ) : (
-            <span className={styles.monogram} aria-hidden="true">
-              {monogram(brand.appName)}
+    <div className={styles.frame} style={boardVars()}>
+      <BoardHeader
+        isDemo={paper.board.isDemo}
+        end={
+          <>
+            <span className={styles.clockLabel}>{tb('currentTime')}</span>
+            <span className={styles.clockValue}>
+              {now === null
+                ? null
+                : format.dateTime(now, {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    timeZone: 'Asia/Kolkata',
+                  })}
             </span>
-          )}
-          <div className={styles.brandText}>
-            <div className={styles.barTitle}>{paper.subject}</div>
-            <div className={styles.barSub}>
-              {t('paperLine', {
-                title: paper.title,
-                marks: paper.totalMarks,
-                college: brand.collegeName,
-              })}
-            </div>
-          </div>
-        </div>
+            <span className={styles.clockLabel}>{tb('timeLeft')}</span>
+            <span
+              className={`${styles.clockValue} ${low ? styles.clockValueLow : ''}`}
+              role="timer"
+              aria-label={tb('timeLeft')}
+            >
+              {countdown === null ? '—' : formatClock(countdown)}
+            </span>
+            <span className={styles.clockLabel}>{tb('hc')}</span>
+            <span className={`${styles.clockValue} ${styles.hcValue}`}>00</span>
+          </>
+        }
+      />
 
-        <div className={styles.who}>
-          <div className={styles.whoText}>
-            <div className={styles.whoName}>{paper.student.name}</div>
-            <div className={styles.barSub}>{t('prn', {prn: paper.student.prn})}</div>
-            <div className={styles.barSub} data-testid="save-status">
-              {state === 'saving'
-                ? t('saving')
-                : connectionLost
-                  ? t('notSavedYet')
-                  : savedAt !== null
-                    ? t('allSaved', {at: at(savedAt)})
-                    : t('autosaveOn')}
-            </div>
-          </div>
-          {countdown === null ? null : (
-            <div className={`${styles.clock} ${low ? styles.clockLow : ''}`} role="timer">
-              <div className={styles.clockLabel}>{t('timeLeft')}</div>
-              <div className={styles.clockValue}>{formatClock(countdown)}</div>
-            </div>
-          )}
-        </div>
-      </header>
+      <div className={styles.details}>
+        <span className={styles.detailLabel}>{tb('seatNo')}</span>
+        <span className={styles.detailChip}>{paper.board.seatNo}</span>
+        <span className={styles.detailValue}>{paper.student.name}</span>
+        <span className={styles.detailLabel}>{tb('subjectCode')}</span>
+        <span className={styles.detailValue}>{paper.board.subjectCode}</span>
+
+        <span className={styles.detailLabel}>{tb('indexNo')}</span>
+        <span className={styles.detailChip}>{paper.board.indexNo}</span>
+        <span className={styles.detailValue} data-testid="save-status">
+          {state === 'saving' ? t('saving') : connectionLost ? t('notSavedYet') : null}
+        </span>
+        <span className={styles.detailLabel}>{tb('batch')}</span>
+        <span className={styles.detailValue}>{paper.board.batch}</span>
+
+        <span />
+        <span />
+        <span />
+        <span className={styles.detailLabel}>{tb('paperId')}</span>
+        <span className={styles.detailValue}>{paper.board.paperId}</span>
+      </div>
 
       {submitState === 'failed' ? (
         <Banner
@@ -566,161 +526,94 @@ export function ExamScreen({
         />
       ) : null}
 
+      {tabSubmitted ? (
+        <Banner
+          key={tabSubmitted.id}
+          container="section"
+          status="success"
+          collapsible={false}
+          title={tb('submitted', {tab: tabSubmitted.code})}
+        />
+      ) : null}
+
       {/* Everything the student writes in. Inert, not just blurred, while
           they may not write: a blur alone still took keystrokes. */}
       <div
-        className={`${styles.paperArea} ${outOfFullscreen || paused ? styles.blurred : ''}`}
+        className={`${styles.work} ${outOfFullscreen || paused ? styles.blurred : ''}`}
         inert={blocked || undefined}
       >
-        <div className={styles.tabs} role="tablist" aria-label={t('sectionsLabel')}>
-          {paper.sections.map((entry, index) => {
-            const tally = whole.sections[index]!;
-            const on = index === sectionIndex;
-            return (
-              <Tooltip key={entry.code} content={t(`sectionName.${entry.code}`)} placement="below">
+        <StatusPanel
+          tabs={tabs}
+          tabIndex={tabIndex}
+          answers={answers}
+          saving={state === 'saving'}
+          isDisabled={submitting}
+          onOpen={openTab}
+          onFinish={() => setConfirming(true)}
+        />
+
+        <main className={styles.paper}>
+          <div className={styles.paperHead}>
+            <h1 className={styles.paperTitle}>
+              {tb('questionNo', {
+                number: tab.code.slice(1),
+                title: tb(`title.${titleKey}`),
+              })}
+            </h1>
+            <div className={styles.paperMeta}>
+              <span className={styles.fileSize}>
+                {tb('ansFileSize')} {tb('bytes', {count: bytes})}
+              </span>
+              {worth ? <span className={styles.marksLine}>{tb('marksLine', worth)}</span> : null}
+              {shortTab && shortTab.required < tab.rows.length ? (
+                <span className={styles.anyOf}>
+                  {tb('anyOf', {count: shortTab.required, shown: tab.rows.length})}
+                </span>
+              ) : null}
+            </div>
+          </div>
+
+          <div className={styles.tabs} role="tablist" aria-label={t('sectionsLabel')}>
+            {tabs.map((entry, index) => {
+              const on = index === tabIndex;
+              return (
                 <button
+                  key={entry.code}
                   id={tabId(entry.code)}
                   type="button"
                   role="tab"
                   aria-selected={on}
                   aria-controls={PANEL_ID}
-                  tabIndex={on ? 0 : -1}
                   className={`${styles.tab} ${on ? styles.tabOn : ''}`}
-                  onClick={() => go(index, 0)}
-                  onKeyDown={(event) => onTabKey(event, index)}
+                  onClick={() => openTab(index)}
                 >
                   {entry.code}
-                  <span className={styles.tabCount}>
-                    {Math.min(tally.answered, tally.required)}/{tally.required}
-                  </span>
                 </button>
-              </Tooltip>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
 
-        <div className={styles.body}>
-          <main
-            className={styles.main}
+          <div
+            className={styles.list}
             id={PANEL_ID}
             role="tabpanel"
-            aria-labelledby={tabId(section.code)}
+            aria-labelledby={tabId(tab.code)}
+            ref={list}
           >
-            <div className={styles.questionHead}>
-              <div className={styles.questionTitle}>
-                {/* The heading of the screen: it is what the student is on. */}
-                <h1 className={styles.questionNumber}>{heading}</h1>
-                <span className={styles.questionType}>{t(`sectionName.${section.code}`)}</span>
-              </div>
-              <span className={styles.marksPill}>{t('marks', {marks: question.marks})}</span>
-            </div>
-
-            <div className={styles.questionBody}>
-              {section.code === 'Q7' ? (
-                <div className={styles.hint}>
-                  {here.required < section.questions.length
-                    ? t('attemptedOfAny', {
-                        attempted: here.answered,
-                        shown: section.questions.length,
-                        count: here.required,
-                      })
-                    : t('attemptedOf', {
-                        attempted: here.answered,
-                        shown: section.questions.length,
-                      })}
-                </div>
-              ) : null}
-
-              {shortCountNote ? (
-                <Banner status="warning" collapsible={false} title={shortCountNote} />
-              ) : null}
-
-              {question.orGroup !== null && section.questions.length > 1 ? (
-                <OrSwitch
-                  options={section.questions.length}
-                  current={questionIndex}
-                  onPick={(index) => go(sectionIndex, index)}
-                />
-              ) : null}
-
-              <p className={styles.questionText}>{question.body}</p>
-
-              <AnswerArea
-                question={question}
-                answer={answer}
-                onAnswer={setAnswer}
-                onEnter={next}
-                limit={limitFor(question)}
-                isDisabled={submitting}
-              />
-
-              {question.type === 'SHORT' ? (
-                <div className={styles.hint}>
-                  {here.required < section.questions.length
-                    ? t('shortHintAny', {count: here.required, shown: section.questions.length})
-                    : t('shortHint')}
-                </div>
-              ) : question.type === 'CODE' ? (
-                <div className={styles.hint}>
-                  {section.questions.length > 1 ? t('codeHintOr') : t('codeHint')}
-                </div>
-              ) : null}
-            </div>
-
-            <footer className={styles.footer}>
-              <div className={styles.footerGroup}>
-                <button
-                  type="button"
-                  className={`${styles.action} ${styles.actionMark}`}
-                  onClick={markAndNext}
-                  disabled={submitting}
-                >
-                  {isMarked ? t('unmarkAndNext') : t('markAndNext')}
-                </button>
-                <button
-                  type="button"
-                  className={styles.action}
-                  onClick={clear}
-                  disabled={submitting}
-                >
-                  {t('clearResponse')}
-                </button>
-              </div>
-              <div className={styles.footerGroup}>
-                <button
-                  type="button"
-                  className={styles.action}
-                  onClick={previous}
-                  disabled={submitting || (sectionIndex === 0 && questionIndex === 0)}
-                >
-                  {t('previous')}
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.action} ${styles.actionSave}`}
-                  onClick={next}
-                  disabled={submitting}
-                >
-                  {isLast ? t('saveAndReview') : t('saveAndNext')}
-                </button>
-              </div>
-            </footer>
-          </main>
-
-          <Palette
-            sectionLabel={`${section.code} · ${t(`sectionName.${section.code}`)}`}
-            entries={entries}
-            counts={counts}
-            whole={{
-              answered: whole.answered,
-              notAnswered: whole.notAnswered,
-              notVisited: whole.notVisited,
-            }}
-            onGo={(index) => go(sectionIndex, index)}
-            onSubmit={() => setConfirming(true)}
-            isDisabled={submitting}
-          />
-        </div>
+            {shortCountNote ? (
+              <Banner status="warning" collapsible={false} title={shortCountNote} />
+            ) : null}
+            <BoardQuestions
+              key={tab.code}
+              tab={tab}
+              answers={answers}
+              onAnswer={setAnswer}
+              onFocusQuestion={focusQuestion}
+              onSubmit={submitTab}
+              isDisabled={submitting}
+            />
+          </div>
+        </main>
       </div>
 
       {confirming ? (
@@ -733,6 +626,78 @@ export function ExamScreen({
         />
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The board's left panel: a button per question tab and a square per answer
+ * in it — red until answered, green once it is — then Finish Exam.
+ */
+function StatusPanel({
+  tabs,
+  tabIndex,
+  answers,
+  saving,
+  isDisabled,
+  onOpen,
+  onFinish,
+}: {
+  tabs: BoardTab[];
+  tabIndex: number;
+  answers: Record<string, ExamAnswer>;
+  saving: boolean;
+  isDisabled: boolean;
+  onOpen: (index: number, questionId?: string | null) => void;
+  onFinish: () => void;
+}) {
+  const t = useTranslations('exam');
+  const tb = useTranslations('exam.board');
+  return (
+    <nav className={styles.status} aria-label={tb('status')}>
+      <div className={styles.statusTitle}>{tb('status')}</div>
+      {tabs.map((entry, index) => (
+        <div key={entry.code} className={styles.statusRow}>
+          <button
+            type="button"
+            className={`${styles.sectionButton} ${index === tabIndex ? styles.sectionButtonOn : ''}`}
+            aria-current={index === tabIndex ? 'true' : undefined}
+            onClick={() => onOpen(index)}
+          >
+            {entry.code}
+          </button>
+          <div
+            className={styles.squares}
+            role="group"
+            aria-label={tb('statusOf', {tab: entry.code})}
+          >
+            {entry.rows.map((row) => {
+              const done = isAnswered(answers[row.question.questionId] ?? {kind: 'none'});
+              return (
+                <button
+                  key={row.question.questionId}
+                  type="button"
+                  className={styles.square}
+                  style={{background: rowColour(answers[row.question.questionId])}}
+                  aria-label={tb('squareLabel', {
+                    tab: entry.code,
+                    row: row.label,
+                    state: done ? tb('stateDone') : tb('stateOpen'),
+                  })}
+                  data-state={done ? 'done' : 'open'}
+                  onClick={() => onOpen(index, row.question.questionId)}
+                />
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      <div className={styles.statusFoot}>
+        {saving ? <Spinner size="sm" aria-label={t('saving')} /> : null}
+        <button type="button" className={styles.action} onClick={onFinish} disabled={isDisabled}>
+          {tb('finishExam')}
+        </button>
+      </div>
+    </nav>
   );
 }
 
@@ -759,33 +724,6 @@ function warningText(
     : t('warningBannerReport', values);
 }
 
-function OrSwitch({
-  options,
-  current,
-  onPick,
-}: {
-  options: number;
-  current: number;
-  onPick: (index: number) => void;
-}) {
-  const t = useTranslations('exam');
-  return (
-    <div className={styles.orSwitch}>
-      {Array.from({length: options}, (_, index) => (
-        <button
-          key={index}
-          type="button"
-          className={`${styles.orOption} ${index === current ? styles.orOptionOn : ''}`}
-          aria-pressed={index === current}
-          onClick={() => onPick(index)}
-        >
-          {index === 0 ? t('optionOne') : t('optionTwo')}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function initialAnswers(paper: ExamPaperView): Record<string, ExamAnswer> {
   const out: Record<string, ExamAnswer> = {};
   for (const section of paper.sections) {
@@ -797,45 +735,12 @@ function initialAnswers(paper: ExamPaperView): Record<string, ExamAnswer> {
   return out;
 }
 
-function initialMarks(paper: ExamPaperView): Record<string, boolean> {
-  return Object.fromEntries(
-    paper.sections.flatMap((section) =>
-      section.questions.map((question) => [question.questionId, question.markedReview]),
-    ),
-  );
-}
-
 function initialVisited(paper: ExamPaperView): Record<string, boolean> {
   return Object.fromEntries(
     paper.sections.flatMap((section) =>
       section.questions.map((question) => [question.questionId, question.visited]),
     ),
   );
-}
-
-function countSection(
-  questions: readonly ExamQuestionView[],
-  answers: Record<string, ExamAnswer>,
-  marked: Record<string, boolean>,
-  visited: Record<string, boolean>,
-): PaletteCounts {
-  const counts: PaletteCounts = {
-    answered: 0,
-    notAnswered: 0,
-    notVisited: 0,
-    marked: 0,
-    answeredMarked: 0,
-  };
-  for (const question of questions) {
-    counts[
-      paletteStatus({
-        answered: isAnswered(answers[question.questionId] ?? {kind: 'none'}),
-        markedReview: marked[question.questionId] ?? false,
-        visited: visited[question.questionId] ?? false,
-      })
-    ] += 1;
-  }
-  return counts;
 }
 
 export {isFullscreen};

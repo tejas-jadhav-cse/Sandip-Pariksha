@@ -192,7 +192,7 @@ test.describe('the custom mock builder', () => {
     await expect(page).toHaveURL(/\/s\/exam\/[a-z0-9]+$/);
     // The exam screen is M7's; what the builder owes is the paper behind it,
     // so this stops at the instructions page and checks the paper itself.
-    await expect(page.getByRole('button', {name: 'Start the paper'})).toBeVisible();
+    await expect(page.getByRole('button', {name: 'START EXAM'})).toBeVisible();
 
     const attemptId = page.url().split('/').pop()!;
     const attempt = await db().attempt.findUnique({
@@ -222,7 +222,7 @@ test.describe('the custom mock builder', () => {
     // Start gets its deadline from the server, not from the browser (spec
     // §10.2); the exam screen only ever reads it.
     await page.getByRole('checkbox', {name: 'I have read the instructions'}).click();
-    await page.getByRole('button', {name: 'Start the paper'}).click();
+    await page.getByRole('button', {name: 'START EXAM'}).click();
     await expect(page.getByRole('heading', {name: /^Question /})).toBeVisible();
     await expect
       .poll(async () => {

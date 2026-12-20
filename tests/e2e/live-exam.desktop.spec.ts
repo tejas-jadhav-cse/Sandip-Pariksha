@@ -236,8 +236,8 @@ test.describe('a live exam', () => {
     ).toBe(0);
 
     // --- Student 1 answers, and the control room sees it ------------------
-    await students[0]!.getByLabel('Your answer').fill('first answer');
-    await students[0]!.getByRole('button', {name: /Save and next/i}).click();
+    await students[0]!.getByLabel('Answer to Q1').fill('first answer');
+    await students[0]!.getByRole('button', {name: 'Submit', exact: true}).click();
     await expect
       .poll(async () => (await faculty.getByText(/1 \/ 4 answered/).count()) > 0, {
         timeout: 30_000,

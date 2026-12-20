@@ -6,7 +6,7 @@ import {DesktopOnly} from './DesktopOnly';
 import {ExamScreen} from './ExamScreen';
 import {Instructions} from './Instructions';
 import {EXAM_LAYOUT} from './layout';
-import type {ExamBrandView, ExamIntroView, ExamPaperView} from './types';
+import type {ExamIntroView, ExamPaperView} from './types';
 import {useExamFit} from './useExamFit';
 
 /**
@@ -32,7 +32,6 @@ export function ExamEntry({
   intro,
   paper,
   underWay,
-  brand,
   live = null,
 }: {
   intro: ExamIntroView;
@@ -44,7 +43,6 @@ export function ExamEntry({
    * has a clock running and has agreed to the rules.
    */
   underWay: boolean;
-  brand: ExamBrandView;
   /** Set only for a live exam: the socket that carries a teacher's orders. */
   live?: {liveExamId: string; realtimeUrl: string} | null;
 }) {
@@ -111,5 +109,5 @@ export function ExamEntry({
     );
   }
 
-  return <ExamScreen paper={paper} brand={brand} live={live} />;
+  return <ExamScreen paper={paper} live={live} />;
 }

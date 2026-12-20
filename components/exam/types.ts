@@ -72,6 +72,21 @@ export interface ExamRulesView {
   q7Counted: 'FIRST_ATTEMPTED' | 'BEST';
 }
 
+/**
+ * What the board's client prints under its blue band (owner, 20 Dec 2026):
+ * Seat No (the PRN), Index No (the roll number), Batch, Subject Code (97
+ * Science, 99 Commerce), Paper ID, and "DEMO" on anything that is not a live
+ * exam.
+ */
+export interface ExamBoardView {
+  seatNo: string;
+  indexNo: string;
+  batch: string;
+  subjectCode: string;
+  paperId: string;
+  isDemo: boolean;
+}
+
 /** The college's mark for the top bar: from the branding, never a literal. */
 export interface ExamBrandView {
   appName: string;
@@ -91,6 +106,7 @@ export interface ExamPaperView {
   settings: ExamSettingsView;
   rules: ExamRulesView;
   warnings: number;
+  board: ExamBoardView;
 }
 
 /**
@@ -109,6 +125,8 @@ export interface ExamIntroView {
   /** The paper has Q7 or Q8, which a teacher marks. */
   hasManual: boolean;
   settings: ExamSettingsView;
+  board: ExamBoardView;
+  studentName: string;
 }
 
 /** Has this control got an answer in it? The palette's whole question. */

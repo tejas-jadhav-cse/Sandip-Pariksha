@@ -121,3 +121,48 @@ export function formatClock(totalSeconds: number): string {
     pad(seconds % 60),
   ].join(':');
 }
+
+/**
+ * The board's exam client, as the students will meet it in February (owner,
+ * 20 Dec 2026, from screenshots of the MSBSHSE IT exam software): a blue
+ * band, yellow clock labels, a grey question box, red and green status
+ * squares, an orange current section. Like the palette above, these are the
+ * board's colours, not ours to re-theme, so they live here as literals and
+ * reach the stylesheet as custom properties (Board.module.css).
+ *
+ * The squares reuse the palette's answered / not-answered colours, so the
+ * one meaning keeps one colour.
+ */
+export const BOARD_COLOURS = {
+  band: '#2A3D8F',
+  bandText: '#FFFFFF',
+  // Lighter than the board's red so the large "DEMO" reads on the blue (3:1).
+  demo: '#FF6B6B',
+  clockLabel: '#FFE13A',
+  clockLabelText: '#1F2F7A',
+  clockValue: '#FFFDF0',
+  page: '#E6E6EC',
+  panel: '#FFFFFF',
+  questionBox: '#D6D6D6',
+  rule: '#B9B9C6',
+  title: '#2E5FA8',
+  marks: '#C0262D',
+  currentSection: '#F5B31B',
+  sectionButton: '#F4F4F4',
+  action: '#3A75B0',
+  actionBorder: '#22558C',
+  start: '#3FC46F',
+  startBorder: '#239A4E',
+  noteRed: '#B5102F',
+  noteGreen: '#187530',
+  notePurple: '#4B2A8A',
+  dateRed: '#C0262D',
+  squareOn: EXAM_PALETTE.answered,
+  squareOff: EXAM_PALETTE.notAnswered,
+} as const;
+
+export const BOARD_LAYOUT = {
+  bandHeight: 96,
+  statusWidth: 232,
+  squaresPerRow: 5,
+} as const;
