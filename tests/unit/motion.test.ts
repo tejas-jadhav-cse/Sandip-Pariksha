@@ -67,7 +67,9 @@ describe('motion.css', () => {
   const css = readFileSync('lib/motion/motion.css', 'utf8');
 
   it('takes every duration and curve from an Astryx token', () => {
-    const decls = [...css.matchAll(/--motion-(instant|fast|base|slow|exit|ease-[a-z]+):\s*([^;]+);/g)];
+    const decls = [
+      ...css.matchAll(/--motion-(instant|fast|base|slow|exit|ease-[a-z]+):\s*([^;]+);/g),
+    ];
     expect(decls.length).toBeGreaterThan(0);
     for (const [, , value] of decls) {
       expect(value).toMatch(/^(var\(--(duration|ease)-[a-z-]+\)|0ms)$/);
@@ -75,7 +77,7 @@ describe('motion.css', () => {
   });
 
   it('reduces motion for the OS setting and the device choice', () => {
-    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain('@media (prefers-reduced-motion: reduce)');
     expect(css).toContain(":root[data-motion='reduce']");
     expect(css).toContain(":root:not([data-motion='full'])");
   });
@@ -124,5 +126,21 @@ describe('student screen motion (D-156)', () => {
     const css = readFileSync('lib/motion/motion.css', 'utf8');
     expect(css).toContain(":root[data-motion-seen~='home'] [data-motion-once='home']");
     expect(css).toContain('[data-motion-inview]:not([data-inview]) [data-motion-draw]');
+  });
+});
+
+describe('exam screen stays calm (D-157)', () => {
+  it('uses no decorative motion classes and no looping animation', async () => {
+    const {readdirSync} = await import('node:fs');
+    const files = readdirSync('components/exam').filter(
+      (f) => /\.(tsx|css)$/.test(f) && f !== 'ResultScreen.tsx' && f !== 'ReviewScreen.tsx',
+    );
+    for (const file of files) {
+      const text = readFileSync(`components/exam/${file}`, 'utf8');
+      expect(text, file).not.toMatch(
+        /motion-(stagger|fade|scale|slide|step|breathe|swap)|CountUp|confetti|data-motion-(once|draw)/,
+      );
+      expect(text, file).not.toMatch(/infinite/);
+    }
   });
 });

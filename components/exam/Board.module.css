@@ -97,6 +97,21 @@
 .clockValueLow {
   color: var(--board-date);
   font-weight: 700;
+  /* The one motion on the exam paper besides Astryx's dialogs (D-157): a
+   * single soft pulse the moment the clock turns red. Never a loop. */
+  animation: clock-low 600ms ease-in-out 1;
+}
+
+@keyframes clock-low {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clockValueLow {
+    animation: none;
+  }
 }
 
 .hcValue {

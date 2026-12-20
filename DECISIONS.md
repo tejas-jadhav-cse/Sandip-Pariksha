@@ -3663,3 +3663,19 @@ viewer's inertia and eased fly-to and the chapter strip's morphing pill
 (the viewer is its own canvas component; a separate piece of work);
 sliding the old question out (it would keep two questions mounted and
 make Next wait); haptics are M7.
+
+## D-157 — Exam screen: functional motion only (owner brief M5, 20 Dec 2026)
+
+Reviewed the board-style exam screen (D-152) against the brief's allowed
+list. It has no page transition (the exam route group has no template),
+no stagger, count-up, confetti, hover lift or loop; the global patterns
+are not used anywhere under `components/exam` except the result page,
+which is not a paper. The one addition: when the clock turns red at five
+minutes, it pulses softly once (600 ms, opacity; off under Reduce motion).
+The brief's amber colour at ten minutes is not added — the board's client,
+which D-152 copies, has only the red state, and the 10/5/1-minute notices
+already say it in words. Question navigation keeps the board's instant tab
+switch (a cross-fade is allowed but not needed). The save state, the
+integrity warning and Finish Exam's confirmation are unchanged: Astryx's
+Banner and Dialog, with their own motion. A unit test now fails if a
+motion class or a looping animation appears on the exam screen.
