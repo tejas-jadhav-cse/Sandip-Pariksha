@@ -182,6 +182,13 @@ test.describe('the custom mock builder', () => {
   test('starts the paper in the exam screen and records the attempt', async ({page}) => {
     test.slow(); // twenty questions drawn out of the live bank
 
+    // A custom mock left open by an earlier, failed run is resumed by the
+    // builder (D-144), past its instructions. Expired, it is closed instead.
+    await db().attempt.updateMany({
+      where: {userId: await scienceUserId(), status: 'IN_PROGRESS', paper: {kind: 'CUSTOM'}},
+      data: {deadlineAt: new Date(Date.now() - 120_000)},
+    });
+
     await signIn(page, DEMO.science.loginId, DEMO.science.password);
     await page.goto('/s/tests/build');
 
