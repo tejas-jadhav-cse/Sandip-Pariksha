@@ -24,6 +24,39 @@
         "NEXT_DIST_DIR": ".next-review",
         "NODE_OPTIONS": "--max-old-space-size=10240"
       }
+    },
+    {
+      "name": "web-motion",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "exec",
+        "next",
+        "dev",
+        "-p",
+        "3102"
+      ],
+      "port": 3102,
+      "autoPort": false,
+      "env": {
+        "NEXT_DIST_DIR": ".next-build",
+        "NODE_OPTIONS": "--max-old-space-size=6144"
+      }
+    },
+    {
+      "name": "web-exam",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "exec",
+        "next",
+        "dev",
+        "-p",
+        "3104"
+      ],
+      "port": 3104,
+      "autoPort": false,
+      "env": {
+        "NODE_OPTIONS": "--max-old-space-size=8192"
+      }
     }
   ]
 }
