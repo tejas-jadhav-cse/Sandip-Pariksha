@@ -18,6 +18,7 @@ import {
   RadioTower,
 } from 'lucide-react';
 import {LanguageSwitcher} from '@/components/LanguageSwitcher';
+import {MotionSetting} from '@/components/MotionSetting';
 import {PageFrame, PageSection} from '@/components/layout/PageFrame';
 import type {StatusTone} from '@/lib/ui/status-tone';
 import {AboutDialog} from './AboutDialog';
@@ -121,6 +122,11 @@ export function ProfileScreen({
               endContent={chevron}
             />
             <ListItem label={t('language')} endContent={<LanguageSwitcher />} />
+            <ListItem
+              label={tCommon('motion.label')}
+              description={t('motionHint')}
+              endContent={<MotionSetting isLabelHidden />}
+            />
           </List>
         </Card>
       </PageSection>

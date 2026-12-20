@@ -15,6 +15,7 @@ import {PageFrame, PageSection} from '@/components/layout/PageFrame';
 import {ConceptPracticeCard} from '../practice/ConceptPracticeCard';
 import {useIsPhone} from '../useIsPhone';
 import type {ChapterView, ConceptView} from './student-types';
+import {isMotionReduced} from '@/lib/motion';
 import styles from './ChapterScreen.module.css';
 
 /**
@@ -65,7 +66,7 @@ export function ChapterScreen({
   // A concept chosen on a phone is below the tree: bring it into view.
   useEffect(() => {
     if (scrollTo === 0) return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = isMotionReduced();
     detail.current?.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
   }, [scrollTo]);
 

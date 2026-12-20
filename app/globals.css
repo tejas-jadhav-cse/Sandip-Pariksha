@@ -134,10 +134,14 @@
     outline-offset: 2px;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
+  /* OS Reduce Motion with a mouse: every change is instant, a net for any
+   * stray app animation (Astryx is instant here already). Not under a
+   * finger, where Astryx cross-fades in 200 ms and the app's tokens do the
+   * same (lib/motion/motion.css), nor when this device chose "Off" (D-153). */
+  @media (prefers-reduced-motion: reduce) and (not (pointer: coarse)) {
+    :root:not([data-motion='full']) *,
+    :root:not([data-motion='full']) *::before,
+    :root:not([data-motion='full']) *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;

@@ -1,0 +1,195 @@
+/* ---------------------------------------------------------------------------
+ * Motion system (D-153, docs/motion.md). Imported once by app/layout.tsx,
+ * after globals.css, into the same `app` layer.
+ *
+ * Every timing and curve here is an Astryx motion token. The app's own names
+ * (--motion-*) are aliases that pick an Astryx token for each job, so a theme
+ * that retunes Astryx motion (tempo, character) retunes the app too. Astryx
+ * components keep their own built-in motion; nothing here restyles them.
+ *
+ * Reduce motion (Astryx policy, `astryx docs motion`): nothing moves, scales
+ * or clips. With a mouse the change is instant; under a finger it is an
+ * opacity-only cross-fade of 200 ms or less. The switch is in one place:
+ * the custom properties below. <html data-motion> carries the device choice
+ * (lib/motion/preference.ts): "reduce" forces it, "full" ignores the OS for
+ * the app's own motion, absent follows the OS.
+ * ------------------------------------------------------------------------- */
+
+@layer app {
+  :root {
+    /* Durations — Astryx tokens, picked per job. */
+    --motion-instant: var(--duration-fast-min); /* press, small colour changes */
+    --motion-fast: var(--duration-fast); /* hover, tabs, chips, toggles */
+    --motion-base: var(--duration-fast-max); /* cards, dropdowns, page content */
+    --motion-slow: var(--duration-medium-min); /* dialogs, sheets, side panels */
+    --motion-exit: var(--duration-exit); /* anything leaving */
+
+    /* Curves — Astryx tokens. Entering decelerates, leaving accelerates,
+     * moving within the screen follows the theme's character. */
+    --motion-ease-enter: var(--ease-entrance);
+    --motion-ease-exit: var(--ease-exit);
+    --motion-ease-move: var(--ease-move);
+
+    /* Travel — spacing tokens, so distances follow the theme's density. */
+    --motion-rise: var(--spacing-2); /* fade-up, page content */
+    --motion-nudge: var(--spacing-1); /* menus from their trigger */
+    --motion-slide: var(--spacing-6); /* panels from an edge */
+    --motion-scale-from: 0.96;
+    --motion-press-scale: 0.98;
+    --motion-travel: 1; /* 0 under Reduce motion: nothing moves */
+
+    --motion-stagger-step: 30ms;
+  }
+
+  /* --- The reduced-motion switch ------------------------------------------ */
+
+  /* Follow the OS (no choice, or "system"), mouse or trackpad: instant. */
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full']) {
+      --motion-instant: 0ms;
+      --motion-fast: 0ms;
+      --motion-base: 0ms;
+      --motion-slow: 0ms;
+      --motion-exit: 0ms;
+      --motion-travel: 0;
+      --motion-scale-from: 1;
+      --motion-press-scale: 1;
+      --motion-stagger-step: 0ms;
+    }
+  }
+
+  /* Follow the OS, finger: an opacity-only cross-fade, Astryx's 200 ms cap. */
+  @media (prefers-reduced-motion: reduce) and (pointer: coarse) {
+    :root:not([data-motion='full']) {
+      --motion-instant: var(--duration-fast-min);
+      --motion-fast: var(--duration-fast);
+      --motion-base: var(--duration-fast);
+      --motion-slow: var(--duration-fast);
+      --motion-exit: var(--duration-fast-min);
+    }
+  }
+
+  /* "Reduce motion: On" on this device — the same as the OS rule above. */
+  :root[data-motion='reduce'] {
+    --motion-instant: 0ms;
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+    --motion-exit: 0ms;
+    --motion-travel: 0;
+    --motion-scale-from: 1;
+    --motion-press-scale: 1;
+    --motion-stagger-step: 0ms;
+  }
+
+  @media (pointer: coarse) {
+    :root[data-motion='reduce'] {
+      --motion-instant: var(--duration-fast-min);
+      --motion-fast: var(--duration-fast);
+      --motion-base: var(--duration-fast);
+      --motion-slow: var(--duration-fast);
+      --motion-exit: var(--duration-fast-min);
+    }
+  }
+
+  /* "On" must also reach Astryx's own CSS transitions, which only read the OS
+   * media query. Its script animator reads the mark set beside this attribute.
+   * Busy loops (Spinner, Skeleton) stop, as Astryx does under the OS setting. */
+  :root[data-motion='reduce'] *,
+  :root[data-motion='reduce'] *::before,
+  :root[data-motion='reduce'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* --- Ready-made patterns -------------------------------------------------
+   * Entrances play once when the element mounts. They never delay input: the
+   * element is in place and clickable from the first frame. */
+
+  .motion-fade {
+    animation: motion-fade var(--motion-base) var(--motion-ease-enter) both;
+  }
+
+  .motion-fade-up {
+    animation: motion-fade-up var(--motion-base) var(--motion-ease-enter) both;
+  }
+
+  .motion-scale-in {
+    animation: motion-scale-in var(--motion-base) var(--motion-ease-enter) both;
+  }
+
+  .motion-slide-from-right {
+    animation: motion-slide-from-right var(--motion-slow) var(--motion-ease-enter) both;
+  }
+
+  .motion-slide-from-bottom {
+    animation: motion-slide-from-bottom var(--motion-slow) var(--motion-ease-enter) both;
+  }
+
+  /* Stagger: direct children fade up 30 ms apart, capped at 8; the rest come
+   * in with the eighth. Lists from data may set --motion-index themselves
+   * (lib/motion/stagger.ts). */
+  .motion-stagger > * {
+    animation: motion-fade-up var(--motion-base) var(--motion-ease-enter) both;
+    animation-delay: calc(var(--motion-index, 7) * var(--motion-stagger-step));
+  }
+
+  .motion-stagger > :nth-child(1) { --motion-index: 0; }
+  .motion-stagger > :nth-child(2) { --motion-index: 1; }
+  .motion-stagger > :nth-child(3) { --motion-index: 2; }
+  .motion-stagger > :nth-child(4) { --motion-index: 3; }
+  .motion-stagger > :nth-child(5) { --motion-index: 4; }
+  .motion-stagger > :nth-child(6) { --motion-index: 5; }
+  .motion-stagger > :nth-child(7) { --motion-index: 6; }
+
+  /* Press: for custom clickable surfaces only. Astryx Button, IconButton,
+   * ListItem and the rest have their own press feedback; don't add this. */
+  .motion-press {
+    transition: transform var(--motion-instant) var(--motion-ease-move);
+  }
+
+  .motion-press:active {
+    transform: scale(var(--motion-press-scale));
+  }
+
+  /* Numbers that count up or change in place keep their width. */
+  .motion-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @keyframes motion-fade {
+    from { opacity: 0; }
+  }
+
+  @keyframes motion-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(calc(var(--motion-rise) * var(--motion-travel)));
+    }
+  }
+
+  @keyframes motion-scale-in {
+    from {
+      opacity: 0;
+      transform: scale(var(--motion-scale-from));
+    }
+  }
+
+  @keyframes motion-slide-from-right {
+    from {
+      opacity: 0;
+      transform: translateX(calc(var(--motion-slide) * var(--motion-travel)));
+    }
+  }
+
+  @keyframes motion-slide-from-bottom {
+    from {
+      opacity: 0;
+      transform: translateY(calc(var(--motion-slide) * var(--motion-travel)));
+    }
+  }
+}

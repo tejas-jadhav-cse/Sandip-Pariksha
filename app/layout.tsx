@@ -7,7 +7,10 @@ import {displayCollegeName, getBranding} from '@/lib/branding';
 import {LayerProvider} from '@astryxdesign/core/Layer';
 import {AppLinkProvider} from '@/components/AppLinkProvider';
 import {NavProgressProvider} from '@/components/NavProgress';
+import {MotionPreferenceSync} from '@/components/MotionPreferenceSync';
+import {MOTION_INIT_SCRIPT} from '@/lib/motion/preference';
 import './globals.css';
+import '@/lib/motion/motion.css';
 
 /** Every name here comes from the branding (Phase 2 §G1.3), never a literal. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -39,11 +42,17 @@ export default async function RootLayout({children}: {children: React.ReactNode}
 
   return (
     <html lang={locale} data-theme="light" suppressHydrationWarning>
+      <head>
+        {/* The device's Reduce motion choice, on <html> before first paint
+            (D-153); suppressHydrationWarning above covers the attributes. */}
+        <script dangerouslySetInnerHTML={{__html: MOTION_INIT_SCRIPT}} />
+      </head>
       <body>
         <NextIntlClientProvider locale={locale} messages={messages}>
           {/* mode="light" is deliberate: spec §5.2 specifies the Neutral
               light-mode values and dark mode is Phase 2. */}
           <Theme theme={themes[defaultThemeSlug]} mode="light">
+            <MotionPreferenceSync />
             {/* One toast viewport for the whole app (useToast), and the
                 page-loading bar every app link reports to. */}
             <LayerProvider toast={{position: 'bottomEnd', maxVisible: 3}}>

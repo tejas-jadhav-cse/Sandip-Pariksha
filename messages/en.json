@@ -24,7 +24,14 @@
     "loadingPage": "Loading the page…",
     "search": "Search",
     "mainTabs": "Main sections",
-    "changePassword": "Change password"
+    "changePassword": "Change password",
+    "motion": {
+      "label": "Reduce motion",
+      "system": "Follow device",
+      "reduce": "On",
+      "full": "Off",
+      "hint": "Fewer animations on this device"
+    }
   },
   "login": {
     "cardTitle": "Sign in",
@@ -3523,6 +3530,7 @@
     "help": "Help and guides",
     "helpHint": "How the app works",
     "aboutHint": "Version and who made it",
-    "prn": "PRN"
+    "prn": "PRN",
+    "motionHint": "Fewer animations on this device"
   }
 }

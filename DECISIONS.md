@@ -3526,3 +3526,33 @@ Everything else is unchanged: the clock starts at START EXAM, full screen,
 integrity warnings, the live socket, Q7 any-five, Q4/Q5 tick limits, code
 editor keys, the 10/5/1-minute notices. The board's colours live in
 `components/exam/layout.ts` (BOARD_COLOURS); the practice UI is untouched.
+
+## D-153 — Motion system on Astryx's motion tokens; Reduce motion per device (owner brief, 20 Dec 2026)
+
+The motion brief's own numbers (80/140/200/300 ms, its three curves) give
+way to Astryx's motion foundation, as the brief itself asks: `lib/motion/
+motion.css` defines `--motion-instant/fast/base/slow/exit` as aliases of
+`--duration-fast-min/fast/fast-max/medium-min/exit` (130/175/230/310 ms)
+and the curves as `--ease-entrance/exit/move`. The brief's
+`--ease-standard` name is not redefined: it is Astryx's own token. No JS
+animation library is added: Astryx core already ships springs, gestures,
+velocity, haptics and a drag-to-close BottomSheet. Components that animate
+in Astryx keep their motion untouched.
+
+Reduce motion follows Astryx's policy (instant with a mouse, an opacity
+cross-fade of at most 200 ms under a finger). The setting "Reduce motion:
+Follow device / On / Off" is stored on the device (localStorage
+`sp-motion`, not the account: a lab PC is shared) and applied to `<html
+data-motion>` by an inline head script before first paint. It sits in the
+student Profile page and in the sidebar's account card for every role
+(faculty and the super admin have no Profile page). "On" reaches Astryx
+too, through a CSS rule that stops transitions and through Astryx's
+`data-astryx-reduced-motion` mark on `<html>`, which its script animator
+reads. That mark is not a public Astryx API (a theme's
+`reducedMotion: 'always'` is still internal in 0.7.19) and the root
+Theme clears it on mount, so `MotionPreferenceSync` re-applies it; check it
+after an Astryx upgrade. "Off" plays the app's own motion even when the OS
+asks for less; Astryx components still follow the OS. The old blanket
+reduced-motion rule in globals.css now applies only with a mouse, so
+Astryx's touch cross-fade survives. Non-Astryx effects (count-up, and later
+confetti, chart draw-in) live in `lib/motion/extras`. See docs/motion.md.

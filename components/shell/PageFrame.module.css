@@ -1,17 +1,18 @@
 /* The page frame inside each role area: the enter transition every route
  * change plays. Astryx tokens only (D-120). */
 
-/* 175ms (--duration-fast) fade with a 4px rise. The global reduced-motion
- * rule in globals.css cuts it to nothing. `both` ends on `transform: none`,
- * so the wrapper never becomes a containing block for fixed descendants. */
+/* A fade with a 4px rise on the motion tokens (D-153). Under Reduce motion
+ * --motion-travel is 0 and the duration 0, or a short fade under a finger.
+ * `both` ends on `transform: none`, so the wrapper never becomes a
+ * containing block for fixed descendants. */
 .enter {
-  animation: page-enter var(--duration-fast, 175ms) var(--ease-entrance, ease-out) both;
+  animation: page-enter var(--motion-fast, 175ms) var(--motion-ease-enter, ease-out) both;
 }
 
 @keyframes page-enter {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(calc(var(--motion-nudge, 4px) * var(--motion-travel, 1)));
   }
 
   to {

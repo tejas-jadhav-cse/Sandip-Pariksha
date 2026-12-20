@@ -14,6 +14,7 @@ import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesig
 import {Stack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {LanguageSwitcher} from '@/components/LanguageSwitcher';
+import {MotionSetting} from '@/components/MotionSetting';
 import {SearchPalette, openSearchPalette} from '@/components/search/SearchPalette';
 import {useIsPhone} from '@/components/useIsPhone';
 import type {StatusTone} from '@/lib/ui/status-tone';
@@ -156,6 +157,9 @@ export function RoleShell({
 
                   {/* Own lines: side by side they wrapped in the 240px nav. */}
                   <LanguageSwitcher />
+                  {/* Reduce motion, for this device (D-153). Faculty and the
+                      super admin have no Profile page, so it sits here. */}
+                  <MotionSetting />
                   {user ? <SignOutButton role={role} /> : null}
                   {/* The one way to choose your own password after the first
                       sign-in: the page said "from the account menu", and there
