@@ -3702,3 +3702,23 @@ or style, so these would mean reaching inside the component (owner: pure
 Astryx). Count-ups on the readiness and system pages are left out too:
 those numbers are operational readings a super admin compares at a glance,
 and a 600 ms climb only delays reading them.
+
+## D-159 — Interactive extras (owner brief M7, 20 Dec 2026)
+
+- **"?" opens the keyboard shortcuts** for the signed-in role
+  (`components/shell/ShortcutsDialog.tsx`, Astryx `useHotkeys`, `Dialog`,
+  `Kbd`): Ctrl/⌘+K search and the roadmap zoom keys for students, the Q7/Q8
+  marking keys for faculty. It lists only shortcuts that already exist; "?"
+  typed into a field still types (useHotkeys skips typing targets). Not on
+  exam pages, which have no role shell.
+- **Haptics** (`lib/motion/extras/haptics.ts`, `navigator.vibrate`, Android
+  only): 10 ms for a right practice answer, 15 ms on joining the live lobby,
+  30 ms when the exam starts. Off when motion is reduced on the device;
+  never called from an exam paper. Astryx's own haptics module is internal
+  (not a package entry), so this is the one-line web equivalent.
+- **Not added:** hover previews of a paper's section breakdown and a
+  roadmap thumbnail zoom (new content on hover, and a hover-only reveal is
+  lost on touch), scroll-position restore with a highlight on Back (Next
+  already restores scroll on Back; a highlight needs a cross-page store),
+  and a shadow on sticky headers once scrolled (owner: no shadows; Astryx's
+  Layout header keeps its own divider). No pull-to-refresh, as asked.

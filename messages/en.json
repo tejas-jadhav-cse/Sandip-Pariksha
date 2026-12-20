@@ -3532,5 +3532,26 @@
     "aboutHint": "Version and who made it",
     "prn": "PRN",
     "motionHint": "Fewer animations on this device"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "group": {
+      "general": "Everywhere",
+      "roadmap": "Roadmaps",
+      "checking": "Q7/Q8 checking"
+    },
+    "item": {
+      "search": "Search",
+      "help": "Show these shortcuts",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomReset": "Fit the roadmap",
+      "closeFocus": "Close the open topic",
+      "markDigit": "Give that many marks (0–5)",
+      "markHalf": "Add a half mark",
+      "markDown": "Half a mark less",
+      "markUp": "Half a mark more",
+      "markSave": "Save and go to the next answer"
+    }
   }
 }

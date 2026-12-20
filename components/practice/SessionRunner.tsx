@@ -22,6 +22,7 @@ import {isAnswered} from '@/lib/practice/draft';
 import {QuestionCard, wordedAnswer} from './QuestionCard';
 import {QuestionText} from './QuestionText';
 import {SessionCelebration} from './SessionCelebration';
+import {haptic} from '@/lib/motion/extras/haptics';
 import type {Draft, RunnerQuestion, RunnerResult} from './types';
 
 /**
@@ -389,6 +390,8 @@ function Session(props: SessionRunnerProps & {start: SavedSession}) {
     };
     setQuestions((all) => all.map((entry, at) => (at === index ? {...entry, result} : entry)));
     setSkipped((all) => all.filter((id) => id !== question.questionId));
+    // A tiny tap on phones that vibrate, for a right answer (D-159).
+    if (result.isCorrect) haptic(10);
     // Enter again goes on: the same button now says "Next question".
     requestAnimationFrame(() => primary.current?.focus());
   };

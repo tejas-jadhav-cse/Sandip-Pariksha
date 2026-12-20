@@ -15,6 +15,7 @@ import {Stack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {LanguageSwitcher} from '@/components/LanguageSwitcher';
 import {MotionSetting} from '@/components/MotionSetting';
+import {ShortcutsDialog} from './ShortcutsDialog';
 import {SearchPalette, openSearchPalette} from '@/components/search/SearchPalette';
 import {useIsPhone} from '@/components/useIsPhone';
 import type {StatusTone} from '@/lib/ui/status-tone';
@@ -227,6 +228,8 @@ export function RoleShell({
         </VStack>
         {mobileTabs ? <MobileTabs items={mobileTabs} role={role} /> : null}
         {role === 'student' ? <SearchPalette /> : null}
+        {/* "?" lists the keyboard shortcuts this role has (D-159). */}
+        <ShortcutsDialog role={role} />
       </LayerProvider>
     </AppShell>
   );

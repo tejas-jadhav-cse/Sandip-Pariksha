@@ -19,6 +19,7 @@ import {BOARD_RULES, integrityRule} from '@/components/exam/rules-copy';
 import {secondsLeftOn} from '@/components/exam/timing';
 import {ask, connectLive} from '@/lib/live/client';
 import {EVENT, type ExamStarted, type JoinResult} from '@/lib/live/protocol';
+import {haptic} from '@/lib/motion/extras/haptics';
 import styles from './Live.module.css';
 
 /**
@@ -114,6 +115,7 @@ export function Lobby({
         return;
       }
       setPhase('waiting');
+      haptic(15); // joined the lobby (D-159)
     };
 
     socket.on('connect', () => {
@@ -125,6 +127,7 @@ export function Lobby({
 
     socket.on(EVENT.examStarted, (payload: ExamStarted) => {
       setPhase('starting');
+      haptic(30); // the exam is starting (D-159)
       // Full screen first, then the paper. Without the student's own click
       // the browser usually refuses — which is why "Enter full screen" is a
       // step in the lobby — and failing is not a reason to miss the exam: the
