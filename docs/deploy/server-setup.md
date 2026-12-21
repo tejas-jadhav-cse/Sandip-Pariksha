@@ -289,7 +289,7 @@ Install an authenticator app on your phone first (Google Authenticator,
 Microsoft Authenticator or similar). Then:
 
 ```bash
-scripts/dc.sh run --rm worker node_modules/.bin/tsx scripts/admin-create.ts --email it.admin@sandipuniversity.edu.in
+scripts/dc.sh run --rm worker node_modules/.bin/tsx scripts/admin-create.ts --email tejas.jadhav.cse@gmail.com
 ```
 
 1. A QR code appears in the terminal. Scan it with the app.

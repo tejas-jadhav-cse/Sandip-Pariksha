@@ -200,7 +200,7 @@ S3_SECRET_KEY=minio12345
 SESSION_SECRET=change-me-32-bytes-min
 APP_URL=https://[LMS ADDRESS]
 REALTIME_URL=wss://[LMS ADDRESS]/rt
-SUPER_ADMIN_EMAIL=it.admin@sandipuniversity.edu.in
+SUPER_ADMIN_EMAIL=tejas.jadhav.cse@gmail.com
 SUPER_ADMIN_INITIAL_PASSWORD=change-me
 TZ=Asia/Kolkata
 ```

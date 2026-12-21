@@ -194,7 +194,7 @@ export async function signInSuperAdmin(page: Page): Promise<void> {
 export async function ensureSuperAdminEnrolled(
   page: Page,
 ): Promise<{email: string; secret: string}> {
-  const email = process.env.SUPER_ADMIN_EMAIL ?? 'it.admin@sandipuniversity.edu.in';
+  const email = process.env.SUPER_ADMIN_EMAIL ?? 'tejas.jadhav.cse@gmail.com';
   const password = process.env.SUPER_ADMIN_INITIAL_PASSWORD ?? 'SuperAdmin@123';
 
   await unlock(email);

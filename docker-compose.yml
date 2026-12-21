@@ -76,7 +76,7 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:-dev-only-session-secret-change-me-32}
       APP_URL: ${APP_URL:-http://localhost:3000}
       REALTIME_URL: ${REALTIME_URL:-ws://localhost:4000}
-      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-it.admin@sandipuniversity.edu.in}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-tejas.jadhav.cse@gmail.com}
       SUPER_ADMIN_INITIAL_PASSWORD: ${SUPER_ADMIN_INITIAL_PASSWORD:-change-me}
       TZ: Asia/Kolkata
     ports:
@@ -101,7 +101,7 @@ services:
       APP_URL: ${APP_URL:-http://localhost:3000}
       REALTIME_URL: ${REALTIME_URL:-ws://localhost:4000}
       REALTIME_PORT: 4000
-      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-it.admin@sandipuniversity.edu.in}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-tejas.jadhav.cse@gmail.com}
       SUPER_ADMIN_INITIAL_PASSWORD: ${SUPER_ADMIN_INITIAL_PASSWORD:-change-me}
       TZ: Asia/Kolkata
     ports:
@@ -127,7 +127,7 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:-dev-only-session-secret-change-me-32}
       APP_URL: ${APP_URL:-http://localhost:3000}
       REALTIME_URL: ${REALTIME_URL:-ws://localhost:4000}
-      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-it.admin@sandipuniversity.edu.in}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-tejas.jadhav.cse@gmail.com}
       SUPER_ADMIN_INITIAL_PASSWORD: ${SUPER_ADMIN_INITIAL_PASSWORD:-change-me}
       TZ: Asia/Kolkata
 

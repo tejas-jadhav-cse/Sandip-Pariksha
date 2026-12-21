@@ -60,7 +60,7 @@ describe('verifyTotp', () => {
 describe('enrolment', () => {
   it('builds an otpauth URI an authenticator app can read', () => {
     const secret = generateTotpSecret();
-    const uri = totpUri('it.admin@example.edu', secret);
+    const uri = totpUri('tejas.jadhav.cse@gmail.com', secret);
 
     expect(uri.startsWith('otpauth://totp/')).toBe(true);
     expect(uri).toContain(`secret=${secret}`);

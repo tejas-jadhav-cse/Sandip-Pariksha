@@ -41,7 +41,7 @@ test.describe('signing in', () => {
   });
 
   test('the super admin cannot sign in on the shared page', async ({page}) => {
-    const email = process.env.SUPER_ADMIN_EMAIL ?? 'it.admin@sandipuniversity.edu.in';
+    const email = process.env.SUPER_ADMIN_EMAIL ?? 'tejas.jadhav.cse@gmail.com';
     const password = process.env.SUPER_ADMIN_INITIAL_PASSWORD ?? 'SuperAdmin@123';
     await unlock(email);
 
