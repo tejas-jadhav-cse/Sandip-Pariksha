@@ -54,6 +54,9 @@ interface DragState {
 
 /** Pixels of travel before a press becomes a drag, so a click stays a click. */
 const DRAG_THRESHOLD = 5;
+/** How far outside a group (px) still counts as over it: more than the
+ * 12 px gap between groups (Stack gap 3), so a gap always has an owner. */
+const GROUP_GAP_REACH = 16;
 
 export function NotesBoard({headerEnd}: {headerEnd?: React.ReactNode}) {
   const t = useTranslations('home.notes');
@@ -105,9 +108,23 @@ export function NotesBoard({headerEnd}: {headerEnd?: React.ReactNode}) {
   // --- Drag ------------------------------------------------------------------
 
   const targetAt = (x: number, y: number, draggedId: string): DropTarget | null => {
-    for (const [status, el] of groupEls.current) {
+    // The group under the pointer; in the gap between two groups, the nearer
+    // one. Were a gap "no group", the open slot would close as the pointer
+    // crossed it and every group below would jump up under the pointer.
+    let hit: NoteStatus | null = null;
+    let nearest = GROUP_GAP_REACH;
+    for (const [group, el] of groupEls.current) {
       const rect = el.getBoundingClientRect();
-      if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) continue;
+      if (x < rect.left || x > rect.right) continue;
+      const distance = y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0;
+      if (distance <= nearest) {
+        nearest = distance;
+        hit = group;
+        if (distance === 0) break;
+      }
+    }
+    if (hit) {
+      const status = hit;
       const ids = inGroup(notes.notes, status)
         .filter((note) => note.id !== draggedId)
         .map((note) => note.id);
