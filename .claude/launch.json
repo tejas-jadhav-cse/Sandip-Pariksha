@@ -43,6 +43,17 @@
       }
     },
     {
+      "name": "web-auth",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["exec", "next", "dev", "-p", "3106"],
+      "port": 3106,
+      "autoPort": false,
+      "env": {
+        "NEXT_DIST_DIR": ".next-auth",
+        "NODE_OPTIONS": "--max-old-space-size=6144"
+      }
+    },
+    {
       "name": "web-exam",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [

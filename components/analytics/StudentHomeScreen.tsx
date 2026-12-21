@@ -56,7 +56,7 @@ export async function StudentHomeScreen({view}: {view: StudentHomeView}) {
       <PageFrame
         width="wide"
         titleType="display-3"
-        // The wave is the owner's request (21 Dec 2026, D-162); after the name in
+        // The wave is the owner's request (21 Dec 2026, D-163); after the name in
         // both languages, so it stays out of the translated strings.
         title={`${t(`greeting.${view.partOfDay}`, {name: view.name})} 👋`}
         subtitle={view.classLine}

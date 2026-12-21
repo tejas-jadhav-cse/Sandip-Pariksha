@@ -55,6 +55,37 @@ const SPLIT_CSS = `
   width: 100%;
   order: 0;
 }
+/* Fit a laptop's window without scrolling (owner, 21 Dec 2026, D-165). At
+ * full size the card and footer need about 786px of height. On shorter
+ * windows the card's inset tightens first, then the card and footer scale
+ * down in steps; each step fits down to the next breakpoint (measured).
+ * Under about 635px (rare on a desktop) the page scrolls rather than shrink
+ * the text further. */
+@media (max-height: 800px) {
+  .auth-split-grid {
+    padding: var(--spacing-6);
+  }
+}
+@media (max-height: 779px) {
+  .auth-split-stack {
+    zoom: 0.94;
+  }
+}
+@media (max-height: 735px) {
+  .auth-split-stack {
+    zoom: 0.88;
+  }
+}
+@media (max-height: 691px) {
+  .auth-split-stack {
+    zoom: 0.82;
+  }
+}
+@media (max-height: 648px) {
+  .auth-split-stack {
+    zoom: 0.8;
+  }
+}
 @container auth-split (max-width: 511px) {
   .auth-split-grid {
     padding: var(--spacing-4);
@@ -145,7 +176,7 @@ export function AuthFrame({
         >
           <style>{SPLIT_CSS}</style>
           <AuthBackdrop tone={backdropTone} />
-          <VStack gap={4} width="100%" style={ABOVE_BACKDROP}>
+          <VStack gap={4} width="100%" style={ABOVE_BACKDROP} className="auth-split-stack">
             <div style={CARD_WRAP}>
               <Card padding={0} width="100%">
                 <Grid

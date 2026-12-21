@@ -36,15 +36,17 @@
     "**/*.mjs",
     "**/*.ts",
     "**/*.tsx",
+    ".next-auth/types/**/*.ts",
     ".next-build/types/**/*.ts",
+    ".next-review/types/**/*.ts",
     ".next/types/**/*.ts",
     "astryx-themes.js",
-    "next-env.d.ts",
-    ".next-review/types/**/*.ts"
+    "next-env.d.ts"
   ],
   "exclude": [
     "node_modules",
     ".next",
+    ".next-auth",
     ".next-build",
     ".next-review",
     ".claude",

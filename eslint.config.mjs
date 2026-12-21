@@ -12,6 +12,7 @@ const config = [
       // NEXT_DIST_DIR, for building without disturbing a running dev server.
       '.next-build/**',
       '.next-review/**',
+      '.next-auth/**',
       // Agent worktrees (Claude Code): separate checkouts with their own lint.
       '.claude/**',
       'next-env.d.ts',

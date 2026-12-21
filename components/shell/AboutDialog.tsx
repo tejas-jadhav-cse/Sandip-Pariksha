@@ -48,7 +48,7 @@ export function AboutDialog({
   ];
 
   return (
-    // Blurs the page behind, like the search pop-up (owner, 21 Dec 2026, D-162).
+    // Blurs the page behind, like the search pop-up (owner, 21 Dec 2026, D-163).
     <Dialog
       isOpen={isOpen}
       onOpenChange={onOpenChange}

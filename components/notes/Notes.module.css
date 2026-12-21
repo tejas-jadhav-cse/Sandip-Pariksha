@@ -25,13 +25,13 @@
   gap: var(--spacing-2);
 }
 
-/* A note: a card surface with its text, then its label (an Astryx Badge, in
- * NotesBoard.tsx) and its controls. No coloured edge or dot: the owner
- * rejected coloured strips, and colour alone was the label's only cue (D-137). */
+/* A note: a card tinted with its label colour, its text and its controls. No
+ * coloured edge or dot (D-137); the colour's name is screen-reader text in
+ * NotesBoard.tsx so colour is never the only cue (D-163). */
 .card {
   position: relative;
   display: grid;
-  /* Text, then its controls on the same row (no label row since D-162). */
+  /* Text, then its controls on the same row (no label row since D-163). */
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: var(--spacing-1);
@@ -42,7 +42,7 @@
   transition: box-shadow var(--duration-fast) var(--ease-standard);
 }
 
-/* The note's colour fills its card (owner, 21 Dec 2026, D-162): the muted
+/* The note's colour fills its card (owner, 21 Dec 2026, D-163): the muted
  * Astryx tone as the surface and its "on" tone for the text. */
 .card[data-label='blue'] {
   background: var(--color-info-muted);

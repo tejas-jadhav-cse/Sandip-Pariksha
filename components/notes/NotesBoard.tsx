@@ -428,7 +428,7 @@ function NoteCard({
           {note.text}
         </button>
       )}
-      {/* The colour is the card's own tint (D-162); its name stays for
+      {/* The colour is the card's own tint (D-163); its name stays for
           screen readers so colour is not the only cue. */}
       <span className={styles.srOnly}>{t(`colour.${note.label}`)}</span>
       <div className={styles.actions} data-note-control>

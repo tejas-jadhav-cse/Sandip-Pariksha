@@ -3771,6 +3771,19 @@ snippet was not added: the app already loads the Astryx CSS once in
 `app/globals.css` and imports components from their own entry, and it uses no
 Tailwind or shadcn (spec §4).
 
+## D-163 — Home greeting wave, tinted note cards, blurred About (owner, 21 Dec 2026)
+
+- The student Home greeting ends with a waving hand ("Good morning, Aarav 👋"),
+  added in `StudentHomeScreen` after the translated string, so English and
+  Marathi both get it. An owner exception to the spec's "no emoji" rule (§5.4).
+- A note's colour now fills its card (muted Astryx tone as the surface, its
+  "on" tone for the text) instead of a Badge naming the colour (replaces that
+  part of D-137). The colour name stays as screen-reader text, and the
+  "Label as …" menu still changes it. With the label row gone, the card's
+  edit/delete/menu controls sit beside the text.
+- The About pop-up blurs the page behind it, reusing the search pop-up's
+  backdrop class.
+
 ## D-164 — Animated sign-in background on desktop (owner, 21 Dec 2026)
 
 On a desktop the split sign-in frame (`AuthFrame` with a cover photo:
@@ -3797,3 +3810,22 @@ chose to keep it.
 - The colours are hex in `AuthBackdrop.tsx`, an exception to spec §0.5: the
   canvas reads colours through a 2D context and cannot resolve Astryx CSS
   variables.
+
+## D-165 — Desktop sign-in fits the window without scrolling (owner, 21 Dec 2026)
+
+The split sign-in (card, language switch and footer) needs about 786px of
+height, so a laptop window scrolled a little (for example 1536×730, a 1080p
+screen at 125%, or 1366×657). In `AuthFrame`'s split CSS, windows up to
+800px tall tighten the card inset from `--spacing-8` to `--spacing-6`, and
+the card and footer then scale down with CSS `zoom` in steps: 0.94 up to
+779px, 0.88 up to 735px, 0.82 up to 691px, 0.8 up to 648px. Measured: no
+scroll from 1280×640 to 1920×945. Below about 635px the page scrolls rather
+than shrink the text further. Windows taller than 800px, phones and the
+single-column frame are unchanged.
+
+## D-166 — Home's "Continue where you left off" banner is rounded (owner, 21 Dec 2026)
+
+`HomeContinue` used the Astryx Banner's `container="section"`, the square,
+edge-to-edge page banner, which looked out of place among Home's rounded
+cards. It now uses `container="card"` (Astryx's default, with the theme's
+container radius), like the Tests page banners.

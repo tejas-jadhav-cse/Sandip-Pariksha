@@ -26,7 +26,9 @@ export function HomeContinue({
   return (
     <Banner
       status="info"
-      container="section"
+      // Rounded like every other card on Home (owner, 21 Dec 2026, D-166);
+      // "section" is Astryx's square, edge-to-edge page banner.
+      container="card"
       collapsible={false}
       title={`${t('continueTitle')}: ${title}`}
       description={isPhone ? `${status} · ${t('opensOnDesktop')}` : status}
