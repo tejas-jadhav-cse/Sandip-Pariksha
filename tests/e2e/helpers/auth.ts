@@ -44,6 +44,17 @@ export async function unlock(loginId: string): Promise<void> {
 
 export async function signIn(page: Page, loginId: string, password: string): Promise<void> {
   await page.goto('/login');
+  // Typed before hydration, a controlled box is reset to empty and the form
+  // refuses to send ("Type your PRN or faculty ID"). React takes over about
+  // 100 ms after "load"; wait for it to attach to the box, then type.
+  await page.waitForFunction(
+    () => {
+      const box = document.querySelector('input[name="loginId"]');
+      return box !== null && Object.keys(box).some((key) => key.startsWith('__reactProps'));
+    },
+    null,
+    {polling: 25, timeout: 30_000},
+  );
   await page.getByRole('textbox', {name: /PRN or faculty ID/}).fill(loginId);
   await page.getByRole('textbox', {name: /^Password/}).fill(password);
   // No outcome given on purpose. Signing in has two of them — a redirect
