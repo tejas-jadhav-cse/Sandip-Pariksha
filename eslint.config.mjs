@@ -13,6 +13,9 @@ const config = [
       '.next-build/**',
       '.next-review/**',
       '.next-auth/**',
+      // The landing page's builds (D-167): landing/.next, .next-build, .next-e2e.
+      'landing/.next*/**',
+      'landing/next-env.d.ts',
       // Agent worktrees (Claude Code): separate checkouts with their own lint.
       '.claude/**',
       'next-env.d.ts',
@@ -49,6 +52,7 @@ const config = [
       'worker/**/*.{ts,mts}',
       'scripts/**/*.{ts,mts}',
       'prisma/**/*.{ts,mts}',
+      'landing/scripts/**/*.{ts,mts}',
     ],
     rules: {'no-console': 'off'},
   },

@@ -8,6 +8,8 @@ node_modules/
 .next-build/
 .next-review/
 .next-auth/
+# The landing page's e2e build (landing/playwright.config.ts)
+.next-e2e/
 out/
 next-env.d.ts
 

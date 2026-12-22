@@ -69,12 +69,33 @@
 	log_append request_id {http.request.uuid}
 
 	# Next.js fingerprints these; they never change under the same name.
-	@immutable path /_next/static/*
+	@immutable path /_next/static/* /lp/_next/static/*
 	header @immutable Cache-Control "public, max-age=31536000, immutable"
 
 	# Socket.IO for live exams. Caddy upgrades websockets by itself.
 	handle /rt/* {
 		reverse_proxy realtime:4000 {
+			import edge_headers
+		}
+	}
+
+	# The public landing page (D-167). Its own files (/lp/…), robots.txt and
+	# the sitemap always come from it. `/` comes from it only without the
+	# LMS's session cookie: a signed-in visitor goes on to the LMS, whose `/`
+	# sends each role to its home, so the landing page never flashes for them.
+	@landing_files path /lp/* /robots.txt /sitemap.xml /en /mr
+	handle @landing_files {
+		reverse_proxy landing:3110 {
+			import edge_headers
+		}
+	}
+
+	@landing_home {
+		path /
+		not header_regexp Cookie (^|;\s*)sujc_session=
+	}
+	handle @landing_home {
+		reverse_proxy landing:3110 {
 			import edge_headers
 		}
 	}

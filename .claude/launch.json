@@ -45,7 +45,13 @@
     {
       "name": "web-auth",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["exec", "next", "dev", "-p", "3106"],
+      "runtimeArgs": [
+        "exec",
+        "next",
+        "dev",
+        "-p",
+        "3106"
+      ],
       "port": 3106,
       "autoPort": false,
       "env": {
@@ -68,6 +74,15 @@
       "env": {
         "NODE_OPTIONS": "--max-old-space-size=8192"
       }
+    },
+    {
+      "name": "landing",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "landing:dev"
+      ],
+      "port": 3110,
+      "autoPort": false
     }
   ]
 }

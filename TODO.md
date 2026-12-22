@@ -37,6 +37,18 @@ each with one line on why it can wait. Nothing is silently skipped.
 
 ## Only the owner can do these
 
+- [ ] **Landing page (D-167): college street address and Marathi review.** The
+  footer and the structured data say only "Sandip University Junior College,
+  Nashik, Maharashtra". Add the street address once the college confirms it
+  (`landing/messages/*.json` → `footer.address`, and `common.locality`). The
+  landing page's Marathi (`landing/messages/mr.json`) is machine-drafted and
+  needs a native speaker, like the LMS's.
+- [ ] **Landing page performance (D-167).** Lighthouse mobile is about 70, not
+  95, because of the Astryx and Next.js JavaScript (about 300 KB gzip). Decide
+  whether that is acceptable or worth a lighter build.
+- [ ] **Landing page on the server (D-167).** Deploy a tag that includes the
+  `landing` service with `scripts/deploy.sh`, then check `/` signed out (the
+  landing page), signed in (your home) and `/robots.txt`.
 - [ ] **`[LMS ADDRESS]`** — the two domains (`APP_DOMAIN`, `ROADMAP_DOMAIN`);
       they go on every printed slip.
 - [ ] **`[EXAM DATE]`** — `/sa/settings` → HSC IT exam date, once MSBSHSE

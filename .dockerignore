@@ -23,3 +23,8 @@ docs/*
 tests
 roadmaps-fixtures
 fixtures
+# The landing page reads the load-test record (D-167).
+!docs/runbook/load-test-report.md
+# Its build cache, if built on the host.
+landing/.next
+landing/.next-build

@@ -13,6 +13,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./', import.meta.url)),
+      // The landing page's own alias (landing/tsconfig.json, D-167).
+      '@landing': fileURLToPath(new URL('./landing', import.meta.url)),
     },
   },
 });

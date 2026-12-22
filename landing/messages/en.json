@@ -1,0 +1,190 @@
+{
+  "meta": {
+    "title": "{appName} — HSC IT practice, roadmaps and live exams | Sandip University Junior College",
+    "description": "Board-pattern practice, syllabus roadmaps, mock tests and live exams for HSC Information Technology students at Sandip University Junior College, Nashik. In English and Marathi.",
+    "ogAlt": "{appName}: Practise smarter. Walk into your HSC IT exam ready."
+  },
+  "common": {
+    "collegeName": "Sandip University Junior College, Nashik",
+    "collegeShort": "Sandip University Junior College",
+    "locality": "Nashik",
+    "region": "Maharashtra",
+    "signIn": "Sign in",
+    "joinExam": "Join exam",
+    "skipToContent": "Skip to main content",
+    "language": "Language",
+    "openMenu": "Open menu",
+    "menuTitle": "Menu",
+    "homeLink": "{appName} home"
+  },
+  "nav": {
+    "label": "Page sections",
+    "features": "Features",
+    "howItWorks": "How it works",
+    "forFaculty": "For faculty",
+    "faq": "FAQ"
+  },
+  "hero": {
+    "headline": "Practise smarter. Walk into your HSC IT exam ready.",
+    "line": "Board-pattern practice, syllabus roadmaps and live exams, in English and मराठी.",
+    "codeLabel": "Have a test code?",
+    "codePlaceholder": "e.g. abc-defg-hjk",
+    "codeHint": "Enter the code your teacher shares.",
+    "codeSubmit": "Join",
+    "shotAlt": "Student home screen showing greeting, quick start and activity map"
+  },
+  "trust": {
+    "label": "About this site",
+    "items": [
+      "Sandip University Junior College, Nashik",
+      "Maharashtra State Board",
+      "HSC Information Technology",
+      "English & मराठी"
+    ]
+  },
+  "features": {
+    "eyebrow": "Features",
+    "title": "Everything you need for the IT paper",
+    "line": "Practice, papers, live exams and progress, built around the board's own paper pattern.",
+    "practice": {
+      "title": "Practice with instant answers",
+      "line": "Chapter-wise questions in every board type, Q1 to Q8, with the right answer the moment you check.",
+      "chipsLabel": "Chapters",
+      "chip": "Chapter {n}",
+      "cta": "Sign in to practise"
+    },
+    "mocks": {
+      "title": "Board-pattern mock tests and PYQs",
+      "line": "Full 80-mark papers on the board's blueprint, timed like the real exam."
+    },
+    "live": {
+      "title": "Live exams with integrity controls",
+      "line": "Your teacher starts the paper for everyone at once, in full screen."
+    },
+    "roadmaps": {
+      "title": "Syllabus roadmaps",
+      "line": "Every chapter laid out as a path of topics, so you always know what comes next."
+    },
+    "progress": {
+      "title": "Progress, streaks and activity map",
+      "line": "See your readiness, your weak chapters and the days you practised.",
+      "mapLabel": "Illustration of an activity map"
+    },
+    "language": {
+      "title": "English and मराठी",
+      "line": "Switch the whole interface to Marathi. Questions stay in English, like the board paper."
+    }
+  },
+  "how": {
+    "eyebrow": "How it works",
+    "title": "Three steps to exam-ready",
+    "steps": [
+      {
+        "title": "Sign in with your PRN",
+        "line": "Use the PRN and password on the login slip from your IT teacher."
+      },
+      {
+        "title": "Follow the roadmap and practise",
+        "line": "Work through each chapter and check your answers as you go."
+      },
+      {
+        "title": "Take mock tests and live exams",
+        "line": "Sit full board-pattern papers and see your Q1–Q6 score straight away."
+      }
+    ],
+    "stepLabel": "Step {n}"
+  },
+  "faculty": {
+    "eyebrow": "For faculty",
+    "title": "Run IT practice for the whole class",
+    "line": "One place to set the work, run the exams and see who needs help.",
+    "points": [
+      "Upload roadmaps, questions and papers from Excel templates.",
+      "Run live exams from a real-time control room.",
+      "Q1–Q6 checked automatically; check Q7 and Q8 in a focused queue.",
+      "Integrity flags for full-screen exits and tab switches.",
+      "Class analytics by chapter, concept and question type."
+    ],
+    "signIn": "Faculty sign in",
+    "shotAlt": "Faculty question bank showing filters and a list of questions by chapter and type"
+  },
+  "reliable": {
+    "eyebrow": "Reliable and fair",
+    "title": "Exams you can trust",
+    "tested": "Tested with {n} students writing a live exam at the same time.",
+    "items": {
+      "fullscreen": {
+        "title": "Full screen required",
+        "line": "Exams open in full screen, and leaving it is recorded."
+      },
+      "autosave": {
+        "title": "Answers saved automatically",
+        "line": "Every answer is saved as you go, even if the connection drops."
+      },
+      "autosubmit": {
+        "title": "Auto-submit when time ends",
+        "line": "The server submits the paper at the deadline, even if the browser was closed."
+      },
+      "flags": {
+        "title": "Anti-cheating flags",
+        "line": "Tab switches and full-screen exits are flagged for your teacher."
+      },
+      "backups": {
+        "title": "Nightly backups",
+        "line": "All data is backed up every night."
+      }
+    }
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Questions and answers",
+    "items": [
+      {
+        "question": "Who can sign in?",
+        "answer": "Students of Sandip University Junior College sign in with their PRN, and faculty with their faculty ID. Accounts are created by the college; there is no public sign-up."
+      },
+      {
+        "question": "I forgot my password. What do I do?",
+        "answer": "Ask your IT teacher to reset it. They will give you a new login slip."
+      },
+      {
+        "question": "Which devices can I use?",
+        "answer": "Practice and roadmaps work on any device, including phones. Mock tests and live exams need a laptop or desktop computer."
+      },
+      {
+        "question": "Is my data safe?",
+        "answer": "Your account is private to you and your teachers. The privacy notice explains what is kept and why.",
+        "link": "Read the privacy notice"
+      },
+      {
+        "question": "Can I use it in Marathi?",
+        "answer": "Yes. Switch the language to मराठी on this page or after signing in. Questions and papers stay in English, as in the board exam."
+      },
+      {
+        "question": "How do I join a live exam?",
+        "answer": "Enter the code your teacher shares in the “Have a test code?” box, then sign in with your PRN."
+      }
+    ]
+  },
+  "cta": {
+    "title": "Ready to start?",
+    "line": "Sign in with your PRN, or enter the code for today's exam."
+  },
+  "footer": {
+    "address": "Sandip University Junior College, Nashik, Maharashtra",
+    "linksLabel": "More",
+    "help": "Help",
+    "privacy": "Privacy notice",
+    "about": "About",
+    "credit": "Crafted by {name}",
+    "copyright": "© {year} Sandip University Junior College"
+  },
+  "og": {
+    "chips": [
+      "HSC Information Technology",
+      "Board-pattern practice",
+      "Live exams",
+      "English & Marathi"
+    ]
+  }
+}

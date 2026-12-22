@@ -1,0 +1,43 @@
+# syntax=docker/dockerfile:1
+# The public landing page (D-167): a small static Next.js app in landing/,
+# served at `/` for signed-out visitors (docker/Caddyfile). Same base image
+# and install as Dockerfile.web; the root's packages, one lockfile (D-01).
+ARG NODE_IMAGE=node:22.21.1-alpine3.22
+
+FROM ${NODE_IMAGE} AS base
+RUN apk add --no-cache libc6-compat && npm install -g pnpm@12.26.0 --no-fund --no-audit --loglevel=error
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+
+FROM base AS deps
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
+
+FROM base AS build
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+# Links stay relative (the LMS is the same domain); branding is read from the
+# LMS at runtime when the page revalidates.
+RUN NEXT_OUTPUT_STANDALONE=1 pnpm landing:build
+
+FROM ${NODE_IMAGE} AS runner
+RUN apk add --no-cache libc6-compat
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3110 HOSTNAME=0.0.0.0
+RUN addgroup -g 1001 -S nodejs && adduser -S -u 1001 -G nodejs nextjs
+
+# outputFileTracingRoot is the repo root, so the server sits in landing/.
+COPY --from=build --chown=nextjs:nodejs /app/landing/.next/standalone ./
+COPY --from=build --chown=nextjs:nodejs /app/landing/.next/static ./landing/.next/static
+COPY --from=build --chown=nextjs:nodejs /app/landing/public ./landing/public
+# The load-test record: "tested with N students" shows only once it says passed.
+COPY --from=build --chown=nextjs:nodejs /app/docs/runbook/load-test-report.md ./docs/runbook/load-test-report.md
+
+USER nextjs
+EXPOSE 3110
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
+  CMD node -e "fetch('http://127.0.0.1:3110/robots.txt').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+CMD ["node", "landing/server.js"]

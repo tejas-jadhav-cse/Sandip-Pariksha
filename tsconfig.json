@@ -29,6 +29,9 @@
     "paths": {
       "@/*": [
         "./*"
+      ],
+      "@landing/*": [
+        "./landing/*"
       ]
     }
   },
@@ -51,6 +54,7 @@
     ".next-review",
     ".claude",
     "dist",
-    "theme.template.ts"
+    "theme.template.ts",
+    "landing"
   ]
 }

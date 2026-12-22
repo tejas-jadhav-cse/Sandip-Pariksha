@@ -74,6 +74,7 @@ services:
       retries: 3
     depends_on:
       web: {condition: service_healthy}
+      landing: {condition: service_healthy}
       realtime: {condition: service_healthy}
       roadmaps: {condition: service_healthy}
 
@@ -114,6 +115,40 @@ services:
       postgres: {condition: service_healthy}
       redis: {condition: service_healthy}
       storage: {condition: service_healthy}
+
+  # The public landing page at `/` for signed-out visitors (D-167). No
+  # secrets and no database: it reads the branding from the LMS's manifest
+  # when it revalidates, over the internal network.
+  landing:
+    image: sujc-lms/landing:${APP_TAG:-dev}
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.landing
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      APP_URL: https://${APP_DOMAIN}
+      APP_NAME: ${APP_NAME:-}
+      APP_SHORT_NAME: ${APP_SHORT_NAME:-}
+      APP_TAGLINE: ${APP_TAGLINE:-}
+      APP_LOGO_PATH: ${APP_LOGO_PATH:-}
+      LANDING_BRANDING_URL: http://web:3000/manifest.webmanifest
+      NODE_ENV: production
+      TZ: Asia/Kolkata
+    networks: [backend]
+    deploy:
+      resources:
+        limits: {memory: 256m}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3110/robots.txt').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
 
   realtime:
     image: sujc-lms/node:${APP_TAG:-dev}

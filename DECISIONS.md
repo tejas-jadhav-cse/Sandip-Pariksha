@@ -3829,3 +3829,78 @@ single-column frame are unchanged.
 edge-to-edge page banner, which looked out of place among Home's rounded
 cards. It now uses `container="card"` (Astryx's default, with the theme's
 container radius), like the Tests page banners.
+
+## D-167 — Public landing page, a separate app in `landing/` (owner, 21 Dec 2026)
+
+The owner asked for the landing page "separately, in a special folder in the
+same repository". It is a small Next.js app in `landing/`, apart from the LMS,
+so the first page anyone sees is static and does not carry the LMS's layout,
+providers or database.
+
+- **One install, one lockfile (D-01).** `landing/` has no `package.json`; it
+  uses the root's packages (same Next, React and Astryx versions). It reads a
+  few pure root files through `experimental.externalDir`: `lib/motion`
+  (motion tokens, `MotionInView`), `lib/live/code-format.ts` (the join-code
+  rules), `lib/credits.ts`, `lib/i18n/locales.ts`, `lib/monogram.ts` and
+  `astryx-themes.js`. The root `tsconfig.json` excludes `landing/`;
+  `pnpm typecheck` checks it with its own `landing/tsconfig.json`.
+- **Routing for `/`.** In production Caddy sends `/` to the landing app only
+  when the request has no `sujc_session` cookie; with one, it goes to the
+  LMS, whose own `/` sends each role home server-side (no flash). The
+  landing app's middleware applies the same rule if it is reached directly
+  (dev, misrouting): with a session cookie it redirects to the LMS. A stale
+  cookie therefore lands on the LMS sign-in page, not the landing page. No LMS
+  route changed; `/login` and `/join/[code]` are untouched.
+- **Assets under `/lp`.** `assetPrefix: '/lp'` keeps its build files at
+  `/lp/_next/...`, its screenshots at `/lp/shots/...` and its share image at
+  `/lp/og`, so nothing collides with the LMS's `/_next`. Caddy also sends
+  `/robots.txt`, `/sitemap.xml`, `/en` and `/mr` to it. New service
+  `landing` (port 3110) in `docker/compose.prod.yml`, `docker/Dockerfile.landing`,
+  and in `scripts/deploy.sh`'s rolling restart.
+- **Static, both languages.** `/en` and `/mr` are pre-rendered (ISR, 10 min);
+  the middleware rewrites `/` to one of them from `?lang=` then the
+  `NEXT_LOCALE` cookie (the LMS's own cookie, so the choice carries over to
+  sign-in). Public addresses are `/` and `/?lang=mr`; `/en` and `/mr`
+  redirect there. canonical and hreflang are written in the layout's `<head>`
+  by hand: Next's metadata drops the `?lang=mr` query from them.
+- **Branding is never a literal.** At build and each revalidation the page
+  reads the LMS's `/manifest.webmanifest` (`LANDING_BRANDING_URL`, internally
+  `http://web:3000`), which carries the resolved settings → env → default
+  branding. If the LMS is unreachable it falls back to the same `APP_NAME`
+  variables and defaults (a unit test keeps the defaults equal). No database
+  call on a visit.
+- **Strings** live in `landing/messages/{en,mr}.json`, not in the LMS's
+  `messages/`, so the LMS does not ship them to every page. The Marathi is
+  machine-drafted and is on the review list (TODO.md). A unit test keeps the
+  two files the same shape with the same placeholders.
+- **Screenshots** are real LMS screens from the dev seed's demo accounts
+  (invented names), made by `pnpm landing:screenshots` against a local LMS
+  only (it refuses any other host). The LMS is light-only (D-04), so the dark
+  files are taken as `scripts/polish-shots.ts` does it: `color-scheme: dark`
+  forced on the theme root. The dev-only "Some automatic jobs are paused"
+  notice (no worker on a laptop) is removed from the faculty photo. 1280 and
+  640 px wide, AVIF and WebP, fixed width and height.
+- **Honesty.** "Tested with N students" appears only when
+  `docs/runbook/load-test-report.md` records the 350-student live exam as
+  passed (`Submitted` N/N with Pass? = yes). It is blank today, so the line is
+  absent. "Nightly backups" is stated because the backup service runs a
+  nightly snapshot (docker/backup). The trust line names the board in text
+  only, no logos. The footer address is the college's name and city only;
+  the street address is a TODO.
+- **Two accents at the top.** The brief asks for Sign in as the primary button
+  both in the header and in the hero, so the first screen has two accent
+  buttons; everything else is secondary. Card hovers lift by the motion
+  nudge token; the large bento tile uses `--color-accent-muted`, with primary
+  text on it (secondary text there is 3.5:1 in dark mode).
+- **Touch targets.** Astryx's largest control is 36 px, so on phones the main
+  actions, the code box and the menu button get a 44 px minimum height in
+  `landing/app/landing.css` (spec §5.4).
+- **Not met: the JavaScript budget.** The brief asked for under 50 KB gzip
+  and Lighthouse mobile Performance ≥ 95. Next's own runtime is about 102 KB
+  gzip and Astryx's core about 177 KB gzip plus 51 KB of render-blocking CSS,
+  so the page ships about 300 KB of JS. Measured on a local production build
+  (Lighthouse 12.8 mobile): Performance 72 (en) / 68 (mr), Accessibility 100,
+  Best Practices 100, SEO 100, CLS 0, LCP ≈ 4.4 s (simulated). The headline
+  rises without a fade so it is not held back. Getting to 95 would mean
+  rendering most of the page without hydrating Astryx, which the owner
+  would need to decide.
