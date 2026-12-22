@@ -23,6 +23,10 @@ import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {Token} from '@astryxdesign/core/Token';
 import {ActivityMapArt} from '@landing/components/ActivityMapArt';
+import {BoardFacts} from '@landing/components/BoardFacts';
+import {HeroBadge} from '@landing/components/HeroBadge';
+import {HeroDots} from '@landing/components/HeroDots';
+import {SpotlightTile} from '@landing/components/SpotlightTile';
 import {CtaGrain} from '@landing/components/CtaGrain';
 import {JoinCode} from '@landing/components/JoinCode';
 import {Screenshot} from '@landing/components/Screenshot';
@@ -90,8 +94,10 @@ function TileIcon({icon: Glyph}: {icon: LucideIcon}) {
 export function Hero({t, links}: {t: Messages; links: Links}) {
   return (
     <section id="hero" className="lp-hero" aria-labelledby="hero-title">
+      <HeroDots />
       <span className="lp-container lp-hero-grid">
         <VStack gap={6} className="lp-hero-text lp-rise">
+          <HeroBadge label={t.hero.badge} />
           <Heading
             level={1}
             type="display-1"
@@ -123,6 +129,7 @@ export function Hero({t, links}: {t: Messages; links: Links}) {
               }}
             />
           </span>
+          <BoardFacts facts={t.hero.facts} label={t.hero.factsLabel} />
         </VStack>
         <span className="lp-hero-shot motion-fade-up">
           <Screenshot name="student-home" alt={t.hero.shotAlt} frame="laptop" isPriority />
@@ -186,44 +193,48 @@ export function Features({t, links}: {t: Messages; links: Links}) {
           </span>
           <ul className="lp-bento lp-stagger">
             <li className="lp-tile lp-tile-large">
-              <Card variant="transparent" padding={6} height="100%">
-                <VStack gap={5} height="100%">
-                  <TileIcon icon={BookOpenCheck} />
-                  <VStack gap={2}>
-                    <Heading level={3}>{f.practice.title}</Heading>
-                    {/* Primary, not secondary: secondary text on the tint
+              <SpotlightTile tone="tint">
+                <Card variant="transparent" padding={6} height="100%">
+                  <VStack gap={5} height="100%">
+                    <TileIcon icon={BookOpenCheck} />
+                    <VStack gap={2}>
+                      <Heading level={3}>{f.practice.title}</Heading>
+                      {/* Primary, not secondary: secondary text on the tint
                         falls under 4.5:1 in dark mode. */}
-                    <Text color="primary" textWrap="pretty">
-                      {f.practice.line}
-                    </Text>
+                      <Text color="primary" textWrap="pretty">
+                        {f.practice.line}
+                      </Text>
+                    </VStack>
+                    <ul className="lp-chips" aria-label={f.practice.chipsLabel}>
+                      {[1, 2, 3, 4, 5, 6].map((n) => (
+                        <li key={n}>
+                          <Token label={format(f.practice.chip, {n})} size="lg" />
+                        </li>
+                      ))}
+                    </ul>
+                    <span className="lp-tile-cta">
+                      <Button href={links.signIn} label={f.practice.cta} variant="secondary" />
+                    </span>
                   </VStack>
-                  <ul className="lp-chips" aria-label={f.practice.chipsLabel}>
-                    {[1, 2, 3, 4, 5, 6].map((n) => (
-                      <li key={n}>
-                        <Token label={format(f.practice.chip, {n})} size="lg" />
-                      </li>
-                    ))}
-                  </ul>
-                  <span className="lp-tile-cta">
-                    <Button href={links.signIn} label={f.practice.cta} variant="secondary" />
-                  </span>
-                </VStack>
-              </Card>
+                </Card>
+              </SpotlightTile>
             </li>
             {small.map((tile) => (
               <li key={tile.key} className="lp-tile">
-                <Card padding={6} height="100%">
-                  <VStack gap={4}>
-                    <TileIcon icon={tile.icon} />
-                    <VStack gap={2}>
-                      <Heading level={3}>{tile.title}</Heading>
-                      <Text color="secondary" textWrap="pretty">
-                        {tile.line}
-                      </Text>
+                <SpotlightTile>
+                  <Card variant="transparent" padding={6} height="100%">
+                    <VStack gap={4}>
+                      <TileIcon icon={tile.icon} />
+                      <VStack gap={2}>
+                        <Heading level={3}>{tile.title}</Heading>
+                        <Text color="secondary" textWrap="pretty">
+                          {tile.line}
+                        </Text>
+                      </VStack>
+                      {tile.extra}
                     </VStack>
-                    {tile.extra}
-                  </VStack>
-                </Card>
+                  </Card>
+                </SpotlightTile>
               </li>
             ))}
           </ul>

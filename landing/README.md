@@ -44,6 +44,7 @@ applies the same rule when the landing app is reached directly.
 - `app/lp/og/` — the 1200×630 share image
 - `app/robots.ts`, `app/sitemap.ts`
 - `components/` — header, sections, footer, phone sticky bar
+- `components/reactbits/` — React Bits pieces used here (D-169), coloured from Astryx tokens by `lib/token-colors.ts`
 - `app/landing.css` — layout only, Astryx tokens only
 - `messages/en.json`, `messages/mr.json` — every string on the page
 - `lib/branding.ts` — name and logo from the LMS's web manifest

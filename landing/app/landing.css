@@ -21,6 +21,9 @@
 @layer app {
   /* Marathi font stack, as in the LMS (spec §5.3). */
   :root {
+    /* The screenshots' hover streak (ScreenGlare, D-169): a light colour in
+     * both modes, from Astryx tokens. */
+    --lp-glare-color: light-dark(var(--color-background-card), var(--color-text-primary));
     --font-family-body: Figtree, 'Noto Sans Devanagari', sans-serif;
     --font-family-heading: Figtree, 'Noto Sans Devanagari', sans-serif;
   }
@@ -214,6 +217,81 @@
   }
 
   /* --- Hero --------------------------------------------------------------- */
+
+  /* The hero holds the dot grid (D-169) under its content. */
+  .lp-hero {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .lp-hero-grid {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Dots gather around the screenshot and fade out towards the headline and
+   * the section's edges, so they never sit hard behind text. */
+  .lp-hero-dots {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: block;
+    pointer-events: none;
+    -webkit-mask-image: radial-gradient(
+      ellipse 60% 75% at 72% 50%,
+      var(--color-text-primary) 35%,
+      transparent 100%
+    );
+    mask-image: radial-gradient(
+      ellipse 60% 75% at 72% 50%,
+      var(--color-text-primary) 35%,
+      transparent 100%
+    );
+  }
+
+  /* "HSC · Information Technology" above the headline (ShinyText, D-169). */
+  .lp-hero-badge {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    padding: var(--spacing-1) var(--spacing-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    background: var(--color-background-card);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* The board paper at a glance: three counted facts (D-169). */
+  .lp-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--spacing-4);
+    padding-block-start: var(--spacing-2);
+  }
+
+  .lp-fact {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-1);
+  }
+
+  .lp-fact + .lp-fact {
+    padding-inline-start: var(--spacing-4);
+    border-inline-start: 1px solid var(--color-border);
+  }
+
+  @media (min-width: 768px) {
+    .lp-facts {
+      display: flex;
+      gap: var(--spacing-8);
+    }
+
+    .lp-fact + .lp-fact {
+      padding-inline-start: var(--spacing-8);
+    }
+  }
 
   .lp-hero {
     padding-block: var(--spacing-10) var(--spacing-12);
@@ -453,12 +531,9 @@
     }
   }
 
-  /* The one tinted tile: the accent's muted tint, never the solid accent. */
-  .lp-tile-large {
-    background: var(--color-accent-muted);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-container);
-  }
+  /* Tile surfaces, borders and the tint of the large tile come from
+   * SpotlightTile (D-169): the accent's muted tint there, never the solid
+   * accent. */
 
   .lp-tile-icon {
     display: inline-flex;

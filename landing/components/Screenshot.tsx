@@ -1,3 +1,5 @@
+import {ScreenGlare} from '@landing/components/ScreenGlare';
+
 /**
  * A real screen of the app (D-167), in a laptop or a browser window drawn
  * with Neutral tokens. Light and dark files follow the device's theme
@@ -62,14 +64,16 @@ export function Screenshot({
           <span className="lp-window-dot" />
           <span className="lp-window-dot" />
         </span>
-        {picture}
+        <ScreenGlare radius="0">{picture}</ScreenGlare>
       </figure>
     );
   }
 
   return (
     <figure className="lp-laptop">
-      <span className="lp-laptop-screen">{picture}</span>
+      <span className="lp-laptop-screen">
+        <ScreenGlare radius="var(--radius-inner)">{picture}</ScreenGlare>
+      </span>
       <span className="lp-laptop-base" aria-hidden="true" />
     </figure>
   );

@@ -12,6 +12,7 @@ import {testedStudentsFromReport} from '@landing/lib/claims';
 import {getMessages} from '@landing/lib/i18n';
 import {format, localePath, resolveLandingLocale} from '@landing/lib/locale';
 import {isStickyBarVisible} from '@landing/lib/sticky';
+import {rgbToHex} from '@landing/lib/token-colors';
 import {faqJsonLd, jsonLdString, organizationJsonLd} from '@landing/lib/structured-data';
 
 /** The public landing page's pure parts (D-167). */
@@ -203,5 +204,14 @@ describe('landing structured data', () => {
 
   it('cannot close its own script tag', () => {
     expect(jsonLdString({a: '</script><script>alert(1)</script>'})).not.toContain('</script>');
+  });
+});
+
+describe('landing token colours', () => {
+  it('turns a computed rgb() colour into hex for the WebGL components', () => {
+    expect(rgbToHex('rgb(212, 212, 212)')).toBe('#d4d4d4');
+    expect(rgbToHex('rgba(0, 0, 0, 0.08)')).toBe('#000000');
+    expect(rgbToHex('rgb(27 27 27)')).toBe('#1b1b1b');
+    expect(rgbToHex('transparent')).toBeNull();
   });
 });

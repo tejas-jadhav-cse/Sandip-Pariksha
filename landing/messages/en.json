@@ -25,13 +25,29 @@
     "faq": "FAQ"
   },
   "hero": {
+    "badge": "HSC · Information Technology",
     "headline": "Practise smarter. Walk into your HSC IT exam ready.",
     "line": "Board-pattern practice, syllabus roadmaps and live exams, in English and मराठी.",
     "codeLabel": "Have a test code?",
     "codePlaceholder": "e.g. abc-defg-hjk",
     "codeHint": "Enter the code your teacher shares.",
     "codeSubmit": "Join",
-    "shotAlt": "Student home screen showing greeting, quick start and activity map"
+    "shotAlt": "Student home screen showing greeting, quick start and activity map",
+    "factsLabel": "The board paper at a glance",
+    "facts": [
+      {
+        "value": 80,
+        "label": "marks, board pattern"
+      },
+      {
+        "value": 8,
+        "label": "question types, Q1 to Q8"
+      },
+      {
+        "value": 150,
+        "label": "minutes, timed like the exam"
+      }
+    ]
   },
   "trust": {
     "label": "About this site",

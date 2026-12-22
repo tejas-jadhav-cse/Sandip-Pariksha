@@ -3930,3 +3930,41 @@ page. It sits behind the "Ready to start?" band, near the bottom:
   unchanged in behaviour); the band then shows its plain surface colour.
 - **Reduced motion** (OS or the app's own setting): no drift, grain flicker,
   cursor stirring, click swirl or intro bloom; the colours hold still.
+
+## D-169 — A few React Bits touches on the landing page (owner, 22 Dec 2026)
+
+The owner asked to make the landing page more interactive and beautiful with
+React Bits components, only where they suit Astryx and the page's minimalism.
+Of the 166 in the catalogue (reactbits.dev/llms.txt), most are loud (3D,
+neon, cursor trails, fluid sims, image galleries) and were left out. Chosen:
+
+| Component | Where | What it does |
+| --- | --- | --- |
+| DotGrid | behind the hero (desktop, mouse) | faint dots in the border colour that spring away from the cursor and light up in the text colour; masked to gather around the screenshot, away from the headline |
+| ShinyText | new "HSC · Information Technology" pill above the headline | a slow sheen, secondary → primary text colour |
+| (app's own count-up) | new "board paper at a glance" row in the hero | 80 marks · 8 question types · 150 minutes, real facts from spec §2.1, counted up once |
+| SpotlightCard | the six feature tiles | a soft light under the pointer that reaches neighbouring tiles and catches their borders; keyboard focus lights it too |
+| GlareHover | both screenshots | a light streak on hover |
+
+Also considered and not used: CountUp (needs the `motion` package; the app
+already has `lib/motion/extras/countUp.ts`), TiltedCard (fixed pixel sizes,
+3D shadow and intro that fight the responsive laptop frame and the hero's
+first paint), Magnet and ClickSpark (gimmicks for a college site),
+ScrollReveal/AnimatedContent (the page already uses `lib/motion`).
+
+- **Vendored** into `landing/components/reactbits/` (MIT): upstream's code,
+  with each stylesheet as a CSS module keeping upstream's class names and a
+  `.d.ts` for the props. Nothing added to `package.json`.
+- **Colours are Astryx tokens.** `landing/lib/token-colors.ts` resolves tokens
+  on a hidden probe (as `rgb()`, or hex for DotGrid, which reads only hex) and
+  again when light/dark changes; Grainient (D-168) now uses it too. The
+  spotlight and glare colours are `var(--…)` inside CSS (`--lp-glare-color`
+  is a `light-dark()` pair of tokens). No hex in the landing source.
+- **Cost:** DotGrid and Grainient load after the page and only on hardware
+  WebGL2 (the D-164 check, shared as `components/backgrounds/webgl.ts`);
+  DotGrid only on desktop with a mouse. Everything idles when off screen or
+  still. Under Reduce motion (OS or the app's setting) the sheen, dots'
+  intro and cursor push stop, and counts show their final value.
+- **Accessibility:** the facts are a labelled list; decoration is
+  `aria-hidden`; text never sits on a moving colour. axe (light/dark, en/mr)
+  has no serious or critical issues.

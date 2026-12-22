@@ -1,19 +1,18 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useState} from 'react';
 import {hasHardwareWebGL2} from '@/components/backgrounds/webgl';
 import {useReducedMotion} from '@/lib/motion';
+import {useTokenColors} from '@landing/lib/token-colors';
 
 /**
  * The grainy, slowly drifting colour field behind the final call to action
  * (owner, 22 Dec 2026, D-168): React Bits' Grainient
  * (components/backgrounds/Grainient.jsx).
  *
- * - Colours are Astryx tokens, not hex. The component reads colours through
- *   a 2D canvas, which cannot resolve `var(--…)`, so each token is resolved
- *   to its computed colour on a hidden probe first — and again when the
- *   device switches between light and dark.
+ * - Colours are Astryx tokens, not hex, read through landing/lib/token-colors.ts
+ *   (a 2D canvas cannot resolve `var(--…)`), again when light/dark changes.
  * - It loads in the browser only, after the page (`next/dynamic`), and only
  *   draws while the band is on screen (the component's own observer). It is
  *   skipped where WebGL2 is missing or drawn in software, as on the sign-in
@@ -34,32 +33,19 @@ const TOKENS = [
   '--color-background-surface',
 ] as const;
 
-function resolveTokens(probe: HTMLElement): string[] {
-  return TOKENS.map((token) => {
-    probe.style.color = `var(${token})`;
-    return getComputedStyle(probe).color;
-  });
-}
-
 export function CtaGrain() {
-  const probeRef = useRef<HTMLSpanElement>(null);
-  const [colors, setColors] = useState<string[] | null>(null);
+  const {probeRef, colors} = useTokenColors(TOKENS);
+  const [canDraw, setCanDraw] = useState(false);
   const isReduced = useReducedMotion();
 
   useEffect(() => {
-    const probe = probeRef.current;
-    if (!probe || !hasHardwareWebGL2()) return;
-    const update = () => setColors(resolveTokens(probe));
-    update();
-    const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-    scheme.addEventListener('change', update);
-    return () => scheme.removeEventListener('change', update);
+    setCanDraw(hasHardwareWebGL2());
   }, []);
 
   return (
     <span className="lp-cta-grain" aria-hidden="true">
-      <span ref={probeRef} className="lp-cta-grain-probe" />
-      {colors ? (
+      <span ref={probeRef} hidden />
+      {canDraw && colors ? (
         <Grainient
           colors={colors}
           angle={55}
