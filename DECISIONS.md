@@ -3904,3 +3904,29 @@ providers or database.
   rises without a fade so it is not held back. Getting to 95 would mean
   rendering most of the page without hydrating Astryx, which the owner
   would need to decide.
+
+## D-168 — Grainient behind the landing page's final call to action (owner, 22 Dec 2026)
+
+The owner asked for React Bits' Grainient somewhere suitable on the landing
+page. It sits behind the "Ready to start?" band, near the bottom:
+
+- **Why there:** it is below the fold, so it never touches the hero's first
+  paint, and the band is the page's calmest, most decorative spot. The text
+  and buttons stay on an Astryx Card above it, so contrast never depends on
+  the moving colours.
+- **Component:** `components/backgrounds/Grainient.jsx` (React Bits, MIT,
+  JavaScript + CSS variant), copied as is apart from a CSS module and a
+  `.d.ts` for its props, beside GradientASCII (D-164). Like that file it is
+  left as upstream wrote it, not Prettier-formatted.
+- **Colours are tokens, not hex.** The component reads colours through a 2D
+  canvas, which cannot resolve `var(--…)`, so `landing/components/CtaGrain.tsx`
+  resolves `--color-background-body`, `-blue`, `-purple`, `-green` and
+  `-surface` to computed colours on a hidden probe, and again when the device
+  switches light/dark. Unlike D-164, no hex values are needed.
+- **Cost and fallbacks:** loaded in the browser only (`next/dynamic`), drawn
+  only while on screen (its own IntersectionObserver), at 1x pixel density.
+  Skipped without hardware WebGL2 (the D-164 check, now shared as
+  `components/backgrounds/webgl.ts`; `AuthBackdrop` imports it from there,
+  unchanged in behaviour); the band then shows its plain surface colour.
+- **Reduced motion** (OS or the app's own setting): no drift, grain flicker,
+  cursor stirring, click swirl or intro bloom; the colours hold still.

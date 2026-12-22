@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import {type CSSProperties, useEffect, useState} from 'react';
+import {hasHardwareWebGL2} from '@/components/backgrounds/webgl';
 
 /**
  * The animated backdrop behind the desktop sign-in card (owner, 21 Dec 2026,
@@ -42,25 +43,6 @@ const LAYER: CSSProperties = {
   zIndex: 0,
   pointerEvents: 'none',
 };
-
-const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|basic render|software/i;
-
-/** True when this browser draws WebGL2 on a real graphics card. */
-function hasHardwareWebGL2(): boolean {
-  try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', {failIfMajorPerformanceCaveat: true});
-    if (!gl) return false;
-    const info = gl.getExtension('WEBGL_debug_renderer_info');
-    const renderer = String(
-      gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '',
-    );
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return !SOFTWARE_RENDERER.test(renderer);
-  } catch {
-    return false;
-  }
-}
 
 export function AuthBackdrop({tone = 'light'}: {tone?: 'light' | 'dark'}) {
   const [canAnimate, setCanAnimate] = useState(false);

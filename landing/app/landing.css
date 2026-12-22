@@ -662,6 +662,44 @@
 
   /* --- Final call to action ------------------------------------------------ */
 
+  /* The band holds the Grainient (D-168) and the card above it. Without
+   * WebGL the band shows its plain surface colour. */
+  .lp-cta-band {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    isolation: isolate;
+    padding: var(--spacing-10) var(--spacing-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-page);
+    background: var(--color-background-surface);
+  }
+
+  @media (min-width: 768px) {
+    .lp-cta-band {
+      padding: var(--spacing-12) var(--spacing-10);
+    }
+  }
+
+  .lp-cta-grain {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: block;
+  }
+
+  .lp-cta-grain-probe {
+    display: none;
+  }
+
+  .lp-cta-card {
+    position: relative;
+    z-index: 1;
+    display: block;
+    max-width: 720px;
+    margin-inline: auto;
+  }
+
   .lp-cta-actions {
     display: flex;
     flex-wrap: wrap;

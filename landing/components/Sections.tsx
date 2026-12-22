@@ -23,6 +23,7 @@ import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {Token} from '@astryxdesign/core/Token';
 import {ActivityMapArt} from '@landing/components/ActivityMapArt';
+import {CtaGrain} from '@landing/components/CtaGrain';
 import {JoinCode} from '@landing/components/JoinCode';
 import {Screenshot} from '@landing/components/Screenshot';
 import type {Messages} from '@landing/lib/i18n';
@@ -411,22 +412,33 @@ export function FinalCta({t, links}: {t: Messages; links: Links}) {
   return (
     <section id="get-started" className="lp-section" aria-labelledby="cta-title" data-motion-inview>
       <span className="lp-container lp-reveal">
-        <Card padding={10}>
-          <VStack gap={6} hAlign="center">
-            <VStack gap={2} hAlign="center">
-              <Heading level={2} id="cta-title" justify="center">
-                {t.cta.title}
-              </Heading>
-              <Text color="secondary" justify="center" textWrap="balance">
-                {t.cta.line}
-              </Text>
-            </VStack>
-            <span className="lp-cta-actions lp-touch">
-              <Button href={links.signIn} label={t.common.signIn} variant="primary" size="lg" />
-              <Button href={links.join} label={t.common.joinExam} variant="secondary" size="lg" />
-            </span>
-          </VStack>
-        </Card>
+        {/* A grainy colour field (React Bits Grainient, D-168) under the card. */}
+        <span className="lp-cta-band">
+          <CtaGrain />
+          <span className="lp-cta-card">
+            <Card padding={10}>
+              <VStack gap={6} hAlign="center">
+                <VStack gap={2} hAlign="center">
+                  <Heading level={2} id="cta-title" justify="center">
+                    {t.cta.title}
+                  </Heading>
+                  <Text color="secondary" justify="center" textWrap="balance">
+                    {t.cta.line}
+                  </Text>
+                </VStack>
+                <span className="lp-cta-actions lp-touch">
+                  <Button href={links.signIn} label={t.common.signIn} variant="primary" size="lg" />
+                  <Button
+                    href={links.join}
+                    label={t.common.joinExam}
+                    variant="secondary"
+                    size="lg"
+                  />
+                </span>
+              </VStack>
+            </Card>
+          </span>
+        </span>
       </span>
     </section>
   );
