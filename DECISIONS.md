@@ -3968,3 +3968,17 @@ ScrollReveal/AnimatedContent (the page already uses `lib/motion`).
 - **Accessibility:** the facts are a labelled list; decoration is
   `aria-hidden`; text never sits on a moving colour. axe (light/dark, en/mr)
   has no serious or critical issues.
+
+## D-170 — Roadmaps render on Linux, and a failed upload can be retried (27 Dec 2026)
+
+The first uploads on the production server all failed, for two reasons:
+
+- **Path:** the check that lets a poster load only its own files cut the first
+  slash off a `file:` URL. Right on Windows, wrong on Linux, so the poster
+  itself was refused (`ERR_BLOCKED_BY_CLIENT`). It now uses `fileURLToPath`.
+- **Retry:** a failed render keeps the same revision, so the next upload asked
+  for the same job id and BullMQ dropped it, leaving "waiting for a free
+  browser" for ever. A finished job with that id is now removed first.
+
+Both are covered in `tests/unit/roadmap-render-paths.test.ts`, including the
+Linux path when the tests run on Windows.

@@ -1,6 +1,6 @@
 import {mkdir, writeFile} from 'node:fs/promises';
 import {dirname, join, relative, resolve, sep} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import sharp from 'sharp';
 import type {Browser, Page} from 'playwright';
 import type {Bundle} from './bundle';
@@ -87,11 +87,22 @@ export async function writeBundle(bundle: Bundle, root: string): Promise<string>
   return join(root, bundle.entryFile);
 }
 
+/**
+ * The disk path a `file:` URL names.
+ *
+ * Not `pathname` with its first slash cut off: that is right for `/C:/x` and
+ * turns Linux's `/tmp/x` into a relative path, so every roadmap was refused
+ * as somebody else's file on the server and nowhere else (D-170).
+ */
+export function filePathOf(url: string, windows = process.platform === 'win32'): string {
+  return fileURLToPath(url, {windows});
+}
+
 /** Whether a request is for one of the roadmap's own files. */
 export function isOwnResource(pageUrl: string, requestUrl: string, root: string): boolean {
   if (requestUrl.startsWith('file:')) {
     try {
-      const path = resolve(decodeURIComponent(new URL(requestUrl).pathname.replace(/^\//, '')));
+      const path = resolve(filePathOf(requestUrl));
       const inside = relative(resolve(root), path);
       return inside !== '' && !inside.startsWith('..') && !inside.startsWith(`..${sep}`);
     } catch {
@@ -109,8 +120,9 @@ export function isOwnResource(pageUrl: string, requestUrl: string, root: string)
 export function relativeName(requestUrl: string, root: string): string {
   try {
     if (requestUrl.startsWith('file:')) {
-      const path = decodeURIComponent(new URL(requestUrl).pathname.replace(/^\//, ''));
-      return relative(resolve(root), resolve(path)).split(sep).join('/');
+      return relative(resolve(root), resolve(filePathOf(requestUrl)))
+        .split(sep)
+        .join('/');
     }
     return new URL(requestUrl).pathname.replace(/^\/+/, '');
   } catch {
