@@ -56,8 +56,27 @@ export function roadmapIngestJobId(assetId: string, revision: number): string {
   return `roadmap-${assetId}-${revision}`;
 }
 
-export async function enqueueRoadmapIngest(assetId: string, revision: number): Promise<void> {
-  await roadmapQueue().add(ROADMAP_INGEST_JOB, {assetId, revision} satisfies RoadmapIngestJob, {
-    jobId: roadmapIngestJobId(assetId, revision),
-  });
+/** The part of a BullMQ queue this needs, so a test can stand in for it. */
+export type IngestQueue = Pick<Queue, 'add' | 'getJob'>;
+
+/**
+ * A failed render does not move the revision on, so uploading again after one
+ * asks for the same job id — and BullMQ keeps finished jobs, so it would drop
+ * the new one and leave the row on PROCESSING for ever (D-170). A finished
+ * job with this id is cleared first; one still waiting or running is left be.
+ */
+export async function enqueueRoadmapIngest(
+  assetId: string,
+  revision: number,
+  queue: IngestQueue = roadmapQueue(),
+): Promise<void> {
+  const jobId = roadmapIngestJobId(assetId, revision);
+
+  const previous = await queue.getJob(jobId);
+  if (previous) {
+    const state = await previous.getState();
+    if (state === 'failed' || state === 'completed') await previous.remove();
+  }
+
+  await queue.add(ROADMAP_INGEST_JOB, {assetId, revision} satisfies RoadmapIngestJob, {jobId});
 }
