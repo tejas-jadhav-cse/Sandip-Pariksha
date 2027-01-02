@@ -10,7 +10,6 @@ import {
   evaluate,
   facultyCheck,
   loadTestCheck,
-  papersCheck,
   questionsCheck,
   rehearsalCheck,
   roadmapsCheck,
@@ -42,6 +41,7 @@ function bankFor(blueprint: Blueprint, copies: number): BankQuestion[] {
           codeLanguage: section.code === 'Q8A' || section.code === 'Q8B' ? section.language : null,
           marks: section.code === 'Q6' ? 1 : section.marksEach,
           seenCount: 0,
+          difficulty: 'MEDIUM' as const,
         });
       }
     }
@@ -125,7 +125,6 @@ function facts(overrides: Partial<ReadinessFacts> = {}): ReadinessFacts {
         courseId: 'sci',
         label: '12th Science',
         subjects: [subject()],
-        papers: {modelPublished: 1, pyqPublished: 2, pyqUnpublished: 0},
         divisions: [{division: 'A', students: 40, ready: 40}],
       },
     ],
@@ -145,7 +144,7 @@ describe('the checklist', () => {
   it('is all green when everything is in place', () => {
     const result = evaluate(facts());
     expect(result.level).toBe('green');
-    expect(result.checks.map((c) => c.level)).toEqual(Array(9).fill('green'));
+    expect(result.checks.map((c) => c.level)).toEqual(Array(8).fill('green'));
   });
 
   it('structure: red without a live course, a subject, chapters or a blueprint', () => {
@@ -169,12 +168,6 @@ describe('the checklist', () => {
     expect(questionsCheck(withCourse({subjects: [subject({coverage: one})]})).level).toBe('amber');
     expect(questionsCheck(withCourse({subjects: [subject({coverage: none})]})).level).toBe('red');
     expect(questionsCheck(withCourse({subjects: [subject({coverage: null})]})).level).toBe('red');
-  });
-
-  it('papers: red without a model paper, amber with PYQs unpublished or none', () => {
-    expect(papersCheck(withCourse({papers: {modelPublished: 0, pyqPublished: 3, pyqUnpublished: 0}})).level).toBe('red');
-    expect(papersCheck(withCourse({papers: {modelPublished: 1, pyqPublished: 2, pyqUnpublished: 1}})).level).toBe('amber');
-    expect(papersCheck(withCourse({papers: {modelPublished: 1, pyqPublished: 0, pyqUnpublished: 0}})).level).toBe('amber');
   });
 
   it('students: red with none imported, amber while slips are missing', () => {

@@ -1,6 +1,6 @@
 import type {Metadata} from 'next';
 import {getLocale, getTranslations} from 'next-intl/server';
-import {Button} from '@astryxdesign/core/Button';
+import {BackLink} from '@/components/layout/BackLink';
 import {PageFrame} from '@/components/layout/PageFrame';
 import {MarkdownDocument} from '@/components/help/MarkdownDocument';
 import {getCurrentUser} from '@/lib/auth/current-user';
@@ -20,16 +20,23 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PrivacyPage() {
-  const [t, locale, user] = await Promise.all([getTranslations('help'), getLocale(), getCurrentUser()]);
+  const [t, locale, user] = await Promise.all([
+    getTranslations('help'),
+    getLocale(),
+    getCurrentUser(),
+  ]);
   const doc = await loadPrivacy(locale === 'mr' ? 'mr' : 'en');
 
   return (
     <PageFrame
+      before={
+        <BackLink
+          href={user ? homePathFor(user.role) : '/login'}
+          label={user ? t('back') : t('toSignIn')}
+        />
+      }
       title={doc.title}
       width="narrow"
-      actions={
-        <Button href={user ? homePathFor(user.role) : '/login'} variant="ghost" label={user ? t('back') : t('toSignIn')} />
-      }
     >
       <MarkdownDocument blocks={doc.blocks} />
     </PageFrame>

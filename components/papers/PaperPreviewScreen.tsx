@@ -13,6 +13,7 @@ import {BackLink} from '@/components/layout/BackLink';
 import {PageFrame, PageSection} from '@/components/layout/PageFrame';
 import type {PaperPreviewView} from '@/lib/papers/service';
 import {OPTION_LETTERS} from '@/lib/questions/definition';
+import {DifficultyResult} from './PaperGenerator';
 import {KindBadge, statusLabel} from './PapersScreen';
 
 /**
@@ -26,6 +27,8 @@ import {KindBadge, statusLabel} from './PapersScreen';
 export function PaperPreviewScreen({paper}: {paper: PaperPreviewView}) {
   const t = useTranslations('papers');
   const back = useTranslations('back');
+  const level = useTranslations('difficultyMix');
+  const bank = useTranslations('questions');
 
   return (
     <PageFrame
@@ -42,27 +45,17 @@ export function PaperPreviewScreen({paper}: {paper: PaperPreviewView}) {
         </>
       }
       actions={
-        paper.hasPdf || paper.built ? (
-          <>
-            {paper.hasPdf ? (
-              <Button
-                href={`/api/papers/${paper.id}/pdf`}
-                variant="secondary"
-                label={t('downloadPdf')}
-              />
-            ) : null}
-            {/* The builder shows it read-only once it can no longer change. */}
-            {paper.built ? (
-              <Button
-                href={`/f/papers/${paper.id}/build`}
-                variant="secondary"
-                label={t('openBuilder')}
-              />
-            ) : null}
-          </>
+        paper.hasPdf ? (
+          <Button
+            href={`/api/papers/${paper.id}/pdf`}
+            variant="secondary"
+            label={t('downloadPdf')}
+          />
         ) : undefined
       }
     >
+      {paper.generated ? <DifficultyResult {...paper.generated} /> : null}
+
       {paper.sections.map((section) => (
         <PageSection key={section.code} title={t(`section.${section.code}`)}>
           <Card padding={5}>
@@ -77,7 +70,14 @@ export function PaperPreviewScreen({paper}: {paper: PaperPreviewView}) {
                       </Text>
                       <Text type="supporting" color="secondary">
                         {t('questionMeta', {marks: question.marks, concept: question.conceptCode})}
+                        {` · ${level(`level.${question.difficulty}`)}`}
                       </Text>
+                      {question.liveUses > 0 ? (
+                        <Badge
+                          variant="blue"
+                          label={bank('liveUses', {count: question.liveUses})}
+                        />
+                      ) : null}
                     </HStack>
                     {question.type === 'CODE' ? (
                       <CodeBlock

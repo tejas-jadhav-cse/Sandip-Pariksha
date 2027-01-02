@@ -4,7 +4,6 @@ import {revalidatePath} from 'next/cache';
 import {z} from 'zod';
 import {requireAction} from '@/lib/auth/current-user';
 import {forgetFacultyNavCounts} from '@/lib/faculty/nav-counts';
-import {PaperImportError, type PaperImportFailure, commitPaperImport} from '@/lib/live/paper-import';
 import {releaseReservedQuestions} from '@/lib/live/reserved';
 import {
   type ChangeOutcome,
@@ -106,10 +105,6 @@ export async function deleteLiveExamAction(id: unknown): Promise<ChangeLiveResul
   return outcome;
 }
 
-export type CommitPaperResult =
-  | {ok: true; paperId: string; questions: number; items: number}
-  | {ok: false; reason: PaperImportFailure | 'failed'};
-
 /**
  * Moves a finished exam's held-back questions into the practice bank (D-62).
  *
@@ -130,22 +125,6 @@ export async function releaseQuestionsAction(
     revalidatePath('/f/questions');
   }
   return result;
-}
-
-/** Turns a previewed §13.3 workbook into a fixed paper a live exam can use. */
-export async function commitPaperAction(importId: unknown): Promise<CommitPaperResult> {
-  const user = await requireAction('liveExam.manage');
-  const id = z.string().min(1).max(64).safeParse(importId);
-  if (!id.success) return {ok: false, reason: 'gone'};
-
-  try {
-    const result = await commitPaperImport(user.id, id.data);
-    revalidatePath('/f/live/new');
-    return {ok: true, ...result};
-  } catch (error) {
-    if (error instanceof PaperImportError) return {ok: false, reason: error.code};
-    return {ok: false, reason: 'failed'};
-  }
 }
 
 /**

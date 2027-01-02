@@ -3,44 +3,39 @@
 import {useState, useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import {useTranslations} from 'next-intl';
-import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
-import {Card} from '@astryxdesign/core/Card';
 import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
 import {CheckboxList, CheckboxListItem} from '@astryxdesign/core/CheckboxList';
 import {DateTimeInput, type ISODateTimeString} from '@astryxdesign/core/DateTimeInput';
 import {Divider} from '@astryxdesign/core/Divider';
-import {FileInput} from '@astryxdesign/core/FileInput';
-import {Heading} from '@astryxdesign/core/Heading';
-import {List, ListItem} from '@astryxdesign/core/List';
 import {NumberInput} from '@astryxdesign/core/NumberInput';
+import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useToast} from '@astryxdesign/core/Toast';
-import {
-  commitPaperAction,
-  createLiveExamAction,
-  updateLiveExamAction,
-} from '@/app/f/live/actions';
+import {createLiveExamAction, updateLiveExamAction} from '@/app/f/live/actions';
 import {BackLink} from '@/components/layout/BackLink';
 import {FormSection} from '@/components/layout/FormSection';
 import {PageFrame} from '@/components/layout/PageFrame';
+import {DifficultyResult, PaperGenerator} from '@/components/papers/PaperGenerator';
+import type {GeneratedPaperView, GeneratorCourse} from '@/lib/papers/generate';
 import type {LiveRuleDefaults} from '@/lib/settings';
-import type {BatchOption, PaperOption, UploadPreview} from './types';
+import type {BatchOption, PaperOption} from './types';
 
 /**
  * Scheduling a live exam (spec §12.3), on the Astryx settings template
  * (D-137): one scrolling form, each section a heading beside its fields.
  * The same form edits or reschedules one that has not started.
  *
- * The paper is a FIXED one, picked or uploaded — never a generated draw.
- * Every student in the hall sits the same questions or it is not an exam,
- * and the §13.3 workbook is checked against the stream's blueprint before
- * anything is created, so "Q4 has nine questions, the board wants ten" is
- * caught here rather than in the hall.
+ * The paper is generated here from the question bank (D-171), to the chapters,
+ * question types and difficulty percentages the teacher sets — or one
+ * generated earlier is picked. Either way it is drawn ONCE: every student in
+ * the hall sits the same questions or it is not an exam. "Generate again"
+ * takes the place of the draw it follows, so trying three does not hold back
+ * three papers' worth of questions.
  *
  * Nothing is chosen for the teacher: the paper starts empty, the batches on
  * offer are the paper's own course's, and a disabled Create says what it is
@@ -51,8 +46,8 @@ import type {BatchOption, PaperOption, UploadPreview} from './types';
 const WARNING_LIMIT = {min: 1, max: 10};
 const DURATION = {min: 5, max: 600};
 
-/** Only these kinds have a read-only preview page (D-126). */
-const PREVIEWABLE = new Set(['MODEL', 'PYQ']);
+/** Kinds with a read-only preview page (D-126). */
+const PREVIEWABLE = new Set(['MODEL', 'PYQ', 'LIVE']);
 
 export interface LiveExamInitial {
   title?: string;
@@ -65,13 +60,16 @@ export interface LiveExamInitial {
 }
 
 export function CreateLiveExam({
-  papers,
+  papers: saved,
+  courses,
   batches,
   defaults,
   initial,
   editing,
 }: {
   papers: PaperOption[];
+  /** Courses a paper can be generated for. */
+  courses: GeneratorCourse[];
   batches: BatchOption[];
   /** The super admin's starting values (`/sa/integrity`). */
   defaults: LiveRuleDefaults;
@@ -99,9 +97,17 @@ export function CreateLiveExam({
 
   const [rules, setRules] = useState<LiveRuleDefaults>({...defaults, ...initial?.rules});
 
-  const [file, setFile] = useState<File | null>(null);
-  const [upload, setUpload] = useState<UploadPreview | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [source, setSource] = useState<'generate' | 'saved'>(
+    initial?.paperId || courses.length === 0 ? 'saved' : 'generate',
+  );
+  const [courseId, setCourseId] = useState(courses[0]?.id ?? '');
+  const course = courses.find((entry) => entry.id === courseId) ?? null;
+  // The paper generated on this visit; it is in `saved` only after a reload.
+  const [made, setMade] = useState<GeneratedPaperView | null>(null);
+  const papers: PaperOption[] =
+    made && !saved.some((entry) => entry.id === made.id)
+      ? [{...made, alreadyPublic: 0}, ...saved]
+      : saved;
   const paper = papers.find((entry) => entry.id === paperId) ?? null;
 
   // A batch belongs to one course: a Commerce batch cannot sit a Science paper.
@@ -109,64 +115,27 @@ export function CreateLiveExam({
   const durationMin = duration ?? paper?.durationMin ?? null;
   const blocked = editing?.refusal ?? null;
 
-  const choosePaper = (value: string | null) => {
-    const next = papers.find((entry) => entry.id === value) ?? null;
-    setPaperId(value ?? '');
-    // Batches of another course and a duration typed for another paper do
-    // not carry over.
-    if (next) {
+  /** Batches of another course and a duration typed for another paper do not carry over. */
+  const takePaper = (id: string, streamId: string | null) => {
+    setPaperId(id);
+    if (streamId) {
       setChosenBatches((all) =>
-        all.filter((id) => batches.find((batch) => batch.id === id)?.streamId === next.streamId),
+        all.filter((entry) => batches.find((batch) => batch.id === entry)?.streamId === streamId),
       );
     }
     setDuration(null);
   };
 
-  const uploadPaper = async (chosen: File) => {
-    setProblem(null);
-    setUploading(true);
-    try {
-      const body = new FormData();
-      body.append('file', chosen);
-      const response = await fetch('/api/papers/upload', {method: 'POST', body});
-      const result = (await response.json()) as UploadPreview & {ok: boolean; code?: string};
+  const choosePaper = (value: string | null) =>
+    takePaper(value ?? '', papers.find((entry) => entry.id === value)?.streamId ?? null);
 
-      if (!result.ok) {
-        setProblem(
-          result.code && t.has(`uploadFailedCode.${result.code}`)
-            ? t(`uploadFailedCode.${result.code}`)
-            : t('uploadFailed'),
-        );
-        return;
-      }
-      setUpload(result);
-    } catch {
-      setProblem(t('uploadFailed'));
-    } finally {
-      setUploading(false);
+  // Switching how the paper is chosen keeps the other way's choice out of it.
+  const chooseSource = (next: 'generate' | 'saved') => {
+    setSource(next);
+    if (next === 'generate') {
+      takePaper(made?.id ?? '', made?.streamId ?? null);
+      if (made) setCourseId(made.streamId);
     }
-  };
-
-  const discardUpload = () => {
-    setUpload(null);
-    setFile(null);
-  };
-
-  const createFromUpload = () => {
-    if (!upload) return;
-    setProblem(null);
-    startTransition(async () => {
-      const result = await commitPaperAction(upload.id);
-      if (!result.ok) {
-        setProblem(t(`commitFailed.${result.reason}`));
-        return;
-      }
-      discardUpload();
-      // The new paper is now pickable; reloading brings it into the list.
-      router.refresh();
-      setPaperId(result.paperId);
-      showToast({body: t('paperCreated', {count: result.items})});
-    });
   };
 
   // What Create is still waiting for, said rather than left to a grey button.
@@ -248,27 +217,82 @@ export function CreateLiveExam({
 
       {/* --- The paper ------------------------------------------------- */}
       <FormSection title={t('paperSection')} description={t('paperHelp')}>
-        {papers.length > 0 ? (
-          <Selector
-            label={t('paperLabel')}
-            placeholder={t('choosePaper')}
-            value={paperId || undefined}
-            onChange={choosePaper}
-            hasSearch={papers.length > 8}
-            searchPlaceholder={t('searchPapers')}
-            options={papers.map((entry) => ({
-              value: entry.id,
-              label: t('paperOption', {
-                title: entry.title,
-                stream: entry.streamName,
-                marks: entry.totalMarks,
-              }),
-            }))}
-            width="100%"
-            isRequired
-          />
+        {courses.length > 0 ? (
+          <SegmentedControl
+            label={t('paperSource')}
+            value={source}
+            onChange={(value) => chooseSource(value === 'saved' ? 'saved' : 'generate')}
+          >
+            <SegmentedControlItem value="generate" label={t('sourceGenerate')} />
+            <SegmentedControlItem value="saved" label={t('sourceSaved')} />
+          </SegmentedControl>
+        ) : null}
+
+        {source === 'saved' ? (
+          papers.length > 0 ? (
+            <Selector
+              label={t('paperLabel')}
+              placeholder={t('choosePaper')}
+              value={paperId || undefined}
+              onChange={choosePaper}
+              hasSearch={papers.length > 8}
+              searchPlaceholder={t('searchPapers')}
+              options={papers.map((entry) => ({
+                value: entry.id,
+                label: t('paperOption', {
+                  title: entry.title,
+                  stream: entry.streamName,
+                  marks: entry.totalMarks,
+                }),
+              }))}
+              width="100%"
+              isRequired
+            />
+          ) : (
+            <Text color="secondary">{t('noPapers')}</Text>
+          )
         ) : (
-          <Text color="secondary">{t('noPapers')}</Text>
+          <>
+            {courses.length > 1 ? (
+              <Selector
+                label={t('courseLabel')}
+                value={courseId}
+                onChange={(value) => {
+                  setCourseId(value);
+                  // A paper of the other course is not this one's to replace.
+                  setMade(null);
+                  takePaper('', value);
+                }}
+                options={courses.map((entry) => ({value: entry.id, label: entry.label}))}
+                width="100%"
+              />
+            ) : null}
+            {course ? (
+              <PaperGenerator
+                key={course.id}
+                course={course}
+                kind="LIVE"
+                title={title}
+                replaces={made?.id}
+                isDisabled={pending || Boolean(blocked)}
+                onGenerated={(next) => {
+                  setMade(next);
+                  takePaper(next.id, next.streamId);
+                  showToast({body: t('paperCreated', {count: next.questions})});
+                  router.refresh();
+                }}
+              />
+            ) : null}
+            {made ? <DifficultyResult mix={made.mix} difficulty={made.difficulty} /> : null}
+            {made && made.alsoInPractice > 0 ? (
+              <Banner
+                status="warning"
+                collapsible={false}
+                title={t('alsoInPractice', {count: made.alsoInPractice})}
+                description={t('alsoInPracticeHelp')}
+              />
+            ) : null}
+          </>
         )}
 
         {paper ? (
@@ -301,83 +325,6 @@ export function CreateLiveExam({
             title={t('alreadyPublic', {count: paper.alreadyPublic})}
             description={t('alreadyPublicHelp')}
           />
-        ) : null}
-
-        <FileInput
-          label={t('orUpload')}
-          accept=".xlsx,.xls"
-          value={file}
-          isDisabled={pending}
-          isLoading={uploading}
-          onChange={(files) => {
-            const chosen = Array.isArray(files) ? (files[0] ?? null) : files;
-            setFile(chosen);
-            setUpload(null);
-            if (chosen) void uploadPaper(chosen);
-          }}
-          width="100%"
-        />
-
-        {upload ? (
-          <Card padding={4}>
-            <VStack gap={3}>
-              <HStack gap={2} vAlign="center" wrap="wrap">
-                <Heading level={4} accessibilityLevel={3}>
-                  {upload.title || t('untitled')}
-                </Heading>
-                <Badge
-                  variant={upload.valid ? 'green' : 'red'}
-                  label={
-                    upload.valid
-                      ? t('uploadValid', {items: upload.items})
-                      : t('uploadInvalid', {errors: upload.errors})
-                  }
-                />
-              </HStack>
-
-              {upload.coverProblems.length > 0 ? (
-                <Banner
-                  status="error"
-                  collapsible={false}
-                  title={t('coverProblems')}
-                  description={upload.coverProblems.join(' · ')}
-                />
-              ) : null}
-
-              <List hasDividers density="compact">
-                {upload.sections.map((section) => (
-                  <ListItem
-                    key={section.section}
-                    label={section.section}
-                    endContent={
-                      <Badge
-                        variant={section.ok ? 'green' : 'red'}
-                        label={t('sectionCheck', {
-                          found: section.found,
-                          expected: section.expected,
-                        })}
-                      />
-                    }
-                  />
-                ))}
-              </List>
-
-              <HStack gap={2} wrap="wrap">
-                <Button
-                  variant="secondary"
-                  label={t('createPaper')}
-                  isDisabled={!upload.valid || pending}
-                  onClick={createFromUpload}
-                />
-                <Button
-                  variant="ghost"
-                  label={t('discardUpload')}
-                  isDisabled={pending}
-                  onClick={discardUpload}
-                />
-              </HStack>
-            </VStack>
-          </Card>
         ) : null}
       </FormSection>
 

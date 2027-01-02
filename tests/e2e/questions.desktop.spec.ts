@@ -16,12 +16,12 @@ import {
  *
  * The run is the one a teacher actually walks: download the template, upload a
  * workbook with a couple of mistakes in it, see the mistakes named by row,
- * import the rest as drafts, approve them, and watch the chapter's coverage
- * move. Then edit one question and see the student's view of it change as you
+ * import the rest straight into the bank (D-171), and watch the chapter's
+ * coverage move. Then edit one question and see the student's view of it change as you
  * type.
  *
  * Each step waits on what it produced rather than on a button settling: the
- * review heading, the "imported as drafts" line, the status pill. A spec that
+ * review heading, the "in the question bank" line, the status pill. A spec that
  * waits on a control is a spec that passes when the control is wrong.
  */
 
@@ -116,7 +116,7 @@ async function uploadFixture(page: Page): Promise<void> {
   await expect(page.getByRole('heading', {name: /^Reviewing /})).toBeVisible();
 }
 
-test('a workbook becomes drafts, the bad rows stay behind, and approval moves coverage', async ({
+test('a workbook goes into the bank, the bad rows stay behind, and a teacher can take one out again', async ({
   page,
 }) => {
   // An upload, a confirm and three table loads. Against a cold `next dev` the
@@ -155,20 +155,30 @@ test('a workbook becomes drafts, the bad rows stay behind, and approval moves co
 
     // --- Import ------------------------------------------------------------
     await page.getByRole('button', {name: `Skip 2 rows and import ${GOOD_COUNT}`}).click();
-    await expect(page.getByText(`${GOOD_COUNT} questions imported as drafts`)).toBeVisible();
+    await expect(page.getByText(`${GOOD_COUNT} questions are in the question bank`)).toBeVisible();
 
     const drafts = await db().question.findMany({
       where: {body: {startsWith: E2E_PREFIX}},
       select: {type: true, status: true, marks: true},
     });
     expect(drafts).toHaveLength(GOOD_COUNT);
-    expect(drafts.every((question) => question.status === 'DRAFT')).toBe(true);
+    expect(drafts.every((question) => question.status === 'PUBLISHED')).toBe(true);
 
     // Marks come from the blueprint, never from the file (spec §0.3).
     const marks = Object.fromEntries(drafts.map((question) => [question.type, question.marks]));
     expect(marks).toMatchObject({FIB: 1, MCQ2: 2, MCQ3: 3, MATCH: 1, SHORT: 2, CODE: 5});
 
-    // --- Waiting, not yet usable -------------------------------------------
+    // --- Usable at once ----------------------------------------------------
+    await page.goto('/f/questions?stream=SCI');
+    const added = await coverageFor(page);
+    expect(added.pending).toBe(before.pending);
+    expect(added.percent).toBeGreaterThanOrEqual(before.percent);
+
+    // --- Out of the bank and back ------------------------------------------
+    await db().question.updateMany({
+      where: {body: {startsWith: E2E_PREFIX}},
+      data: {status: 'DRAFT'},
+    });
     await page.goto('/f/questions?stream=SCI&status=DRAFT');
     const waiting = await coverageFor(page);
     expect(waiting.pending).toBe(before.pending + GOOD_COUNT);
@@ -212,7 +222,7 @@ test('the editor changes a Q4, and the student’s view of it changes with it', 
     await page.goto('/f/questions?stream=SCI');
     await uploadFixture(page);
     await page.getByRole('button', {name: `Skip 2 rows and import ${GOOD_COUNT}`}).click();
-    await expect(page.getByText(`${GOOD_COUNT} questions imported as drafts`)).toBeVisible();
+    await expect(page.getByText(`${GOOD_COUNT} questions are in the question bank`)).toBeVisible();
 
     await page.goto('/f/questions?stream=SCI&type=MCQ2');
     // The question text is the row's way into the editor.
@@ -257,8 +267,8 @@ test('the editor changes a Q4, and the student’s view of it changes with it', 
       where: {body: {startsWith: E2E_PREFIX}, type: 'MCQ2'},
     });
     expect(saved?.answerKey).toEqual([0, 2]);
-    // A draft stays a draft; marks still come from the blueprint.
-    expect(saved?.status).toBe('DRAFT');
+    // A changed key has to be approved again; marks still come from the blueprint.
+    expect(saved?.status).toBe('IN_REVIEW');
     expect(saved?.marks).toBe(2);
   } finally {
     await cleanUp();

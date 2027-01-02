@@ -100,6 +100,7 @@ export default async function QuestionsPage({
           difficulty: query.difficulty ?? null,
           source: query.source ?? null,
           status: query.status ?? null,
+          used: query.used === 'yes' || query.used === 'no' ? query.used : null,
           q: query.q ?? null,
         }}
         paging={{page, pageSize: QUESTION_PAGE_SIZE, total}}

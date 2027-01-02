@@ -47,7 +47,7 @@ What holds:
   Q6 pair's right item is used to build the column and never sent
   (`lib/engine/view.ts:41-43`, `:255-280`); `hasNoSecrets()` is unit-tested
   (`tests/unit/question-serialize.test.ts`). A live paper's questions are
-  `RESERVED`, out of practice (`lib/live/paper-import.ts:140`), and a `LIVE`
+  `RESERVED`, out of practice (`lib/papers/generate.ts`), and a `LIVE`
   paper cannot be started outside its exam (`lib/attempts/service.ts:217`).
 - Slip downloads only for the teacher who issued them
   (`app/api/students/slips/[token]/route.ts:22`, `:31`). Question pictures,
@@ -66,7 +66,7 @@ Gaps:
 - **FIXED in Phase 2 G1 (was GAP, high) — a live exam's answers open the moment a student submits.**
   `examSettings()` defaults `showAnswersAfter` to true
   (`lib/attempts/service.ts:114`), nothing ever sets it false (not even the
-  live-paper upload, `lib/live/paper-import.ts:156-162`), and the live rule
+  live-paper upload, since removed), and the live rule
   `releaseAnswers` (`lib/live/service.ts:51`) is never read. So
   `/s/review/<attempt>` (`lib/attempts/service.ts:411-412`) shows every key and
   explanation to a student who submits early, while the rest of the hall is
@@ -167,7 +167,7 @@ Gaps:
   (`lib/attempts/exam.ts:467-468`), not `LiveExam.rules`. The screen forces
   integrity on for any live attempt (`lib/attempts/exam.ts:190`), but the
   server does not: a live exam run on a picked model or PYQ paper (integrity
-  off, `lib/live/paper-import.ts:161`) counts no warnings and never
+  off) counts no warnings and never
   auto-submits, and a teacher's own warning limit or "auto-submit off" is
   ignored for every paper. Fix: when the attempt has a `liveExamId`, force
   integrity on and take `warningLimit` and `autoSubmitOnLimit` from

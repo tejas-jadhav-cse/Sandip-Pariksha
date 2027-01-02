@@ -182,7 +182,6 @@ export const AUDIT = {
   // M5 — question bank
   questionsPreviewed: 'questions.import.previewed',
   questionsImported: 'questions.import.committed',
-  questionCreated: 'question.created',
   questionUpdated: 'question.updated',
   /** Published: from here a paper may draw it (spec §13.2). */
   questionApproved: 'question.approved',
@@ -192,15 +191,10 @@ export const AUDIT = {
   conceptRenamed: 'concept.renamed',
   conceptMerged: 'concept.merged',
 
-  // Faculty Papers: model papers and PYQs (D-126)
-  paperPreviewed: 'paper.upload.previewed',
-  paperUploaded: 'paper.uploaded',
+  // Faculty Papers (D-126), generated from the question bank (D-171)
+  paperGenerated: 'paper.generated',
   paperPublished: 'paper.published',
   paperUnpublished: 'paper.unpublished',
   paperUpdated: 'paper.updated',
   paperDeleted: 'paper.deleted',
-  // The paper builder: a paper placed from the bank, cell by cell
-  paperBuilt: 'paper.built',
-  paperBuildSaved: 'paper.build.saved',
-  paperDuplicated: 'paper.duplicated',
 } as const;

@@ -49,6 +49,7 @@ import {LIVE_STATE_TONE, PARTICIPANT_TONE} from '@/lib/ui/status-tone';
 import {type ControlRoomReport, IntegritySummary, ResultsTable} from './ControlRoomResults';
 import {QuestionAnalysisReport} from './QuestionAnalysis';
 import roomStyles from './ControlRoom.module.css';
+import type {ReportState} from '@/lib/live/exam-report';
 import styles from './Live.module.css';
 
 export type {ControlRoomReport} from './ControlRoomResults';
@@ -97,7 +98,10 @@ export function ControlRoom({
   initialFeed,
   reservedQuestions,
   report,
+  reportState = 'notEnded',
 }: {
+  /** Whether the exam's PDF report can be made yet (D-173). */
+  reportState?: ReportState;
   exam: {
     id: string;
     code: string;
@@ -728,13 +732,20 @@ export function ControlRoom({
                       size="sm"
                       label={t('exportExcel')}
                     />
-                    <Button
-                      href={`/api/live/${exam.id}/export.pdf`}
-                      variant="secondary"
-                      size="sm"
-                      label={t('exportPdf')}
-                    />
+                    {reportState === 'ready' ? (
+                      <Button
+                        href={`/api/live/${exam.id}/export.pdf`}
+                        variant="primary"
+                        size="sm"
+                        label={t('exportPdf')}
+                      />
+                    ) : null}
                   </HStack>
+                  {reportState === 'checking' ? (
+                    <Text type="supporting" color="secondary">
+                      {t('reportWaiting')}
+                    </Text>
+                  ) : null}
                 </VStack>
               </Card>
             ) : null}

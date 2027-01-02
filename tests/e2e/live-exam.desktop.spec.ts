@@ -352,6 +352,24 @@ test.describe('a live exam', () => {
     expect(pdf.ok()).toBe(true);
     expect(pdf.headers()['content-type']).toContain('pdf');
 
+    // Q1 only, so nothing waits for a teacher: the report is ready at once and
+    // the dashboard and the reports page both offer it (D-173).
+    await faculty.goto('/f/reports');
+    const row = faculty.getByRole('row').filter({hasText: 'E2E live exam'}).first();
+    await expect(row.getByText('Ready', {exact: true})).toBeVisible();
+    await expect(row.getByRole('link', {name: 'Download PDF'})).toBeVisible();
+    await faculty.goto('/f');
+    await expect(faculty.getByRole('heading', {name: 'Live exam reports'})).toBeVisible();
+
+    // One answer waiting for a mark, and there is no report until it has one.
+    const held = await db().attempt.findFirstOrThrow({where: {liveExamId: examId}});
+    await db().attempt.update({where: {id: held.id}, data: {manualPending: true}});
+    expect((await faculty.request.get(`/api/live/${examId}/export.pdf`)).status()).toBe(409);
+    await faculty.goto('/f/reports');
+    await expect(row.getByText('1 paper to check')).toBeVisible();
+    await expect(row.getByRole('link', {name: 'Download PDF'})).toHaveCount(0);
+    await db().attempt.update({where: {id: held.id}, data: {manualPending: false}});
+
     for (const context of [...contexts, facultyContext]) await context.close();
   });
 });

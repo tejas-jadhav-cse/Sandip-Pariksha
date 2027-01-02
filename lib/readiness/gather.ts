@@ -1,4 +1,4 @@
-import {LiveState, PaperKind, PubStatus, Role, UserStatus, VersionStatus} from '@prisma/client';
+import {LiveState, PubStatus, Role, UserStatus, VersionStatus} from '@prisma/client';
 import {prisma} from '../prisma';
 import {AUDIT} from '../audit';
 import {readBackupStatus} from '../backup-status';
@@ -54,7 +54,6 @@ export async function gatherReadiness(): Promise<ReadinessFacts> {
       courseId: stream.id,
       label: `${stream.standard.name || `${stream.standard.number}th`} ${stream.name}`,
       subjects,
-      papers: await paperCounts(stream.id),
       divisions: await divisionCounts(stream.id, printed),
     });
   }
@@ -144,6 +143,7 @@ async function subjectFacts(
         type: true,
         codeLanguage: true,
         marks: true,
+        difficulty: true,
         conceptId: true,
         concept: {select: {topic: {select: {chapter: {select: {code: true}}}}}},
       },
@@ -155,6 +155,7 @@ async function subjectFacts(
       type: question.type,
       codeLanguage: question.codeLanguage,
       marks: question.marks,
+      difficulty: question.difficulty,
       seenCount: 0,
     }));
     coverage = bankCoverage(blueprint, bank);
@@ -170,23 +171,6 @@ async function subjectFacts(
       roadmaps.filter((row) => row.chapterId !== null).map((row) => [row.chapterId!, row.status]),
     ),
     coverage,
-  };
-}
-
-async function paperCounts(streamId: string): Promise<CourseFacts['papers']> {
-  const rows = await prisma.paper.groupBy({
-    by: ['kind', 'status'],
-    where: {streamId, forUserId: null, kind: {in: [PaperKind.MODEL, PaperKind.PYQ]}},
-    _count: {_all: true},
-  });
-  const count = (kind: PaperKind, statuses: PubStatus[]) =>
-    rows
-      .filter((row) => row.kind === kind && statuses.includes(row.status))
-      .reduce((sum, row) => sum + row._count._all, 0);
-  return {
-    modelPublished: count(PaperKind.MODEL, [PubStatus.PUBLISHED]),
-    pyqPublished: count(PaperKind.PYQ, [PubStatus.PUBLISHED]),
-    pyqUnpublished: count(PaperKind.PYQ, [PubStatus.DRAFT, PubStatus.IN_REVIEW]),
   };
 }
 

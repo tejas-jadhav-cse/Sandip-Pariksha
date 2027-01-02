@@ -66,6 +66,7 @@ export interface PaperCardView {
   id: string;
   kind: 'MODEL' | 'PYQ';
   title: string;
+  built: boolean;
   pyqYear: string | null;
   meta: string;
   last: string | null;
@@ -395,7 +396,7 @@ function FixedPaperCard({paper}: {paper: PaperCardView}) {
             label={paper.pyqYear ? t('badge.pyqYear', {year: paper.pyqYear}) : t('badge.pyq')}
           />
         ) : (
-          <Badge variant="neutral" label={t('badge.model')} />
+          <Badge variant="neutral" label={paper.built ? t('badge.practice') : t('badge.model')} />
         )
       }
       meta={paper.meta}

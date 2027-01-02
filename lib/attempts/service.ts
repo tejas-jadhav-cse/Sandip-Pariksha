@@ -1,6 +1,7 @@
 import {AttemptStatus, LiveState, PaperKind, PubStatus, SubmitReason} from '@prisma/client';
 import type {CurrentUser} from '../auth/current-user';
 import type {SectionCode} from '../engine/blueprint';
+import type {DifficultyMix} from '../engine/difficulty';
 import {type ShortCell, generateCustomMock, generateFullMock} from '../engine/paper';
 import {mulberry32, newShuffleSeed} from '../engine/random';
 import {
@@ -177,6 +178,8 @@ export type StartRequest =
       kind: 'CUSTOM';
       chapterCodes: string[];
       sections?: SectionCode[];
+      /** Share of easy, medium and hard questions; absent is any difficulty. */
+      mix?: DifficultyMix | null;
       /** Build this one even though a different custom mock is still open. */
       replaceOpen?: boolean;
     }
@@ -243,6 +246,7 @@ export async function startAttempt(user: CurrentUser, request: StartRequest): Pr
     selection = {
       chapterCodes: [...request.chapterCodes].sort(),
       sections: request.sections ? [...request.sections].sort() : null,
+      mix: request.mix ?? null,
     };
     const same = open.find((entry) => entry.custom && sameSelection(entry.custom, selection!));
     if (same) return resumed(same);
@@ -468,7 +472,7 @@ async function buildPaper(
       const made = generateCustomMock(
         context.blueprint,
         bank,
-        {chapterCodes: codes, sections: request.sections},
+        {chapterCodes: codes, sections: request.sections, mix: request.mix},
         seedRng,
       );
       return made.ok

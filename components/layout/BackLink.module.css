@@ -1,10 +1,8 @@
-/* BackLink (D-137). Astryx's Link has no size prop, and on a phone the way
- * back still needs a 44px thumb target (spec §5.4). */
+/* BackLink (D-174). On a phone the way back needs a 44px thumb target
+ * (spec §5.4); Astryx's largest Button is 36px. */
 @layer app {
   @media (max-width: 767px) {
     .back a {
-      display: inline-flex;
-      align-items: center;
       min-height: 44px;
     }
   }

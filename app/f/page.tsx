@@ -3,6 +3,7 @@ import {getFormatter, getTranslations} from 'next-intl/server';
 import {prisma} from '@/lib/prisma';
 import {requireAction} from '@/lib/auth/current-user';
 import {facultyDashboard, THIN_BANK} from '@/lib/analytics/faculty';
+import {reportRows} from '@/lib/live/reports';
 import {partOfDay} from '@/lib/analytics/greeting';
 import {
   FacultyDashboardScreen,
@@ -32,8 +33,9 @@ export default async function FacultyDashboardPage() {
   const t = await getTranslations('faculty');
   const format = await getFormatter();
 
-  const [data, year] = await Promise.all([
+  const [data, reports, year] = await Promise.all([
     facultyDashboard(),
+    reportRows(5),
     prisma.academicYear.findFirst({where: {status: 'OPEN'}, select: {label: true}}),
   ]);
 
@@ -128,6 +130,7 @@ export default async function FacultyDashboardPage() {
       thin: chapter.approvedQuestions < THIN_BANK,
     })),
     thinTarget: THIN_BANK,
+    reports,
   };
 
   return <FacultyDashboardScreen view={view} />;

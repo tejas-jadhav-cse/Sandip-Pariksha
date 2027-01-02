@@ -76,6 +76,7 @@ function buildBank(blueprint: Blueprint, copies = 3): BankQuestion[] {
           codeLanguage: section.type === 'CODE' ? section.language : null,
           marks: marksOf(section),
           seenCount: 0,
+          difficulty: 'MEDIUM' as const,
         });
       }
     }
@@ -247,6 +248,7 @@ describe('least-seen-first selection', () => {
       codeLanguage: null,
       marks: 1,
       seenCount,
+      difficulty: 'MEDIUM' as const,
     }));
 
   it('hands out what the student has met least often', () => {
@@ -495,6 +497,7 @@ describe('the loose practice kinds', () => {
       codeLanguage: null,
       marks: 1,
       seenCount: 0,
+      difficulty: 'MEDIUM' as const,
     }));
 
   it('a quick test is five questions from the one concept', () => {

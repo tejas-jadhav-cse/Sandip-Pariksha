@@ -3,6 +3,7 @@ import {notFound} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {requireAction} from '@/lib/auth/current-user';
 import {liveExamDraft, pickablePapers} from '@/lib/live/service';
+import {generatorCourses} from '@/lib/papers/generate';
 import {prisma} from '@/lib/prisma';
 import {getSetting} from '@/lib/settings';
 import {CreateLiveExam} from '@/components/live/CreateLiveExam';
@@ -22,10 +23,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function EditLiveExamPage({params}: {params: Promise<{id: string}>}) {
-  await requireAction('liveExam.manage');
+  const me = await requireAction('liveExam.manage');
   const {id} = await params;
 
-  const [draft, papers, batches, defaults] = await Promise.all([
+  const [draft, papers, batches, defaults, courses] = await Promise.all([
     liveExamDraft(id),
     pickablePapers(),
     prisma.batch.findMany({
@@ -33,6 +34,7 @@ export default async function EditLiveExamPage({params}: {params: Promise<{id: s
       select: {id: true, name: true, streamId: true, _count: {select: {students: true}}},
     }),
     getSetting('liveExam.defaultRules'),
+    generatorCourses(me.id),
   ]);
   if (!draft) notFound();
 
@@ -40,6 +42,7 @@ export default async function EditLiveExamPage({params}: {params: Promise<{id: s
     <CreateLiveExam
       defaults={defaults}
       papers={papers}
+      courses={courses}
       batches={batches.map((batch) => ({
         id: batch.id,
         name: batch.name,

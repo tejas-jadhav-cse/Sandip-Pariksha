@@ -39,9 +39,9 @@ import type {
  * question is worth whatever the board gives its section, and the server
  * recomputes it from the blueprint on every save.
  *
- * Saving can keep the panel open for the next question ("Save and add
- * another", which keeps the concept, type, difficulty and source), or approve
- * in the same step for a teacher who may approve. Closing with unsaved
+ * It corrects a question that is already in the bank; new ones come from the
+ * workbook (D-171). Saving can approve in the same step for a teacher who may
+ * approve. Closing with unsaved
  * changes asks first (the screen owns that question: it reports `isDirty`),
  * and so does Delete.
  */
@@ -49,7 +49,7 @@ import type {
 const EMPTY: QuestionActionState = {ok: true};
 
 interface FormState {
-  id?: string;
+  id: string;
   conceptId: string;
   type: QuestionTypeCode;
   body: string;
@@ -66,25 +66,6 @@ interface FormState {
   source: SourceCode;
   pyqYear: string;
   codeLanguage: string;
-}
-
-function blank(conceptId: string): FormState {
-  return {
-    conceptId,
-    type: 'FIB',
-    body: '',
-    options: '',
-    distractors: '',
-    answerKey: '',
-    acceptedAnswers: '',
-    modelAnswer: '',
-    markingPoints: '',
-    explanation: '',
-    difficulty: 'MEDIUM',
-    source: 'FACULTY',
-    pyqYear: '',
-    codeLanguage: 'HTML',
-  };
 }
 
 /** A stored question as the form holds it — indexes become letters again. */
@@ -131,16 +112,13 @@ function answerKeyText(detail: QuestionDetailView): string {
 export function QuestionEditor({
   detail,
   options,
-  defaultConceptId,
   mayApprove,
   onDirtyChange,
   onClose,
   onSaved,
 }: {
-  /** The question being edited, or null for a new one. */
-  detail: QuestionDetailView | null;
+  detail: QuestionDetailView;
   options: FilterOptions;
-  defaultConceptId: string;
   /** This teacher may approve, so "Save and approve" is offered. */
   mayApprove: boolean;
   /** Whether the fields differ from what was opened or last saved. */
@@ -156,9 +134,7 @@ export function QuestionEditor({
   const showToast = useToast();
   const errorText = useQuestionError();
 
-  const [form, setForm] = useState<FormState>(() =>
-    detail ? fromDetail(detail) : blank(defaultConceptId),
-  );
+  const [form, setForm] = useState<FormState>(() => fromDetail(detail));
   // What the fields held when opened or last saved, to tell an edit from none.
   const [baseline, setBaseline] = useState<FormState>(form);
   const [state, setState] = useState<QuestionActionState>(EMPTY);
@@ -168,11 +144,11 @@ export function QuestionEditor({
   // Reopening the panel on a different row has to reload the fields; the panel
   // itself stays mounted so the aside does not jump.
   useEffect(() => {
-    const next = detail ? fromDetail(detail) : blank(defaultConceptId);
+    const next = fromDetail(detail);
     setForm(next);
     setBaseline(next);
     setState(EMPTY);
-  }, [detail, defaultConceptId]);
+  }, [detail]);
 
   const isDirty = JSON.stringify(form) !== JSON.stringify(baseline);
   useEffect(() => {
@@ -185,11 +161,11 @@ export function QuestionEditor({
 
   const optionLines = useMemo(() => splitLines(form.options), [form.options]);
 
-  type Then = 'close' | 'another' | 'approve';
+  type Then = 'close' | 'approve';
 
   const save = (then: Then): void => {
     const formData = new FormData();
-    if (form.id) formData.append('id', form.id);
+    formData.append('id', form.id);
     formData.append('conceptId', form.conceptId);
     formData.append('type', form.type);
     formData.append('body', form.body);
@@ -224,35 +200,12 @@ export function QuestionEditor({
       if (!result.ok) return;
 
       router.refresh();
-      showToast({
-        body:
-          then === 'approve'
-            ? t('toast.savedApproved')
-            : then === 'another'
-              ? t('toast.savedNext')
-              : t('toast.saved'),
-      });
-
-      if (then === 'another') {
-        // The next question of the same kind: keep what a batch shares.
-        const next = {
-          ...blank(form.conceptId),
-          type: form.type,
-          difficulty: form.difficulty,
-          source: form.source,
-          pyqYear: form.pyqYear,
-          codeLanguage: form.codeLanguage,
-        };
-        setForm(next);
-        setBaseline(next);
-        return;
-      }
+      showToast({body: then === 'approve' ? t('toast.savedApproved') : t('toast.saved')});
       onSaved();
     });
   };
 
   const remove = (): void => {
-    if (!form.id) return;
     const formData = new FormData();
     formData.append('id', form.id);
 
@@ -280,7 +233,7 @@ export function QuestionEditor({
   return (
     <Stack gap={4}>
       <HStack hAlign="between" vAlign="center" gap={2}>
-        <Heading level={2}>{form.id ? t('editTitle') : t('newTitle')}</Heading>
+        <Heading level={2}>{t('editTitle')}</Heading>
         <Button variant="ghost" size="sm" label={tCommon('close')} onClick={onClose} />
       </HStack>
 
@@ -292,7 +245,7 @@ export function QuestionEditor({
           distractors: splitLines(form.distractors),
           answerKey: form.answerKey,
           modelAnswer: form.modelAnswer,
-          marks: detail?.marks ?? null,
+          marks: detail.marks ?? null,
           codeLanguage: form.codeLanguage,
         }}
       />
@@ -456,33 +409,23 @@ export function QuestionEditor({
       ) : null}
 
       {/* Said before the button that does it, not after. */}
-      {form.id && detail?.status === 'PUBLISHED' ? (
+      {detail.status === 'PUBLISHED' ? (
         <Text color="secondary" type="supporting">
           {t('editSendsBackForReview')}
         </Text>
       ) : null}
 
       <HStack gap={2} vAlign="center" wrap="wrap">
-        {form.id ? (
-          <Button
-            variant="ghost"
-            label={t('deleteQuestion')}
-            isDisabled={pending || detail?.status === 'PUBLISHED'}
-            tooltip={detail?.status === 'PUBLISHED' ? t('deleteNeedsUnpublish') : undefined}
-            onClick={() => setDeleting(true)}
-          />
-        ) : null}
+        <Button
+          variant="ghost"
+          label={t('deleteQuestion')}
+          isDisabled={pending || detail.status === 'PUBLISHED'}
+          tooltip={detail.status === 'PUBLISHED' ? t('deleteNeedsUnpublish') : undefined}
+          onClick={() => setDeleting(true)}
+        />
         <StackItem size="fill" />
         <HStack gap={2} wrap="wrap" hAlign="end">
           <Button variant="secondary" label={tCommon('cancel')} onClick={onClose} />
-          {form.id ? null : (
-            <Button
-              variant="secondary"
-              label={t('saveAndAnother')}
-              isDisabled={!canSave}
-              onClick={() => save('another')}
-            />
-          )}
           {mayApprove ? (
             <Button
               variant="secondary"

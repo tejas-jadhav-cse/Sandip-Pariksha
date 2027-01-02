@@ -45,7 +45,6 @@ const FIX: Record<CheckKey, {href: string | null; faculty: boolean}> = {
   structure: {href: '/f/structure', faculty: true},
   roadmaps: {href: '/f/roadmaps', faculty: true},
   questions: {href: '/f/questions', faculty: true},
-  papers: {href: '/f/papers', faculty: true},
   students: {href: '/f/students', faculty: true},
   faculty: {href: '/sa/faculty', faculty: false},
   rehearsal: {href: '/f/live/new', faculty: true},

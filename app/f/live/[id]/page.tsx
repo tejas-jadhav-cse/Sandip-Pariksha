@@ -5,6 +5,7 @@ import {requireAction} from '@/lib/auth/current-user';
 import {getEnv} from '@/lib/env';
 import {countByType} from '@/lib/live/control-room';
 import {liveQuestionAnalysis, liveReport} from '@/lib/live/report';
+import {reportStateOf} from '@/lib/live/reports';
 import {
   attendance,
   hasReservedQuestions,
@@ -135,6 +136,7 @@ export default async function ControlRoomPage({params}: {params: Promise<{id: st
       initialFeed={feed}
       reservedQuestions={reservedCount}
       report={report}
+      reportState={await reportStateOf(context.id, context.state === 'ENDED')}
     />
   );
 }

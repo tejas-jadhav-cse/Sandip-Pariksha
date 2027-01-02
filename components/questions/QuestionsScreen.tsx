@@ -82,6 +82,8 @@ export interface SelectedFilters {
   difficulty: string | null;
   source: string | null;
   status: string | null;
+  /** 'yes' or 'no': used in a live exam before. */
+  used: string | null;
   q: string | null;
 }
 
@@ -130,7 +132,7 @@ export function QuestionsScreen({
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [allMatching, setAllMatching] = useState(false);
   const [isImportOpen, setImportOpen] = useState(false);
-  const [editing, setEditing] = useState<{detail: QuestionDetailView | null} | null>(null);
+  const [editing, setEditing] = useState<{detail: QuestionDetailView} | null>(null);
   const [isDirty, setDirty] = useState(false);
   const [discard, setDiscard] = useState<(() => void) | null>(null);
   const [confirming, setConfirming] = useState<Bulk | null>(null);
@@ -249,13 +251,9 @@ export function QuestionsScreen({
       setDirty(false);
     });
 
-  const openEditor = (id: string | null): void =>
+  const openEditor = (id: string): void =>
     guard(() => {
       setDirty(false);
-      if (id === null) {
-        setEditing({detail: null});
-        return;
-      }
       const formData = new FormData();
       formData.append('id', id);
 
@@ -321,6 +319,17 @@ export function QuestionsScreen({
         ),
       },
       {
+        key: 'liveUses',
+        header: t('columnLiveUses'),
+        width: pixel(132),
+        renderCell: (question: QuestionRowView) =>
+          question.liveUses > 0 ? (
+            <Badge variant="blue" label={t('liveUses', {count: question.liveUses})} />
+          ) : (
+            <Text color="secondary">{t('liveUsesNone')}</Text>
+          ),
+      },
+      {
         key: 'status',
         header: t('columnStatus'),
         width: pixel(118),
@@ -340,9 +349,6 @@ export function QuestionsScreen({
     <QuestionEditor
       detail={editing.detail}
       options={options}
-      defaultConceptId={
-        selected.concept ?? conceptsForChapter[0]?.id ?? options.concepts[0]?.id ?? ''
-      }
       mayApprove={mayApprove}
       onDirtyChange={setDirty}
       onClose={closeEditor}
@@ -352,7 +358,7 @@ export function QuestionsScreen({
       }}
     />
   ) : null;
-  const editorLabel = editing?.detail ? t('editTitle') : t('newTitle');
+  const editorLabel = t('editTitle');
 
   const selectedCount = allMatching ? paging.total : selectedKeys.size;
   const isWaiting = selected.status === WAITING;
@@ -370,12 +376,6 @@ export function QuestionsScreen({
             variant="secondary"
             href="/api/templates/questions"
             label={t('downloadTemplate')}
-          />
-          <Button
-            variant="secondary"
-            label={t('newQuestion')}
-            isDisabled={options.concepts.length === 0}
-            onClick={() => openEditor(null)}
           />
           <Button variant="primary" label={t('importButton')} onClick={() => setImportOpen(true)} />
         </>
@@ -480,6 +480,20 @@ export function QuestionsScreen({
                 options={(
                   ['FACULTY', 'PYQ', 'MODEL_PAPER', 'TEXTBOOK', 'SAMPLE'] as SourceCode[]
                 ).map((value) => ({value, label: t(`source.${value}`)}))}
+              />
+              <Selector
+                label={t('filterUsed')}
+                isLabelHidden
+                variant="secondary"
+                size="sm"
+                hasClear
+                placeholder={t('filterUsed')}
+                value={selected.used}
+                onChange={(value) => setFilter('used', value)}
+                options={[
+                  {value: 'no', label: t('usedNo')},
+                  {value: 'yes', label: t('usedYes')},
+                ]}
               />
               <Selector
                 label={t('filterStatus')}

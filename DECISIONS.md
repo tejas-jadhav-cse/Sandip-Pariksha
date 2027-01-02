@@ -3982,3 +3982,76 @@ The first uploads on the production server all failed, for two reasons:
 
 Both are covered in `tests/unit/roadmap-render-paths.test.ts`, including the
 Linux path when the tests run on Windows.
+
+## D-171 — The question bank is the only source of papers (client, 2 Jan 2027)
+
+The client wants no questions, papers or model papers made by hand: one
+question bank upload, and everything else generated from it.
+
+- **Removed:** the paper builder (`/f/papers/build`), uploading a model paper,
+  PYQ or live paper, the paper template, "New question", and the launch
+  check that asked for a published model paper and PYQs. This replaces the
+  parts of D-126 and spec §13.3 about building and uploading. Papers made
+  before this stay and work as they did. Correcting a question in the bank
+  stays: a wrong answer key must be fixable.
+- **Importing approves.** The teacher has just seen every row checked, so the
+  good rows go in PUBLISHED (spec §13.2 said DRAFT, then bulk approve). A
+  question edited later still has to be approved again.
+- **Difficulty mix** (`lib/engine/difficulty.ts`): percentages of the
+  *questions printed*, always adding up to 100. Setting one splits the rest
+  evenly; setting a second leaves the third the remainder. The mix never
+  bends the pattern. Where the bank is short of a level the nearest mix is
+  made, and the screen and the paper's preview say what it came to.
+- **Where:** papers and live exams start at 30/50/20; a student's own mock
+  has the same control, off until they turn it on; Practice has a simple
+  Any / Easy / Medium / Hard choice.
+- Generated papers are published at once; a live one reserves its questions
+  (D-62). "Generate again" replaces the unused draw it follows.
+
+## D-172 — A teacher's own pattern, and questions used before (client, 2 Jan 2027)
+
+- **Own pattern:** exactly so many questions of each type (0 leaves a type
+  out), any chapters, any time from 5 to 600 minutes. Questions come evenly
+  from the chapters chosen, since the board's weights say nothing about a
+  four-question test. Q7 counts every question printed unless told fewer
+  (kept in the paper's settings as `shortAttempt`, read wherever Q7 is
+  counted). A Q8 part is at most one question with one alternative.
+- **Used before:** the bank shows how many live exams that have *started*
+  each question has been in, with a filter. It is only an indicator, but the
+  generator already takes the least-seen questions first.
+- **Reuse:** questions stayed reserved after their exam until a teacher
+  released them, which would have drained a bank that is now the only source.
+  A live paper may now draw a question held back only by exams that have
+  ended. One in a published practice paper is drawn only when nothing else
+  fits, and the form then says how many. Practice and mocks still wait for the release, and releasing an old
+  exam no longer frees a question a coming exam has reused.
+- **Shuffling** was already in place and is unchanged: with "Shuffle questions
+  and options" on (the default) each student gets their own order of the
+  questions in a section, the options and the match column. Section order and
+  Q8's two alternatives stay as the board prints them.
+
+## D-173 — The live exam report (client, 2 Jan 2027)
+
+- **When:** once the exam has ended and no submitted paper waits for a Q7/Q8
+  mark. Before that the PDF route answers 409 and no screen links to it. It
+  replaces the plain results PDF; the Excel export still works at any time.
+- **Where:** Exam reports in the faculty menu (added to the D-129 list at the
+  client's request), the dashboard, and the exam's own page.
+- **Made when opened, not stored as a file,** so a re-checked mark is always
+  in it. Everything it prints is kept in the database. Absentees are today's
+  members of the exam's batches; a student who sat it and has since changed
+  batch is still included.
+- **Classes** are the HSC's: 75 / 60 / 45 / 35 %, pass mark 35 %.
+- **Chapter and difficulty** figures use Q1–Q6 only: Q7's choice and Q8's OR
+  options mean students were not all asked the same there.
+- The PDF uses the built-in fonts, so a name in Devanagari prints as "?"
+  (names are stored in English).
+
+## D-174 — The back control is a button again (owner, 2 Jan 2027)
+
+- `BackLink` is drawn as an Astryx secondary Button with a left arrow, in
+  place of D-137's grey text link, which did not read as a button. Its place
+  (above the title), its href (the page's real parent) and its labels are
+  unchanged, and so is the D-127 table.
+- Help, Privacy, About and the join page now use it instead of their own
+  buttons. "Back to practice" inside a page carries the same arrow.

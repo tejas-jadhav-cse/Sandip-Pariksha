@@ -4,6 +4,7 @@ import type {CurrentUser} from '../auth/current-user';
 import {type SectionCode} from '../engine/blueprint';
 import {rollUpManualMark} from '../analytics/rollup';
 import {type ManualResponse, manualTotal} from '../engine/score';
+import {shortAttemptIn} from '../papers/built';
 import {prisma} from '../prisma';
 import {packIfDone, paperAnswers, responsesOf, unpackAttempt} from '../attempts/packed';
 import {itemsOfPaper} from '../attempts/paper-items';
@@ -442,7 +443,7 @@ export async function manualResponsesFor(attemptId: string): Promise<ManualRespo
 export async function shortAttemptFor(paperId: string): Promise<number> {
   const paper = await prisma.paper.findUnique({
     where: {id: paperId},
-    select: {streamId: true},
+    select: {streamId: true, settings: true},
   });
   if (!paper) return DEFAULT_SHORT_ATTEMPT;
 
@@ -454,7 +455,7 @@ export async function shortAttemptFor(paperId: string): Promise<number> {
   const sections = (blueprint?.data as {sections?: {code: string; attempt?: number}[]} | null)
     ?.sections;
   const short = sections?.find((section) => section.code === 'Q7');
-  return short?.attempt ?? DEFAULT_SHORT_ATTEMPT;
+  return shortAttemptIn(paper.settings, short?.attempt ?? DEFAULT_SHORT_ATTEMPT);
 }
 
 // ---------------------------------------------------------------------------

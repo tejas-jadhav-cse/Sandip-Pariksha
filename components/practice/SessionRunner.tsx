@@ -12,6 +12,7 @@ import {List, ListItem} from '@astryxdesign/core/List';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
 import {Skeleton} from '@astryxdesign/core/Skeleton';
 import {Spinner} from '@astryxdesign/core/Spinner';
+import {ArrowLeft} from 'lucide-react';
 import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {type AnswerInput, type KeyedQuestion, checkShown} from '@/lib/engine/check';
@@ -357,7 +358,12 @@ function Session(props: SessionRunnerProps & {start: SavedSession}) {
 
         <Divider />
         <HStack gap={2} hAlign="end" wrap="wrap">
-          <Button href="/s/practice" variant="secondary" label={t('backToPractice')} />
+          <Button
+            href="/s/practice"
+            variant="secondary"
+            icon={<ArrowLeft size={16} aria-hidden="true" />}
+            label={t('backToPractice')}
+          />
           <Button href={props.againHref} variant="primary" label={t('again')} />
         </HStack>
       </VStack>

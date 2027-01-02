@@ -13,6 +13,7 @@ import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/Segment
 import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {PencilLine} from 'lucide-react';
+import {DIFFICULTIES, type Difficulty} from '@/lib/engine/difficulty';
 import {accuracyBand} from '@/lib/analytics/readiness';
 import {PageFrame, PageSection} from '@/components/layout/PageFrame';
 import type {PaperCardView} from './types';
@@ -51,6 +52,8 @@ function conceptSession(codes: readonly string[]): string {
   return `/s/practice/session?concept=${codes.map(encodeURIComponent).join(',')}`;
 }
 
+type Level = 'ANY' | Difficulty;
+
 export function PracticeScreen({
   papers,
   streamName,
@@ -63,10 +66,26 @@ export function PracticeScreen({
   weak: PracticeWeakView[];
 }) {
   const t = useTranslations('practice');
+  const [level, setLevel] = useState<Level>('ANY');
+  /** Every way into a session keeps to the difficulty chosen at the top. */
+  const atLevel = (href: string) => (level === 'ANY' ? href : `${href}&level=${level}`);
   const percent = (value: number) => `${Math.round(value * 100)}%`;
 
   return (
     <PageFrame title={t('title')} subtitle={t('subtitle', {stream: streamName})} width="wide">
+      <HStack gap={3} vAlign="center" wrap="wrap">
+        <Text type="label">{t('level')}</Text>
+        <SegmentedControl
+          label={t('level')}
+          value={level}
+          onChange={(value) => setLevel(value as Level)}
+        >
+          {(['ANY', ...DIFFICULTIES] as const).map((option) => (
+            <SegmentedControlItem key={option} value={option} label={t(`levelOption.${option}`)} />
+          ))}
+        </SegmentedControl>
+      </HStack>
+
       {papers.length === 0 ? (
         <EmptyState
           icon={<PencilLine size={32} aria-hidden="true" />}
@@ -78,7 +97,7 @@ export function PracticeScreen({
         <PageSection title={t('byChapter')}>
           <Grid columns={{minWidth: 300, max: 3}} gap={4}>
             {papers.map((paper) => (
-              <PaperCard key={paper.id} paper={paper} />
+              <PaperCard key={paper.id} paper={paper} atLevel={atLevel} />
             ))}
           </Grid>
         </PageSection>
@@ -91,7 +110,7 @@ export function PracticeScreen({
               {types.map((type) => (
                 <ListItem
                   key={type.type}
-                  href={`/s/practice/session?type=${type.type}`}
+                  href={atLevel(`/s/practice/session?type=${type.type}`)}
                   label={`${type.code} · ${type.name}`}
                   endContent={
                     type.accuracy === null ? (
@@ -121,7 +140,7 @@ export function PracticeScreen({
                   {weak.map((concept) => (
                     <ListItem
                       key={concept.code}
-                      href={conceptSession([concept.code])}
+                      href={atLevel(conceptSession([concept.code]))}
                       label={concept.name}
                       description={concept.chapterName}
                       endContent={
@@ -135,7 +154,7 @@ export function PracticeScreen({
                 </List>
                 <HStack padding={2}>
                   <Button
-                    href={conceptSession(weak.map((concept) => concept.code))}
+                    href={atLevel(conceptSession(weak.map((concept) => concept.code)))}
                     variant="secondary"
                     label={t('practiseWeak', {count: weak.length})}
                   />
@@ -149,7 +168,13 @@ export function PracticeScreen({
   );
 }
 
-function PaperCard({paper}: {paper: PaperCardView}) {
+function PaperCard({
+  paper,
+  atLevel,
+}: {
+  paper: PaperCardView;
+  atLevel: (href: string) => string;
+}) {
   const t = useTranslations('practice');
   const sizes = paper.sessionSizes;
   const [size, setSize] = useState<number | null>(sizes?.[0] ?? null);
@@ -205,7 +230,7 @@ function PaperCard({paper}: {paper: PaperCardView}) {
           ) : (
             <>
               <Text type="label">{paper.best}</Text>
-              <Button href={href ?? '/s/practice'} variant="primary" label={t('start')} />
+              <Button href={href ? atLevel(href) : '/s/practice'} variant="primary" label={t('start')} />
             </>
           )}
         </HStack>

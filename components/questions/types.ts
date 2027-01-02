@@ -35,6 +35,8 @@ export type QuestionRowView = {
   status: StatusCode;
   codeLanguage: string | null;
   hasImages: boolean;
+  /** Live exams that have run with this question in them. */
+  liveUses: number;
   updatedAt: string;
 };
 

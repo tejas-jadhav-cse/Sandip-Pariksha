@@ -1,6 +1,7 @@
 import {PubStatus, QType} from '@prisma/client';
 import type {StudentContext} from '../attempts/context';
 import type {KeyedQuestion} from '../engine/check';
+import type {Difficulty} from '../engine/difficulty';
 import {prisma} from '../prisma';
 
 /**
@@ -34,6 +35,7 @@ export const PRACTICE_TYPES: readonly QType[] = [
 export interface BundleQuestion extends KeyedQuestion {
   body: string;
   codeLanguage: string | null;
+  difficulty: Difficulty;
   conceptId: string;
   chapterId: string;
   chapterCode: string;
@@ -80,6 +82,7 @@ export async function chapterBundle(
       explanation: true,
       marks: true,
       codeLanguage: true,
+      difficulty: true,
       conceptId: true,
     },
   });

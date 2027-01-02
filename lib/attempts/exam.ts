@@ -7,7 +7,9 @@ import {
   SubmitReason,
 } from '@prisma/client';
 import type {CurrentUser} from '../auth/current-user';
-import {SECTION_CODES, type SectionCode, sectionMarks} from '../engine/blueprint';
+import {shortAttemptFor} from '../checking/service';
+import {SECTION_CODES, type SectionCode} from '../engine/blueprint';
+import {countedMarks} from '../engine/paper';
 import {
   type ViewQuestion,
   buildPaperView,
@@ -746,9 +748,10 @@ export async function examResult(
    * manual half of a Science paper 36 marks instead of 20, and then the
    * auto-checked half reads "out of 44" instead of "out of 60".
    */
-  const countedMarks = (code: SectionCode): number | null => {
+  const shortAttempt = await shortAttemptFor(paper.id);
+  const worth = (code: SectionCode, printed: number): number | null => {
     const section = context?.blueprint.sections.find((entry) => entry.code === code);
-    return section ? sectionMarks(section) : null;
+    return section ? countedMarks(section, printed, shortAttempt) : null;
   };
 
   const saved = new Map(responses.map((response) => [response.questionId, response]));
@@ -782,7 +785,7 @@ export async function examResult(
       attempted: code === 'Q6' ? (attempted > 0 ? 1 : 0) : attempted,
       shown,
       marks: manual && attempt.manualPending ? null : marks,
-      possible: manual ? (countedMarks(code) ?? possible) : possible,
+      possible: manual ? (worth(code, inSection.length) ?? possible) : possible,
     });
   }
 

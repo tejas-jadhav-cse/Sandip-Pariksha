@@ -1,4 +1,5 @@
 import {AttemptStatus, PaperKind, PubStatus} from '@prisma/client';
+import {isBuiltPaper} from '../papers/built';
 import {prisma} from '../prisma';
 import type {StudentContext} from './context';
 
@@ -14,6 +15,8 @@ export interface FixedPaperCard {
   id: string;
   kind: 'MODEL' | 'PYQ';
   title: string;
+  /** Generated from the question bank, not a model paper somebody uploaded. */
+  built: boolean;
   /** "2023", for a previous-year paper whose year is known. */
   pyqYear: string | null;
   durationMin: number | null;
@@ -61,6 +64,7 @@ export async function fixedPapers(context: StudentContext): Promise<FixedPaperCa
       id: paper.id,
       kind: paper.kind as 'MODEL' | 'PYQ',
       title: paper.title,
+      built: isBuiltPaper(paper.settings),
       pyqYear: pyqYearOf(paper.settings),
       durationMin: paper.durationMin,
       totalMarks: paper.totalMarks,

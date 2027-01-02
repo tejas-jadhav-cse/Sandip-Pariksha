@@ -102,6 +102,18 @@ export async function liveReport(context: LiveContext): Promise<LiveReport> {
     }),
   ]);
 
+  // Somebody who sat it and has since changed batch is still on its report.
+  const known = new Set(allowed.map((student) => student.userId));
+  const moved = attempts.filter((row) => !known.has(row.userId)).map((row) => row.userId);
+  if (moved.length > 0) {
+    allowed.push(
+      ...(await prisma.studentProfile.findMany({
+        where: {userId: {in: moved}},
+        select: {userId: true, prn: true, fullName: true, division: true},
+      })),
+    );
+  }
+
   const byUser = new Map(allowed.map((student) => [student.userId, student]));
   const participantByUser = new Map(participants.map((row) => [row.userId, row]));
   const attemptByUser = new Map(attempts.map((row) => [row.userId, row]));
@@ -178,7 +190,7 @@ export async function liveReport(context: LiveContext): Promise<LiveReport> {
 }
 
 /**
- * The question analysis of one exam (spec §14.3), read in a fixed number of
+ * Every submitted paper of one exam, with its answers, read in a fixed number of
  * queries — the paper, its questions, the submitted papers and the answers
  * still in rows — whatever the size of the hall, then worked out in memory.
  *
@@ -189,7 +201,7 @@ export async function liveReport(context: LiveContext): Promise<LiveReport> {
  * one snapshot: a paper packed between two separate reads would otherwise
  * come back with no answers at all.
  */
-export async function liveQuestionAnalysis(context: LiveContext): Promise<QuestionAnalysis> {
+export async function liveExamPapers(context: Pick<LiveContext, 'id' | 'paperId'>) {
   const submitted = {
     liveExamId: context.id,
     status: AttemptStatus.SUBMITTED,
@@ -202,7 +214,7 @@ export async function liveQuestionAnalysis(context: LiveContext): Promise<Questi
       [
         prisma.attempt.findMany({
           where: submitted,
-          select: {id: true, scoreAuto: true, scoreTotal: true, manualPending: true, answers: true},
+          select: {id: true, userId: true, scoreAuto: true, scoreTotal: true, manualPending: true, answers: true},
         }),
         prisma.response.findMany({
           where: {attempt: {...submitted, answers: {equals: Prisma.DbNull}}},
@@ -232,6 +244,10 @@ export async function liveQuestionAnalysis(context: LiveContext): Promise<Questi
       options: true,
       answerKey: true,
       acceptedAnswers: true,
+      difficulty: true,
+      concept: {
+        select: {topic: {select: {chapter: {select: {code: true, number: true, name: true}}}}},
+      },
     },
   });
 
@@ -248,13 +264,14 @@ export async function liveQuestionAnalysis(context: LiveContext): Promise<Questi
     rowsByAttempt.set(row.attemptId, list);
   }
 
-  return analyseLiveExam({
+  return {
     items,
     questions,
     attempts: attempts.map((attempt) => {
       const packed = readPacked(attempt.answers);
       return {
         attemptId: attempt.id,
+        userId: attempt.userId,
         scoreAuto: attempt.scoreAuto,
         scoreTotal: attempt.scoreTotal,
         manualPending: attempt.manualPending,
@@ -269,8 +286,14 @@ export async function liveQuestionAnalysis(context: LiveContext): Promise<Questi
           : (rowsByAttempt.get(attempt.id) ?? []),
       };
     }),
-    totalMarks: context.totalMarks,
     rules,
     shortAttempt,
-  });
+  };
+}
+
+export type LiveExamPapers = Awaited<ReturnType<typeof liveExamPapers>>;
+
+/** The question analysis of one exam (spec §14.3). */
+export async function liveQuestionAnalysis(context: LiveContext): Promise<QuestionAnalysis> {
+  return analyseLiveExam({...(await liveExamPapers(context)), totalMarks: context.totalMarks});
 }

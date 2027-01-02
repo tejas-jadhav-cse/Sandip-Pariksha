@@ -24,6 +24,7 @@ export interface QuestionSearch {
   difficulty?: string;
   source?: string;
   status?: string;
+  used?: string;
   q?: string;
   page?: string;
   import?: string;
@@ -79,6 +80,7 @@ export async function resolveQuestionSearch(query: QuestionSearch) {
     difficulty: asEnum(Difficulty, query.difficulty),
     source: asEnum(QSource, query.source),
     ...statusFilter(query.status),
+    used: query.used === 'yes' ? true : query.used === 'no' ? false : undefined,
     search: searchTerm(query.q),
   };
 

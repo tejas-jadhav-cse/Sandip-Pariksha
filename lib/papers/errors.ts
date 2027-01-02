@@ -1,21 +1,20 @@
 /**
  * Why a paper action was refused (D-126); a message key under `papers.error`.
- * Its own module so the papers service and the paper builder can both throw
+ * Its own module so the papers service and the paper generator can both throw
  * it without importing each other.
  */
 export type PaperErrorCode =
   | 'courseGone'
-  | 'uploadGone'
-  | 'fixFile'
   | 'paperGone'
   | 'satPaper'
   | 'liveExamUses'
   | 'invalidDetails'
-  // The paper builder
+  // Generating a paper (D-171)
   | 'noBlueprint'
-  | 'notEditable'
-  | 'incomplete'
-  | 'badSlots';
+  | 'emptyRecipe'
+  | 'bankChanged'
+  // A half-filled draft from the old paper builder
+  | 'incomplete';
 
 /**
  * A refusal a teacher can act on. `code` (with `values`) lets the screen say

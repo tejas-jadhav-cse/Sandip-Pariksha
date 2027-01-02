@@ -1,207 +1,222 @@
 import {expect, test, type Page} from '@playwright/test';
 import {DEMO, db, signIn, signOut} from './helpers/auth';
-import {PAPER_QUESTIONS, paperXlsx, tinyPdf} from './helpers/paper-file';
-import {XLSX_MIME} from './helpers/question-file';
 import {deletePaper} from '../../lib/papers/service';
 
 /**
- * Faculty Papers (D-126): upload a model paper and a PYQ, catch a row in the
- * wrong section, publish and unpublish, and refuse to delete a paper a
- * student has sat.
+ * Papers generated from the question bank (D-171): a practice paper to a
+ * difficulty mix, students seeing it at once, a live exam's paper drawn in the
+ * live exam form and drawn again, and a sat paper refusing to be deleted.
+ *
+ * Needs the seeded SAMPLE bank (every cell fillable three times, M1).
  */
 
 test.describe.configure({mode: 'serial'});
 
 const PREFIX = '[E2E-PAPERS]';
-const MODEL = `${PREFIX} Model paper 1`;
-const PYQ = `${PREFIX} March board paper`;
+const PRACTICE = `${PREFIX} Practice paper`;
+const LIVE = `${PREFIX} Live paper`;
 
 async function cleanUp(): Promise<void> {
   const papers = await db().paper.findMany({
     where: {title: {startsWith: PREFIX}},
-    select: {id: true},
+    select: {id: true, createdById: true},
   });
-  const ids = papers.map((paper) => paper.id);
-  await db().attempt.deleteMany({where: {paperId: {in: ids}}});
-  await db().paper.deleteMany({where: {id: {in: ids}}});
-  await db().question.deleteMany({where: {body: {startsWith: PREFIX}}});
+  await db().attempt.deleteMany({where: {paperId: {in: papers.map((paper) => paper.id)}}});
+  // Through the service, so a live paper's reserved questions go back to the bank.
+  for (const paper of papers) await deletePaper(paper.createdById ?? 'e2e', paper.id);
 }
 
-test.beforeAll(cleanUp);
-test.afterAll(cleanUp);
+/**
+ * What was held back before this file ran. The seed's demo live exam shares a
+ * few questions with the open bank, and one a live paper here reserves stays
+ * held for that exam afterwards, which would starve the specs that follow.
+ */
+let heldBefore: string[] = [];
 
-async function openUpload(page: Page): Promise<void> {
-  await page.goto('/f/papers?course=SCI');
-  await expect(page.getByRole('heading', {name: 'Papers', level: 1})).toBeVisible();
-  await page.getByRole('button', {name: 'Upload a paper'}).click();
-  await expect(page.getByTestId('paper-upload')).toBeVisible();
-}
-
-async function fillAndCheck(
-  page: Page,
-  input: {title: string; tag: string; pyqYear?: string; wrongSection?: boolean; pdf?: boolean},
-): Promise<void> {
-  const dialog = page.getByTestId('paper-upload');
-  if (input.pyqYear) {
-    await dialog.getByRole('radio', {name: 'PYQ'}).click();
-    await dialog.getByRole('textbox', {name: 'Year'}).fill(input.pyqYear);
-  }
-  await dialog.getByRole('textbox', {name: 'Title'}).fill(input.title);
-  await dialog.locator('input[type=file][accept=".xlsx"]').setInputFiles({
-    name: 'paper.xlsx',
-    mimeType: XLSX_MIME,
-    buffer: await paperXlsx(`${PREFIX} ${input.tag}`, {
-      wrongSection: input.wrongSection,
-    }),
-  });
-  if (input.pdf) {
-    await dialog.locator('input[type=file][accept=".pdf"]').setInputFiles({
-      name: 'original.pdf',
-      mimeType: 'application/pdf',
-      buffer: tinyPdf(),
-    });
-  }
-  await dialog.getByRole('button', {name: 'Check the file'}).click();
-  await expect(dialog.getByTestId('paper-review')).toBeVisible();
-}
-
-test('a model paper and a PYQ upload, with marks from the blueprint', async ({page}) => {
-  test.slow();
-  await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
-
-  // Model paper, into Practice (the default).
-  await openUpload(page);
-  await fillAndCheck(page, {title: MODEL, tag: 'model'});
-  const dialog = page.getByTestId('paper-upload');
-  await expect(dialog).toContainText(`Ready: ${PAPER_QUESTIONS} questions, 80 marks`);
-  await dialog.getByRole('button', {name: 'Create paper'}).click();
-  await expect(page.getByText(`${MODEL} was created as a draft`).first()).toBeVisible();
-
-  const row = page.getByRole('row').filter({hasText: MODEL});
-  await expect(row.getByText('Model paper', {exact: true})).toBeVisible();
-  await expect(row.getByText('Draft', {exact: true})).toBeVisible();
-
-  // PYQ with its year and the original PDF, kept out of Practice.
-  await openUpload(page);
-  await fillAndCheck(page, {title: PYQ, tag: 'pyq', pyqYear: 'March 2023', pdf: true});
-  await dialog.getByRole('switch', {name: 'Also use these questions in Practice?'}).click();
-  await dialog.getByRole('button', {name: 'Create paper'}).click();
-  await expect(page.getByText(`${PYQ} was created as a draft`).first()).toBeVisible();
-  await expect(page.getByRole('row').filter({hasText: PYQ}).getByText('PYQ 2023')).toBeVisible();
-
-  // Marks are the blueprint's, never the file's; questions are in the bank.
-  const model = await db().paper.findFirstOrThrow({
-    where: {title: MODEL},
-    include: {items: {include: {question: true}}},
-  });
-  expect(model.totalMarks).toBe(80);
-  expect(model.items).toHaveLength(PAPER_QUESTIONS);
-  const marks = Object.fromEntries(model.items.map((item) => [item.section, item.question.marks]));
-  expect(marks).toMatchObject({Q1: 1, Q2: 1, Q3: 1, Q4: 2, Q5: 3, Q6: 1, Q7: 2, Q8A: 5, Q8B: 5});
-  expect(model.items.every((item) => item.question.source === 'MODEL_PAPER')).toBe(true);
-  expect(model.items.every((item) => item.question.inPractice)).toBe(true);
-
-  const pyq = await db().paper.findFirstOrThrow({
-    where: {title: PYQ},
-    include: {items: {include: {question: true}}},
-  });
-  expect(pyq.pdfKey).not.toBeNull();
-  expect(pyq.items.every((item) => item.question.pyqYear === 'March 2023')).toBe(true);
-  expect(pyq.items.every((item) => item.question.source === 'PYQ')).toBe(true);
-  expect(pyq.items.every((item) => !item.question.inPractice)).toBe(true);
+test.beforeAll(async () => {
+  await cleanUp();
+  const held = await db().question.findMany({where: {status: 'RESERVED'}, select: {id: true}});
+  heldBefore = held.map((question) => question.id);
 });
 
-test('a row in the wrong section is refused, and nothing is created', async ({page}) => {
-  await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
-  await openUpload(page);
-  await fillAndCheck(page, {title: `${PREFIX} Wrong`, tag: 'wrong', wrongSection: true});
-  const dialog = page.getByTestId('paper-upload');
-  await expect(dialog).toContainText('This file does not make the paper yet');
-  await expect(dialog).toContainText(
-    'Section Q3 holds one-correct multiple choice questions; this row is on the Q2_TF sheet',
-  );
-  await expect(dialog).toContainText('Q2 has 9 questions; the paper needs 10');
-  await expect(dialog.getByRole('button', {name: 'Create paper'})).toBeDisabled();
-  expect(await db().paper.count({where: {title: `${PREFIX} Wrong`}})).toBe(0);
+test.afterAll(async () => {
+  await cleanUp();
+  await db().question.updateMany({
+    where: {status: 'RESERVED', id: {notIn: heldBefore}},
+    data: {status: 'PUBLISHED'},
+  });
 });
 
-test('publish shows a paper to students with its badge; unpublish hides it', async ({page}) => {
+/** Opens the practice paper's menu and hands back one item of it. */
+async function menuItem(page: Page, name: string | RegExp) {
+  const item = page.getByRole('menuitem', {name, exact: true}).filter({visible: true});
+  // A click before hydration opens nothing; open until the item shows.
+  await expect(async () => {
+    await page.getByRole('button', {name: `More actions for ${PRACTICE}`}).click();
+    await expect(item).toBeVisible({timeout: 2_000});
+  }).toPass({timeout: 30_000});
+  return item;
+}
+
+/** Create live exam, set to generate a Science paper under this title. */
+async function newLiveExam(page: Page, title: string) {
+  await page.goto('/f/live/new');
+  const science = page.getByRole('option', {name: /Science/});
+  await expect(async () => {
+    await page.getByRole('combobox', {name: 'Course'}).click();
+    await expect(science).toBeVisible({timeout: 2_000});
+  }).toPass({timeout: 30_000});
+  await science.click();
+  await page.getByRole('textbox', {name: 'Title shown to students'}).fill(title);
+}
+
+/** Types a percentage and commits it, as leaving the field does. */
+async function share(page: Page, level: 'Easy' | 'Medium' | 'Hard', value: number) {
+  const field = page.getByRole('spinbutton', {name: level}).or(page.getByLabel(level));
+  await field.first().fill(String(value));
+  await field.first().press('Tab');
+}
+
+async function expectShares(page: Page, easy: number, medium: number, hard: number) {
+  for (const [level, value] of [
+    ['Easy', easy],
+    ['Medium', medium],
+    ['Hard', hard],
+  ] as const) {
+    await expect(page.getByLabel(level).first()).toHaveValue(String(value));
+  }
+}
+
+test('a practice paper is generated to the percentages, and students see it', async ({page}) => {
   test.slow();
   await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
   await page.goto('/f/papers?course=SCI');
-  for (const title of [MODEL, PYQ]) {
-    // Publish sits in the row's MoreMenu; Preview is the one action in sight.
-    await page
-      .getByRole('row')
-      .filter({hasText: title})
-      .getByRole('button', {name: `More actions for ${title}`})
-      .click();
-    await page.getByRole('menuitem', {name: 'Publish'}).click();
-    await expect(page.getByText(`${title} is published`).first()).toBeVisible();
-  }
+
+  // Nothing is built or uploaded by hand any more.
+  await expect(page.getByRole('button', {name: /Build a paper|Upload a paper/})).toHaveCount(0);
+  await page.getByRole('link', {name: 'Generate paper'}).click();
+  await expect(page).toHaveURL(/\/f\/papers\/generate\?course=/, {timeout: 45_000});
+
+  await page.getByRole('textbox', {name: 'Name'}).fill(PRACTICE);
+
+  // One set: the rest is split. A second set: the third is what remains.
+  await expectShares(page, 30, 50, 20);
+  await expect(async () => {
+    await share(page, 'Easy', 40);
+    await expectShares(page, 40, 30, 30);
+  }).toPass();
+  await share(page, 'Medium', 50);
+  await expectShares(page, 40, 50, 10);
+  await expect(page.getByText('About 23 easy, 29 medium and 6 hard questions')).toBeVisible();
+
+  await page.getByRole('button', {name: 'Generate paper'}).click();
+  await expect(page).toHaveURL(/\/f\/papers\/(?!generate)[^/?]+$/, {timeout: 60_000});
+  await expect(page.getByText('Difficulty: 23 easy · 29 medium · 6 hard')).toBeVisible();
+
+  const paper = await db().paper.findFirstOrThrow({
+    where: {title: PRACTICE},
+    include: {items: {include: {question: {select: {difficulty: true, status: true}}}}},
+  });
+  expect([paper.kind, paper.status, paper.totalMarks]).toEqual(['MODEL', 'PUBLISHED', 80]);
+  const per = (section: string) => paper.items.filter((item) => item.section === section).length;
+  expect([per('Q1'), per('Q6'), per('Q7'), per('Q8A'), per('Q8B')]).toEqual([10, 4, 8, 2, 2]);
+  const at = (level: string) =>
+    paper.items.filter((item) => item.question.difficulty === level).length;
+  expect([at('EASY'), at('MEDIUM'), at('HARD')]).toEqual([23, 29, 6]);
+  expect(new Set(paper.items.map((item) => item.questionId)).size).toBe(58);
   await signOut(page);
 
   await signIn(page, DEMO.science.loginId, DEMO.science.password);
   await page.goto('/s/tests?tab=papers');
-  const modelCard = page.getByTestId('paper-card').filter({hasText: MODEL});
-  await expect(page.getByText(MODEL)).toBeVisible();
-  await expect(page.getByText(PYQ)).toBeVisible();
-  await expect(modelCard.getByText('Model paper', {exact: true})).toBeVisible();
-  const pyqCard = page.getByTestId('paper-card').filter({hasText: PYQ});
-  await expect(pyqCard.getByText('PYQ 2023', {exact: true})).toBeVisible();
-  await expect(pyqCard.getByRole('link', {name: 'Original PDF'})).toBeVisible();
-  await signOut(page);
+  const card = page.getByTestId('paper-card').filter({hasText: PRACTICE});
+  await expect(card.getByText('Practice paper', {exact: true})).toBeVisible();
+});
 
+test('unpublish hides it from students, and it can be published again', async ({page}) => {
+  test.slow();
   await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
   await page.goto('/f/papers?course=SCI');
-  await page
-    .getByRole('row')
-    .filter({hasText: MODEL})
-    .getByRole('button', {name: `More actions for ${MODEL}`})
-    .click();
-  await page.getByRole('menuitem', {name: 'Unpublish'}).click();
-  // It takes the paper away from students, so it asks first.
+  await (await menuItem(page, 'Unpublish')).click();
   await page.getByRole('alertdialog').getByRole('button', {name: 'Unpublish'}).click();
-  await expect(page.getByText(`${MODEL} is hidden from students again`).first()).toBeVisible();
-  await signOut(page);
+  await expect(page.getByText(`${PRACTICE} is hidden from students again`).first()).toBeVisible();
+  expect((await db().paper.findFirstOrThrow({where: {title: PRACTICE}})).status).toBe('DRAFT');
 
-  await signIn(page, DEMO.science.loginId, DEMO.science.password);
-  await page.goto('/s/tests?tab=papers');
-  await expect(page.getByText(PYQ)).toBeVisible();
-  await expect(page.getByText(MODEL)).toHaveCount(0);
+  await (await menuItem(page, 'Publish')).click();
+  await expect(page.getByText(`${PRACTICE} is published`).first()).toBeVisible();
 });
 
-test('a paper a student has sat cannot be deleted; one nobody sat can', async ({page}) => {
-  const pyq = await db().paper.findFirstOrThrow({where: {title: PYQ}});
+test('a live exam draws its own paper, and drawing again replaces it', async ({page}) => {
+  test.slow();
+  await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
+  await newLiveExam(page, LIVE);
+
+  const reserved = () => db().question.count({where: {status: 'RESERVED'}});
+  const before = await reserved();
+
+  await page.getByRole('button', {name: 'Generate paper'}).click();
+  await expect(page.getByRole('button', {name: 'Generate again'})).toBeVisible();
+  const first = await db().paper.findFirstOrThrow({
+    where: {title: LIVE},
+    include: {items: {include: {question: {select: {status: true}}}}},
+  });
+  expect([first.kind, first.status]).toEqual(['LIVE', 'PUBLISHED']);
+  expect(first.items.every((item) => item.question.status === 'RESERVED')).toBe(true);
+  expect(await reserved()).toBe(before + 58);
+
+  await page.getByRole('button', {name: 'Generate again'}).click();
+  await expect
+    .poll(async () => (await db().paper.findMany({where: {title: LIVE}})).map((paper) => paper.id))
+    .not.toContain(first.id);
+  const [second, ...others] = await db().paper.findMany({
+    where: {title: LIVE},
+    include: {items: true},
+  });
+  expect(others).toEqual([]);
+  // The first draw's questions are back in the bank; only the second's are held.
+  expect(await reserved()).toBe(before + 58);
+  const firstIds = new Set(first.items.map((item) => item.questionId));
+  expect(second!.items.some((item) => !firstIds.has(item.questionId))).toBe(true);
+});
+
+test('a live paper can be exactly the questions and minutes asked for', async ({page}) => {
+  test.slow();
+  await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
+  await newLiveExam(page, `${LIVE} short`);
+
+  await page.getByRole('radio', {name: 'Choose my own'}).click();
+  for (const [name, count] of [
+    [/^Q1 · /, 1],
+    [/^Q5 · /, 3],
+    [/^Time allowed/, 90],
+  ] as const) {
+    await page.getByLabel(name).first().fill(String(count));
+    await page.getByLabel(name).first().press('Tab');
+  }
+  await expect(page.getByText('10 marks · 4 questions · 90 min')).toBeVisible();
+  await page.getByRole('button', {name: 'Generate paper'}).click();
+  await expect(page.getByRole('button', {name: 'Generate again'})).toBeVisible();
+
+  const paper = await db().paper.findFirstOrThrow({
+    where: {title: `${LIVE} short`},
+    include: {items: true},
+  });
+  expect([paper.totalMarks, paper.durationMin]).toEqual([10, 90]);
+  expect(paper.items.map((item) => item.section).sort()).toEqual(['Q1', 'Q5', 'Q5', 'Q5']);
+});
+
+test('a paper a student has sat cannot be deleted', async ({page}) => {
+  const paper = await db().paper.findFirstOrThrow({where: {title: PRACTICE}});
   const student = await db().user.findUniqueOrThrow({where: {loginId: DEMO.science.loginId}});
   await db().attempt.create({
-    data: {userId: student.id, paperId: pyq.id, status: 'SUBMITTED', shuffleSeed: 7},
+    data: {userId: student.id, paperId: paper.id, status: 'SUBMITTED', shuffleSeed: 7},
   });
 
   await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
   await page.goto('/f/papers?course=SCI');
-  const pyqRow = page.getByRole('row').filter({hasText: PYQ});
-  await expect(pyqRow.getByRole('cell').nth(5)).toHaveText('1');
-  // A click before hydration opens nothing; open until the item shows.
-  const remove = page.getByRole('menuitem', {name: /^Delete/}).filter({visible: true});
-  await expect(async () => {
-    await pyqRow.getByRole('button', {name: `More actions for ${PYQ}`}).click();
-    await expect(remove).toBeVisible({timeout: 2_000});
-  }).toPass({timeout: 30_000});
+  const remove = await menuItem(page, /^Delete/);
   await expect(remove).toBeDisabled();
-  await page.keyboard.press('Escape');
 
   // The server refuses too, whatever a page sends.
   const faculty = await db().user.findUniqueOrThrow({where: {loginId: DEMO.faculty.loginId}});
-  await expect(deletePaper(faculty.id, pyq.id)).rejects.toThrow('Unpublish it instead');
-  expect(await db().paper.count({where: {id: pyq.id}})).toBe(1);
-
-  // The model paper nobody sat goes; its questions stay in the bank.
-  const modelRow = page.getByRole('row').filter({hasText: MODEL});
-  await modelRow.getByRole('button', {name: `More actions for ${MODEL}`}).click();
-  await page.getByRole('menuitem', {name: /^Delete/}).click();
-  await page.getByRole('alertdialog').getByRole('button', {name: 'Delete'}).click();
-  await expect(page.getByText(`${MODEL} was deleted.`).first()).toBeVisible();
-  expect(await db().paper.count({where: {title: MODEL}})).toBe(0);
-  expect(await db().question.count({where: {body: {startsWith: `${PREFIX} model Q1.1 `}}})).toBe(1);
+  await expect(deletePaper(faculty.id, paper.id)).rejects.toThrow('Unpublish it instead');
 });

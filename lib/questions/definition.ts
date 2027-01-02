@@ -106,7 +106,7 @@ const DIFFICULTY: ColumnDef = {
   aliases: ['difficulty', 'level'],
   required: false,
   width: 12,
-  note: 'Easy, Medium or Hard. Left blank it is Medium.',
+  note: 'Easy, Medium or Hard. Papers are generated to a difficulty mix, so fill it in; left blank it is Medium.',
   example: 'Medium',
 };
 

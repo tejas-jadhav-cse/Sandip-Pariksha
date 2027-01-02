@@ -88,7 +88,8 @@ export async function confirmQuestionImport(
   _previous: QuestionActionState,
   formData: FormData,
 ): Promise<QuestionActionState> {
-  const me = await requireAction('questions.manage');
+  // The rows go in approved, so it is the approver's capability that counts.
+  const me = await requireAction('questions.approve');
 
   const jobId = String(formData.get('jobId') ?? '');
   if (!jobId) return fail('importGone');
@@ -96,6 +97,7 @@ export async function confirmQuestionImport(
   try {
     const result = await commitQuestionImport(me.id, jobId);
     refreshed();
+    revalidatePath('/f/papers');
     return {ok: true, count: result.created};
   } catch (error) {
     return refused(error);
@@ -117,8 +119,9 @@ export async function loadQuestionAction(
   return {ok: true, questionId: id, detail: detail as QuestionDetailView};
 }
 
+/** Corrects a question already in the bank; new ones come from the workbook (D-171). */
 const saved = z.object({
-  id: z.string().optional(),
+  id: z.string().min(1),
   conceptId: z.string().min(1),
   type: z.enum(QUESTION_TYPES),
   body: z.string().trim().min(1),
@@ -156,7 +159,7 @@ export async function saveQuestionAction(
 
   try {
     const id = await saveQuestion(me.id, {
-      id: input.id || undefined,
+      id: input.id,
       conceptId: input.conceptId,
       type: input.type,
       body: input.body.trim(),

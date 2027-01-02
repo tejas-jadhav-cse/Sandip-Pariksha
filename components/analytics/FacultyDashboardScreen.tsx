@@ -21,6 +21,8 @@ import {Text} from '@astryxdesign/core/Text';
 import {PageFrame, PageSection} from '@/components/layout/PageFrame';
 import type {LiveCardKind} from '@/lib/analytics/live-card';
 import {LIVE_STATE_TONE} from '@/lib/ui/status-tone';
+import {ReportsTable} from '@/components/live/ReportsScreen';
+import type {ReportRow} from '@/lib/live/reports';
 import {LinkedStatTile} from './LinkedStatTile';
 
 /**
@@ -67,6 +69,8 @@ export interface FacultyDashboardView {
   }[];
   coverage: {code: string; name: string; hasRoadmap: boolean; questions: number; thin: boolean}[];
   thinTarget: number;
+  /** The latest finished live exams and where each report stands (D-173). */
+  reports: ReportRow[];
 }
 
 export async function FacultyDashboardScreen({view}: {view: FacultyDashboardView}) {
@@ -208,6 +212,19 @@ export async function FacultyDashboardScreen({view}: {view: FacultyDashboardView
           </Card>
         </PageSection>
       </Grid>
+
+      {/* --- Reports of finished live exams --------------------------------- */}
+      {view.reports.length > 0 ? (
+        <PageSection
+          title={t('reportsTitle')}
+          description={t('reportsNote')}
+          actions={<AstryxLink href="/f/reports">{t('allReports')}</AstryxLink>}
+        >
+          <Card padding={2}>
+            <ReportsTable rows={view.reports} />
+          </Card>
+        </PageSection>
+      ) : null}
 
       {/* --- The checking queue and roadmap coverage ----------------------- */}
       <Grid columns={{minWidth: 320, max: 2}} gap={6}>

@@ -4,6 +4,7 @@ import {revalidatePath} from 'next/cache';
 import {z} from 'zod';
 import {requireUser} from '@/lib/auth/current-user';
 import {SECTION_CODES} from '@/lib/engine/blueprint';
+import {isMix} from '@/lib/engine/difficulty';
 import {type StartResult, startAttempt} from '@/lib/attempts/service';
 
 /**
@@ -26,6 +27,10 @@ const startRequest = z.discriminatedUnion('kind', [
     kind: z.literal('CUSTOM'),
     chapterCodes: z.array(z.string().min(1)).min(1).max(20),
     sections: z.array(sectionCode).optional(),
+    mix: z
+      .object({EASY: z.number(), MEDIUM: z.number(), HARD: z.number()})
+      .refine(isMix)
+      .nullish(),
     replaceOpen: z.boolean().optional(),
   }),
   z.object({kind: z.literal('FULL_MOCK')}),

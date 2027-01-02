@@ -1,6 +1,6 @@
 import type {Metadata} from 'next';
 import {getTranslations} from 'next-intl/server';
-import {Button} from '@astryxdesign/core/Button';
+import {BackLink} from '@/components/layout/BackLink';
 import {VStack} from '@astryxdesign/core/Stack';
 import {BrandMark} from '@/components/BrandMark';
 import {LanguageSwitcher} from '@/components/LanguageSwitcher';
@@ -38,7 +38,7 @@ export default async function JoinCodePage() {
       title={t('title')}
       footer={
         <VStack gap={3} hAlign="center">
-          <Button href="/login" variant="ghost" label={t('backToSignIn')} />
+          <BackLink href="/login" label={t('backToSignIn')} />
           <LanguageSwitcher />
         </VStack>
       }

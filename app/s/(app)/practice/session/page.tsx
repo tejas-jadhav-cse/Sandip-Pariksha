@@ -5,10 +5,11 @@ import {type QType} from '@prisma/client';
 import {Button} from '@astryxdesign/core/Button';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {BackLink} from '@/components/layout/BackLink';
-import {Inbox} from 'lucide-react';
+import {ArrowLeft, Inbox} from 'lucide-react';
 import {requireUser} from '@/lib/auth/current-user';
 import {studentContext} from '@/lib/attempts/context';
 import {type PracticeScope, startPracticeSession} from '@/lib/practice/session';
+import {DIFFICULTIES, type Difficulty} from '@/lib/engine/difficulty';
 import {SESSION_MAX} from '@/lib/practice/batch';
 import {sessionKey} from '@/lib/practice/resume';
 import {PageFrame} from '@/components/layout/PageFrame';
@@ -32,6 +33,7 @@ import {SessionRunner} from '@/components/practice/SessionRunner';
  *   ?type=MATCH             one question type across the subject
  *   &count=10               how many questions: 10, 20 or 30 from the
  *                           Practice card, capped at what the bank holds (D-125)
+ *   &level=HARD             one difficulty only (D-171)
  */
 
 export const dynamic = 'force-dynamic';
@@ -40,7 +42,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return {title: (await getTranslations('nav.student'))('practice')};
 }
 
-type Params = {chapter?: string; concept?: string; type?: string; mode?: string; count?: string};
+type Params = {
+  chapter?: string;
+  concept?: string;
+  type?: string;
+  mode?: string;
+  count?: string;
+  level?: string;
+};
 
 export default async function PracticeSessionPage({searchParams}: {searchParams: Promise<Params>}) {
   const params = await searchParams;
@@ -62,7 +71,11 @@ export default async function PracticeSessionPage({searchParams}: {searchParams:
 
   const t = await getTranslations('practice');
   const back = await getTranslations('back');
-  const batch = await startPracticeSession(context, scope, {size: sizeFrom(params.count)});
+  const level = levelFrom(params.level);
+  const batch = await startPracticeSession(context, scope, {
+    size: sizeFrom(params.count),
+    level,
+  });
   if (!batch) notFound();
 
   const title =
@@ -83,8 +96,15 @@ export default async function PracticeSessionPage({searchParams}: {searchParams:
           icon={<Inbox size={32} aria-hidden="true" />}
           headingLevel={2}
           title={t('empty.practice.title')}
-          description={t('sessionEmpty')}
-          actions={<Button href="/s/practice" variant="secondary" label={t('backToPractice')} />}
+          description={level ? t('sessionEmptyLevel') : t('sessionEmpty')}
+          actions={
+            <Button
+              href="/s/practice"
+              variant="secondary"
+              icon={<ArrowLeft size={16} aria-hidden="true" />}
+              label={t('backToPractice')}
+            />
+          }
         />
       </PageFrame>
     );
@@ -112,6 +132,10 @@ export default async function PracticeSessionPage({searchParams}: {searchParams:
       />
     </PageFrame>
   );
+}
+
+function levelFrom(raw: string | undefined): Difficulty | undefined {
+  return DIFFICULTIES.find((level) => level === raw);
 }
 
 /** A requested session size, 1–30; anything else is the default. */

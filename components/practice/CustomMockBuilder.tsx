@@ -13,8 +13,10 @@ import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Table, type TableColumn, pixel, proportional} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
 import {startTimedPaperAction} from '@/app/s/(app)/tests/actions';
+import {DifficultyMixField} from '@/components/papers/DifficultyMixField';
 import {PageSection} from '@/components/layout/PageFrame';
 import type {Blueprint, SectionCode} from '@/lib/engine/blueprint';
+import type {DifficultyMix} from '@/lib/engine/difficulty';
 import {summariseCustomMock} from '@/lib/engine/paper';
 import type {CustomChapterView} from './types';
 
@@ -33,7 +35,7 @@ import type {CustomChapterView} from './types';
  * board's published pattern and the chapter pages already print it, so there
  * is nothing in it a student should not have.
  *
- * Starting the same chapters again resumes the paper already open on them; a
+ * Starting the same chapters at the same difficulty again resumes the paper already open on them; a
  * different custom mock already under way is offered back first (UI review,
  * 19 Dec 2026), so a paper with its clock running is never abandoned by
  * accident.
@@ -57,9 +59,12 @@ export function CustomMockBuilder({
   chapters: CustomChapterView[];
 }) {
   const t = useTranslations('practice');
+  const level = useTranslations('difficultyMix');
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [chosen, setChosen] = useState<string[]>([]);
+  // Any difficulty until the student asks for a mix.
+  const [mix, setMix] = useState<DifficultyMix | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
 
   const summary = useMemo(() => summariseCustomMock(blueprint, chosen), [blueprint, chosen]);
@@ -131,6 +136,7 @@ export function CustomMockBuilder({
       const started = await startTimedPaperAction({
         kind: 'CUSTOM',
         chapterCodes: chosen,
+        mix,
         replaceOpen,
       });
       if (started.ok) {
@@ -160,7 +166,7 @@ export function CustomMockBuilder({
             cells: started.shortCells
               .map((cell) =>
                 t('shortCell', {
-                  chapter: chapterName(cell.chapterCode),
+                  chapter: chapterName(cell.chapterCode ?? ''),
                   section: sectionLabel(cell.section),
                 }),
               )
@@ -235,6 +241,21 @@ export function CustomMockBuilder({
           </Grid>
 
           <Table data={rows} columns={columns} idKey="section" density="compact" />
+
+          <DifficultyMixField
+            value={mix}
+            onChange={(next) => {
+              setProblem(null);
+              setMix(next);
+            }}
+            questions={summary.totalQuestions}
+            isDisabled={pending}
+          />
+          {mix ? (
+            <Text type="supporting" color="secondary">
+              {level('shortNote')}
+            </Text>
+          ) : null}
 
           {problem?.kind === 'short' ? (
             <Banner status="warning" collapsible={false} title={problem.text} />

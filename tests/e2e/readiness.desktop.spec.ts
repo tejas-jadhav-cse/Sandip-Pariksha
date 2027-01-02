@@ -28,7 +28,6 @@ const CHECKS = [
   'Structure',
   'Roadmaps',
   'Question bank',
-  'Papers',
   'Students',
   'Faculty and super admin',
   'Live exam rehearsal',

@@ -14,7 +14,6 @@ export const CHECK_KEYS = [
   'structure',
   'roadmaps',
   'questions',
-  'papers',
   'students',
   'faculty',
   'rehearsal',
@@ -54,7 +53,6 @@ export interface CourseFacts {
   /** "12th Science" */
   label: string;
   subjects: SubjectFacts[];
-  papers: {modelPublished: number; pyqPublished: number; pyqUnpublished: number};
   divisions: {division: string; students: number; ready: number}[];
 }
 
@@ -155,18 +153,6 @@ export function questionsCheck(facts: ReadinessFacts): CheckResult {
   return result('questions', details, facts.courses.length ? 'green' : 'red');
 }
 
-export function papersCheck(facts: ReadinessFacts): CheckResult {
-  const details: Detail[] = facts.courses.map((course) => {
-    const {modelPublished, pyqPublished, pyqUnpublished} = course.papers;
-    const values = {course: course.label, model: modelPublished, pyq: pyqPublished, drafts: pyqUnpublished};
-    if (modelPublished === 0) return {level: 'red', key: 'papersNoModel', values};
-    if (pyqUnpublished > 0) return {level: 'amber', key: 'papersPyqDrafts', values};
-    if (pyqPublished === 0) return {level: 'amber', key: 'papersNoPyq', values};
-    return {level: 'green', key: 'papersReady', values};
-  });
-  return result('papers', details, 'red');
-}
-
 export function studentsCheck(facts: ReadinessFacts): CheckResult {
   const details: Detail[] = [];
   for (const course of facts.courses) {
@@ -238,7 +224,6 @@ export function evaluate(facts: ReadinessFacts): {level: Level; checks: CheckRes
     structureCheck(facts),
     roadmapsCheck(facts),
     questionsCheck(facts),
-    papersCheck(facts),
     studentsCheck(facts),
     facultyCheck(facts),
     rehearsalCheck(facts),

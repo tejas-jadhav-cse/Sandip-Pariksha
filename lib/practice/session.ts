@@ -1,6 +1,7 @@
 import {type QType} from '@prisma/client';
 import type {StudentContext} from '../attempts/context';
 import type {KeyedQuestion} from '../engine/check';
+import type {Difficulty} from '../engine/difficulty';
 import {mulberry32, newShuffleSeed} from '../engine/random';
 import type {ScoringRules} from '../engine/score';
 import {type ViewQuestion, type ViewableQuestion, buildPaperView} from '../engine/view';
@@ -44,7 +45,8 @@ export interface PracticeBatch {
 export async function startPracticeSession(
   context: StudentContext,
   scope: PracticeScope,
-  options: {size?: number} = {},
+  /** `level` keeps to one difficulty; without it every level is drawn. */
+  options: {size?: number; level?: Difficulty} = {},
 ): Promise<PracticeBatch | null> {
   const rng = mulberry32(newShuffleSeed());
   let pool: BundleQuestion[] = [];
@@ -90,6 +92,8 @@ export async function startPracticeSession(
       break;
     }
   }
+
+  if (options.level) pool = pool.filter((question) => question.difficulty === options.level);
 
   const items = pickBatch(pool, rng, {size: options.size});
   if (items.length === 0) {

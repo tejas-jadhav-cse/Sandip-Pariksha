@@ -1,5 +1,6 @@
 import {AttemptStatus, PaperKind} from '@prisma/client';
 import type {SectionCode} from '../engine/blueprint';
+import {type DifficultyMix, isMix, sameMix} from '../engine/difficulty';
 import {prisma} from '../prisma';
 
 /**
@@ -30,23 +31,30 @@ export const SELF_STARTED_KINDS: readonly PaperKind[] = [
 export interface CustomSelection {
   chapterCodes: string[];
   sections: SectionCode[] | null;
+  /** The difficulty mix asked for; null is any difficulty. */
+  mix: DifficultyMix | null;
 }
 
 export function customSelectionOf(settings: unknown): CustomSelection | null {
-  const raw = (settings ?? {}) as {custom?: {chapterCodes?: unknown; sections?: unknown}};
+  const raw = (settings ?? {}) as {custom?: {chapterCodes?: unknown; sections?: unknown; mix?: unknown}};
   const codes = raw.custom?.chapterCodes;
   if (!Array.isArray(codes) || !codes.every((code) => typeof code === 'string')) return null;
   const sections = raw.custom?.sections;
   return {
     chapterCodes: [...codes].sort(),
     sections: Array.isArray(sections) ? ([...sections].sort() as SectionCode[]) : null,
+    mix: isMix(raw.custom?.mix) ? raw.custom.mix : null,
   };
 }
 
-/** The same chapters and the same sections, in any order. */
+/** The same chapters, sections and difficulty, in any order. */
 export function sameSelection(a: CustomSelection, b: CustomSelection): boolean {
   const list = (values: readonly string[] | null) => (values ? [...values].sort().join('|') : '*');
-  return list(a.chapterCodes) === list(b.chapterCodes) && list(a.sections) === list(b.sections);
+  return (
+    list(a.chapterCodes) === list(b.chapterCodes) &&
+    list(a.sections) === list(b.sections) &&
+    sameMix(a.mix, b.mix)
+  );
 }
 
 export interface OpenAttempt {

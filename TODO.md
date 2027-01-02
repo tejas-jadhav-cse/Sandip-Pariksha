@@ -87,7 +87,7 @@ each with one line on why it can wait. Nothing is silently skipped.
 After the UI review (19 Dec 2026, D-142 to D-148):
 
 - **Upload and import messages are still English.** The screens' own errors
-  are translated keys now, but `/api/questions/upload`, `/api/papers/import`,
+  are translated keys now, but `/api/questions/upload`,
   `/api/roadmaps/upload` and the importers' row-by-row problem text answer in
   English. Teachers read them in a table next to the row; translate when the
   importers next change.

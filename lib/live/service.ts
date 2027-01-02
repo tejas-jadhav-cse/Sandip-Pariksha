@@ -12,8 +12,8 @@ import {type EditRefusal, editRefusal} from './list';
  * that happens once it starts belongs to the realtime server; this file is
  * what a teacher sets up beforehand and what they see in the list.
  *
- * The paper is a FIXED one — picked from the papers faculty have built, or
- * uploaded as a §13.3 workbook. Not a generated draw: every student in the
+ * The paper is a FIXED one: generated once from the question bank (D-171) and
+ * then the same for everyone. Not a student's own draw — every student in the
  * hall must sit the same questions, or the paper is not an exam.
  */
 
@@ -499,8 +499,8 @@ export interface PickablePaper {
    *
    * A paper built from existing questions cannot have them taken back —
    * students may have met them in a mock already — so the screen warns
-   * rather than refusing. An uploaded paper reserves its own questions and
-   * this is zero.
+   * rather than refusing. A paper generated for a live exam reserves its
+   * questions and this is zero.
    */
   alreadyPublic: number;
 }

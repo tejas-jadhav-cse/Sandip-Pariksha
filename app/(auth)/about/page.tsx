@@ -1,6 +1,6 @@
 import type {Metadata} from 'next';
 import {getTranslations} from 'next-intl/server';
-import {Button} from '@astryxdesign/core/Button';
+import {BackLink} from '@/components/layout/BackLink';
 import {Divider} from '@astryxdesign/core/Divider';
 import {Link} from '@astryxdesign/core/Link';
 import {HStack, Stack} from '@astryxdesign/core/Stack';
@@ -72,9 +72,8 @@ export default async function AboutPage() {
       }
       title={t('title')}
       footer={
-        <Button
+        <BackLink
           href={user ? homePathFor(user.role) : '/login'}
-          variant="secondary"
           label={user ? t('home') : t('back')}
         />
       }

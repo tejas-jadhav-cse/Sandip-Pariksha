@@ -201,10 +201,10 @@ describe('the current-question ring', () => {
 
 describe('resuming a custom mock', () => {
   it('matches the same chapters and sections in any order', () => {
-    const open = customSelectionOf({custom: {chapterCodes: ['SCI-3', 'SCI-1'], sections: null}})!;
-    expect(sameSelection(open, {chapterCodes: ['SCI-1', 'SCI-3'], sections: null})).toBe(true);
-    expect(sameSelection(open, {chapterCodes: ['SCI-1'], sections: null})).toBe(false);
-    expect(sameSelection(open, {chapterCodes: ['SCI-1', 'SCI-3'], sections: ['Q1']})).toBe(false);
+    const open = customSelectionOf({custom: {chapterCodes: ['SCI-3', 'SCI-1'], sections: null, mix: null}})!;
+    expect(sameSelection(open, {chapterCodes: ['SCI-1', 'SCI-3'], sections: null, mix: null})).toBe(true);
+    expect(sameSelection(open, {chapterCodes: ['SCI-1'], sections: null, mix: null})).toBe(false);
+    expect(sameSelection(open, {chapterCodes: ['SCI-1', 'SCI-3'], sections: ['Q1'], mix: null})).toBe(false);
   });
 
   it('knows nothing about a paper built before selections were kept', () => {

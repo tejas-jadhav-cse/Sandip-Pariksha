@@ -106,25 +106,39 @@ version; read the reason under it and upload again.
    (Q1 to Q8), with a *Read me* sheet.
 2. Fill it in. Every row needs a **concept code** (for example `SCI-3.2.1`)
    so analytics can tell which topic a student is weak in.
-3. **Upload questions** → **Check the rows** → **Import as drafts**.
-4. Read the drafts, then **Approve** them (one by one or several at once).
-   A question reaches students only once it is approved.
+   Fill in **Difficulty** (Easy, Medium or Hard) for every row: papers are
+   generated to the percentages you choose, and a blank counts as Medium.
+3. **Upload questions** → **Check the rows** → **Import**. Rows with a
+   problem are named and left out; the good rows go straight into the bank.
 
-**New question** adds one by hand, with a preview. The table at the top
-shows, chapter by chapter, whether there are enough approved questions to
-build a full paper.
+This is the only thing you upload for questions and papers. Practice, mock
+tests, practice papers and live exam papers are all drawn from it.
+
+**Live exams** in the table shows how many live exams a question has already
+been in (*Used once*, *Used 2 times*), and a filter lists only the used or
+the unused ones. Press a question to correct it. The table at the top shows,
+chapter by chapter, whether there are enough questions for a full paper.
 
 ## Papers
 
 ![Papers](../../public/guides/faculty/08-papers.jpg)
 
-Model papers and previous years' papers (PYQs) are fixed papers that every
-student sits the same.
+Nobody writes or uploads a paper: you say what you want and the questions
+are drawn from the question bank.
 
-1. **Download template**, fill in the *Paper* sheet and the Q1–Q8 sheets.
-2. **Upload a paper**. It is checked against the board's blueprint; any
-   section that is short is listed.
-3. **Publish** it. Students find it under **Tests → Papers**.
+1. **Generate paper**, then choose what it is for: **Practice** (students see
+   it straight away under **Tests → Papers**) or **A live exam**.
+2. **Question pattern**: the **Board pattern**, or **Choose my own** and type
+   how many questions you want of each type. Four questions of two types, or
+   only Q1, are both fine.
+3. **Set the difficulty** as percentages. Type Easy, and the rest is split
+   between Medium and Hard; type a second, and the third is what remains.
+4. **Time allowed**: any number of minutes. **Chapters**: all, or some.
+5. **Generate paper**, and read it through.
+
+If the bank has too few questions, nothing is made and the page lists what is
+short. If only one difficulty runs short, the nearest mix is used and the
+paper says so.
 
 The full mock test is generated for each student from the question bank, so
 it is not listed here.
@@ -134,7 +148,9 @@ it is not listed here.
 ![Create a live exam](../../public/guides/faculty/09-create-live-exam.jpg)
 
 1. **Live exams** → **Create live exam**.
-2. **The paper**: pick a published paper, or upload a paper workbook.
+2. **The paper**: **Generate new**, with the same choices as on **Papers**
+   (pattern, difficulty, time, chapters). Not happy with it? **Generate
+   again** draws another in its place. Or **Use an earlier paper**.
 3. **When and who**: the **title** students see, the date and time, and
    the **batches** sitting it.
 4. **Rules**: shuffle questions and options; submit the paper after a number
@@ -169,7 +185,9 @@ a problem.
 | **Remove** (one row) | Cheating; give the reason |
 | **End exam for all** | Stop early; every open paper is submitted |
 
-**After**: **Export → Excel** (results, absentees, integrity) and **PDF**.
+**After**: **Export → Excel** has the results, absentees and integrity at
+once. The full **PDF report** is ready when Q7 and Q8 are checked: see
+*Exam reports*.
 
 What to do when a student's connection drops or a PC dies is in the
 [exam-day runbook](../runbook/exam-day.md).
@@ -193,6 +211,20 @@ Several teachers can check at the same time: each answer is held by whoever
 opened it first. The student sees their total out of 80 when their last
 answer is marked (if the exam's rule allows it). Changing a mark later asks
 for a reason, which the student sees.
+
+## Exam reports
+
+**Exam reports** in the menu lists every live exam that has ended, and the
+**Dashboard** shows the latest five. A report is **Ready** once every Q7 and
+Q8 answer of that exam is checked; until then the row says how many papers
+are left and takes you to them.
+
+**Open** shows the PDF, to read or print; **Download PDF** saves it. It has
+the attendance, pass percentage and average, charts of the classes obtained
+and the spread of marks, performance by question type, chapter and
+difficulty, the merit list, students who need support, the complete result,
+question analysis, conduct during the exam, and a section on every student,
+with places to sign at the end. If a mark is changed later, download it again.
 
 ## Integrity flags
 

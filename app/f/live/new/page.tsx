@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import {getTranslations} from 'next-intl/server';
 import {requireAction} from '@/lib/auth/current-user';
 import {liveExamDraft, pickablePapers} from '@/lib/live/service';
+import {generatorCourses} from '@/lib/papers/generate';
 import {prisma} from '@/lib/prisma';
 import {getSetting} from '@/lib/settings';
 import {CreateLiveExam} from '@/components/live/CreateLiveExam';
@@ -23,17 +24,18 @@ export default async function NewLiveExamPage({
 }: {
   searchParams: Promise<{from?: string}>;
 }) {
-  await requireAction('liveExam.manage');
+  const me = await requireAction('liveExam.manage');
   const {from} = await searchParams;
   const t = await getTranslations('live');
 
-  const [papers, batches, defaults, source] = await Promise.all([
+  const [papers, batches, defaults, courses, source] = await Promise.all([
     pickablePapers(),
     prisma.batch.findMany({
       orderBy: {name: 'asc'},
       select: {id: true, name: true, streamId: true, _count: {select: {students: true}}},
     }),
     getSetting('liveExam.defaultRules'),
+    generatorCourses(me.id),
     from ? liveExamDraft(from) : Promise.resolve(null),
   ]);
 
@@ -41,6 +43,7 @@ export default async function NewLiveExamPage({
     <CreateLiveExam
       defaults={defaults}
       papers={papers}
+      courses={courses}
       batches={batches.map((batch) => ({
         id: batch.id,
         name: batch.name,

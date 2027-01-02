@@ -60,6 +60,7 @@ describe('the faculty menu (D-129)', () => {
       '/f/papers',
       '/f/live',
       '/f/checking',
+      '/f/reports',
       '/f/analytics',
       '/f/flags',
     ]);

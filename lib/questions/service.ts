@@ -238,7 +238,9 @@ export interface QuestionImportResult {
 }
 
 /**
- * Writes the good rows into the bank as DRAFT.
+ * Writes the good rows into the bank, PUBLISHED (D-171): the teacher has
+ * just read the check of every row, and the bank is what every paper is
+ * generated from, so there is no second approval to forget.
  *
  * Rows with problems are left out; the preview has already named them, and a
  * teacher who uploads two hundred questions with three typos should get the
@@ -295,46 +297,6 @@ export async function commitQuestionImport(
   return {created: created.length, images, byType};
 }
 
-/**
- * Writes a batch of drafts into the bank, returning their ids IN ORDER.
- *
- * The paper importer needs this (§13.3): a paper's items point at the
- * questions the same workbook created, so the order has to be the order the
- * drafts came in. The overrides exist because a paper's questions are
- * PUBLISHED on arrival — a live exam cannot wait for an approval queue — and
- * carry the paper's own source so analytics can tell a PYQ from a mock.
- */
-export async function createQuestionsFrom(
-  actorId: string,
-  drafts: readonly DraftQuestion[],
-  overrides: {
-    status?: PubStatus;
-    source?: QSource;
-    pyqYear?: string | null;
-    /** False keeps them out of Practice and generated mock tests (D-126). */
-    inPractice?: boolean;
-  } = {},
-): Promise<{ids: string[]}> {
-  if (drafts.length === 0) return {ids: []};
-
-  const created = await prisma.$transaction(
-    drafts.map((draft) =>
-      prisma.question.create({
-        data: {
-          ...toCreateInput(draft, actorId),
-          ...(overrides.status ? {status: overrides.status} : {}),
-          ...(overrides.source ? {source: overrides.source} : {}),
-          ...(overrides.pyqYear !== undefined ? {pyqYear: overrides.pyqYear} : {}),
-          ...(overrides.inPractice !== undefined ? {inPractice: overrides.inPractice} : {}),
-        },
-        select: {id: true},
-      }),
-    ),
-  );
-
-  return {ids: created.map((question) => question.id)};
-}
-
 function toCreateInput(draft: DraftQuestion, actorId: string): Prisma.QuestionUncheckedCreateInput {
   return {
     conceptId: draft.conceptId,
@@ -352,7 +314,7 @@ function toCreateInput(draft: DraftQuestion, actorId: string): Prisma.QuestionUn
     pyqYear: draft.pyqYear,
     explanation: draft.explanation,
     // Everything imports as a draft; a person approves it (spec §13.2).
-    status: PubStatus.DRAFT,
+    status: PubStatus.PUBLISHED,
     createdById: actorId,
   };
 }
@@ -440,8 +402,33 @@ export interface QuestionFilters {
   status?: PubStatus;
   /** Any of these statuses — "waiting for approval" is DRAFT or IN_REVIEW. */
   statuses?: PubStatus[];
+  /** Used in a live exam that has run, or never. */
+  used?: boolean;
   /** Words in the question, its concept's name or its concept code. */
   search?: string;
+}
+
+/** On a paper that a live exam has actually run. */
+const IN_LIVE_EXAM = {
+  paper: {liveExams: {some: {startedAt: {not: null}}}},
+} satisfies Prisma.PaperItemWhereInput;
+
+/** How many live exams that have run each question has been in (D-172). */
+export async function liveExamUses(ids: readonly string[]): Promise<Map<string, number>> {
+  const items = await prisma.paperItem.findMany({
+    where: {questionId: {in: [...ids]}, ...IN_LIVE_EXAM},
+    select: {
+      questionId: true,
+      paper: {
+        select: {_count: {select: {liveExams: {where: {startedAt: {not: null}}}}}},
+      },
+    },
+  });
+  const uses = new Map<string, number>();
+  for (const item of items) {
+    uses.set(item.questionId, (uses.get(item.questionId) ?? 0) + item.paper._count.liveExams);
+  }
+  return uses;
 }
 
 /**
@@ -456,6 +443,9 @@ export function questionWhere(filters: QuestionFilters): Prisma.QuestionWhereInp
     source: filters.source,
     status: filters.statuses ? {in: filters.statuses} : filters.status,
     conceptId: filters.conceptId,
+    ...(filters.used === undefined
+      ? {}
+      : {paperItems: filters.used ? {some: IN_LIVE_EXAM} : {none: IN_LIVE_EXAM}}),
     ...(term
       ? {
           OR: [
@@ -510,6 +500,8 @@ export interface QuestionRow {
   codeLanguage: string | null;
   hasImages: boolean;
   updatedAt: string;
+  /** Live exams that have run with this question in them. */
+  liveUses: number;
 }
 
 /** The whole bank for the filters given, newest first. */
@@ -539,6 +531,7 @@ export async function listQuestions(
     take: limit,
     skip,
   });
+  const uses = await liveExamUses(questions.map((question) => question.id));
 
   return questions.map((question) => ({
     id: question.id,
@@ -558,6 +551,7 @@ export async function listQuestions(
     codeLanguage: question.codeLanguage,
     hasImages: /!\[[^\]]*\]\(/.test(question.body),
     updatedAt: question.updatedAt.toISOString(),
+    liveUses: uses.get(question.id) ?? 0,
   }));
 }
 
@@ -618,6 +612,7 @@ export async function questionDetail(id: string): Promise<QuestionDetail | null>
     codeLanguage: question.codeLanguage,
     hasImages: /!\[[^\]]*\]\(/.test(question.body),
     updatedAt: question.updatedAt.toISOString(),
+    liveUses: (await liveExamUses([question.id])).get(question.id) ?? 0,
     options,
     distractors: Array.isArray(distractors)
       ? distractors.filter((item): item is string => typeof item === 'string')
@@ -632,7 +627,7 @@ export async function questionDetail(id: string): Promise<QuestionDetail | null>
 }
 
 export interface SaveQuestionInput {
-  id?: string;
+  id: string;
   conceptId: string;
   type: QuestionTypeCode;
   body: string;
@@ -650,7 +645,7 @@ export interface SaveQuestionInput {
 }
 
 /**
- * Creates or updates one question.
+ * Corrects one question. New ones come from the workbook only (D-171).
  *
  * The marks are recomputed from the blueprint on every save rather than taken
  * from the form: marks are a property of the section a question sits in, and a
@@ -711,40 +706,26 @@ export async function saveQuestion(actorId: string, input: SaveQuestionInput): P
     explanation: input.explanation,
   };
 
-  if (input.id) {
-    const before = await prisma.question.findUnique({where: {id: input.id}});
-    if (!before) throw new QuestionError('That question is no longer there', 'questionGone');
+  const before = await prisma.question.findUnique({where: {id: input.id}});
+  if (!before) throw new QuestionError('That question is no longer there', 'questionGone');
 
-    // Editing a published question sends it back for approval: a changed
-    // answer key that stayed published would be marking papers tonight.
-    const status = before.status === PubStatus.PUBLISHED ? PubStatus.IN_REVIEW : before.status;
-    const after = await prisma.question.update({
-      where: {id: input.id},
-      data: {...data, status},
-    });
-
-    await audit({
-      actorId,
-      action: AUDIT.questionUpdated,
-      entity: 'Question',
-      entityId: after.id,
-      before: {body: before.body, answerKey: before.answerKey, status: before.status},
-      after: {body: after.body, answerKey: after.answerKey, status: after.status},
-    });
-    return after.id;
-  }
-
-  const question = await prisma.question.create({
-    data: {...data, status: PubStatus.DRAFT, createdById: actorId},
+  // Editing a published question sends it back for approval: a changed
+  // answer key that stayed published would be marking papers tonight.
+  const status = before.status === PubStatus.PUBLISHED ? PubStatus.IN_REVIEW : before.status;
+  const after = await prisma.question.update({
+    where: {id: input.id},
+    data: {...data, status},
   });
+
   await audit({
     actorId,
-    action: AUDIT.questionCreated,
+    action: AUDIT.questionUpdated,
     entity: 'Question',
-    entityId: question.id,
-    after: {concept: concept.code, type: input.type, marks},
+    entityId: after.id,
+    before: {body: before.body, answerKey: before.answerKey, status: before.status},
+    after: {body: after.body, answerKey: after.answerKey, status: after.status},
   });
-  return question.id;
+  return after.id;
 }
 
 /** Approve, unpublish or archive a selection (spec §12.3). */

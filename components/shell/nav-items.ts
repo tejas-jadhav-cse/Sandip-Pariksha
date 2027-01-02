@@ -9,6 +9,7 @@ import {
   CircleUserRound,
   ClipboardCheck,
   DatabaseBackup,
+  FileChartColumn,
   FileText,
   House,
   Layers,
@@ -78,6 +79,8 @@ export const NAV_ITEMS: Record<NavRole, readonly NavItem[]> = {
     {labelKey: 'papers', href: '/f/papers', icon: FileText},
     {labelKey: 'live', href: '/f/live', icon: RadioTower},
     {labelKey: 'checking', href: '/f/checking', icon: ClipboardCheck},
+    // The client asked for the live exam reports in the menu (D-173).
+    {labelKey: 'reports', href: '/f/reports', icon: FileChartColumn},
     // The owner's menu (D-129), with Integrity flags back (D-131).
     {labelKey: 'analytics', href: '/f/analytics', icon: ChartColumn},
     {labelKey: 'flags', href: '/f/flags', icon: ShieldAlert},

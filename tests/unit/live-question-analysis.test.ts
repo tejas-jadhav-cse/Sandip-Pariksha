@@ -10,8 +10,6 @@ import {
   analysisExportRows,
   distribution,
 } from '../../lib/live/question-analysis';
-import type {LiveReport} from '../../lib/live/report';
-import {buildLiveReportPdf} from '../../lib/pdf/live-report';
 
 /**
  * The live exam's question analysis (spec §14.3): % correct per question,
@@ -530,28 +528,4 @@ describe('the exports', () => {
     });
   });
 
-  it('adds the questions to the PDF report, over as many pages as it takes', async () => {
-    const report: LiveReport = {
-      title: 'Unit test 3',
-      code: 'abc-defg-hij',
-      paperTitle: 'Advanced JavaScript',
-      totalMarks: 3,
-      startedAt: at,
-      endedAt: at,
-      results: [],
-      absentees: [],
-      flags: [],
-    };
-    const many = {
-      ...result,
-      questions: Array.from({length: 80}, (_, index) => ({
-        ...result.questions[1]!,
-        label: `Q3.${index + 1}`,
-      })),
-    };
-    const without = await buildLiveReportPdf(report, 'College');
-    const withQuestions = await buildLiveReportPdf(report, 'College', many);
-    expect(Buffer.from(withQuestions.slice(0, 5)).toString()).toBe('%PDF-');
-    expect(withQuestions.length).toBeGreaterThan(without.length);
-  });
 });

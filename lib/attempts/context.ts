@@ -160,6 +160,7 @@ export async function loadBank(
         type: true,
         codeLanguage: true,
         marks: true,
+        difficulty: true,
         conceptId: true,
         concept: {select: {topic: {select: {chapter: {select: {code: true}}}}}},
       },
@@ -190,6 +191,7 @@ export async function loadBank(
     type: question.type,
     codeLanguage: question.codeLanguage,
     marks: question.marks,
+    difficulty: question.difficulty,
     seenCount: seenCounts.get(question.id) ?? 0,
   }));
 }

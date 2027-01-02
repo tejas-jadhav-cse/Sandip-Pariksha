@@ -1,4 +1,4 @@
-import {LiveState, PubStatus} from '@prisma/client';
+import {LiveState, PaperKind, PubStatus} from '@prisma/client';
 import {audit} from '../audit';
 import type {CurrentUser} from '../auth/current-user';
 import {prisma} from '../prisma';
@@ -46,9 +46,8 @@ export async function reservedSummary(paperId: string): Promise<ReservedSummary>
 /**
  * Moves a finished exam's reserved questions into the practice bank.
  *
- * Only the ones this paper reserved: a question shared with another live
- * exam that has not run yet stays held back, which is why the update is
- * scoped by status as well as by paper.
+ * A question another live paper holds for an exam that has not run yet stays
+ * held back: a later paper may have reused it (D-172).
  */
 export async function releaseReservedQuestions(
   user: CurrentUser,
@@ -64,7 +63,21 @@ export async function releaseReservedQuestions(
   if (exam.state !== LiveState.ENDED) return {ok: false, reason: 'not-ended'};
 
   const items = await prisma.paperItem.findMany({
-    where: {paperId: exam.paperId, question: {status: PubStatus.RESERVED}},
+    where: {
+      paperId: exam.paperId,
+      question: {
+        status: PubStatus.RESERVED,
+        paperItems: {
+          none: {
+            paperId: {not: exam.paperId},
+            paper: {
+              kind: PaperKind.LIVE,
+              OR: [{liveExams: {none: {}}}, {liveExams: {some: {state: {not: LiveState.ENDED}}}}],
+            },
+          },
+        },
+      },
+    },
     select: {questionId: true},
   });
   if (items.length === 0) return {ok: true, released: 0};

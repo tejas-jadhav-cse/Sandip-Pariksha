@@ -125,6 +125,7 @@ export default async function TestsPage({searchParams}: {searchParams: Promise<{
         id: paper.id,
         kind: paper.kind,
         title: paper.title,
+        built: paper.built,
         pyqYear: paper.pyqYear,
         meta: meta(paper.totalMarks, paper.durationMin),
         last: score(paper.lastScore, paper.totalMarks, paper.lastPending),

@@ -20,14 +20,3 @@ export interface BatchOption {
   streamId: string;
   students: number;
 }
-
-/** What the §13.3 upload route reports back before anything is created. */
-export interface UploadPreview {
-  id: string;
-  title: string;
-  items: number;
-  errors: number;
-  coverProblems: string[];
-  sections: {section: string; found: number; expected: number; ok: boolean}[];
-  valid: boolean;
-}

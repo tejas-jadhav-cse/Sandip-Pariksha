@@ -1,20 +1,24 @@
 'use server';
 
 import {revalidatePath} from 'next/cache';
+import {z} from 'zod';
 import {requireAction} from '@/lib/auth/current-user';
+import {SECTION_CODES, type SectionCode} from '@/lib/engine/blueprint';
+import {isMix} from '@/lib/engine/difficulty';
+import {COUNT_LIMIT} from '@/lib/engine/paper';
+import {type GenerateOutcome, generatePaper} from '@/lib/papers/generate';
 import {
   type PaperDetails,
   PaperError,
   type PaperErrorCode,
-  commitPaperUpload,
   deletePaper,
   setPaperPublished,
   updatePaperDetails,
 } from '@/lib/papers/service';
 
 /**
- * Everything the Papers screen posts (D-126). The workbook itself goes to
- * `/api/papers/import`; these are small, and each re-checks `papers.manage`.
+ * Everything the Papers screen posts (D-126), and the paper generator both it
+ * and Create live exam use (D-171). Each re-checks `papers.manage`.
  *
  * A refusal is a message key under `papers.error` (with its values), so the
  * Marathi screen says it in Marathi.
@@ -27,16 +31,62 @@ export interface PaperActionState {
   ok: boolean;
   error?: PaperActionError;
   values?: Record<string, string | number>;
-  paperId?: string;
-  questions?: number;
+}
+
+function papersChanged(): void {
+  revalidatePath('/f/papers');
+  revalidatePath('/f/live/new');
+  revalidatePath('/s/tests');
 }
 
 async function run(work: () => Promise<PaperActionState>): Promise<PaperActionState> {
   try {
     const result = await work();
-    revalidatePath('/f/papers');
-    revalidatePath('/s/tests');
+    papersChanged();
     return result;
+  } catch (error) {
+    if (error instanceof PaperError) return {ok: false, error: error.code, values: error.values};
+    throw error;
+  }
+}
+
+const recipe = z.object({
+  courseId: z.string().min(1).max(64),
+  kind: z.enum(['MODEL', 'LIVE']),
+  title: z.string().max(200),
+  chapterCodes: z.array(z.string().min(1).max(40)).min(1).max(40),
+  counts: z
+    .partialRecord(z.enum(SECTION_CODES), z.number().int().min(0))
+    .refine((counts) =>
+      Object.entries(counts).every(([code, count]) => count <= COUNT_LIMIT[code as SectionCode]),
+    )
+    .nullable(),
+  shortAttempt: z.number().int().min(1).max(COUNT_LIMIT.Q7).nullable(),
+  durationMin: z.number().int().min(5).max(600).nullable(),
+  mix: z.object({EASY: z.number(), MEDIUM: z.number(), HARD: z.number()}).refine(isMix).nullable(),
+  replaces: z.string().min(1).max(64).nullish(),
+});
+
+export type GeneratePayload = z.infer<typeof recipe>;
+export type GenerateResult =
+  GenerateOutcome | {ok: false; error: PaperActionError; values?: Record<string, string | number>};
+
+/** Draws a paper from the question bank; "Generate again" replaces an unused one. */
+export async function generatePaperAction(payload: GeneratePayload): Promise<GenerateResult> {
+  const me = await requireAction('papers.manage');
+  const input = recipe.safeParse(payload);
+  if (!input.success) return {ok: false, error: 'failed'};
+
+  try {
+    const outcome = await generatePaper(me.id, input.data);
+    if (outcome.ok && outcome.replaced) {
+      // Used in the seconds since it was looked up: then it simply stays.
+      await deletePaper(me.id, outcome.replaced).catch((error: unknown) => {
+        if (!(error instanceof PaperError)) throw error;
+      });
+    }
+    if (outcome.ok) papersChanged();
+    return outcome;
   } catch (error) {
     if (error instanceof PaperError) return {ok: false, error: error.code, values: error.values};
     throw error;
@@ -48,25 +98,13 @@ function detailsProblem(details: PaperDetails): PaperActionError | null {
   if (details.title.trim() === '') return 'titleRequired';
   if (
     !Number.isInteger(details.durationMin) ||
-    details.durationMin < 10 ||
-    details.durationMin > 300
+    details.durationMin < 5 ||
+    details.durationMin > 600
   ) {
     return 'durationRange';
   }
   if (details.kind === 'PYQ' && !/\b(19|20)\d{2}\b/.test(details.pyqYear ?? '')) return 'pyqYear';
   return null;
-}
-
-export async function createUploadedPaperAction(
-  importId: string,
-  inPractice: boolean,
-): Promise<PaperActionState> {
-  const me = await requireAction('papers.manage');
-  return run(async () => {
-    const created = await commitPaperUpload(me.id, importId, inPractice);
-    revalidatePath('/f/questions');
-    return {ok: true, paperId: created.paperId, questions: created.questions};
-  });
 }
 
 export async function setPaperPublishedAction(

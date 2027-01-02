@@ -17,6 +17,11 @@
  * fewest times come first, and ties are broken by the attempt's own seed. A
  * student taking their fourth mock should meet new questions, not the same
  * forty in a new order.
+ *
+ * A paper may also be asked for with a difficulty mix (D-171). The mix never
+ * changes the pattern: it only decides which of a cell's questions are taken.
+ * Where the bank is short of a level, the nearest thing to the mix is made,
+ * and `difficulty` on the paper says what it came to.
  */
 import type {QuestionTypeCode} from '../questions/definition';
 import {
@@ -25,6 +30,14 @@ import {
   type SectionCode,
   questionsForCell,
 } from './blueprint';
+import {
+  DIFFICULTIES,
+  type Difficulty,
+  type DifficultyCounts,
+  type DifficultyMix,
+  noQuestions,
+  planDifficulty,
+} from './difficulty';
 import {type Rng, shuffle} from './random';
 import type {PaperItemRef} from './view';
 
@@ -36,12 +49,14 @@ export interface BankQuestion {
   type: QuestionTypeCode;
   codeLanguage: string | null;
   marks: number;
+  difficulty: Difficulty;
   /** How many times this student has answered it before. */
   seenCount: number;
 }
 
 export interface ShortCell {
-  chapterCode: string;
+  /** Null when the section draws on every chosen chapter at once. */
+  chapterCode: string | null;
   section: SectionCode;
   need: number;
   have: number;
@@ -54,6 +69,8 @@ export interface GeneratedPaper {
   durationMin: number | null;
   /** How many questions were asked for and how many there were, by kind. */
   requested: number;
+  /** Questions printed at each level. */
+  difficulty: DifficultyCounts;
 }
 
 export type Generation = {ok: true; paper: GeneratedPaper} | {ok: false; shortCells: ShortCell[]};
@@ -185,14 +202,18 @@ function fill(
   cells: readonly Cell[],
   bank: readonly BankQuestion[],
   rng: Rng,
-): {items: PaperItemRef[]; marks: number} | {shortCells: ShortCell[]} {
+  mix?: DifficultyMix | null,
+):
+  {items: PaperItemRef[]; marks: number; difficulty: DifficultyCounts} | {shortCells: ShortCell[]} {
+  const plan = mix ? planFor(cells, bank, mix, rng) : null;
+  const difficulty = noQuestions();
   const used = new Set<string>();
   const shortCells: ShortCell[] = [];
   const items: PaperItemRef[] = [];
   const nextPosition = new Map<SectionCode, number>();
   let marks = 0;
 
-  for (const cell of cells) {
+  for (const [index, cell] of cells.entries()) {
     const pool = bank.filter(
       (question) =>
         !used.has(question.id) &&
@@ -210,8 +231,22 @@ function fill(
       continue;
     }
 
-    for (const question of leastSeenFirst(pool, cell.need, rng)) {
+    const picked = plan
+      ? shuffle(
+          DIFFICULTIES.flatMap((level) =>
+            leastSeenFirst(
+              pool.filter((question) => question.difficulty === level),
+              plan[index]![level],
+              rng,
+            ),
+          ),
+          rng,
+        )
+      : leastSeenFirst(pool, cell.need, rng);
+
+    for (const question of picked) {
       used.add(question.id);
+      difficulty[question.difficulty] += 1;
       const position = (nextPosition.get(cell.section.code) ?? 0) + 1;
       nextPosition.set(cell.section.code, position);
       items.push({
@@ -225,7 +260,42 @@ function fill(
   }
 
   if (shortCells.length > 0) return {shortCells};
-  return {items, marks};
+  return {items, marks, difficulty};
+}
+
+/** The questions a cell draws on; cells with the same key share them. */
+function poolKey(cell: Cell): string {
+  const language =
+    cell.section.code === 'Q8A' || cell.section.code === 'Q8B'
+      ? cell.section.language.toUpperCase()
+      : '';
+  return `${cell.chapterCode}|${cell.section.type}|${language}`;
+}
+
+/** How many questions of each level every cell takes, given what the bank holds. */
+function planFor(
+  cells: readonly Cell[],
+  bank: readonly BankQuestion[],
+  mix: DifficultyMix,
+  rng: Rng,
+): DifficultyCounts[] {
+  const stock = new Map<string, DifficultyCounts>();
+  for (const cell of cells) {
+    if (stock.has(poolKey(cell))) continue;
+    const counts = noQuestions();
+    for (const question of bank) {
+      if (question.chapterCode === cell.chapterCode && fitsSection(question, cell.section)) {
+        counts[question.difficulty] += 1;
+      }
+    }
+    stock.set(poolKey(cell), counts);
+  }
+  return planDifficulty(
+    cells.map((cell) => ({pool: poolKey(cell), section: cell.section.code, need: cell.need})),
+    stock,
+    mix,
+    rng,
+  );
 }
 
 /**
@@ -239,9 +309,10 @@ export function generateFullMock(
   blueprint: Blueprint,
   bank: readonly BankQuestion[],
   rng: Rng,
+  mix?: DifficultyMix | null,
 ): Generation {
   const cells = cellsFor(blueprint, {includeOptional: true});
-  const filled = fill(cells, bank, rng);
+  const filled = fill(cells, bank, rng, mix);
   if ('shortCells' in filled) return {ok: false, shortCells: filled.shortCells};
 
   return {
@@ -251,6 +322,7 @@ export function generateFullMock(
       totalMarks: blueprint.totalMarks,
       durationMin: blueprint.durationMin,
       requested: filled.items.length,
+      difficulty: filled.difficulty,
     },
   };
 }
@@ -264,6 +336,250 @@ export function fullPaperCells(blueprint: Blueprint): Cell[] {
   return cellsFor(blueprint, {includeOptional: true});
 }
 
+/** How many questions of each type a teacher asked for; absent is none. */
+export type SectionCounts = Partial<Record<SectionCode, number>>;
+
+/**
+ * The most of each type one paper may ask for. A Q8 part is one question with
+ * an optional second to choose from, so it stops at two.
+ */
+export const COUNT_LIMIT: Record<SectionCode, number> = {
+  Q1: 50,
+  Q2: 50,
+  Q3: 50,
+  Q4: 50,
+  Q5: 50,
+  Q6: 10,
+  Q7: 20,
+  Q8A: 2,
+  Q8B: 2,
+};
+
+/**
+ * What a teacher asked the generator for (D-171, D-172).
+ *
+ * Without `counts` the paper keeps the board's pattern: every chapter is the
+ * full 80-mark paper, OR options and all, and fewer chapters a part paper in
+ * proportion, as a custom mock is. With `counts` the pattern is the
+ * teacher's: exactly that many questions of each type — four of one, or only
+ * Q1 — spread evenly over the chapters chosen.
+ */
+export interface PaperRecipe {
+  chapterCodes: readonly string[];
+  mix: DifficultyMix | null;
+  counts: SectionCounts | null;
+  /** With `counts`: how many of the Q7s printed a student has to answer. */
+  shortAttempt: number | null;
+}
+
+type RecipeScope = Pick<PaperRecipe, 'chapterCodes' | 'counts' | 'shortAttempt'>;
+
+/** Marks one bank question of a section carries: a Q6 pair is its own (D-16). */
+export function marksPerQuestion(section: BlueprintSection): number {
+  return section.code === 'Q6' ? section.marksEach / section.pairs : section.marksEach;
+}
+
+/**
+ * What a section is worth with `printed` questions in it: all of them, except
+ * that Q7 counts only the number to answer and a Q8 part counts one.
+ */
+export function countedMarks(
+  section: BlueprintSection,
+  printed: number,
+  shortAttempt: number,
+): number {
+  if (printed <= 0) return 0;
+  const counted =
+    section.code === 'Q7'
+      ? Math.min(printed, shortAttempt)
+      : section.code === 'Q8A' || section.code === 'Q8B'
+        ? 1
+        : printed;
+  return counted * marksPerQuestion(section);
+}
+
+/** Every chapter in the board's own pattern. */
+function isFullPaper(blueprint: Blueprint, recipe: RecipeScope): boolean {
+  return (
+    recipe.counts === null &&
+    Object.keys(blueprint.matrix).every((code) => recipe.chapterCodes.includes(code))
+  );
+}
+
+/**
+ * A paper of exactly the questions asked for, section by section.
+ *
+ * Each section draws on all the chosen chapters together — the board's
+ * chapter weights say nothing about a four-question test — taking in turn
+ * from the chapter that has given fewest so far, least seen first.
+ */
+function generateCounted(
+  blueprint: Blueprint,
+  bank: readonly BankQuestion[],
+  recipe: PaperRecipe & {counts: SectionCounts},
+  rng: Rng,
+): Generation {
+  const mine = bank.filter((question) => recipe.chapterCodes.includes(question.chapterCode));
+  const asked = blueprint.sections.flatMap((section) => {
+    const need = recipe.counts[section.code] ?? 0;
+    return need > 0 ? [{section, need}] : [];
+  });
+
+  const keyOf = (section: BlueprintSection) =>
+    section.type === 'CODE' ? `CODE|${section.language.toUpperCase()}` : section.type;
+  const stock = new Map<string, DifficultyCounts>();
+  const wanted = new Map<string, number>();
+  const shortCells: ShortCell[] = [];
+  for (const {section, need} of asked) {
+    const key = keyOf(section);
+    const pool = mine.filter((question) => fitsSection(question, section));
+    if (!stock.has(key)) {
+      const counts = noQuestions();
+      for (const question of pool) counts[question.difficulty] += 1;
+      stock.set(key, counts);
+    }
+    const before = wanted.get(key) ?? 0;
+    wanted.set(key, before + need);
+    // Commerce writes both Q8 parts in HTML, so the second has what is left.
+    const have = Math.max(0, pool.length - before);
+    if (have < need) shortCells.push({chapterCode: null, section: section.code, need, have});
+  }
+  if (shortCells.length > 0) return {ok: false, shortCells};
+
+  const plan = recipe.mix
+    ? planDifficulty(
+        asked.map(({section, need}) => ({pool: keyOf(section), section: section.code, need})),
+        stock,
+        recipe.mix,
+        rng,
+      )
+    : null;
+
+  const used = new Set<string>();
+  const items: PaperItemRef[] = [];
+  const difficulty = noQuestions();
+  const shortAttempt = recipe.shortAttempt ?? recipe.counts.Q7 ?? 0;
+  let marks = 0;
+
+  asked.forEach(({section, need}, index) => {
+    const given = new Map<string, number>();
+    const pool = mine.filter(
+      (question) => fitsSection(question, section) && !used.has(question.id),
+    );
+    const picked = plan
+      ? DIFFICULTIES.flatMap((level) =>
+          spreadOverChapters(
+            pool.filter((question) => question.difficulty === level),
+            plan[index]![level],
+            given,
+            rng,
+          ),
+        )
+      : spreadOverChapters(pool, need, given, rng);
+
+    shuffle(picked, rng).forEach((question, position) => {
+      used.add(question.id);
+      difficulty[question.difficulty] += 1;
+      items.push({
+        section: section.code,
+        position: position + 1,
+        questionId: question.id,
+        orGroup: orGroupFor(section.code),
+      });
+    });
+    marks += countedMarks(section, need, shortAttempt);
+  });
+
+  return {
+    ok: true,
+    paper: {
+      items,
+      totalMarks: marks,
+      durationMin: partPaperDuration(blueprint, marks),
+      requested: items.length,
+      difficulty,
+    },
+  };
+}
+
+/** `count` questions, each from the chapter that has given fewest so far. */
+function spreadOverChapters(
+  pool: readonly BankQuestion[],
+  count: number,
+  given: Map<string, number>,
+  rng: Rng,
+): BankQuestion[] {
+  const byChapter = new Map<string, BankQuestion[]>();
+  for (const question of leastSeenFirst(pool, pool.length, rng)) {
+    byChapter.set(question.chapterCode, [...(byChapter.get(question.chapterCode) ?? []), question]);
+  }
+  const chapters = shuffle([...byChapter.keys()], rng);
+  const picked: BankQuestion[] = [];
+  while (picked.length < count) {
+    const open = chapters.filter((code) => byChapter.get(code)!.length > 0);
+    if (open.length === 0) break;
+    const next = open.reduce((best, code) =>
+      (given.get(code) ?? 0) < (given.get(best) ?? 0) ? code : best,
+    );
+    picked.push(byChapter.get(next)!.shift()!);
+    given.set(next, (given.get(next) ?? 0) + 1);
+  }
+  return picked;
+}
+
+export function generateFromRecipe(
+  blueprint: Blueprint,
+  bank: readonly BankQuestion[],
+  recipe: PaperRecipe,
+  rng: Rng,
+): Generation {
+  if (recipe.counts) {
+    return generateCounted(blueprint, bank, {...recipe, counts: recipe.counts}, rng);
+  }
+  return isFullPaper(blueprint, recipe)
+    ? generateFullMock(blueprint, bank, rng, recipe.mix)
+    : generateCustomMock(blueprint, bank, recipe, rng);
+}
+
+/** What a recipe comes to, before anything is drawn: same cells, same arithmetic. */
+export function summariseRecipe(
+  blueprint: Blueprint,
+  recipe: RecipeScope,
+): {marks: number; questions: number; durationMin: number; isFull: boolean} {
+  const {counts} = recipe;
+  if (counts) {
+    const shortAttempt = recipe.shortAttempt ?? counts.Q7 ?? 0;
+    const marks = blueprint.sections.reduce(
+      (total, section) => total + countedMarks(section, counts[section.code] ?? 0, shortAttempt),
+      0,
+    );
+    return {
+      marks,
+      questions: blueprint.sections.reduce(
+        (total, section) => total + (counts[section.code] ?? 0),
+        0,
+      ),
+      durationMin: partPaperDuration(blueprint, marks),
+      isFull: false,
+    };
+  }
+  if (isFullPaper(blueprint, recipe)) {
+    return {
+      marks: blueprint.totalMarks,
+      questions: fullPaperCells(blueprint).reduce((total, cell) => total + cell.need, 0),
+      durationMin: blueprint.durationMin,
+      isFull: true,
+    };
+  }
+  const summary = summariseCustomMock(blueprint, recipe.chapterCodes);
+  return {
+    marks: summary.totalMarks,
+    questions: summary.totalQuestions,
+    durationMin: summary.durationMin,
+    isFull: false,
+  };
+}
+
 /**
  * A mock over the chapters a student chose, in board proportion.
  *
@@ -274,7 +590,11 @@ export function fullPaperCells(blueprint: Blueprint): Cell[] {
 export function generateCustomMock(
   blueprint: Blueprint,
   bank: readonly BankQuestion[],
-  choice: {chapterCodes: readonly string[]; sections?: readonly SectionCode[]},
+  choice: {
+    chapterCodes: readonly string[];
+    sections?: readonly SectionCode[];
+    mix?: DifficultyMix | null;
+  },
   rng: Rng,
 ): Generation {
   const cells = cellsFor(blueprint, {
@@ -282,7 +602,7 @@ export function generateCustomMock(
     sections: choice.sections,
     includeOptional: false,
   });
-  const filled = fill(cells, bank, rng);
+  const filled = fill(cells, bank, rng, choice.mix);
   if ('shortCells' in filled) return {ok: false, shortCells: filled.shortCells};
 
   return {
@@ -292,6 +612,7 @@ export function generateCustomMock(
       totalMarks: filled.marks,
       durationMin: partPaperDuration(blueprint, filled.marks),
       requested: filled.items.length,
+      difficulty: filled.difficulty,
     },
   };
 }
@@ -327,6 +648,7 @@ export function generateChapterTest(
 
   const items = [...filled.items];
   let marks = filled.marks;
+  const difficulty = {...filled.difficulty};
 
   if (sections.includes('Q6')) {
     // Nothing above is a MATCH question, so there is nothing to exclude.
@@ -339,13 +661,14 @@ export function generateChapterTest(
       pairs.forEach((question, index) => {
         items.push({section: 'Q6', position: index + 1, questionId: question.id, orGroup: null});
         marks += question.marks;
+        difficulty[question.difficulty] += 1;
       });
     }
   }
 
   return {
     ok: true,
-    paper: {items, totalMarks: marks, durationMin: null, requested: items.length},
+    paper: {items, totalMarks: marks, durationMin: null, requested: items.length, difficulty},
   };
 }
 
@@ -366,9 +689,11 @@ function looseTest(
 ): Generation {
   const nextPosition = new Map<SectionCode, number>();
   const items: PaperItemRef[] = [];
+  const difficulty = noQuestions();
   let marks = 0;
 
   for (const question of chosen) {
+    difficulty[question.difficulty] += 1;
     const code = sectionCodeOf(question, blueprint);
     const position = (nextPosition.get(code) ?? 0) + 1;
     nextPosition.set(code, position);
@@ -378,7 +703,7 @@ function looseTest(
 
   return {
     ok: true,
-    paper: {items, totalMarks: marks, durationMin: null, requested},
+    paper: {items, totalMarks: marks, durationMin: null, requested, difficulty},
   };
 }
 
@@ -543,18 +868,11 @@ export function bankCoverage(
   papers = 3,
 ): CoverageCell[] {
   const cells = cellsFor(blueprint, {includeOptional: true});
-  const keyOf = (cell: Cell) =>
-    `${cell.chapterCode}|${cell.section.type}|${
-      cell.section.code === 'Q8A' || cell.section.code === 'Q8B'
-        ? cell.section.language.toUpperCase()
-        : ''
-    }`;
-
   const left = new Map<string, number>();
   for (const cell of cells) {
-    if (left.has(keyOf(cell))) continue;
+    if (left.has(poolKey(cell))) continue;
     left.set(
-      keyOf(cell),
+      poolKey(cell),
       bank.filter(
         (question) =>
           question.chapterCode === cell.chapterCode && fitsSection(question, cell.section),
@@ -565,7 +883,7 @@ export function bankCoverage(
   const have = cells.map(() => 0);
   for (let round = 0; round < papers; round += 1) {
     cells.forEach((cell, index) => {
-      const key = keyOf(cell);
+      const key = poolKey(cell);
       const give = Math.min(cell.need, left.get(key) ?? 0);
       have[index]! += give;
       left.set(key, (left.get(key) ?? 0) - give);

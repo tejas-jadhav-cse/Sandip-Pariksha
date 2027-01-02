@@ -18,7 +18,5 @@ teacher fills in cannot be a version behind the parser that reads it back.
 | `syllabus-template.xlsx`       | The syllabus tree (super admin) | §13.1 |
 | `question-bank-template.xlsx`  | Uploading questions (faculty)   | §13.2 |
 
-A question paper (§13.3) is the question-bank workbook with a `Paper` cover
-sheet and an `OR group` column on Q8. `lib/importers/paper.ts` reads and
-validates one against the stream's blueprint today; the downloadable template
-and the screen that uses it arrive with the live exams in M9.
+There is no paper template (spec §13.3): every paper is generated from the
+question bank (DECISIONS.md D-171).

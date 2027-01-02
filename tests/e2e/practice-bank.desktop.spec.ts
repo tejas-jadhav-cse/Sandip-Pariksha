@@ -9,7 +9,7 @@ import {XLSX_MIME} from './helpers/question-file';
  *
  * A chapter of its own, so the counts and the session can only be made of
  * what this test uploads: a teacher uploads twelve true-or-false questions,
- * approves them, and the Practice card that said "No questions yet" now says
+ * and the Practice card that said "No questions yet" now says
  * "12 questions"; a 10-question session is ten of exactly those.
  */
 
@@ -85,7 +85,7 @@ test.beforeAll(async () => {
 
 test.afterAll(cleanUp);
 
-test('uploaded, approved questions reach Practice, and a 10-question session uses them', async ({
+test('uploaded questions reach Practice, and a 10-question session uses them', async ({
   page,
 }) => {
   test.slow();
@@ -100,7 +100,7 @@ test('uploaded, approved questions reach Practice, and a 10-question session use
   await expect(card.getByRole('button', {name: 'Start'})).toHaveCount(0);
   await signOut(page);
 
-  // --- Upload and approve ---------------------------------------------------
+  // --- Upload: the checked rows go straight into the bank (D-171) -----------
   await signIn(page, DEMO.faculty.loginId, DEMO.faculty.password);
   await page.goto('/f/questions?course=SCI');
   await page.getByRole('button', {name: 'Upload questions'}).click();
@@ -112,16 +112,8 @@ test('uploaded, approved questions reach Practice, and a 10-question session use
   await page.getByRole('button', {name: 'Check the rows'}).click();
   await expect(page.getByRole('heading', {name: /^Reviewing /})).toBeVisible();
   await page.getByRole('button', {name: `Import ${COUNT} questions`}).click();
-  await expect(page.getByText(`${COUNT} questions imported as drafts`)).toBeVisible();
+  await expect(page.getByText(`${COUNT} questions are in the question bank`)).toBeVisible();
 
-  await page.goto(`/f/questions?course=SCI&status=DRAFT&type=TF`);
-  const mine = page.getByRole('row').filter({hasText: PREFIX});
-  await expect(mine).toHaveCount(COUNT);
-  for (let index = 0; index < COUNT; index += 1) {
-    await mine.nth(index).getByRole('checkbox').check();
-  }
-  const toolbar = page.getByRole('toolbar');
-  await toolbar.getByRole('button', {name: 'Approve'}).click();
   await expect
     .poll(() => db().question.count({where: {body: {startsWith: PREFIX}, status: 'PUBLISHED'}}))
     .toBe(COUNT);

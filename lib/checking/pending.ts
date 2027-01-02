@@ -2,6 +2,7 @@ import {AttemptStatus, type PaperKind, Prisma} from '@prisma/client';
 import {fromPacked, readPacked} from '../attempts/packed';
 import {itemsOfPapers} from '../attempts/paper-items';
 import {type ManualResponse, type ScoringRules, manualTotal} from '../engine/score';
+import {shortAttemptIn} from '../papers/built';
 import {prisma} from '../prisma';
 import {scoringRules} from '../scoring';
 
@@ -187,7 +188,7 @@ export async function needsMarkFor(attemptIds: readonly string[]): Promise<Set<s
 
   const attempts = await prisma.attempt.findMany({
     where: {id: {in: ids}},
-    select: {id: true, paperId: true, answers: true, paper: {select: {streamId: true}}},
+    select: {id: true, paperId: true, answers: true, paper: {select: {streamId: true, settings: true}}},
   });
   if (attempts.length === 0) return new Set();
 
@@ -240,7 +241,11 @@ export async function needsMarkFor(attemptIds: readonly string[]): Promise<Set<s
   return wantedAnswers(
     attempts.map((attempt) => ({
       attemptId: attempt.id,
-      shortAttempt: shortByStream.get(attempt.paper.streamId) ?? DEFAULT_SHORT_ATTEMPT,
+      // A paper generated to a teacher's own pattern says how many it counts.
+      shortAttempt: shortAttemptIn(
+        attempt.paper.settings,
+        shortByStream.get(attempt.paper.streamId) ?? DEFAULT_SHORT_ATTEMPT,
+      ),
       items: itemsByPaper.get(attempt.paperId) ?? [],
       answers: byAttempt.get(attempt.id) ?? new Map(),
     })),

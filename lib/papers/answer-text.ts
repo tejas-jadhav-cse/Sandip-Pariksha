@@ -3,8 +3,8 @@ import type {Prisma} from '@prisma/client';
 const LETTERS = 'ABCDEF';
 
 /**
- * A question's answer as one line for a teacher's eyes — the paper preview
- * and the paper builder (D-126). "B. autoplay, D. loop" for a multiple
+ * A question's answer as one line for a teacher's eyes — the paper
+ * preview (D-126). "B. autoplay, D. loop" for a multiple
  * choice, the right item for a match pair, the model answer for Q7/Q8.
  */
 export function answerText(

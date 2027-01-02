@@ -65,7 +65,7 @@ export function LiveRowActions({
             ? [
                 {type: 'divider' as const},
                 {label: t('exportExcel'), href: `/api/live/${id}/export.xlsx`},
-                {label: t('exportPdf'), href: `/api/live/${id}/export.pdf`},
+                {label: t('examReport'), href: '/f/reports'},
               ]
             : []),
           ...(canChange
